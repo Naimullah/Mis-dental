@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Pivot;
+
+/**
+ * @property int $role_id
+ * @property string $locale_code
+ * @property string $display_name
+ * @property string|null $description
+ */
+class RoleTranslation extends Pivot
+{
+    protected $table = 'role_translations';
+
+    public $timestamps = false;
+
+    /** @return BelongsTo<Role, $this> */
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class);
+    }
+
+    /** @return BelongsTo<Locale, $this> */
+    public function locale(): BelongsTo
+    {
+        return $this->belongsTo(Locale::class, 'locale_code', 'code');
+    }
+}

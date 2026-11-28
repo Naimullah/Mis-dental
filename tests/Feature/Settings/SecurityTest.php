@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 class SecurityTest extends TestCase
@@ -21,9 +22,10 @@ class SecurityTest extends TestCase
             'confirm' => true,
             'confirmPassword' => true,
         ]);
-        Features::passkeys([
+        $passkeys = Features::passkeys([
             'confirmPassword' => true,
         ]);
+        config(['fortify.features' => [...config('fortify.features'), $passkeys]]);
 
         $user = User::factory()->create();
 
@@ -96,6 +98,30 @@ class SecurityTest extends TestCase
             ->assertRedirect(route('security.edit'));
 
         $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
+    }
+
+    public function test_two_factor_can_be_enrolled_confirmed_and_disabled_from_security_settings(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create();
+        $this->actingAs($user)->post(route('two-factor.enable'))->assertRedirect(route('password.confirm'));
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+        $this->from(route('security.edit'))->post(route('two-factor.enable'))->assertRedirect(route('security.edit'));
+        $user->refresh();
+        $this->assertNotNull($user->two_factor_secret);
+        $this->assertNull($user->two_factor_confirmed_at);
+        $this->get(route('security.edit'))->assertInertia(fn (Assert $page) => $page
+            ->where('twoFactorPending', true)->where('twoFactorEnabled', false)
+            ->missing('two_factor_secret')->missing('two_factor_recovery_codes'));
+        $this->getJson(route('two-factor.qr-code'))->assertOk()->assertJsonStructure(['svg', 'url']);
+        $code = (new Google2FA)->getCurrentOtp(decrypt($user->two_factor_secret));
+        $this->from(route('security.edit'))->post(route('two-factor.confirm'), ['code' => $code])
+            ->assertRedirect(route('security.edit'));
+        $this->assertNotNull($user->fresh()->two_factor_confirmed_at);
+        $this->getJson(route('two-factor.recovery-codes'))->assertOk()->assertJsonCount(8);
+        $this->from(route('security.edit'))->delete(route('two-factor.disable'))->assertRedirect(route('security.edit'));
+        $this->assertNull($user->fresh()->two_factor_secret);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'user.mfa_confirmed', 'actor_id' => $user->id]);
     }
 
     public function test_correct_password_must_be_provided_to_update_password()

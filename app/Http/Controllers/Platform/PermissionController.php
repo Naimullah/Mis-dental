@@ -7,9 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Locale;
 use App\Models\Permission;
 use App\Services\Permissions\CustomPermissions;
+use App\Support\InterfaceLocales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,7 +17,7 @@ class PermissionController extends Controller
 {
     public const PER_PAGE = [10, 25, 50, 100];
 
-    public function index(Request $request, CustomPermissions $custom): Response
+    public function index(Request $request, CustomPermissions $custom, InterfaceLocales $interfaceLocales): Response
     {
         $search = $request->query('q');
         $search = is_string($search) ? mb_substr(trim($search), 0, 120) : '';
@@ -67,16 +67,16 @@ class PermissionController extends Controller
         $localized = [];
         $editablePermissionIds = [];
         $requested = $locale === '' ? app()->getLocale() : $locale;
-        $base = Str::before($requested, '-');
+        $fallbackChain = $interfaceLocales->chain($requested);
         foreach ($permissions->items() as $permission) {
             if ($canManageDefinitions && $custom->canEdit($permission)) {
                 $editablePermissionIds[] = $permission->id;
             }
             $available = $permission->translations->whereInStrict('locale_code', $activeCodes)->keyBy('locale_code');
-            $translation = $available->get($requested) ?? $available->get($base);
+            $fallbacks = collect($fallbackChain)->map(fn (string $code) => $available->get($code))->filter();
             $localized[$permission->id] = [
-                'display_name' => $translation->display_name ?? $permission->code,
-                'description' => $translation->description ?? $permission->description,
+                'display_name' => $fallbacks->pluck('display_name')->first() ?? $permission->code,
+                'description' => $fallbacks->pluck('description')->first(fn ($description) => $description !== null) ?? $permission->description,
             ];
         }
 

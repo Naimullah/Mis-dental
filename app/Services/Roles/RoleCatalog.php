@@ -4,6 +4,7 @@ namespace App\Services\Roles;
 
 use App\Concerns\RoleValidationRules;
 use App\Models\Role;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -65,6 +66,9 @@ class RoleCatalog
                 foreach ($update as $definition) {
                     DB::table('roles')->whereNull('clinic_id')->where('code', $definition['code'])->where('is_system', true)
                         ->update(['name' => $definition['name']]);
+                }
+                foreach ([...$add, ...$update] as $definition) {
+                    app(AuditTrail::class)->record('role.catalog_synced', 'role', $definition['code'], source: 'console');
                 }
             }
 

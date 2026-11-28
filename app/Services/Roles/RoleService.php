@@ -5,10 +5,10 @@ namespace App\Services\Roles;
 use App\Concerns\RoleValidationRules;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Audit\AuditTrail;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -116,10 +116,6 @@ class RoleService
 
     private function audit(User $actor, Role $role, string $action): void
     {
-        DB::afterCommit(fn () => Log::notice('platform.role.'.$action, [
-            'actor_id' => $actor->id,
-            'role_id' => $role->id,
-            'code' => $role->code,
-        ]));
+        app(AuditTrail::class)->record('role.'.$action, 'role', $role->id, $actor);
     }
 }

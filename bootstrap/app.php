@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuditAuthentication;
 use App\Http\Middleware\BlockCountryMutationsAndExports;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -29,6 +30,9 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/permissions.php',
             __DIR__.'/../routes/platform-users.php',
             __DIR__.'/../routes/roles.php',
+            __DIR__.'/../routes/user-roles.php',
+            __DIR__.'/../routes/audit-logs.php',
+            __DIR__.'/../routes/role-permissions.php',
         ],
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
@@ -42,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             SetLocale::class,
             HandleInertiaRequests::class,
+            AuditAuthentication::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })

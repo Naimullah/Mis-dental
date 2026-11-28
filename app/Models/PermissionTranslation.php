@@ -11,6 +11,12 @@ class PermissionTranslation extends Pivot
 
     public $timestamps = false;
 
+    /** @return BelongsTo<Permission, $this> */
+    public function permission(): BelongsTo
+    {
+        return $this->belongsTo(Permission::class);
+    }
+
     /** @return BelongsTo<Locale, $this> */
     public function locale(): BelongsTo
     {

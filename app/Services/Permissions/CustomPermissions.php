@@ -5,10 +5,11 @@ namespace App\Services\Permissions;
 use App\Enums\PermissionSensitivity;
 use App\Models\Permission;
 use App\Models\User;
+use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -25,6 +26,8 @@ class CustomPermissions
     /** @param array<string, mixed> $input */
     public function save(User $actor, Permission $permission, array $input): void
     {
+        Gate::forUser($actor)->authorize(Permission::MANAGE_DEFINITIONS);
+
         $creating = ! $permission->exists;
         if (! $creating) {
             abort_unless($this->canEdit($permission), 403);
@@ -48,6 +51,7 @@ class CustomPermissions
 
         try {
             DB::transaction(function () use ($actor, $permission, $attributes, $creating): void {
+                $actor = $this->lockMaintainer($actor);
                 $record = $creating ? $permission : $this->lockEditable($permission);
                 $record->forceFill($attributes)->saveOrFail();
                 $this->audit($actor, $record, $creating ? 'created' : 'updated');
@@ -59,7 +63,10 @@ class CustomPermissions
 
     public function remove(User $actor, Permission $permission): void
     {
+        Gate::forUser($actor)->authorize(Permission::MANAGE_DEFINITIONS);
+
         DB::transaction(function () use ($actor, $permission): void {
+            $actor = $this->lockMaintainer($actor);
             $record = $this->lockEditable($permission);
             if ($record->translations()->exists()) {
                 throw ValidationException::withMessages(['permission' => __('Remove the translations before deleting this permission.')]);
@@ -68,6 +75,15 @@ class CustomPermissions
             $record->deleteOrFail();
             $this->audit($actor, $record, 'deleted');
         });
+    }
+
+    private function lockMaintainer(User $actor): User
+    {
+        $maintainer = User::query()->lockForUpdate()->find($actor->id);
+        abort_unless($maintainer instanceof User, 403);
+        Gate::forUser($maintainer)->authorize(Permission::MANAGE_DEFINITIONS);
+
+        return $maintainer;
     }
 
     private function lockEditable(Permission $permission): Permission
@@ -80,10 +96,6 @@ class CustomPermissions
 
     private function audit(User $actor, Permission $permission, string $action): void
     {
-        DB::afterCommit(fn () => Log::notice('platform.permission.'.$action, [
-            'actor_id' => $actor->id,
-            'permission_id' => $permission->id,
-            'code' => $permission->code,
-        ]));
+        app(AuditTrail::class)->record('permission.'.$action, 'permission', $permission->id, $actor);
     }
 }

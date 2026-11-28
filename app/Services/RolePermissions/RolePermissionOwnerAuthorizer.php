@@ -1,48 +1,86 @@
 <?php
+
 namespace App\Services\RolePermissions;
 
 use App\Models\User;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use SensitiveParameter;
 
 final class RolePermissionOwnerAuthorizer
 {
+    private const MANAGE_PERMISSION =
+        'platform.role-permissions.manage';
+
     /**
-     * Authorize the current authenticated platform owner.
+     * Authorize the authenticated platform owner.
      *
-     * Approval remains disabled until fresh MFA
-     * verification is implemented.
+     * Uses the centralized Laravel Gate.
      */
     public function authorize(): User
     {
-        $actor = Auth::user();
+        $actor = Auth::guard('web')->user();
 
-        $ownerId = config(
-            'role-permissions.owner_user_id'
-        );
-
-        if (
-            ! $actor instanceof User
-            || ! is_int($ownerId)
-            || $ownerId <= 0
-            || ! $actor->exists
-            || (int) $actor->getKey() !== $ownerId
-            || ! $actor->is_active
-            || $actor->scope !== 'platform'
-            || ! $actor->hasVerifiedEmail()
-            || empty($actor->two_factor_secret)
-            || $actor->two_factor_confirmed_at === null
-        ) {
+        if (! $actor instanceof User) {
             throw new AuthorizationException(
                 'Role-permission owner authorization denied.'
             );
         }
 
-        // Fail closed until the application verifies
-        // fresh MFA for this exact approval operation.
-        throw new AuthorizationException(
-            'Fresh MFA verification is not implemented. '
-            . 'Role-permission approval remains disabled.'
-        );
+        // Check the dedicated P03.05 authorization gate.
+        $actor = User::query()->find($actor->id);
+        if ($actor === null || ! Gate::forUser($actor)->allows(
+            self::MANAGE_PERMISSION
+        )) {
+            throw new AuthorizationException(
+                'Role-permission owner authorization denied.'
+            );
+        }
+
+        return $actor;
+    }
+
+    /**
+     * Confirm the owner's password.
+     *
+     * Does not approve a request or modify permissions.
+     */
+    public function confirmPassword(
+        #[SensitiveParameter] string $password
+    ): User {
+        $owner = $this->authorize();
+
+        $key = 'role-permissions:owner-password:'
+            .$owner->getAuthIdentifier();
+
+        // Maximum 5 failed attempts in 10 minutes.
+        if (RateLimiter::hit($key, 600) > 5) {
+            app(AuditTrail::class)->record('auth.owner_confirmation', 'user', $owner->id, $owner, 'failure', 'auth');
+            throw new AuthorizationException(
+                'Too many password attempts. Try again later.'
+            );
+        }
+
+        if (
+            $password === '' ||
+            ! Hash::check(
+                $password,
+                (string) $owner->getAuthPassword()
+            )
+        ) {
+            app(AuditTrail::class)->record('auth.owner_confirmation', 'user', $owner->id, $owner, 'failure', 'auth');
+
+            throw new AuthorizationException(
+                'Owner password verification failed.'
+            );
+        }
+
+        RateLimiter::clear($key);
+
+        return $owner;
     }
 }

@@ -4,12 +4,17 @@ import SecurityController from '@/actions/App/Http/Controllers/Settings/Security
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import TwoFactorSettings from '@/components/two-factor-settings';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/security';
 
 type Props = {
     passwordRules: string;
+    canManageTwoFactor?: boolean;
+    twoFactorEnabled?: boolean;
+    twoFactorPending?: boolean;
+    twoFactorUrls?: Parameters<typeof TwoFactorSettings>[0]['urls'];
 };
 
 export default function Security(props: Props) {
@@ -116,6 +121,13 @@ export default function Security(props: Props) {
                         </>
                     )}
                 </Form>
+                {props.canManageTwoFactor && props.twoFactorUrls && (
+                    <TwoFactorSettings
+                        enabled={props.twoFactorEnabled ?? false}
+                        pending={props.twoFactorPending ?? false}
+                        urls={props.twoFactorUrls}
+                    />
+                )}
             </div>
         </>
     );

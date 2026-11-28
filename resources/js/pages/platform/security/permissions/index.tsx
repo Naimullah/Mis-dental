@@ -7,11 +7,11 @@ import {
     PermissionDefinitionDialog,
 } from '@/components/permissions/permission-definition-dialog';
 import type { Sensitivity } from '@/components/permissions/permission-definition-dialog';
-import { PermissionTranslations } from '@/components/permissions/permission-translations';
+import { TranslationEditor as PermissionTranslations } from '@/components/translation-editor';
 import type {
-    PermissionLocale,
-    PermissionTranslation,
-} from '@/components/permissions/permission-translations';
+    TranslationLocale as PermissionLocale,
+    Translation as PermissionTranslation,
+} from '@/components/translation-editor';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,

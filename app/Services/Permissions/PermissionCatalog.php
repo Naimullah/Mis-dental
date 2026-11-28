@@ -4,6 +4,7 @@ namespace App\Services\Permissions;
 
 use App\Enums\PermissionSensitivity;
 use App\Models\Permission;
+use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -45,6 +46,9 @@ class PermissionCatalog
 
             if ($apply && $changes !== []) {
                 DB::table('permissions')->upsert($changes, ['code'], ['description', 'sensitivity']);
+                foreach (Permission::query()->whereIn('code', array_column($changes, 'code'))->get(['id']) as $permission) {
+                    app(AuditTrail::class)->record('permission.catalog_synced', 'permission', $permission->id, source: 'console');
+                }
             }
 
             $unlisted = [];

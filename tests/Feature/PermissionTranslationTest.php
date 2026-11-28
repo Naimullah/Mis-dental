@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Locale;
+use App\Models\Permission;
 use App\Models\User;
+use App\Services\Permissions\PermissionTranslations;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -109,6 +113,55 @@ class PermissionTranslationTest extends TestCase
                 $this->assertStringContainsString($message, $error->getMessage());
             }
         }
+    }
+
+    public function test_fallback_uses_configured_language_and_additional_locales_are_supported(): void
+    {
+        $this->maintainer();
+        $url = self::URL.'/'.$this->id.'/translations/';
+        DB::table('locales')->insert([
+            ['code' => 'en', 'english_name' => 'English', 'text_direction' => 'LTR'],
+            ['code' => 'es-MX', 'english_name' => 'Spanish (Mexico)', 'text_direction' => 'LTR'],
+        ]);
+        DB::table('locales')->where('code', 'ps-AF')->update(['is_active' => true]);
+        $this->put($url.'en', ['display_name' => 'English name', 'description' => 'English description'])->assertSessionHasNoErrors();
+        $key = 'localized.'.$this->id;
+        $this->withSession(['locale' => 'fa-AF'])->get(self::URL)->assertInertia(fn (Assert $page) => $page
+            ->where($key, ['display_name' => 'English name', 'description' => 'English description']));
+        foreach (['ps-AF' => 'Pashto name', 'es-MX' => 'Spanish name'] as $code => $name) {
+            $this->put($url.$code, ['display_name' => $name])->assertSessionHasNoErrors();
+            $this->get(self::URL.'?locale='.$code)->assertInertia(fn (Assert $page) => $page
+                ->where('permissions.total', 1)
+                ->where($key, ['display_name' => $name, 'description' => 'English description']));
+            $translation = Locale::query()->findOrFail($code)->permissionTranslations()->sole();
+            $this->assertSame($this->id, $translation->permission->id);
+            $this->assertSame($code, $translation->locale->code);
+        }
+    }
+
+    public function test_service_refuses_unauthorized_and_deactivated_maintainers(): void
+    {
+        $clinic = User::factory()->create(['scope' => 'clinic']);
+        $maintainer = User::factory()->create();
+        config(['permissions.translation_maintainer_ids' => [(string) $clinic->id, (string) $maintainer->id]]);
+        $permission = Permission::query()->findOrFail($this->id);
+        $locale = Locale::query()->findOrFail('fa');
+        $service = app(PermissionTranslations::class);
+        $service->save($permission, $locale, ['display_name' => 'Original'], $maintainer);
+        User::query()->whereKey($maintainer->id)->update(['is_active' => false]);
+
+        foreach ([
+            fn () => $service->save($permission, $locale, ['display_name' => 'Denied'], $clinic),
+            fn () => $service->remove($permission, $locale, $maintainer),
+        ] as $attempt) {
+            try {
+                $attempt();
+                $this->fail('An unauthorized translation change succeeded.');
+            } catch (AuthorizationException) {
+                $this->assertDatabaseHas('permission_translations', ['permission_id' => $this->id, 'display_name' => 'Original']);
+            }
+        }
+        $this->assertDatabaseCount('audit_logs', 1);
     }
 
     private function maintainer(): void

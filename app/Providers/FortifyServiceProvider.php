@@ -92,6 +92,9 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
+        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge', [
+            'challengeUrl' => route('two-factor.login.store', absolute: false),
+        ]));
     }
 
     /**

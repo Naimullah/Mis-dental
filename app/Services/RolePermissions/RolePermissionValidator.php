@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\RolePermissions;
 
 use App\Enums\PermissionSensitivity;
@@ -9,6 +10,8 @@ use Illuminate\Validation\ValidationException;
 
 final class RolePermissionValidator
 {
+    public function __construct(private readonly RolePermissionScopeGuard $scope) {}
+
     /**
      * Validate a proposed permission assignment.
      *
@@ -25,8 +28,7 @@ final class RolePermissionValidator
 
         if ($this->assignmentExists($roleId, $permissionId)) {
             throw ValidationException::withMessages([
-                'permission_id' =>
-                    'This permission is already assigned to the role.',
+                'permission_id' => 'This permission is already assigned to the role.',
             ]);
         }
 
@@ -49,8 +51,7 @@ final class RolePermissionValidator
 
         if (! $this->assignmentExists($roleId, $permissionId)) {
             throw ValidationException::withMessages([
-                'permission_id' =>
-                    'This permission is not assigned to the role.',
+                'permission_id' => 'This permission is not assigned to the role.',
             ]);
         }
 
@@ -69,52 +70,10 @@ final class RolePermissionValidator
         $role = Role::query()->find($roleId);
         $permission = Permission::query()->find($permissionId);
 
-        $errors = [];
-
-        if ($role === null) {
-            $errors['role_id'] = 'The selected role does not exist.';
-        }
-
-        if ($permission === null) {
-            $errors['permission_id'] =
-                'The selected permission does not exist.';
-        }
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
-
-        // Permission codes must match the role's scope.
-        // Unknown permission namespaces are denied.
-        if (
-            ! in_array($role->scope, Role::SCOPES, true)
-            || ! str_starts_with(
-                $permission->code,
-                $role->scope . '.'
-            )
-        ) {
+        $this->scope->assertAllowed($role, $permission);
+        if ($role === null || $permission === null) {
             throw ValidationException::withMessages([
-                'permission_id' =>
-                    'The permission scope does not match the role scope.',
-            ]);
-        }
-
-        // System templates cannot be changed through ordinary
-        // assignment or revocation workflows.
-        if ($role->is_system) {
-            throw ValidationException::withMessages([
-                'role_id' =>
-                    'Protected system role templates cannot be modified.',
-            ]);
-        }
-
-        // Temporary fail-closed restriction.
-        // Remove only after clinic-scoped authorization is implemented.
-        if ($role->scope === 'clinic') {
-            throw ValidationException::withMessages([
-                'role_id' =>
-                    'Clinic permission changes are locked until '
-                    . 'clinic-scoped authorization is available.',
+                'permission_id' => 'The selected role or permission does not exist.',
             ]);
         }
 
@@ -122,9 +81,8 @@ final class RolePermissionValidator
         // An authenticated, persisted approval workflow is required.
         if ($permission->sensitivity !== PermissionSensitivity::Low) {
             throw ValidationException::withMessages([
-                'permission_id' =>
-                    'Sensitive permission changes require an '
-                    . 'approved authorization workflow.',
+                'permission_id' => 'Sensitive permission changes require an '
+                    .'approved authorization workflow.',
             ]);
         }
 

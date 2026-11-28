@@ -3,8 +3,20 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import { ROLES_URL, RoleFormDialog } from '@/components/roles/role-form-dialog';
+import { TranslationEditor } from '@/components/translation-editor';
+import type {
+    Translation,
+    TranslationLocale,
+} from '@/components/translation-editor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -20,15 +32,37 @@ import type { RoleFilters, RoleRow } from '@/types/role';
 type Props = {
     roles: Paginated<RoleRow>;
     filters: RoleFilters;
+    languageOptions: TranslationLocale[];
+    translationLocale: string;
+    roleTranslations: Record<
+        number,
+        {
+            display_name: string;
+            description: string | null;
+            translations: Translation[];
+        }
+    >;
 };
 
 const PER_PAGE = [10, 25, 50, 100];
 
-export default function RolesIndex({ roles, filters }: Props) {
+export default function RolesIndex({
+    roles,
+    filters,
+    languageOptions,
+    translationLocale,
+    roleTranslations,
+}: Props) {
     const { t } = useTrans();
     const [search, setSearch] = useState(filters.q);
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<RoleRow | null>(null);
+    const [translationRoleId, setTranslationRoleId] = useState<number | null>(
+        null,
+    );
+    const translationRole = roles.data.find(
+        (role) => role.id === translationRoleId,
+    );
 
     useEffect(() => {
         setLayoutProps({
@@ -39,10 +73,10 @@ export default function RolesIndex({ roles, filters }: Props) {
         });
     }, [t]);
 
-    const visit = (changes: Partial<RoleFilters>) => {
+    const visit = (changes: Partial<RoleFilters> & { locale?: string }) => {
         router.get(
             ROLES_URL,
-            { ...filters, ...changes },
+            { ...filters, locale: translationLocale, ...changes },
             { preserveState: true, preserveScroll: true, replace: true },
         );
     };
@@ -108,17 +142,38 @@ export default function RolesIndex({ roles, filters }: Props) {
         </Badge>
     );
 
-    const actions = (role: RoleRow) =>
-        role.is_system ? (
-            <span className="text-xs text-muted-foreground">
-                {t('Read-only')}
-            </span>
-        ) : (
-            <Button variant="outline" size="sm" onClick={() => setEditing(role)}>
-                <Pencil aria-hidden />
-                {t('Edit')}
+    const actions = (role: RoleRow) => (
+        <div className="flex flex-wrap gap-2">
+            {!role.is_system && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditing(role)}
+                >
+                    <Pencil aria-hidden />
+                    {t('Edit')}
+                </Button>
+            )}
+            <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setTranslationRoleId(role.id)}
+            >
+                {t('Translations')}
             </Button>
-        );
+        </div>
+    );
+
+    const roleName = (role: RoleRow) => (
+        <>
+            <bdi>{roleTranslations[role.id]?.display_name ?? role.name}</bdi>
+            {roleTranslations[role.id]?.description && (
+                <p className="text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+                    <bdi>{roleTranslations[role.id].description}</bdi>
+                </p>
+            )}
+        </>
+    );
 
     return (
         <>
@@ -162,11 +217,15 @@ export default function RolesIndex({ roles, filters }: Props) {
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">{t('All scopes')}</SelectItem>
+                            <SelectItem value="all">
+                                {t('All scopes')}
+                            </SelectItem>
                             <SelectItem value="platform">
                                 {t('Platform')}
                             </SelectItem>
-                            <SelectItem value="clinic">{t('Clinic')}</SelectItem>
+                            <SelectItem value="clinic">
+                                {t('Clinic')}
+                            </SelectItem>
                         </SelectContent>
                     </Select>
                     <Select
@@ -182,9 +241,47 @@ export default function RolesIndex({ roles, filters }: Props) {
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">{t('All types')}</SelectItem>
-                            <SelectItem value="system">{t('System')}</SelectItem>
-                            <SelectItem value="custom">{t('Custom')}</SelectItem>
+                            <SelectItem value="all">
+                                {t('All types')}
+                            </SelectItem>
+                            <SelectItem value="system">
+                                {t('System')}
+                            </SelectItem>
+                            <SelectItem value="custom">
+                                {t('Custom')}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Select
+                        value={translationLocale || 'all'}
+                        onValueChange={(value) =>
+                            visit({ locale: value === 'all' ? '' : value })
+                        }
+                    >
+                        <SelectTrigger
+                            className="sm:w-40"
+                            aria-label={t('Language')}
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">
+                                {t('All languages')}
+                            </SelectItem>
+                            {languageOptions
+                                .filter((locale) => locale.is_active)
+                                .map((locale) => (
+                                    <SelectItem
+                                        key={locale.code}
+                                        value={locale.code}
+                                    >
+                                        <bdi>
+                                            {locale.native_name ||
+                                                locale.english_name}
+                                        </bdi>{' '}
+                                        (<bdi dir="ltr">{locale.code}</bdi>)
+                                    </SelectItem>
+                                ))}
                         </SelectContent>
                     </Select>
                 </div>
@@ -214,7 +311,7 @@ export default function RolesIndex({ roles, filters }: Props) {
                                     {roles.data.map((role) => (
                                         <tr key={role.id} className="border-t">
                                             <td className="px-3 py-2">
-                                                <bdi>{role.name}</bdi>
+                                                {roleName(role)}
                                             </td>
                                             <td
                                                 className="px-3 py-2 font-mono"
@@ -239,11 +336,14 @@ export default function RolesIndex({ roles, filters }: Props) {
 
                         <ul className="flex flex-col gap-3 md:hidden">
                             {roles.data.map((role) => (
-                                <li key={role.id} className="rounded-lg border p-3">
+                                <li
+                                    key={role.id}
+                                    className="rounded-lg border p-3"
+                                >
                                     <div className="flex items-center justify-between gap-2">
-                                        <bdi className="font-medium">
-                                            {role.name}
-                                        </bdi>
+                                        <div className="font-medium">
+                                            {roleName(role)}
+                                        </div>
                                         {kindBadge(role)}
                                     </div>
                                     <p
@@ -296,14 +396,20 @@ export default function RolesIndex({ roles, filters }: Props) {
                                 ))}
                             </SelectContent>
                         </Select>
-                        <PageLink href={roles.prev_page_url} label={t('Previous')} />
+                        <PageLink
+                            href={roles.prev_page_url}
+                            label={t('Previous')}
+                        />
                         <span className="text-muted-foreground">
                             {t('Page :current of :last', {
                                 current: roles.current_page,
                                 last: roles.last_page,
                             })}
                         </span>
-                        <PageLink href={roles.next_page_url} label={t('Next')} />
+                        <PageLink
+                            href={roles.next_page_url}
+                            label={t('Next')}
+                        />
                     </nav>
                 </div>
             </div>
@@ -319,6 +425,33 @@ export default function RolesIndex({ roles, filters }: Props) {
                 open={editing !== null}
                 onOpenChange={(open) => !open && setEditing(null)}
             />
+            <Dialog
+                open={translationRole !== undefined}
+                onOpenChange={(open) => !open && setTranslationRoleId(null)}
+            >
+                {translationRole && (
+                    <DialogContent className="max-h-[85vh] overflow-y-auto">
+                        <DialogHeader>
+                            <DialogTitle>
+                                <bdi>{translationRole.name}</bdi>
+                            </DialogTitle>
+                            <DialogDescription>
+                                <bdi dir="ltr">{translationRole.code}</bdi>
+                            </DialogDescription>
+                        </DialogHeader>
+                        <TranslationEditor
+                            key={translationRole.id}
+                            locales={languageOptions}
+                            translations={
+                                roleTranslations[translationRole.id]
+                                    ?.translations ?? []
+                            }
+                            endpoint={`${ROLES_URL}/${translationRole.id}/translations`}
+                            onSuccess={() => setTranslationRoleId(null)}
+                        />
+                    </DialogContent>
+                )}
+            </Dialog>
         </>
     );
 }

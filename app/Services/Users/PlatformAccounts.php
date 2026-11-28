@@ -4,11 +4,13 @@ namespace App\Services\Users;
 
 use App\Concerns\PasswordValidationRules;
 use App\Models\User;
+use App\Models\Permission;
+use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -21,6 +23,7 @@ class PlatformAccounts
     /** @param array<string, mixed> $input */
     public function save(User $actor, User $account, array $input): void
     {
+        Gate::forUser($actor)->authorize(Permission::MANAGE_USERS);
         abort_if($account->exists && $account->scope !== 'platform', 404);
         foreach (['username', 'email', 'name'] as $field) {
             if (is_string($input[$field] ?? null)) {
@@ -53,6 +56,7 @@ class PlatformAccounts
         $created = ! $account->exists;
         try {
             DB::transaction(function () use ($account, $attributes, $actor, $created): void {
+                $actor = $this->lockMaintainer($actor, $account);
                 $record = $created ? $account : $this->locked($account);
                 $record->forceFill($attributes);
                 if ($created) {
@@ -73,11 +77,13 @@ class PlatformAccounts
 
     public function setActive(User $actor, User $account, bool $active): void
     {
+        Gate::forUser($actor)->authorize(Permission::MANAGE_USERS);
         if (! $active && $actor->is($account)) {
             throw ValidationException::withMessages(['is_active' => __('You cannot deactivate your own account.')]);
         }
 
         DB::transaction(function () use ($actor, $account, $active): void {
+            $actor = $this->lockMaintainer($actor, $account);
             $record = $this->locked($account);
             if ($record->is_active === $active) {
                 return;
@@ -92,6 +98,17 @@ class PlatformAccounts
         });
     }
 
+    private function lockMaintainer(User $actor, User $account): User
+    {
+        // Lock both accounts in ID order so maintenance between two maintainers cannot deadlock.
+        $ids = $account->exists ? [$actor->id, $account->id] : [$actor->id];
+        $maintainer = User::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get()->find($actor->id);
+        abort_unless($maintainer instanceof User, 403);
+        Gate::forUser($maintainer)->authorize(Permission::MANAGE_USERS);
+
+        return $maintainer;
+    }
+
     private function locked(User $account): User
     {
         return User::query()->where('scope', 'platform')->whereKey($account->id)->lockForUpdate()->firstOrFail();
@@ -99,9 +116,6 @@ class PlatformAccounts
 
     private function audit(User $actor, User $account, string $action): void
     {
-        DB::afterCommit(fn () => Log::notice('platform.user.'.$action, [
-            'actor_id' => $actor->id,
-            'target_id' => $account->id,
-        ]));
+        app(AuditTrail::class)->record('user.'.$action, 'user', $account->id, $actor);
     }
 }

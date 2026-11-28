@@ -18,6 +18,8 @@
         </include>
     </source>
     <php>
+        <!-- Spreadsheet/PDF export tests need more than PHP's default 128M across the full suite. -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
@@ -35,6 +37,7 @@
         <env name="PLATFORM_ACCOUNT_MAINTAINER_IDS" value=""/>
         <env name="PERMISSION_DEFINITION_MAINTAINER_IDS" value=""/>
         <env name="ROLE_MAINTAINER_IDS" value=""/>
+        <env name="ROLE_PERMISSION_OWNER_ID" value=""/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

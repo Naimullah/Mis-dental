@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/select';
 import { useTrans } from '@/lib/i18n';
 
-export type PermissionLocale = {
+export type TranslationLocale = {
     code: string;
     english_name: string;
     native_name: string | null;
@@ -21,24 +21,25 @@ export type PermissionLocale = {
     is_active: boolean;
 };
 
-export type PermissionTranslation = {
+export type Translation = {
     locale_code: string;
     display_name: string;
     description: string | null;
 };
 
-export function PermissionTranslations({
+export function TranslationEditor({
     locales,
     translations,
     endpoint,
     onSuccess,
 }: {
-    locales: PermissionLocale[];
-    translations: PermissionTranslation[];
+    locales: TranslationLocale[];
+    translations: Translation[];
     endpoint?: string;
     onSuccess: () => void;
 }) {
     const { t } = useTrans();
+    const languageId = useId();
     const [code, setCode] = useState('');
     const available = locales.filter(
         (locale) =>
@@ -89,16 +90,14 @@ export function PermissionTranslations({
             {endpoint && available.length > 0 && (
                 <>
                     <div className="space-y-1 text-sm">
-                        <span id="permission-translation-language">
-                            {t('Language')}
-                        </span>
+                        <span id={languageId}>{t('Language')}</span>
                         <Select
                             value={code === '' ? undefined : code}
                             onValueChange={setCode}
                         >
                             <SelectTrigger
                                 className="w-full"
-                                aria-labelledby="permission-translation-language"
+                                aria-labelledby={languageId}
                             >
                                 <SelectValue
                                     placeholder={t('Choose a language')}
@@ -145,8 +144,8 @@ function TranslationForm({
     endpoint,
     onSuccess,
 }: {
-    locale: PermissionLocale;
-    translation?: PermissionTranslation;
+    locale: TranslationLocale;
+    translation?: Translation;
     endpoint: string;
     onSuccess: () => void;
 }) {

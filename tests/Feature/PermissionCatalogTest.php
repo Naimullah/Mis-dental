@@ -33,6 +33,9 @@ class PermissionCatalogTest extends TestCase
         $this->assertDatabaseCount('permissions', 0);
 
         $this->artisan('permissions:sync', ['--apply' => true])->assertSuccessful();
+        $catalogCodes = array_column(config('permissions.definitions'), 'code');
+        $unlisted = array_values(array_diff($catalogCodes, [Permission::VIEW_CATALOG]));
+        sort($unlisted);
         $original = Permission::query()->where('code', Permission::VIEW_CATALOG)->firstOrFail();
         config(['permissions.definitions' => [[
             'code' => Permission::VIEW_CATALOG, 'description' => 'Updated details.', 'sensitivity' => 'critical',
@@ -40,12 +43,12 @@ class PermissionCatalogTest extends TestCase
 
         $this->artisan('permissions:sync')
             ->expectsOutput('Update: '.Permission::VIEW_CATALOG)
-            ->expectsOutput('Unlisted (retained): '.Permission::MANAGE_MASTER_DATA.', '.Permission::MANAGE_DEFINITIONS.', '.Permission::MANAGE_TRANSLATIONS.', '.Permission::MANAGE_USERS)->assertSuccessful();
+            ->expectsOutput('Unlisted (retained): '.implode(', ', $unlisted))->assertSuccessful();
         $this->assertDatabaseHas('permissions', ['id' => $original->id, 'sensitivity' => 'medium']);
         $this->artisan('permissions:sync', ['--apply' => true])->assertSuccessful();
         $this->artisan('permissions:sync')->expectsOutput('Update: none')->assertSuccessful();
         $this->assertDatabaseHas('permissions', ['id' => $original->id, 'code' => $original->code, 'description' => 'Updated details.', 'sensitivity' => 'critical']);
-        $this->assertDatabaseCount('permissions', 5);
+        $this->assertDatabaseCount('permissions', count($catalogCodes));
     }
 
     public function test_invalid_catalog_is_rejected_before_writing(): void

@@ -21,6 +21,9 @@ declare module '@inertiajs/core' {
                 viewPermissionCatalog: boolean;
                 managePlatformUsers: boolean;
                 manageRoles: boolean;
+                manageUserRoles: boolean;
+                viewAuditLogs: boolean;
+                manageRolePermissions: boolean;
             };
             localeManagementUrl: string | null;
             [key: string]: unknown;

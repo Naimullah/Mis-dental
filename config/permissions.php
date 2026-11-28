@@ -41,6 +41,11 @@ return [
             'sensitivity' => PermissionSensitivity::High->value,
         ],
         [
+            'code' => Permission::VIEW_AUDIT_LOGS,
+            'description' => 'View the append-only platform audit log.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
             'code' => Permission::MANAGE_TRANSLATIONS,
             'description' => 'Maintain localized names and descriptions in the permission catalog.',
             'sensitivity' => PermissionSensitivity::High->value,

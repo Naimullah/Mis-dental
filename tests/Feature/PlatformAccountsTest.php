@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
-use Laravel\Fortify\Features;
 use Tests\TestCase;
 
 class PlatformAccountsTest extends TestCase
@@ -30,9 +29,8 @@ class PlatformAccountsTest extends TestCase
 
     public function test_disabled_accounts_cannot_login_resume_a_session_or_reuse_a_remember_token(): void
     {
-        $account = User::factory()->withTwoFactor()->create();
-        $this->assertFalse(Features::enabled(Features::twoFactorAuthentication()));
-        $this->assertFalse(Features::enabled(Features::passkeys()));
+        // Independent of whether two-factor sign-in is switched on: this account has none.
+        $account = User::factory()->create();
 
         $this->post(route('login.store'), ['email' => $account->email, 'password' => 'password'])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($account);

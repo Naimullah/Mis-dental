@@ -12,4 +12,6 @@ Route::prefix('platform/security/roles')
         Route::get('/', [RoleController::class, 'index'])->name('index');
         Route::post('/', [RoleController::class, 'store'])->name('store');
         Route::put('/{role}', [RoleController::class, 'update'])->whereNumber('role')->name('update');
+        Route::put('/{role}/translations/{locale}', [RoleController::class, 'updateTranslation'])->whereNumber('role')->name('translations.update');
+        Route::delete('/{role}/translations/{locale}', [RoleController::class, 'destroyTranslation'])->whereNumber('role')->name('translations.destroy');
     });

@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Permission;
 use App\Models\User;
+use App\Services\Permissions\CustomPermissions;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -91,5 +93,36 @@ class CustomPermissionTest extends TestCase
             $this->delete($record)->assertForbidden();
             $this->assertDatabaseHas('permissions', ['id' => $permission->id, 'description' => $permission->description]);
         }
+    }
+
+    public function test_definition_service_checks_maintainer_authority_and_current_account_state(): void
+    {
+        $service = app(CustomPermissions::class);
+        $ordinary = User::factory()->create();
+        $maintainer = User::factory()->create();
+        config([
+            'roles.maintainer_ids' => [(string) $ordinary->id],
+            'permissions.definition_maintainer_ids' => [(string) $maintainer->id],
+        ]);
+        $input = ['code' => 'custom.reporting.read', 'description' => 'Read reports.', 'sensitivity' => 'low'];
+        $record = new Permission;
+        $service->save($maintainer, $record, $input);
+        User::query()->whereKey($maintainer->id)->update(['is_active' => false]);
+
+        foreach ([
+            fn () => $service->save($ordinary, new Permission, [...$input, 'code' => 'custom.reporting.write']),
+            fn () => $service->save($ordinary, $record, ['description' => 'Changed', 'sensitivity' => 'high']),
+            fn () => $service->remove($ordinary, $record),
+            fn () => $service->remove($maintainer, $record),
+        ] as $attempt) {
+            try {
+                $attempt();
+                $this->fail('An unauthorized definition change succeeded.');
+            } catch (AuthorizationException) {
+                $this->assertDatabaseHas('permissions', ['id' => $record->id, ...$input]);
+            }
+        }
+        $this->assertDatabaseCount('permissions', 1);
+        $this->assertDatabaseCount('audit_logs', 1);
     }
 }

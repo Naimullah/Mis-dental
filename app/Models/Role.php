@@ -6,11 +6,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 /**
  * P03.04 role. clinic_id, code, scope and is_system never change after creation; system roles
- * are only written by `php artisan roles:sync`. Roles are not deleted (assignments come later).
+ * are only written by `php artisan roles:sync`. Roles are not deleted.
  *
  * @property int $id
  * @property int|null $clinic_id
@@ -64,19 +65,26 @@ class Role extends Model
         $query->where('is_system', true);
     }
 
-/**
- * Permissions assigned to this role.
- *
- * @return BelongsToMany<Permission, $this>
- */
-public function permissions(): BelongsToMany
-{
-    return $this->belongsToMany(
-        Permission::class,
-        'role_permissions',
-        'role_id',
-        'permission_id'
-    );
-}
+    /** @return BelongsToMany<User, $this> */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'user_roles')->withPivot('assigned_by', 'assigned_at');
+    }
 
+    /** @return HasMany<RoleTranslation, $this> */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(RoleTranslation::class);
+    }
+
+    /** @return BelongsToMany<Permission, $this> */
+    public function permissions(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Permission::class,
+            'role_permissions',
+            'role_id',
+            'permission_id'
+        );
+    }
 }

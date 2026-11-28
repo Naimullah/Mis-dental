@@ -5,8 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
+/** @property string $code */
 #[Fillable([
     'english_name',
     'text_direction',
@@ -24,6 +26,18 @@ class Locale extends Model
     public $incrementing = false;
 
     public $timestamps = false;
+
+    /** @return HasMany<PermissionTranslation, $this> */
+    public function permissionTranslations(): HasMany
+    {
+        return $this->hasMany(PermissionTranslation::class, 'locale_code', 'code');
+    }
+
+    /** @return HasMany<RoleTranslation, $this> */
+    public function roleTranslations(): HasMany
+    {
+        return $this->hasMany(RoleTranslation::class, 'locale_code', 'code');
+    }
 
     protected function casts(): array
     {

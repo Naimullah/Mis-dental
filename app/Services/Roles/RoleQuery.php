@@ -13,7 +13,7 @@ class RoleQuery
 
     public const PER_PAGE = [10, 25, 50, 100];
 
-    /** @return array{q: string, scope: string, kind: string, sort: string, dir: string, per_page: int} */
+    /** @return array{q: string, scope: string, kind: string, sort: string, dir: 'asc'|'desc', per_page: int} */
     public function filters(Request $request): array
     {
         $q = $request->query('q');
@@ -33,19 +33,27 @@ class RoleQuery
     }
 
     /**
-     * @param  array{q: string, scope: string, kind: string, sort: string, dir: string}  $filters
+     * @param  array{q: string, scope: string, kind: string, sort: string, dir: 'asc'|'desc'}  $filters
+     * @param  list<string>  $activeLocales
      * @return Builder<Role>
      */
-    public function build(array $filters): Builder
+    public function build(array $filters, string $locale = '', array $activeLocales = []): Builder
     {
         // Clinic custom roles belong to their clinic and are not listed on the platform page.
         $query = Role::query()->whereNull('clinic_id');
+
+        if ($locale !== '') {
+            $query->whereHas('translations', fn (Builder $translations) => $translations->where('locale_code', $locale));
+        }
 
         if ($filters['q'] !== '') {
             $term = '%'.addcslashes(mb_strtolower($filters['q']), '\\%_').'%';
             $query->where(fn (Builder $where) => $where
                 ->whereRaw("LOWER(code) LIKE ? ESCAPE '\\'", [$term])
-                ->orWhereRaw("LOWER(name) LIKE ? ESCAPE '\\'", [$term]));
+                ->orWhereRaw("LOWER(name) LIKE ? ESCAPE '\\'", [$term])
+                ->orWhereHas('translations', fn (Builder $translations) => $translations
+                    ->whereIn('locale_code', $locale === '' ? $activeLocales : [$locale])
+                    ->whereRaw("LOWER(display_name) LIKE ? ESCAPE '\\'", [$term])));
         }
 
         if ($filters['scope'] !== 'all') {
