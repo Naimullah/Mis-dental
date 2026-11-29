@@ -48,6 +48,24 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureDefaults();
         $this->configureMasterDataAccess();
+        $this->configureClinicAccess();
+        Gate::define(
+            Permission::VIEW_TEETH,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::VIEW_TEETH)
+        );
+        foreach ([
+            Permission::VIEW_TOOTH_NUMBERING,
+            Permission::MANAGE_TOOTH_NUMBERING,
+            Permission::MANAGE_TOOTH_TRANSLATIONS,
+            Permission::MANAGE_TOOTH_NUMBERING_TRANSLATIONS,
+        ] as $code) {
+            Gate::define(
+                $code,
+                fn (User $user): bool => $this->isPlatformOwner($user)
+                    || $this->grantedByRole($user, $code)
+            );
+        }
 
         /*
         |--------------------------------------------------------------------------
@@ -217,6 +235,192 @@ class AppServiceProvider extends ServiceProvider
                 )
             ) || $this->grantedByRole($user, Permission::VIEW_CATALOG)
         );
+    }
+
+    /**
+     * P05.01 clinics: the configured platform owner (for first setup) or a platform role
+     * granting the permission. Clinic-scope users never qualify (see PlatformAccess).
+     */
+    protected function configureClinicAccess(): void
+    {
+        Gate::define(
+            Permission::MANAGE_BRANCH_WORKING_HOURS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_BRANCH_WORKING_HOURS)
+        );
+        Gate::define(
+            Permission::VIEW_BRANCH_WORKING_HOURS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_BRANCH_WORKING_HOURS)
+                || $this->grantedByRole($user, Permission::VIEW_BRANCH_WORKING_HOURS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_BRANCH_CLOSURES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_BRANCH_CLOSURES)
+        );
+        Gate::define(
+            Permission::VIEW_BRANCH_CLOSURES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_BRANCH_CLOSURES)
+                || $this->grantedByRole($user, Permission::VIEW_BRANCH_CLOSURES)
+        );
+
+        foreach ([Permission::MANAGE_BRANCH_LICENSES, Permission::VERIFY_BRANCH_LICENSES] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+        Gate::define(
+            Permission::VIEW_BRANCH_LICENSES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_BRANCH_LICENSES)
+                || $user->can(Permission::VERIFY_BRANCH_LICENSES)
+                || $this->grantedByRole($user, Permission::VIEW_BRANCH_LICENSES)
+        );
+
+        Gate::define(
+            Permission::MANAGE_BRANCH_CONTACTS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_BRANCH_CONTACTS)
+        );
+        Gate::define(
+            Permission::VIEW_BRANCH_CONTACTS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_BRANCH_CONTACTS)
+                || $this->grantedByRole($user, Permission::VIEW_BRANCH_CONTACTS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINIC_TRANSLATIONS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINIC_TRANSLATIONS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINIC_CONTACTS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINIC_CONTACTS)
+        );
+        Gate::define(
+            Permission::VIEW_CLINIC_CONTACTS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_CONTACTS)
+                || $this->grantedByRole($user, Permission::VIEW_CLINIC_CONTACTS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS)
+        );
+        Gate::define(
+            Permission::VIEW_LEGAL_ENTITY_TAX_REGISTRATIONS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS)
+                || $this->grantedByRole($user, Permission::VIEW_LEGAL_ENTITY_TAX_REGISTRATIONS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINIC_LEGAL_ENTITIES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINIC_LEGAL_ENTITIES)
+        );
+        Gate::define(
+            Permission::VIEW_CLINIC_LEGAL_ENTITIES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_LEGAL_ENTITIES)
+                || $this->grantedByRole($user, Permission::VIEW_CLINIC_LEGAL_ENTITIES)
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINIC_ADDRESSES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINIC_ADDRESSES)
+        );
+        Gate::define(
+            Permission::VIEW_CLINIC_ADDRESSES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_ADDRESSES)
+                || $this->grantedByRole($user, Permission::VIEW_CLINIC_ADDRESSES)
+        );
+
+        /*
+         * T02.02 — Branch Addresses
+         *
+         * Separate permissions from clinic headquarters addresses.
+         * Platform owner or explicitly authorized platform roles only.
+         */
+        Gate::define(
+            Permission::MANAGE_BRANCH_ADDRESSES,
+            fn (User $user): bool => $user->exists
+                && $user->is_active
+                && $user->scope === 'platform'
+                && (
+                    $this->isPlatformOwner($user)
+                    || $this->grantedByRole($user, Permission::MANAGE_BRANCH_ADDRESSES)
+                )
+        );
+        Gate::define(
+            Permission::VIEW_BRANCH_ADDRESSES,
+            fn (User $user): bool => $user->exists
+                && $user->is_active
+                && $user->scope === 'platform'
+                && (
+                    $user->can(Permission::MANAGE_BRANCH_ADDRESSES)
+                    || $this->grantedByRole($user, Permission::VIEW_BRANCH_ADDRESSES)
+                )
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINIC_LICENSES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINIC_LICENSES)
+        );
+        Gate::define(
+            Permission::VERIFY_CLINIC_LICENSES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::VERIFY_CLINIC_LICENSES)
+        );
+        Gate::define(
+            Permission::VIEW_CLINIC_LICENSES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_LICENSES)
+                || $user->can(Permission::VERIFY_CLINIC_LICENSES)
+                || $this->grantedByRole($user, Permission::VIEW_CLINIC_LICENSES)
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINIC_SETTINGS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINIC_SETTINGS)
+        );
+        Gate::define(
+            Permission::VIEW_CLINIC_SETTINGS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_SETTINGS)
+                || $this->grantedByRole($user, Permission::VIEW_CLINIC_SETTINGS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINICS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINICS)
+        );
+
+        // P05.02 tutorial content: owner for first setup, or a platform role.
+        Gate::define(
+            Permission::MANAGE_TUTORIALS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_TUTORIALS)
+        );
+
+        Gate::define(
+            Permission::VIEW_CLINICS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_CLINICS)
+                || $this->grantedByRole($user, Permission::VIEW_CLINICS)
+        );
+    }
+
+    private function isPlatformOwner(User $user): bool
+    {
+        $ownerId = config('role-permissions.owner_user_id');
+
+        return $user->exists
+            && $user->is_active
+            && $user->scope === 'platform'
+            && is_int($ownerId)
+            && $ownerId > 0
+            && (int) $user->getKey() === $ownerId;
     }
 
     /**

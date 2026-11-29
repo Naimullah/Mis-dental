@@ -82,6 +82,10 @@ class RoleSchemaTest extends TestCase
 
     private function role(string $code, string $scope, bool $system, ?int $clinic = null, string $name = 'Role'): void
     {
+        if ($clinic !== null) {
+            $this->ensureClinic($clinic);
+        }
+
         DB::table('roles')->insert([
             'clinic_id' => $clinic, 'code' => $code, 'name' => $name, 'scope' => $scope, 'is_system' => $system,
         ]);

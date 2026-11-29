@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Services\Teeth;
+
+use App\Models\Locale;
+use App\Models\Permission;
+use App\Models\Tooth;
+use App\Models\ToothNumberingSystem;
+use App\Models\User;
+use App\Services\Audit\AuditTrail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+class DentalCatalogTranslations
+{
+    public function __construct(private readonly AuditTrail $audit) {}
+
+    public function save(Tooth|ToothNumberingSystem $record, Locale $locale, string $name, User $actor): void
+    {
+        $permission = $this->permission($record);
+        Gate::forUser($actor)->authorize($permission);
+
+        DB::transaction(function () use ($record, $locale, $name, $actor, $permission): void {
+            $actor = $this->lockActor($actor, $permission);
+            $record->newQuery()->lockForUpdate()->findOrFail($record->getKey());
+            $locale = Locale::query()->lockForUpdate()->findOrFail($locale->code);
+            if (! $locale->is_active) {
+                throw ValidationException::withMessages(['locale_code' => __('Only enabled languages can have translations.')]);
+            }
+
+            $relation = $record->translations();
+            $table = $relation->getRelated()->getTable();
+            $key = [$relation->getForeignKeyName() => $record->getKey(), 'locale_code' => $locale->code];
+            $previous = DB::table($table)->where($key)->value('display_name');
+            if ($previous === $name) {
+                return;
+            }
+
+            DB::table($table)->upsert([[...$key, 'display_name' => $name]], array_keys($key), ['display_name']);
+            $this->auditChange($previous === null ? 'created' : 'updated', $record, $locale, $actor);
+        });
+    }
+
+    public function remove(Tooth|ToothNumberingSystem $record, Locale $locale, User $actor): void
+    {
+        $permission = $this->permission($record);
+        Gate::forUser($actor)->authorize($permission);
+
+        DB::transaction(function () use ($record, $locale, $actor, $permission): void {
+            $actor = $this->lockActor($actor, $permission);
+            $record->newQuery()->lockForUpdate()->findOrFail($record->getKey());
+            $deleted = $record->translations()->where('locale_code', $locale->code)->delete();
+            if ($deleted > 0) {
+                $this->auditChange('removed', $record, $locale, $actor);
+            }
+        });
+    }
+
+    private function permission(Tooth|ToothNumberingSystem $record): string
+    {
+        return $record instanceof Tooth ? Permission::MANAGE_TOOTH_TRANSLATIONS : Permission::MANAGE_TOOTH_NUMBERING_TRANSLATIONS;
+    }
+
+    private function auditChange(string $action, Tooth|ToothNumberingSystem $record, Locale $locale, User $actor): void
+    {
+        $entity = $record instanceof Tooth ? 'tooth' : 'tooth_numbering_system';
+        $this->audit->record($entity.'.translation_'.$action, $entity.'_translation', $record->getKey().':'.$locale->code, $actor);
+    }
+
+    private function lockActor(User $actor, string $permission): User
+    {
+        $current = User::query()->lockForUpdate()->find($actor->id);
+        abort_unless($current instanceof User, 403);
+        Gate::forUser($current)->authorize($permission);
+
+        return $current;
+    }
+}

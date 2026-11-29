@@ -223,6 +223,10 @@ class RolePermissionWorkflowTest extends TestCase
 
     private function role(string $scope, bool $system, ?int $clinic = null): int
     {
+        if ($clinic !== null) {
+            $this->ensureClinic($clinic);
+        }
+
         return DB::table('roles')->insertGetId([
             'code' => 'test_role_'.DB::table('roles')->count(), 'name' => 'Test role',
             'scope' => $scope, 'is_system' => $system, 'clinic_id' => $clinic,

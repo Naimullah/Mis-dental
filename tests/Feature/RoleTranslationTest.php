@@ -111,6 +111,7 @@ class RoleTranslationTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('description');
         $this->putJson($this->endpoint('en'), ['display_name' => "Invalid\u{202E}"])
             ->assertUnprocessable()->assertJsonValidationErrors('display_name');
+        $this->ensureClinic(55);
         $clinicRole = DB::table('roles')->insertGetId([
             'clinic_id' => 55, 'code' => 'local_role', 'name' => 'Local role', 'scope' => 'clinic', 'is_system' => false,
         ]);

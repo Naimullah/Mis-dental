@@ -1,16 +1,22 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import {
+    ArrowRightLeft,
     BadgeCheck,
     BookOpen,
+    Building2,
     CalendarDays,
+    CalendarX,
     ChevronDown,
     Coins,
     FolderGit2,
     Globe,
+    GraduationCap,
+    Hash,
     IdCard,
     Languages,
     LayoutGrid,
+    ListChecks,
     MapPinned,
     Percent,
     ShieldCheck,
@@ -155,7 +161,7 @@ function NavGroup({
 }
 
 export function AppSidebar() {
-    const { can, localeManagementUrl } = usePage().props;
+    const { can, localeManagementUrl, branchAddressesUrl, branchContactsUrl, branchLicensesUrl, branchWorkingHoursUrl, branchClosuresUrl } = usePage().props;
     const { t, isRtl } = useTrans();
 
     const mainNavItems: NavItem[] = [
@@ -163,6 +169,11 @@ export function AppSidebar() {
             title: t('Dashboard'),
             href: dashboard(),
             icon: LayoutGrid,
+        },
+        {
+            title: t('Getting started'),
+            href: '/getting-started',
+            icon: GraduationCap,
         },
     ];
 
@@ -258,11 +269,136 @@ export function AppSidebar() {
         });
     }
 
+    const tenantItems: NavItem[] = can?.viewClinics
+        ? [
+              {
+                  title: t('Clinics'),
+                  href: '/platform/tenants/clinics',
+                  icon: Building2,
+              },
+          ]
+        : [];
+
+    if (can?.viewClinicSettings) {
+        tenantItems.push({
+            title: t('Clinic settings'),
+            href: '/platform/tenants/clinic-settings',
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewClinicAddresses) {
+        tenantItems.push({
+            title: t('Clinic addresses'),
+            href: '/platform/tenants/clinic-addresses',
+            icon: MapPinned,
+        });
+    }
+    if (can?.viewBranchAddresses && branchAddressesUrl) {
+        tenantItems.push({
+            title: t('Branch addresses'),
+            href: branchAddressesUrl,
+            icon: ListChecks,
+        });
+    }
+    if (can?.viewBranchContacts && branchContactsUrl) {
+        tenantItems.push({
+            title: t('Branch contacts'),
+            href: branchContactsUrl,
+            icon: ListChecks,
+        });
+    }
+    if (can?.viewBranchWorkingHours && branchWorkingHoursUrl) {
+        tenantItems.push({
+            title: t('Branch working hours'),
+            href: branchWorkingHoursUrl,
+            icon: CalendarDays,
+        });
+    }
+    if (can?.viewBranchClosures && branchClosuresUrl) {
+        tenantItems.push({
+            title: t('Branch closures'),
+            href: branchClosuresUrl,
+            icon: CalendarX,
+        });
+    }
+    if (can?.viewBranchLicenses && branchLicensesUrl) {
+        tenantItems.push({
+            title: t('Branch licenses'),
+            href: branchLicensesUrl,
+            icon: BadgeCheck,
+        });
+    }
+
+    if (can?.viewClinicContacts) {
+        tenantItems.push({
+            title: t('Clinic contacts'),
+            href: '/platform/tenants/clinic-contacts',
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewClinicLicenses) {
+        tenantItems.push({
+            title: t('Clinic licenses'),
+            href: '/platform/tenants/clinic-licenses',
+            icon: BadgeCheck,
+        });
+    }
+
+    if (can?.viewClinicLegalEntities) {
+        tenantItems.push({
+            title: t('Clinic legal entities'),
+            href: '/platform/tenants/clinic-legal-entities',
+            icon: Building2,
+        });
+    }
+
+    if (can?.viewLegalEntityTaxRegistrations) {
+        tenantItems.push({
+            title: t('Legal entity tax registrations'),
+            href: '/platform/tenants/legal-entity-tax-registrations',
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.manageTutorials) {
+        tenantItems.push({
+            title: t('Tutorial steps'),
+            href: '/platform/tenants/tutorial-steps',
+            icon: ListChecks,
+        });
+    }
+
     if (localeManagementUrl) {
         masterDataItems.push({
             title: t('Locales'),
             href: localeManagementUrl,
             icon: Languages,
+        });
+    }
+
+    if (can?.viewTeeth) {
+        masterDataItems.push({
+            title: t('Teeth'),
+            href: '/platform/master-data/teeth',
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewTeeth) {
+        masterDataItems.push({
+            title: t('Tooth number mapping'),
+            href: '/platform/master-data/tooth-number-mappings',
+            icon: ArrowRightLeft,
+        });
+    }
+
+    if (can?.viewToothNumbering) {
+        masterDataItems.push({
+            title: t('Tooth numbering systems'),
+            href: '/platform/master-data/tooth-numbering-systems',
+            icon: Hash,
         });
     }
 
@@ -286,12 +422,25 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
-                {(masterDataItems.length > 0 || securityItems.length > 0) && (
+                {(masterDataItems.length > 0 ||
+                    securityItems.length > 0 ||
+                    tenantItems.length > 0) && (
                     <section aria-label={t('Platform Admin')}>
-                        {(localeManagementUrl || securityItems.length > 0) && (
+                        {(localeManagementUrl ||
+                            can?.viewTeeth ||
+                            can?.viewToothNumbering ||
+                            securityItems.length > 0 ||
+                            tenantItems.length > 0) && (
                             <p className="px-4 pt-2 text-sm font-medium group-data-[collapsible=icon]:hidden">
                                 {t('Platform Admin')}
                             </p>
+                        )}
+                        {tenantItems.length > 0 && (
+                            <NavGroup
+                                id="tenants"
+                                label={t('Tenants')}
+                                items={tenantItems}
+                            />
                         )}
                         {masterDataItems.length > 0 && (
                             <NavGroup

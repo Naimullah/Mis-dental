@@ -30,6 +30,11 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/permissions.php',
             __DIR__.'/../routes/platform-users.php',
             __DIR__.'/../routes/roles.php',
+            __DIR__.'/../routes/clinics.php',
+            __DIR__.'/../routes/teeth.php',
+            __DIR__.'/../routes/tooth-numbering-systems.php',
+            __DIR__.'/../routes/tooth-number-mappings.php',
+            __DIR__.'/../routes/tutorials.php',
             __DIR__.'/../routes/user-roles.php',
             __DIR__.'/../routes/audit-logs.php',
             __DIR__.'/../routes/role-permissions.php',
@@ -51,6 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['tax_identifier', 'tax_number']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

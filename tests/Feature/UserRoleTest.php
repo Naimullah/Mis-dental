@@ -80,6 +80,7 @@ class UserRoleTest extends TestCase
         $inactive = User::factory()->create(['is_active' => false]);
         $role = $this->role('platform_admin');
         $clinicRole = $this->role('dentist');
+        $this->ensureClinic(23);
         $customClinicRole = DB::table('roles')->insertGetId([
             'clinic_id' => 23, 'code' => 'clinic_team', 'name' => 'Clinic team', 'scope' => 'clinic', 'is_system' => false,
         ]);

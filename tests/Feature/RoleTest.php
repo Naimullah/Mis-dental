@@ -187,6 +187,7 @@ class RoleTest extends TestCase
         config(['roles.maintainer_ids' => [(string) $actor->id]]);
         $this->service()->create($actor, ['code' => 'support_desk', 'name' => 'Support desk', 'scope' => 'platform']);
         // A clinic's own role is never listed on the platform page.
+        $this->ensureClinic(7);
         DB::table('roles')->insert(['clinic_id' => 7, 'code' => 'night_shift', 'name' => 'Night shift', 'scope' => 'clinic', 'is_system' => false]);
         $this->actingAs($actor);
 

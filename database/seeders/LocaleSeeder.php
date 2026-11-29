@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Adds the three interface languages if they are missing. Never updates or removes
@@ -22,14 +23,25 @@ class LocaleSeeder extends Seeder
     {
         $catalog = config('locale_catalog', []);
 
-        DB::table('locales')->insertOrIgnore(array_map(fn (string $code): array => [
-            'code' => $code,
-            'english_name' => $catalog[$code]['name'],
-            'text_direction' => $catalog[$code]['direction'],
-            'is_active' => true,
-            'native_name' => self::NATIVE_NAMES[$code],
-            'default_calendar_code' => null,
-            'default_numbering_system_code' => null,
-        ], self::CODES));
+        foreach (self::CODES as $code) {
+            DB::transaction(function () use ($code, $catalog): void {
+                $created = DB::table('locales')->insertOrIgnore([
+                    'code' => $code,
+                    'english_name' => $catalog[$code]['name'],
+                    'text_direction' => $catalog[$code]['direction'],
+                    'is_active' => true,
+                    'native_name' => self::NATIVE_NAMES[$code],
+                    'default_calendar_code' => null,
+                    'default_numbering_system_code' => null,
+                ]);
+
+                if ($created && Schema::hasTable('tooth_translations')) {
+                    (new ToothTranslationSeeder)->run($code);
+                }
+                if ($created && Schema::hasTable('tooth_numbering_system_translations')) {
+                    (new ToothNumberingSystemTranslationSeeder)->run($code);
+                }
+            });
+        }
     }
 }

@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Http\Controllers\Platform;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveToothTranslationRequest;
+use App\Models\Locale;
+use App\Models\Tooth;
+use App\Services\Teeth\DentalCatalogTranslations;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class ToothTranslationController extends Controller
+{
+    public function update(SaveToothTranslationRequest $request, Tooth $tooth, Locale $locale, DentalCatalogTranslations $translations): RedirectResponse
+    {
+        $translations->save($tooth, $locale, $request->validated('display_name'), $request->user());
+
+        return back();
+    }
+
+    public function destroy(Request $request, Tooth $tooth, Locale $locale, DentalCatalogTranslations $translations): RedirectResponse
+    {
+        $translations->remove($tooth, $locale, $request->user());
+
+        return back();
+    }
+}

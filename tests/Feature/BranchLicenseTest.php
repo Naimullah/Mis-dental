@@ -1,0 +1,136 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BranchLicense;
+use App\Models\Permission;
+use App\Models\User;
+use App\Services\Permissions\PermissionCatalog;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class BranchLicenseTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private int $branch;
+
+    private int $type;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->ensureClinic(50);
+        $this->ensureClinic(51);
+        DB::table('countries')->insert([
+            ['iso2' => 'AF', 'iso3' => 'AFG', 'english_name' => 'Afghanistan', 'is_active' => true],
+            ['iso2' => 'PK', 'iso3' => 'PAK', 'english_name' => 'Pakistan', 'is_active' => true],
+        ]);
+        $this->branch = $this->makeBranch(50, 'MAIN');
+        $this->type = $this->makeType('facility', 'facility');
+    }
+
+    public function test_scoped_lifecycle_separates_verification_and_audits_changes(): void
+    {
+        app(PermissionCatalog::class)->sync(true);
+        $manager = $this->withPermission(Permission::MANAGE_BRANCH_LICENSES);
+        $verifier = $this->withPermission(Permission::VERIFY_BRANCH_LICENSES);
+        $url = "/platform/tenants/clinics/50/branches/{$this->branch}/licenses";
+        $otherBranch = $this->makeBranch(50, 'SECOND');
+        $input = [
+            'license_type_id' => $this->type, 'license_number' => '00042',
+            'issuing_authority' => 'Authority A', 'issued_on' => '2025-01-01', 'expires_on' => '2100-01-01',
+        ];
+        $this->get($url)->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+        $this->actingAs($manager)->from($url);
+        $this->postJson($url, [...$input, 'branch_id' => $otherBranch])->assertUnprocessable()->assertJsonValidationErrors('branch_id');
+        $this->postJson($url, [...$input, 'document_storage_key' => 'secret'])->assertUnprocessable()->assertJsonValidationErrors('document_storage_key');
+        foreach ([
+            $this->makeType('practitioner', 'practitioner'),
+            $this->makeType('foreign', 'facility', 'PK'),
+            $this->makeType('inactive', 'facility', 'AF', false),
+        ] as $type) {
+            $this->postJson($url, [...$input, 'license_type_id' => $type])->assertUnprocessable()->assertJsonValidationErrors('license_type_id');
+        }
+        $this->post($url, $input)->assertRedirect($url)->assertSessionHasNoErrors();
+        $license = BranchLicense::sole();
+        $this->assertSame('00042', $license->license_number);
+        $item = $url.'/'.$license->id;
+        $this->postJson($url, $input)->assertUnprocessable()->assertJsonValidationErrors('license_number');
+        $this->post($url, [...$input, 'issuing_authority' => 'Authority B'])->assertSessionHasNoErrors();
+        $this->patchJson($item.'/decision', ['verification_status' => 'verified'])->assertForbidden();
+
+        unset($input['license_type_id']);
+        $this->put($item, [...$input, 'issuing_authority' => 'Authority C'])->assertSessionHasNoErrors();
+        $this->putJson("/platform/tenants/clinics/50/branches/{$otherBranch}/licenses/{$license->id}", $input)->assertNotFound();
+        $this->get("/platform/tenants/clinics/51/branches/{$this->branch}/licenses")->assertNotFound();
+        $this->get($url.'?q=Authority%20C&status=pending&type='.$this->type)->assertInertia(fn (Assert $page) => $page
+            ->component('platform/tenants/clinics/branches/licenses/index')->where('canManage', true)->where('canVerify', false)
+            ->has('licenses.data', 1)->where('licenses.data.0.issuing_authority', 'Authority C')
+            ->missing('licenses.data.0.document_storage_key')->where('types.0.name', 'facility'));
+        $this->actingAs($verifier)->putJson($item, $input)->assertForbidden();
+        $this->patch($item.'/decision', ['verification_status' => 'verified'])->assertSessionHasNoErrors();
+        $this->patchJson($item.'/decision', ['verification_status' => 'rejected'])->assertUnprocessable()->assertJsonValidationErrors('verification_status');
+        $this->actingAs($manager)->putJson($item, $input)->assertUnprocessable()->assertJsonValidationErrors('verification_status');
+        foreach (['created', 'updated', 'verified'] as $event) {
+            $this->assertDatabaseHas('audit_logs', ['action' => 'branch.license_'.$event, 'entity_id' => (string) $license->id, 'clinic_id' => 50]);
+        }
+        $this->assertStringNotContainsString('00042', DB::table('audit_logs')->where('entity_type', 'branch_license')->get()->pluck('action')->toJson());
+    }
+
+    public function test_database_protects_scope_jurisdiction_and_verified_history(): void
+    {
+        $other = $this->makeBranch(50, 'SECOND');
+        $data = ['clinic_id' => 50, 'branch_id' => $this->branch, 'license_type_id' => $this->type,
+            'license_number' => 'DB-1', 'issuing_authority' => 'Authority', 'issued_on' => '2025-01-01', 'created_at' => now()];
+        $table = DB::table('branch_licenses');
+        $id = $table->insertGetId($data);
+        $row = DB::table('branch_licenses')->where('id', $id);
+        $row->update(['verification_status' => 'verified']);
+        foreach ([
+            fn () => $table->insert([...$data, 'clinic_id' => 51]),
+            fn () => $table->insert([...$data, 'verification_status' => 'verified', 'license_number' => 'DB-2']),
+            fn () => $table->insert($data),
+            fn () => (clone $row)->update(['branch_id' => $other]),
+            fn () => (clone $row)->update(['issuing_authority' => 'Changed']),
+            fn () => (clone $row)->delete(),
+            fn () => DB::table('clinic_branches')->where('id', $this->branch)->update(['country_iso2' => 'PK']),
+        ] as $write) {
+            try {
+                DB::transaction($write);
+                $this->fail('Expected an invalid database write to fail.');
+            } catch (QueryException) {
+                $this->assertDatabaseHas('branch_licenses', ['id' => $id, 'branch_id' => $this->branch, 'verification_status' => 'verified']);
+            }
+        }
+    }
+
+    private function makeBranch(int $clinic, string $code): int
+    {
+        return DB::table('clinic_branches')->insertGetId(['clinic_id' => $clinic, 'code' => $code, 'name' => $code, 'country_iso2' => 'AF']);
+    }
+
+    private function makeType(string $code, string $scope, string $country = 'AF', bool $active = true): int
+    {
+        return DB::table('license_types')->insertGetId([
+            'country_code' => $country, 'code' => $code, 'name' => $code, 'applies_to' => $scope, 'is_active' => $active,
+        ]);
+    }
+
+    private function withPermission(string $ability): User
+    {
+        $user = User::factory()->create();
+        $role = DB::table('roles')->insertGetId([
+            'clinic_id' => null, 'code' => 'branch_license_'.$user->id, 'name' => 'Branch license role', 'scope' => 'platform', 'is_system' => false,
+        ]);
+        DB::table('user_roles')->insert(['user_id' => $user->id, 'role_id' => $role, 'assigned_by' => null, 'assigned_at' => now()]);
+        DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => Permission::where('code', $ability)->sole()->id]);
+
+        return $user;
+    }
+}

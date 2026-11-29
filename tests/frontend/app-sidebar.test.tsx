@@ -84,4 +84,13 @@ describe('Platform Admin sidebar', () => {
         expect(screen).not.toContain('Platform Admin');
         expect(groupToggles(screen)).toHaveLength(0);
     });
+
+    it('shows the Teeth link only with catalog access', () => {
+        expect(render({ viewTeeth: true })).toContain(
+            'href="/platform/master-data/teeth"',
+        );
+        expect(render({ manageMasterData: true })).not.toContain(
+            'href="/platform/master-data/teeth"',
+        );
+    });
 });

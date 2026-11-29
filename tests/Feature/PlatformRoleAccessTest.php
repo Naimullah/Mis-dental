@@ -93,6 +93,7 @@ class PlatformRoleAccessTest extends TestCase
         $this->assign($clinicUser, $this->roleId);
         $this->actingAs($clinicUser)->get('/platform/security/roles')->assertForbidden();
 
+        $this->ensureClinic(5);
         $clinicRole = DB::table('roles')->insertGetId([
             'clinic_id' => 5, 'code' => 'clinic_manager', 'name' => 'Clinic manager', 'scope' => 'clinic', 'is_system' => false,
         ]);
