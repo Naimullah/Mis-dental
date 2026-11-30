@@ -37,7 +37,7 @@ class PublicHolidayQuery
             ->with('administrativeArea:id,canonical_name');
 
         if ($filters['q'] !== '') {
-            $term = '%'.addcslashes(mb_strtolower($filters['q']), '!%_').'%';
+            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$term]);
         }
 

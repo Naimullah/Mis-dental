@@ -148,6 +148,21 @@ class PublicHolidayTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('holidays.data.0.name', 'Holiday 9'));
     }
 
+    public function test_search_treats_like_wildcards_as_plain_text(): void
+    {
+        $this->openAccess();
+        foreach (['100% closure', 'Half_day', 'Eid!', 'Plain holiday'] as $name) {
+            PublicHoliday::create($this->attributes(['name' => $name]));
+        }
+
+        foreach (['%' => '100% closure', '_' => 'Half_day', '!' => 'Eid!'] as $search => $name) {
+            $this->get(self::URL.'?country=AF&q='.urlencode($search))
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('holidays.total', 1)
+                    ->where('holidays.data.0.name', $name));
+        }
+    }
+
     public function test_filtered_exports(): void
     {
         $this->openAccess();
