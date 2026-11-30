@@ -6,7 +6,7 @@ use App\Models\Role;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
-/** Roles list for platform administrators: platform roles and clinic system templates. */
+/** Roles list for platform administrators: platform roles, clinic templates and clinics' own roles. */
 class RoleQuery
 {
     public const SORTS = ['name', 'code', 'scope'];
@@ -39,8 +39,8 @@ class RoleQuery
      */
     public function build(array $filters, string $locale = '', array $activeLocales = []): Builder
     {
-        // Clinic custom roles belong to their clinic and are not listed on the platform page.
-        $query = Role::query()->whereNull('clinic_id');
+        // Clinic custom roles are listed too: they are created and renamed from this page.
+        $query = Role::query();
 
         if ($locale !== '') {
             $query->whereHas('translations', fn (Builder $translations) => $translations->where('locale_code', $locale));

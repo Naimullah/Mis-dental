@@ -6,6 +6,8 @@ export type BranchRow = {
     id: number;
     code: string;
     name: string;
+    localized_name?: string;
+    public_description?: string | null;
     legal_entity_id?: number | null;
     legal_entity_name?: string | null;
     country_iso2: string | null;

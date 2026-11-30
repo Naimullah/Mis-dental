@@ -2,10 +2,13 @@
 
 namespace App\Services\Clinics;
 
+use App\Enums\BranchStatus;
 use App\Enums\ClinicFacilityType;
 use App\Enums\ClinicOwnershipType;
 use App\Enums\ClinicStatus;
 use App\Models\Clinic;
+use App\Models\ClinicBranch;
+use App\Models\Permission;
 use App\Models\User;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
@@ -13,6 +16,7 @@ use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -31,6 +35,7 @@ class ClinicService
     public function __construct(
         private readonly MainBranchCheck $mainBranch,
         private readonly AuditTrail $audit,
+        private readonly ClinicSupportedLocales $supportedLocales,
     ) {}
 
     /** @param array<string, mixed> $input */
@@ -46,6 +51,7 @@ class ClinicService
                 'logo_storage_key' => ['prohibited'],
             ], $this->messages())->validate();
 
+            $this->supportedLocales->ensureActive($data['default_locale_code']);
             $clinic = new Clinic;
             $clinic->code = $data['code'];
             $clinic->status = ClinicStatus::Draft;
@@ -55,6 +61,7 @@ class ClinicService
                 throw new RuntimeException('The clinic settings write was cancelled.');
             }
             $this->audit->record('clinic.created', 'clinic', $clinic->id, $actor);
+            $this->createMainBranch($actor, $clinic);
 
             return $clinic;
         });
@@ -83,7 +90,20 @@ class ClinicService
                 return $clinic;
             }
 
+            $defaultChanged = $clinic->isDirty('default_locale_code');
+            $localeWasEnabled = false;
+            if ($defaultChanged) {
+                Gate::forUser($actor)->authorize(Permission::MANAGE_CLINIC_SUPPORTED_LOCALES);
+                $this->supportedLocales->ensureActive($clinic->default_locale_code);
+                $this->supportedLocales->ensureDefaultCompatibleWithBranches($clinic, $clinic->default_locale_code);
+                $localeWasEnabled = $clinic->supportedLocales()->wherePivot('is_enabled', true)
+                    ->where('locales.code', $clinic->default_locale_code)->exists();
+            }
+
             $this->save($clinic);
+            if ($defaultChanged) {
+                $this->supportedLocales->recordDefault($actor, $clinic, $localeWasEnabled);
+            }
             $this->audit->record('clinic.updated', 'clinic', $clinic->id, $actor);
 
             return $clinic;
@@ -127,6 +147,21 @@ class ClinicService
 
             return $clinic;
         });
+    }
+
+    /** Every new clinic starts with a draft main branch; it is configured and activated through BranchService. */
+    private function createMainBranch(User $actor, Clinic $clinic): void
+    {
+        $branch = new ClinicBranch;
+        $branch->clinic_id = $clinic->id;
+        $branch->code = 'MAIN';
+        $branch->name = $clinic->name;
+        $branch->status = BranchStatus::Draft;
+        $branch->is_main_branch = true;
+        if (! $branch->save()) {
+            throw new RuntimeException('The main branch write was cancelled.');
+        }
+        $this->audit->record('branch.created', 'clinic_branch', $branch->id, $actor);
     }
 
     /** @return array<string, list<mixed>> */

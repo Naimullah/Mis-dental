@@ -64,7 +64,18 @@ class BranchAddressAuthorizationTest extends TestCase
             'name' => 'Branch address reader', 'is_system' => false,
         ]);
         DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => Permission::where('code', $code)->sole()->id]);
-        DB::table('user_roles')->insert(['role_id' => $role, 'user_id' => $user->id, 'assigned_at' => now()]);
+        $assign = fn () => DB::table('user_roles')->insert(['role_id' => $role, 'user_id' => $user->id, 'assigned_at' => now()]);
+        if ($user->scope === 'platform') {
+            $assign();
+        } else {
+            // A clinic user cannot hold a platform role at all.
+            try {
+                DB::transaction($assign);
+                $this->fail('A mixed-scope assignment was stored.');
+            } catch (\Illuminate\Database\QueryException) {
+                $this->addToAssertionCount(1);
+            }
+        }
 
         return $user;
     }

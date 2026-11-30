@@ -17,12 +17,14 @@ import type { RoleRow } from '@/types/role';
 
 export const ROLES_URL = '/platform/security/roles';
 
-/** Add or rename a custom platform role. System roles never reach this dialog. */
+/** Add or rename a custom platform or clinic role. System roles never reach this dialog. */
 export function RoleFormDialog({
     role = null,
     open,
     onOpenChange,
+    clinicOptions = [],
 }: {
+    clinicOptions?: { id: number; name: string }[];
     role?: RoleRow | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -33,7 +35,9 @@ export function RoleFormDialog({
         code: role?.code ?? '',
         name: role?.name ?? '',
         scope: 'platform',
+        clinic_id: '',
     });
+    const errors: Record<string, string | undefined> = form.errors;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -47,7 +51,10 @@ export function RoleFormDialog({
             form.transform((data) => ({ name: data.name }));
             form.put(`${ROLES_URL}/${role.id}`, options);
         } else {
-            form.transform((data) => data);
+            // A platform role has no clinic, so the field is left out entirely.
+            form.transform(({ clinic_id, ...data }) =>
+                data.scope === 'clinic' ? { ...data, clinic_id } : data,
+            );
             form.post(ROLES_URL, options);
         }
     };
@@ -61,9 +68,50 @@ export function RoleFormDialog({
                             {isEdit ? t('Edit role') : t('Add role')}
                         </DialogTitle>
                         <DialogDescription>
-                            {t('Custom platform role')}
+                            {t('Custom role')}
                         </DialogDescription>
                     </DialogHeader>
+
+                    {!isEdit && clinicOptions.length > 0 && (
+                        <div className="grid gap-2">
+                            <Label htmlFor="role-scope">{t('Scope')}</Label>
+                            <select
+                                id="role-scope"
+                                className="h-9 rounded-md border bg-background px-3 text-sm"
+                                value={form.data.scope}
+                                onChange={(event) =>
+                                    form.setData('scope', event.target.value)
+                                }
+                            >
+                                <option value="platform">{t('Platform')}</option>
+                                <option value="clinic">{t('Clinic')}</option>
+                            </select>
+                            {form.data.scope === 'clinic' && (
+                                <select
+                                    required
+                                    aria-label={t('Clinic')}
+                                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.clinic_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'clinic_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">
+                                        {t('Choose a clinic')}
+                                    </option>
+                                    {clinicOptions.map((clinic) => (
+                                        <option key={clinic.id} value={clinic.id}>
+                                            {clinic.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+                            <InputError message={errors.clinic_id} />
+                        </div>
+                    )}
 
                     <div className="grid gap-2">
                         <Label htmlFor="role-code">{t('Code')}</Label>

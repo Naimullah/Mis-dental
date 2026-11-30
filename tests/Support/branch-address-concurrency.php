@@ -39,7 +39,7 @@ $clinic = app(ClinicService::class)->create($actor, [
     'code' => 'T0202-RACE', 'name' => 'Concurrency fixture', 'facility_type' => 'dental_clinic',
     'ownership_type' => 'private', 'default_locale_code' => 'en',
 ]);
-$branch = app(BranchService::class)->create($actor, $clinic->id, ['code' => 'MAIN', 'name' => 'Race test', 'country_iso2' => 'AF']);
+$branch = app(BranchService::class)->create($actor, $clinic->id, ['code' => 'RACE', 'name' => 'Race test', 'country_iso2' => 'AF']);
 $workers = array_map(fn (string $city): Process => new Process([
     PHP_BINARY, __FILE__, 'write', (string) $actor->id, (string) $clinic->id, (string) $branch->id, $city,
 ], base_path(), timeout: 20), ['First', 'Second']);

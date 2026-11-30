@@ -8,6 +8,7 @@
         "dev": "vp dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
+        "test": "vp test run && node --test tests/frontend/countries-query.test.mjs",
         "types:check": "tsc --noEmit"
     },
     "dependencies": {

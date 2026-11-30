@@ -52,6 +52,10 @@ class ClinicTest extends TestCase
 
         $this->assertSame(['KBL-SMILE', 'Smile Dental', null, ClinicStatus::Draft], [$clinic->code, $clinic->name, $clinic->short_name, $clinic->fresh()->status]);
         $this->assertSame(1, $this->audits('clinic.created', $clinic->id));
+        $this->assertSame(1, $clinic->branches()->count());
+        $this->assertDatabaseHas('clinic_branches', [
+            'clinic_id' => $clinic->id, 'code' => 'MAIN', 'status' => 'draft', 'is_main_branch' => true,
+        ]);
     }
 
     public function test_invalid_input_is_rejected_without_writing(): void

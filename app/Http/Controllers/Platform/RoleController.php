@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Models\Clinic;
 use App\Models\Locale;
 use App\Models\Role;
 use App\Models\RoleTranslation;
@@ -44,7 +45,15 @@ class RoleController extends Controller
             ];
         }
 
+        $clinicNames = Clinic::query()->orderBy('name')->orderBy('id')->pluck('name', 'id');
+
         return Inertia::render('platform/security/roles/index', [
+            'clinicOptions' => Clinic::query()->where('status', '<>', 'closed')->orderBy('name')->orderBy('id')->get(['id', 'name']),
+            'roleClinics' => (object) collect($roles->items())->whereNotNull('clinic_id')
+                ->mapWithKeys(fn (Role $role) => [$role->id => $clinicNames[$role->clinic_id] ?? null])->all(),
+            // Roles of a closed clinic can no longer be renamed, so no Edit is offered for them.
+            'closedClinicRoles' => collect($roles->items())->whereNotNull('clinic_id')
+                ->whereIn('clinic_id', Clinic::query()->where('status', 'closed')->pluck('id'))->pluck('id')->values(),
             'roles' => $roles->through(fn (Role $role): array => [
                 'id' => $role->id,
                 'code' => $role->code,

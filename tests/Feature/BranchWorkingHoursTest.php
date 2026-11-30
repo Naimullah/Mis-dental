@@ -154,14 +154,14 @@ class BranchWorkingHoursTest extends TestCase
 
     public function test_a_closed_clinic_or_branch_is_frozen(): void
     {
-        DB::table('clinic_branches')->where('id', $this->branch)->update(['status' => 'closed']);
+        $second = DB::table('clinic_branches')->insertGetId(['clinic_id' => 50, 'code' => 'SECOND', 'name' => 'Second']);
+        DB::table('clinic_branches')->where('id', $second)->update(['status' => 'closed']);
         try {
-            $this->replace([['weekday' => 0, 'opens_at' => '08:00', 'closes_at' => '12:00']]);
+            app(BranchWorkingHoursService::class)->replace($this->owner, Clinic::findOrFail(50), ClinicBranch::findOrFail($second), [['weekday' => 0, 'opens_at' => '08:00', 'closes_at' => '12:00']]);
             $this->fail('Changed a closed branch');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('status', $e->errors());
         }
-        DB::table('clinic_branches')->where('id', $this->branch)->update(['status' => 'active']);
         DB::table('clinics')->where('id', 50)->update(['status' => 'closed']);
         try {
             $this->replace([['weekday' => 0, 'opens_at' => '08:00', 'closes_at' => '12:00']]);

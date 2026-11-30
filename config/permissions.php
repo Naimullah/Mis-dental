@@ -66,6 +66,41 @@ return [
             'sensitivity' => PermissionSensitivity::High->value,
         ],
         [
+            'code' => Permission::VIEW_CLINIC_SUBSCRIPTIONS,
+            'description' => 'View clinic subscription terms and coverage.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_CLINIC_SUBSCRIPTIONS,
+            'description' => 'Assign plans, transition terms, and manage renewal preferences.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_PLAN_ENTITLEMENTS,
+            'description' => 'View global plan entitlements.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_PLAN_ENTITLEMENTS,
+            'description' => 'Configure features and limits for draft plans.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_SUBSCRIPTION_PLANS,
+            'description' => 'View the global subscription plan catalog.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::EDIT_SUBSCRIPTION_PLANS,
+            'description' => 'Create and rename global subscription plans.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::CHANGE_SUBSCRIPTION_PLAN_STATUS,
+            'description' => 'Activate and retire global subscription plans.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
             'code' => Permission::VIEW_CLINICS,
             'description' => 'View clinics (tenants) and their onboarding status.',
             'sensitivity' => PermissionSensitivity::High->value,
@@ -157,6 +192,211 @@ return [
             'code' => Permission::MANAGE_BRANCH_WORKING_HOURS,
             'description' => 'Replace the weekly working hours of a branch.',
             'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_CLINIC_UI_TRANSLATIONS,
+            'description' => 'View clinic interface translation overrides.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::EDIT_CLINIC_UI_TRANSLATIONS,
+            'description' => 'Submit clinic interface translation overrides for review.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::REVIEW_CLINIC_UI_TRANSLATIONS,
+            'description' => 'Approve or reject clinic interface translation overrides.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_BRANCH_SUPPORTED_LOCALES,
+            'description' => 'View branch language overrides.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_BRANCH_SUPPORTED_LOCALES,
+            'description' => 'Manage branch language overrides and defaults.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_CLINIC_SUPPORTED_LOCALES,
+            'description' => 'View languages configured for clinics.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_CLINIC_SUPPORTED_LOCALES,
+            'description' => 'Enable, disable and set default clinic languages.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_BRANCH_SETTINGS,
+            'description' => 'View branch settings and inherited values.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::MANAGE_BRANCH_SETTINGS,
+            'description' => 'Update branch settings and reset overrides.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_BRANCH_TRANSLATIONS,
+            'description' => 'View branch display names and descriptions per language.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_BRANCH_TRANSLATIONS,
+            'description' => 'Add, change and remove branch translations.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_BRANCH_MEMBERSHIPS,
+            'description' => 'View which clinic users belong to a branch.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::MANAGE_BRANCH_MEMBERSHIPS,
+            'description' => 'Grant, change, suspend and revoke branch memberships.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_BRANCH_ROLES,
+            'description' => 'View the clinic roles of a branch membership.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::MANAGE_BRANCH_ROLES,
+            'description' => 'Assign and remove clinic roles of a branch membership.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_CROSS_BORDER_APPROVALS,
+            'description' => 'View cross-border access approvals.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::SUBMIT_CROSS_BORDER_APPROVALS,
+            'description' => 'Submit cross-border access requests.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::DECIDE_CROSS_BORDER_APPROVALS,
+            'description' => 'Approve, deny and revoke cross-border access requests.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_SUBSCRIPTION_PLAN_PRICES,
+            'description' => 'View subscription plan prices.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_SUBSCRIPTION_PLAN_PRICES,
+            'description' => 'Add, correct and end subscription plan prices.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_SUBSCRIPTION_EVENTS,
+            'description' => 'View clinic subscription history.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_SUBSCRIPTION_PLAN_TRANSLATIONS,
+            'description' => 'View subscription plan translations.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_SUBSCRIPTION_PLAN_TRANSLATIONS,
+            'description' => 'Add, change and remove subscription plan translations.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_POSITIONS,
+            'description' => 'View positions in clinic departments.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_POSITIONS,
+            'description' => 'Create, rename and change the status of positions.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_DEPARTMENTS,
+            'description' => 'View clinic departments.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_DEPARTMENTS,
+            'description' => 'Add, rename, deactivate and reactivate departments.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_CLINIC_USERS,
+            'description' => 'View clinic user accounts.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::MANAGE_CLINIC_USERS,
+            'description' => 'Create, change, deactivate and reactivate clinic user accounts.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_EMPLOYEES,
+            'description' => 'View employees.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::MANAGE_EMPLOYEES,
+            'description' => 'Hire, change and terminate employees.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::VIEW_EMPLOYEE_ASSIGNMENTS,
+            'description' => 'View employee branch assignments.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::MANAGE_EMPLOYEE_ASSIGNMENTS,
+            'description' => 'Create, change, end and cancel employee branch assignments.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_DENTISTS,
+            'description' => 'View dentists.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::MANAGE_DENTISTS,
+            'description' => 'Register and change dentists.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_DENTIST_ASSIGNMENTS,
+            'description' => 'View dentist branch assignments.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::MANAGE_DENTIST_ASSIGNMENTS,
+            'description' => 'Create, change, end and cancel dentist branch assignments.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_DEPARTMENT_TRANSLATIONS,
+            'description' => 'View department translations.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_DEPARTMENT_TRANSLATIONS,
+            'description' => 'Add, change and remove department translations.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::VIEW_POSITION_TRANSLATIONS,
+            'description' => 'View position translations.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_POSITION_TRANSLATIONS,
+            'description' => 'Add, change and remove position translations.',
+            'sensitivity' => PermissionSensitivity::Low->value,
         ],
         [
             'code' => Permission::VIEW_BRANCH_CLOSURES,

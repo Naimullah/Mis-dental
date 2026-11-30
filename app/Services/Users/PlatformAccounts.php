@@ -5,6 +5,7 @@ namespace App\Services\Users;
 use App\Concerns\PasswordValidationRules;
 use App\Models\User;
 use App\Models\Permission;
+use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Database\Query\Builder;
@@ -20,11 +21,23 @@ class PlatformAccounts
 {
     use PasswordValidationRules;
 
+    /** The kind of account this service maintains, and the permission that allows it. */
+    protected function scope(): string
+    {
+        return 'platform';
+    }
+
+    protected function permission(): string
+    {
+        return Permission::MANAGE_USERS;
+    }
+
     /** @param array<string, mixed> $input */
     public function save(User $actor, User $account, array $input): void
     {
-        Gate::forUser($actor)->authorize(Permission::MANAGE_USERS);
-        abort_if($account->exists && $account->scope !== 'platform', 404);
+        Gate::forUser($actor)->authorize($this->permission());
+        abort_if($account->exists && $account->scope !== $this->scope(), 404);
+        $this->protectOwner($actor, $account);
         foreach (['username', 'email', 'name'] as $field) {
             if (is_string($input[$field] ?? null)) {
                 $value = SafeText::normalize($input[$field]);
@@ -43,7 +56,7 @@ class PlatformAccounts
             'username' => ['bail', 'required', 'string', 'max:64', 'regex:/\A[a-z0-9][a-z0-9._-]*\z/', $username],
             'email' => ['bail', 'required', 'string', 'email', 'max:255', $email],
             'name' => ['bail', 'required', 'string', 'max:255', SafeText::rule()],
-            'scope' => ['required', Rule::in(['platform'])],
+            'scope' => ['required', Rule::in([$this->scope()])],
             'locale_code' => ['nullable', 'string', 'max:20', Rule::exists('locales', 'code')
                 ->where(fn (Builder $query) => $query->where('is_active', true))],
             'password' => $account->exists ? ['prohibited'] : $this->passwordRules(),
@@ -51,6 +64,8 @@ class PlatformAccounts
         unset($attributes['scope']);
         if ($account->exists) {
             unset($attributes['password']);
+        } else {
+            $attributes['scope'] = $this->scope();
         }
 
         $created = ! $account->exists;
@@ -77,7 +92,8 @@ class PlatformAccounts
 
     public function setActive(User $actor, User $account, bool $active): void
     {
-        Gate::forUser($actor)->authorize(Permission::MANAGE_USERS);
+        Gate::forUser($actor)->authorize($this->permission());
+        $this->protectOwner($actor, $account);
         if (! $active && $actor->is($account)) {
             throw ValidationException::withMessages(['is_active' => __('You cannot deactivate your own account.')]);
         }
@@ -98,20 +114,28 @@ class PlatformAccounts
         });
     }
 
+    /** Only the configured platform owner may change the owner account, whoever else maintains accounts. */
+    private function protectOwner(User $actor, User $account): void
+    {
+        abort_if($account->exists && $account->id === config('role-permissions.owner_user_id') && ! $actor->is($account), 403);
+    }
+
     private function lockMaintainer(User $actor, User $account): User
     {
         // Lock both accounts in ID order so maintenance between two maintainers cannot deadlock.
         $ids = $account->exists ? [$actor->id, $account->id] : [$actor->id];
         $maintainer = User::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get()->find($actor->id);
         abort_unless($maintainer instanceof User, 403);
-        Gate::forUser($maintainer)->authorize(Permission::MANAGE_USERS);
+        // A grant remembered earlier in this request may have been revoked since.
+        app(PlatformAccess::class)->forget($maintainer);
+        Gate::forUser($maintainer)->authorize($this->permission());
 
         return $maintainer;
     }
 
     private function locked(User $account): User
     {
-        return User::query()->where('scope', 'platform')->whereKey($account->id)->lockForUpdate()->firstOrFail();
+        return User::query()->where('scope', $this->scope())->whereKey($account->id)->lockForUpdate()->firstOrFail();
     }
 
     private function audit(User $actor, User $account, string $action): void

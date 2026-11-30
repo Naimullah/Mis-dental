@@ -70,6 +70,14 @@ class ClinicController extends Controller
                     'name' => $locale->native_name ?: $locale->english_name,
                 ]),
             'canManage' => $request->user()?->can(Permission::MANAGE_CLINICS) ?? false,
+            'canManageSupportedLocales' => $request->user()->can(Permission::MANAGE_CLINIC_SUPPORTED_LOCALES),
+            'canViewDentists' => $request->user()->can(Permission::VIEW_DENTISTS),
+            'canViewEmployees' => $request->user()->can(Permission::VIEW_EMPLOYEES),
+            'canViewDepartments' => $request->user()->can(Permission::VIEW_DEPARTMENTS),
+            'canViewCrossBorderApprovals' => $request->user()->can(Permission::VIEW_CROSS_BORDER_APPROVALS),
+            'canViewSubscriptions' => $request->user()->can(Permission::VIEW_CLINIC_SUBSCRIPTIONS),
+            'canViewUiTranslations' => $request->user()->can(Permission::VIEW_CLINIC_UI_TRANSLATIONS),
+            'canViewSupportedLocales' => $request->user()->can(Permission::VIEW_CLINIC_SUPPORTED_LOCALES),
             'canTranslate' => $canTranslate,
             'translationLocales' => $canTranslate
                 ? Locale::query()->orderBy('english_name')->get(['code', 'english_name', 'native_name', 'is_active'])

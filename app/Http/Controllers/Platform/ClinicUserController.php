@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Controllers\Platform;
+
+use App\Http\Controllers\Controller;
+use App\Models\Locale;
+use App\Models\Permission;
+use App\Models\User;
+use App\Services\Users\ClinicAccounts;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Clinic user accounts. Which clinic a user belongs to follows from their branch memberships. */
+class ClinicUserController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'sort' => ['sometimes', Rule::in(['name', 'username', 'email', 'is_active'])],
+            'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
+        ]) + ['q' => null, 'status' => null, 'sort' => 'name', 'direction' => 'asc'];
+
+        $query = User::query()->where('scope', 'clinic')
+            ->select(['id', 'username', 'name', 'email', 'locale_code', 'is_active'])
+            ->selectSub(DB::table('user_branch_memberships')
+                ->join('clinics', 'clinics.id', '=', 'user_branch_memberships.clinic_id')
+                ->whereColumn('user_branch_memberships.user_id', 'users.id')
+                ->select('clinics.name')->limit(1), 'clinic_name');
+        if (filled($filters['q'])) {
+            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->where(fn ($match) => $match
+                ->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(username) LIKE ? ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(email) LIKE ? ESCAPE '!'", [$term]));
+        }
+        if ($filters['status'] !== null) {
+            $query->where('is_active', $filters['status'] === 'active');
+        }
+
+        return Inertia::render('platform/tenants/clinic-users/index', [
+            'filters' => $filters,
+            'accounts' => $query->orderBy($filters['sort'], $filters['direction'])->orderBy('id')->paginate(20)->withQueryString(),
+            'languageOptions' => Locale::query()->where('is_active', true)->orderBy('code')->get(['code', 'english_name']),
+            'canManage' => $request->user()->can(Permission::MANAGE_CLINIC_USERS),
+        ]);
+    }
+
+    public function store(Request $request, ClinicAccounts $accounts): RedirectResponse
+    {
+        $accounts->save($request->user(), new User, [...$request->all(), 'scope' => $request->input('scope', 'clinic')]);
+
+        return back();
+    }
+
+    public function update(Request $request, User $account, ClinicAccounts $accounts): RedirectResponse
+    {
+        $accounts->save($request->user(), $account, [...$request->all(), 'scope' => $request->input('scope', 'clinic')]);
+
+        return back();
+    }
+
+    public function status(Request $request, User $account, ClinicAccounts $accounts): RedirectResponse
+    {
+        $request->validate(['is_active' => ['required', 'boolean']]);
+        $accounts->setActive($request->user(), $account, $request->boolean('is_active'));
+
+        return back();
+    }
+}

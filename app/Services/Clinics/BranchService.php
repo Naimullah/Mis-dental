@@ -7,6 +7,7 @@ use App\Enums\ClinicLegalEntityStatus;
 use App\Enums\ClinicStatus;
 use App\Models\Clinic;
 use App\Models\ClinicBranch;
+use App\Models\Permission;
 use App\Models\User;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
@@ -15,6 +16,7 @@ use DateTimeZone;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -29,7 +31,10 @@ use RuntimeException;
  */
 class BranchService
 {
-    public function __construct(private readonly AuditTrail $audit) {}
+    public function __construct(
+        private readonly AuditTrail $audit,
+        private readonly BranchSupportedLocales $supportedLocales,
+    ) {}
 
     /** @param array<string, mixed> $input */
     public function create(User $actor, int $clinicId, array $input): ClinicBranch
@@ -37,7 +42,7 @@ class BranchService
         $this->assertPlatformActor($actor);
 
         return $this->write(function () use ($actor, $clinicId, $input): ClinicBranch {
-            $this->openClinic($clinicId);
+            $clinic = $this->openClinic($clinicId);
 
             $data = Validator::make($this->normalize($input), [
                 'code' => ['bail', 'required', 'string', 'regex:'.ClinicService::CODE_PATTERN,
@@ -54,6 +59,7 @@ class BranchService
             $branch->status = BranchStatus::Draft;
             $branch->is_main_branch = false;
             $branch->fill($this->details($data));
+            $this->supportedLocales->ensureDefaultAllowed($clinic, $branch, $branch->default_locale_code);
             if ($branch->isDirty('country_iso2') && $branch->addresses()->exists()) {
                 throw ValidationException::withMessages(['country_iso2' => __('Branch country cannot change while addresses exist.')]);
             }
@@ -73,7 +79,7 @@ class BranchService
         $this->assertPlatformActor($actor);
 
         return $this->write(function () use ($actor, $clinicId, $branchId, $input): ClinicBranch {
-            $this->openClinic($clinicId);
+            $clinic = $this->openClinic($clinicId);
             $branch = $this->lockBranch($clinicId, $branchId);
             if ($branch->status === BranchStatus::Closed) {
                 throw ValidationException::withMessages(['status' => __('A closed branch cannot be changed.')]);
@@ -87,12 +93,21 @@ class BranchService
                 'clinic_id' => ['missing'],
             ], $this->messages())->validate();
 
+            $previousLocale = $branch->default_locale_code;
             $branch->fill($this->details($data));
+            $defaultChanged = $branch->isDirty('default_locale_code');
+            if ($defaultChanged) {
+                Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_SUPPORTED_LOCALES);
+                $this->supportedLocales->ensureDefaultAllowed($clinic, $branch, $branch->default_locale_code);
+            }
             if (! $branch->isDirty()) {
                 return $branch;
             }
 
             $this->save($branch);
+            if ($defaultChanged) {
+                $this->supportedLocales->recordDefault($actor, $branch, $branch->default_locale_code ?? $previousLocale);
+            }
             $this->audit->record('branch.updated', 'clinic_branch', $branch->id, $actor);
 
             return $branch;
@@ -125,6 +140,9 @@ class BranchService
             if ($next === BranchStatus::Active && ! $this->isConfigured($branch)) {
                 throw ValidationException::withMessages(['status' => __("Set the branch's country, time zone, currency and language first.")]);
             }
+            if ($next === BranchStatus::Active) {
+                $this->supportedLocales->ensureDefaultAllowed($clinic, $branch, $branch->default_locale_code);
+            }
             if ($next === BranchStatus::Active && ! $this->hasRegisteredLegalEntity($branch)) {
                 throw ValidationException::withMessages(['status' => __('Assign a registered legal entity from this clinic first.')]);
             }
@@ -152,7 +170,7 @@ class BranchService
         $this->assertPlatformActor($actor);
 
         return $this->write(function () use ($actor, $clinicId, $branchId): ClinicBranch {
-            $this->openClinic($clinicId);
+            $clinic = $this->openClinic($clinicId);
             $branch = $this->lockBranch($clinicId, $branchId);
 
             if ($branch->is_main_branch) {

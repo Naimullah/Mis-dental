@@ -90,7 +90,7 @@ class PlatformRoleAccessTest extends TestCase
     {
         $this->grant($this->roleId, Permission::MANAGE_ROLES);
         $clinicUser = User::factory()->create(['scope' => 'clinic']);
-        $this->assign($clinicUser, $this->roleId);
+        $this->assertRefused(fn () => $this->assign($clinicUser, $this->roleId));
         $this->actingAs($clinicUser)->get('/platform/security/roles')->assertForbidden();
 
         $this->ensureClinic(5);
@@ -99,7 +99,7 @@ class PlatformRoleAccessTest extends TestCase
         ]);
         $this->grant($clinicRole, Permission::MANAGE_ROLES);
         $platformUser = User::factory()->create();
-        $this->assign($platformUser, $clinicRole);
+        $this->assertRefused(fn () => $this->assign($platformUser, $clinicRole));
         $this->actingAs($platformUser)->get('/platform/security/roles')->assertForbidden();
     }
 
@@ -127,6 +127,17 @@ class PlatformRoleAccessTest extends TestCase
             ?? DB::table('permissions')->insertGetId(['code' => $permission, 'description' => 'Test only', 'sensitivity' => 'critical']);
 
         DB::table('role_permissions')->insert(['role_id' => $roleId, 'permission_id' => (int) $permissionId]);
+    }
+
+    /** The database itself refuses an assignment that mixes platform and clinic scopes. */
+    private function assertRefused(callable $write): void
+    {
+        try {
+            DB::transaction($write);
+            $this->fail('A mixed-scope assignment was stored.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->addToAssertionCount(1);
+        }
     }
 
     private function assign(User $user, int $roleId): void

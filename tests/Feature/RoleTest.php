@@ -87,7 +87,7 @@ class RoleTest extends TestCase
         $role = $this->service()->create($actor, ['code' => '  Support_Desk ', 'name' => ' Support desk ', 'scope' => 'platform']);
         $this->assertSame(['support_desk', 'Support desk', 'platform', false, null], [$role->code, $role->name, $role->scope, $role->is_system, $role->clinic_id]);
 
-        $this->assertInvalid(fn () => $this->service()->create($actor, ['code' => 'night_shift', 'name' => 'Night', 'scope' => 'clinic']), 'scope');
+        $this->assertInvalid(fn () => $this->service()->create($actor, ['code' => 'night_shift', 'name' => 'Night', 'scope' => 'clinic']), 'clinic_id');
         $this->assertInvalid(fn () => $this->service()->create($actor, ['code' => 'platform_admin', 'name' => 'Copy', 'scope' => 'platform']), 'code');
         $this->assertInvalid(fn () => $this->service()->create($actor, ['code' => 'with_flag', 'name' => 'Flag', 'scope' => 'platform', 'is_system' => true]), 'is_system');
         $this->assertInvalid(fn () => $this->service()->create($actor, ['code' => 'with_clinic', 'name' => 'Clinic', 'scope' => 'platform', 'clinic_id' => 5]), 'clinic_id');
@@ -186,26 +186,26 @@ class RoleTest extends TestCase
         $actor = $this->platformUser();
         config(['roles.maintainer_ids' => [(string) $actor->id]]);
         $this->service()->create($actor, ['code' => 'support_desk', 'name' => 'Support desk', 'scope' => 'platform']);
-        // A clinic's own role is never listed on the platform page.
+        // A clinic's own role is listed too, since this page creates and renames it.
         $this->ensureClinic(7);
         DB::table('roles')->insert(['clinic_id' => 7, 'code' => 'night_shift', 'name' => 'Night shift', 'scope' => 'clinic', 'is_system' => false]);
         $this->actingAs($actor);
 
         $this->get(self::URL)->assertInertia(fn (Assert $page) => $page
-            ->where('roles.total', 9)
+            ->where('roles.total', 10)
             ->where('roles.data.0.name', 'Clinic Sub Administrator')
             ->where('filters', ['q' => '', 'scope' => 'all', 'kind' => 'all', 'sort' => 'name', 'dir' => 'asc', 'per_page' => 25]));
 
         $this->get(self::URL.'?scope=platform')->assertInertia(fn (Assert $page) => $page->where('roles.total', 2));
         $this->get(self::URL.'?kind=custom')->assertInertia(fn (Assert $page) => $page
-            ->where('roles.total', 1)
-            ->where('roles.data.0', ['id' => (int) Role::query()->where('code', 'support_desk')->value('id'), 'code' => 'support_desk', 'name' => 'Support desk', 'scope' => 'platform', 'is_system' => false]));
+            ->where('roles.total', 2)
+            ->where('roles.data.1', ['id' => (int) Role::query()->where('code', 'support_desk')->value('id'), 'code' => 'support_desk', 'name' => 'Support desk', 'scope' => 'platform', 'is_system' => false]));
         $this->get(self::URL.'?kind=system&scope=clinic')->assertInertia(fn (Assert $page) => $page->where('roles.total', 7));
         $this->get(self::URL.'?q=ADMIN')->assertInertia(fn (Assert $page) => $page->where('roles.total', 3));
         $this->get(self::URL.'?q=%25')->assertInertia(fn (Assert $page) => $page->where('roles.total', 0));
         $this->get(self::URL.'?sort=code&dir=desc')->assertInertia(fn (Assert $page) => $page->where('roles.data.0.code', 'support_desk'));
         $this->get(self::URL.'?per_page=10&sort=bogus&scope=x&kind=y')->assertInertia(fn (Assert $page) => $page
-            ->has('roles.data', 9)
+            ->has('roles.data', 10)
             ->where('filters.per_page', 10)
             ->where('filters.sort', 'name')
             ->where('filters.scope', 'all')
@@ -225,7 +225,7 @@ class RoleTest extends TestCase
         $this->put(self::URL."/{$id}", ['name' => 'Help desk'])->assertSessionHasNoErrors();
         $this->assertSame('Help desk', Role::query()->whereKey($id)->value('name'));
 
-        $this->post(self::URL, ['code' => 'night_shift', 'name' => 'Night', 'scope' => 'clinic'])->assertSessionHasErrors('scope');
+        $this->post(self::URL, ['code' => 'night_shift', 'name' => 'Night', 'scope' => 'clinic'])->assertSessionHasErrors('clinic_id');
         $this->put(self::URL."/{$id}", ['name' => 'X', 'code' => 'renamed'])->assertSessionHasErrors('code');
 
         $system = (int) Role::query()->where('code', 'platform_admin')->value('id');

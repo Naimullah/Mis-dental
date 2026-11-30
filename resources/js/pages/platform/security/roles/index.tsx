@@ -52,7 +52,14 @@ export default function RolesIndex({
     languageOptions,
     translationLocale,
     roleTranslations,
-}: Props) {
+    clinicOptions = [],
+    roleClinics = {},
+    closedClinicRoles = [],
+}: Props & {
+    closedClinicRoles?: number[];
+    clinicOptions?: { id: number; name: string }[];
+    roleClinics?: Record<number, string>;
+}) {
     const { t } = useTrans();
     const [search, setSearch] = useState(filters.q);
     const [creating, setCreating] = useState(false);
@@ -144,7 +151,7 @@ export default function RolesIndex({
 
     const actions = (role: RoleRow) => (
         <div className="flex flex-wrap gap-2">
-            {!role.is_system && (
+            {!role.is_system && !closedClinicRoles.includes(role.id) && (
                 <Button
                     variant="outline"
                     size="sm"
@@ -154,19 +161,27 @@ export default function RolesIndex({
                     {t('Edit')}
                 </Button>
             )}
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setTranslationRoleId(role.id)}
-            >
-                {t('Translations')}
-            </Button>
+            {/* A clinic's own role has no translations of its own. */}
+            {!roleClinics[role.id] && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setTranslationRoleId(role.id)}
+                >
+                    {t('Translations')}
+                </Button>
+            )}
         </div>
     );
 
     const roleName = (role: RoleRow) => (
         <>
             <bdi>{roleTranslations[role.id]?.display_name ?? role.name}</bdi>
+            {roleClinics[role.id] && (
+                <div className="text-xs text-muted-foreground">
+                    <bdi>{roleClinics[role.id]}</bdi>
+                </div>
+            )}
             {roleTranslations[role.id]?.description && (
                 <p className="text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
                     <bdi>{roleTranslations[role.id].description}</bdi>
@@ -184,7 +199,7 @@ export default function RolesIndex({
                     <Heading
                         title={t('Roles')}
                         description={t(
-                            'System roles come from the version-controlled catalog and cannot be changed here. Custom platform roles can be added and renamed.',
+                            'System roles come from the version-controlled catalog and cannot be changed here. Custom platform and clinic roles can be added and renamed.',
                         )}
                     />
                     <Button onClick={() => setCreating(true)}>
@@ -418,6 +433,7 @@ export default function RolesIndex({
                 key={creating ? 'create-open' : 'create-closed'}
                 open={creating}
                 onOpenChange={setCreating}
+                clinicOptions={clinicOptions}
             />
             <RoleFormDialog
                 key={editing ? `edit-${editing.id}` : 'edit-closed'}

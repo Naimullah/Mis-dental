@@ -39,3 +39,13 @@ Set `PERMISSION_DEFINITION_MAINTAINER_IDS` to grant approved platform users acce
 ## Platform user accounts
 
 Set `PLATFORM_ACCOUNT_MAINTAINER_IDS` to a comma-separated list of approved platform user IDs, then refresh the configuration cache. The list defaults to empty. Account changes are recorded in the application log with the actor ID, account ID, and action.
+
+## Clinic branch diagnostics
+
+Run `php artisan clinics:diagnose-branches` to list clinics with no branches or no designated main branch. The command only reads the configured database.
+
+Before remediating, have the owner approve the affected clinic IDs and verify existing branches, legal entities, and branch details. In Platform Admin, use the clinic’s Branches page to create a draft branch only if the clinic lacks the intended branch. Use verified information to configure and activate the branch, then select **Make main**. For a clinic that already has the intended active branch, use **Make main** directly. These operations use the existing scoped transactions and audit events. Re-run the diagnostic after each approved clinic. A draft can remain pending if verified details are unavailable.
+
+## Frontend regression tests
+
+Run `npm test` to execute the Vitest suite and the native Node Countries query suite. To run the Countries query tests alone, use `node --test tests/frontend/countries-query.test.mjs`.

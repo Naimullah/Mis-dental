@@ -170,6 +170,21 @@ describe('Branches screen', () => {
         expect(render({ rows: [] })).toContain('No branches found.');
     });
 
+    it('renders the resolved branch name and description as text', () => {
+        const html = render({
+            rows: [
+                {
+                    ...main,
+                    localized_name: 'شعبه مرکزی',
+                    public_description: '<b>توضیحات</b>',
+                },
+            ],
+        });
+
+        expect(html).toContain('<bdi>شعبه مرکزی</bdi>');
+        expect(html).toContain('&lt;b&gt;توضیحات&lt;/b&gt;');
+    });
+
     it('marks an active branch awaiting a legal entity and hides promotion', () => {
         const screen = render({
             rows: [

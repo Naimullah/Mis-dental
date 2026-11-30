@@ -4,7 +4,12 @@ use App\Http\Controllers\Platform\BranchController;
 use App\Http\Controllers\Platform\BranchAddressController;
 use App\Http\Controllers\Platform\BranchContactController;
 use App\Http\Controllers\Platform\BranchLicenseController;
+use App\Http\Controllers\Platform\BranchMembershipController;
+use App\Http\Controllers\Platform\BranchRoleController;
 use App\Http\Controllers\Platform\BranchClosureController;
+use App\Http\Controllers\Platform\BranchSettingsController;
+use App\Http\Controllers\Platform\BranchSupportedLocaleController;
+use App\Http\Controllers\Platform\BranchTranslationController;
 use App\Http\Controllers\Platform\BranchWorkingHoursController;
 use App\Http\Controllers\Platform\ClinicAddressController;
 use App\Http\Controllers\Platform\ClinicContactController;
@@ -12,7 +17,20 @@ use App\Http\Controllers\Platform\ClinicController;
 use App\Http\Controllers\Platform\ClinicLicenseController;
 use App\Http\Controllers\Platform\ClinicLegalEntityController;
 use App\Http\Controllers\Platform\ClinicSettingsController;
+use App\Http\Controllers\Platform\ClinicSubscriptionController;
+use App\Http\Controllers\Platform\SubscriptionEventController;
+use App\Http\Controllers\Platform\ClinicSupportedLocaleController;
+use App\Http\Controllers\Platform\ClinicUiTranslationController;
+use App\Http\Controllers\Platform\CrossBorderApprovalController;
+use App\Http\Controllers\Platform\DentistAssignmentController;
+use App\Http\Controllers\Platform\DentistController;
+use App\Http\Controllers\Platform\DepartmentController;
+use App\Http\Controllers\Platform\EmployeeAssignmentController;
+use App\Http\Controllers\Platform\EmployeeController;
+use App\Http\Controllers\Platform\HrNameTranslationController;
+use App\Http\Controllers\Platform\PositionController;
 use App\Http\Controllers\Platform\ClinicTranslationController;
+use App\Http\Controllers\Platform\ClinicUserController;
 use App\Http\Controllers\Platform\LegalEntityTaxRegistrationController;
 use App\Models\Permission;
 use Illuminate\Support\Facades\Route;
@@ -100,6 +118,103 @@ Route::prefix('platform/tenants/clinic-legal-entities')
         });
     });
 
+// T05.01 sidebar entry: departments of all clinics. Changes happen on each clinic's own page.
+Route::get('platform/tenants/departments', [DepartmentController::class, 'all'])
+    ->middleware(['auth', 'can:'.Permission::VIEW_DEPARTMENTS])
+    ->name('platform.tenants.departments.index');
+
+// Clinic user accounts. Deactivated, never deleted from here.
+Route::prefix('platform/tenants/clinic-users')
+    ->name('platform.tenants.clinic-users.')
+    ->where(['account' => '[0-9]+'])
+    ->middleware(['auth', 'can:'.Permission::VIEW_CLINIC_USERS])
+    ->group(function () {
+        Route::get('/', [ClinicUserController::class, 'index'])->name('index');
+        Route::middleware('can:'.Permission::MANAGE_CLINIC_USERS)->group(function () {
+            Route::post('/', [ClinicUserController::class, 'store'])->name('store');
+            Route::put('/{account}', [ClinicUserController::class, 'update'])->name('update');
+            Route::patch('/{account}/status', [ClinicUserController::class, 'status'])->name('status');
+        });
+    });
+
+// T05.03 and T05.07 sidebar entries across all clinics, and each clinic's own pages. No delete routes.
+Route::get('platform/tenants/employees', [EmployeeController::class, 'all'])
+    ->middleware(['auth', 'can:'.Permission::VIEW_EMPLOYEES])
+    ->name('platform.tenants.employees.index');
+Route::get('platform/tenants/employee-assignments', [EmployeeAssignmentController::class, 'all'])
+    ->middleware(['auth', 'can:'.Permission::VIEW_EMPLOYEE_ASSIGNMENTS])
+    ->name('platform.tenants.employee-assignments.index');
+Route::prefix('platform/tenants/clinics/{clinic}/employees')
+    ->name('platform.tenants.clinics.employees.')
+    ->where(['clinic' => '[0-9]+', 'employee' => '[0-9]+', 'assignment' => '[0-9]+'])
+    ->middleware(['auth', 'can:'.Permission::VIEW_EMPLOYEES])
+    ->group(function () {
+        Route::get('/', [EmployeeController::class, 'index'])->name('index');
+        Route::middleware('can:'.Permission::MANAGE_EMPLOYEES)->group(function () {
+            Route::post('/', [EmployeeController::class, 'store'])->name('store');
+            Route::put('/{employee}', [EmployeeController::class, 'update'])->name('update');
+        });
+        Route::prefix('/{employee}/assignments')->name('assignments.')
+            ->middleware('can:'.Permission::VIEW_EMPLOYEE_ASSIGNMENTS)
+            ->group(function () {
+                Route::get('/', [EmployeeAssignmentController::class, 'index'])->name('index');
+                Route::middleware('can:'.Permission::MANAGE_EMPLOYEE_ASSIGNMENTS)->group(function () {
+                    Route::post('/', [EmployeeAssignmentController::class, 'store'])->name('store');
+                    Route::put('/{assignment}', [EmployeeAssignmentController::class, 'update'])->name('update');
+                    Route::patch('/{assignment}/end', [EmployeeAssignmentController::class, 'end'])->name('end');
+                    Route::patch('/{assignment}/cancel', [EmployeeAssignmentController::class, 'cancel'])->name('cancel');
+                });
+            });
+    });
+
+// T05.05 and T05.08 sidebar entries across all clinics, and each clinic's own pages. No delete routes.
+Route::get('platform/tenants/dentists', [DentistController::class, 'all'])
+    ->middleware(['auth', 'can:'.Permission::VIEW_DENTISTS])
+    ->name('platform.tenants.dentists.index');
+Route::get('platform/tenants/dentist-assignments', [DentistAssignmentController::class, 'all'])
+    ->middleware(['auth', 'can:'.Permission::VIEW_DENTIST_ASSIGNMENTS])
+    ->name('platform.tenants.dentist-assignments.index');
+Route::prefix('platform/tenants/clinics/{clinic}/dentists')
+    ->name('platform.tenants.clinics.dentists.')
+    ->where(['clinic' => '[0-9]+', 'dentist' => '[0-9]+', 'assignment' => '[0-9]+'])
+    ->middleware(['auth', 'can:'.Permission::VIEW_DENTISTS])
+    ->group(function () {
+        Route::get('/', [DentistController::class, 'index'])->name('index');
+        Route::middleware('can:'.Permission::MANAGE_DENTISTS)->group(function () {
+            Route::post('/', [DentistController::class, 'store'])->name('store');
+            Route::put('/{dentist}', [DentistController::class, 'update'])->name('update');
+        });
+        Route::prefix('/{dentist}/assignments')->name('assignments.')
+            ->middleware('can:'.Permission::VIEW_DENTIST_ASSIGNMENTS)
+            ->group(function () {
+                Route::get('/', [DentistAssignmentController::class, 'index'])->name('index');
+                Route::middleware('can:'.Permission::MANAGE_DENTIST_ASSIGNMENTS)->group(function () {
+                    Route::post('/', [DentistAssignmentController::class, 'store'])->name('store');
+                    Route::put('/{assignment}', [DentistAssignmentController::class, 'update'])->name('update');
+                    Route::patch('/{assignment}/end', [DentistAssignmentController::class, 'end'])->name('end');
+                    Route::patch('/{assignment}/cancel', [DentistAssignmentController::class, 'cancel'])->name('cancel');
+                });
+            });
+    });
+
+// T05.09 and T05.10 translated department names and position titles: one row per language.
+foreach ([
+    ['departments/{department}/translations', 'departments.translations.', Permission::VIEW_DEPARTMENT_TRANSLATIONS, Permission::MANAGE_DEPARTMENT_TRANSLATIONS],
+    ['departments/{department}/positions/{position}/translations', 'departments.positions.translations.', Permission::VIEW_POSITION_TRANSLATIONS, Permission::MANAGE_POSITION_TRANSLATIONS],
+] as [$path, $name, $view, $manage]) {
+    Route::prefix('platform/tenants/clinics/{clinic}/'.$path)
+        ->name('platform.tenants.clinics.'.$name)
+        ->where(['clinic' => '[0-9]+', 'department' => '[0-9]+', 'position' => '[0-9]+', 'locale' => '[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*'])
+        ->middleware(['auth', 'can:'.$view])
+        ->group(function () use ($manage) {
+            Route::get('/', [HrNameTranslationController::class, 'index'])->name('index');
+            Route::middleware('can:'.$manage)->group(function () {
+                Route::put('/{locale}', [HrNameTranslationController::class, 'update'])->name('update');
+                Route::delete('/{locale}', [HrNameTranslationController::class, 'destroy'])->name('destroy');
+            });
+        });
+}
+
 Route::prefix('platform/tenants/clinic-settings')
     ->name('platform.tenants.clinic-settings.')
     ->middleware(['auth', 'can:'.Permission::VIEW_CLINIC_SETTINGS])
@@ -116,6 +231,79 @@ Route::prefix('platform/tenants/clinics')
     ->name('platform.tenants.clinics.')
     ->middleware(['auth'])
     ->group(function () {
+        // P04.06 read-only history of one subscription.
+        Route::get('/{clinic}/subscriptions/{term}/events', [SubscriptionEventController::class, 'index'])
+            ->where(['clinic' => '[0-9]+', 'term' => '[0-9]+'])
+            ->middleware(['can:'.Permission::VIEW_CLINIC_SUBSCRIPTIONS, 'can:'.Permission::VIEW_SUBSCRIPTION_EVENTS])
+            ->name('subscriptions.events.index');
+        Route::prefix('/{clinic}/subscriptions')->name('subscriptions.')
+            ->where(['clinic' => '[0-9]+', 'term' => '[0-9]+'])
+            ->middleware('can:'.Permission::VIEW_CLINIC_SUBSCRIPTIONS)
+            ->group(function () {
+                Route::get('/', [ClinicSubscriptionController::class, 'index'])->name('index');
+                Route::middleware('can:'.Permission::MANAGE_CLINIC_SUBSCRIPTIONS)->group(function () {
+                    Route::post('/', [ClinicSubscriptionController::class, 'store'])->name('store');
+                    Route::patch('/{term}/cancel', [ClinicSubscriptionController::class, 'cancel'])->name('cancel');
+                    Route::patch('/{term}/renewal', [ClinicSubscriptionController::class, 'renewal'])->name('renewal');
+                });
+            });
+        Route::prefix('/{clinic}/ui-translations')
+            ->name('ui-translations.')
+            ->where(['clinic' => '[0-9]+'])
+            ->middleware('can:'.Permission::VIEW_CLINIC_UI_TRANSLATIONS)
+            ->group(function () {
+                Route::get('/', [ClinicUiTranslationController::class, 'index'])->name('index');
+                Route::put('/', [ClinicUiTranslationController::class, 'update'])
+                    ->middleware('can:'.Permission::EDIT_CLINIC_UI_TRANSLATIONS)->name('update');
+                Route::patch('/{override}/review', [ClinicUiTranslationController::class, 'review'])->whereNumber('override')
+                    ->middleware('can:'.Permission::REVIEW_CLINIC_UI_TRANSLATIONS)->name('review');
+            });
+        // Cross-border access approvals: list, submit and decide. No edit and no delete route.
+        Route::prefix('/{clinic}/cross-border-approvals')
+            ->name('cross-border-approvals.')
+            ->where(['clinic' => '[0-9]+', 'approval' => '[0-9]+'])
+            ->middleware('can:'.Permission::VIEW_CROSS_BORDER_APPROVALS)
+            ->group(function () {
+                Route::get('/', [CrossBorderApprovalController::class, 'index'])->name('index');
+                Route::post('/', [CrossBorderApprovalController::class, 'store'])
+                    ->middleware('can:'.Permission::SUBMIT_CROSS_BORDER_APPROVALS)->name('store');
+                Route::patch('/{approval}/decision', [CrossBorderApprovalController::class, 'decide'])
+                    ->middleware('can:'.Permission::DECIDE_CROSS_BORDER_APPROVALS)->name('decide');
+            });
+        Route::prefix('/{clinic}/departments/{department}/positions')->name('departments.positions.')
+            ->where(['clinic' => '[0-9]+', 'department' => '[0-9]+', 'position' => '[0-9]+'])
+            ->middleware('can:'.Permission::VIEW_POSITIONS)
+            ->group(function () {
+                Route::get('/', [PositionController::class, 'index'])->name('index');
+                Route::middleware('can:'.Permission::MANAGE_POSITIONS)->group(function () {
+                    Route::post('/', [PositionController::class, 'store'])->name('store');
+                    Route::put('/{position}', [PositionController::class, 'update'])->name('update');
+                    Route::patch('/{position}/status', [PositionController::class, 'status'])->name('status');
+                });
+            });
+        // T05.01 departments of one clinic. Deactivated, never deleted.
+        Route::prefix('/{clinic}/departments')
+            ->name('departments.')
+            ->where(['clinic' => '[0-9]+', 'department' => '[0-9]+'])
+            ->middleware('can:'.Permission::VIEW_DEPARTMENTS)
+            ->group(function () {
+                Route::get('/', [DepartmentController::class, 'index'])->name('index');
+                Route::middleware('can:'.Permission::MANAGE_DEPARTMENTS)->group(function () {
+                    Route::post('/', [DepartmentController::class, 'store'])->name('store');
+                    Route::put('/{department}', [DepartmentController::class, 'update'])->name('update');
+                    Route::patch('/{department}/status', [DepartmentController::class, 'status'])->name('status');
+                });
+            });
+        Route::prefix('/{clinic}/supported-locales')
+            ->name('supported-locales.')
+            ->where(['clinic' => '[0-9]+'])
+            ->middleware('can:'.Permission::VIEW_CLINIC_SUPPORTED_LOCALES)
+            ->group(function () {
+                Route::get('/', [ClinicSupportedLocaleController::class, 'index'])->name('index');
+                Route::put('/{locale}', [ClinicSupportedLocaleController::class, 'update'])
+                    ->where('locale', '[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*')
+                    ->middleware('can:'.Permission::MANAGE_CLINIC_SUPPORTED_LOCALES)->name('update');
+            });
         // T02.05 Branch working hours: the week is replaced as a whole, so there is one PUT and no delete route.
         Route::prefix('/{clinic}/branches/{branch}/working-hours')
             ->name('branches.working-hours.')
@@ -126,6 +314,42 @@ Route::prefix('platform/tenants/clinics')
                 Route::get('/', [BranchWorkingHoursController::class, 'index'])->name('index');
                 Route::put('/', [BranchWorkingHoursController::class, 'update'])
                     ->middleware('can:'.Permission::MANAGE_BRANCH_WORKING_HOURS)->name('update');
+            });
+        Route::prefix('/{clinic}/branches/{branch}/supported-locales')
+            ->name('branches.supported-locales.')
+            ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+'])
+            ->scopeBindings()
+            ->middleware('can:'.Permission::VIEW_BRANCH_SUPPORTED_LOCALES)
+            ->group(function () {
+                Route::get('/', [BranchSupportedLocaleController::class, 'index'])->name('index');
+                Route::put('/{locale}', [BranchSupportedLocaleController::class, 'update'])
+                    ->where('locale', '[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*')
+                    ->middleware('can:'.Permission::MANAGE_BRANCH_SUPPORTED_LOCALES)->name('update');
+            });
+        Route::prefix('/{clinic}/branches/{branch}/settings')
+            ->name('branches.settings.')
+            ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+'])
+            ->scopeBindings()
+            ->middleware('can:'.Permission::VIEW_BRANCH_SETTINGS)
+            ->group(function () {
+                Route::get('/', [BranchSettingsController::class, 'show'])->name('show');
+                Route::post('/templates', [BranchSettingsController::class, 'storeTemplate'])
+                    ->middleware('can:'.Permission::MANAGE_BRANCH_SETTINGS)->name('templates.store');
+                Route::put('/', [BranchSettingsController::class, 'update'])
+                    ->middleware('can:'.Permission::MANAGE_BRANCH_SETTINGS)->name('update');
+            });
+        // T02.07 Branch translations: one row per branch and language, replaced by PUT and removed by DELETE.
+        Route::prefix('/{clinic}/branches/{branch}/translations')
+            ->name('branches.translations.')
+            ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'locale' => '[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*'])
+            ->scopeBindings()
+            ->middleware('can:'.Permission::VIEW_BRANCH_TRANSLATIONS)
+            ->group(function () {
+                Route::get('/', [BranchTranslationController::class, 'index'])->name('index');
+                Route::middleware('can:'.Permission::MANAGE_BRANCH_TRANSLATIONS)->group(function () {
+                    Route::put('/{locale}', [BranchTranslationController::class, 'update'])->name('update');
+                    Route::delete('/{locale}', [BranchTranslationController::class, 'destroy'])->name('destroy');
+                });
             });
         // T02.06 Branch closures: list, details, create and change future closures. No delete route.
         Route::prefix('/{clinic}/branches/{branch}/closures')
@@ -140,6 +364,33 @@ Route::prefix('platform/tenants/clinics')
                     ->middleware('can:'.Permission::MANAGE_BRANCH_CLOSURES)->name('store');
                 Route::put('/{closure}', [BranchClosureController::class, 'update'])
                     ->middleware('can:'.Permission::MANAGE_BRANCH_CLOSURES)->name('update');
+            });
+        // T04.01 Branch memberships: grant, change and move between statuses. No delete route.
+        Route::prefix('/{clinic}/branches/{branch}/memberships')
+            ->name('branches.memberships.')
+            ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'membership' => '[0-9]+'])
+            ->scopeBindings()
+            ->middleware('can:'.Permission::VIEW_BRANCH_MEMBERSHIPS)
+            ->group(function () {
+                Route::get('/', [BranchMembershipController::class, 'index'])->name('index');
+                Route::middleware('can:'.Permission::MANAGE_BRANCH_MEMBERSHIPS)->group(function () {
+                    Route::post('/', [BranchMembershipController::class, 'store'])->name('store');
+                    Route::put('/{membership}', [BranchMembershipController::class, 'update'])->name('update');
+                    Route::patch('/{membership}/status', [BranchMembershipController::class, 'status'])->name('status');
+                });
+            });
+        // T04.02 Clinic roles of one membership. Viewing needs the membership list permission too.
+        Route::prefix('/{clinic}/branches/{branch}/memberships/{membership}/roles')
+            ->name('branches.memberships.roles.')
+            ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'membership' => '[0-9]+', 'role' => '[0-9]+'])
+            ->scopeBindings()
+            ->middleware(['can:'.Permission::VIEW_BRANCH_MEMBERSHIPS, 'can:'.Permission::VIEW_BRANCH_ROLES])
+            ->group(function () {
+                Route::get('/', [BranchRoleController::class, 'index'])->name('index');
+                Route::middleware('can:'.Permission::MANAGE_BRANCH_ROLES)->group(function () {
+                    Route::post('/', [BranchRoleController::class, 'store'])->name('store');
+                    Route::delete('/{role}', [BranchRoleController::class, 'destroy'])->name('destroy');
+                });
             });
         Route::prefix('/{clinic}/branches/{branch}/licenses')
             ->name('branches.licenses.')

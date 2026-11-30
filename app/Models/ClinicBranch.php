@@ -6,7 +6,9 @@ use App\Enums\BranchStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 /**
@@ -57,6 +59,22 @@ class ClinicBranch extends Model
         return $this->belongsTo(Clinic::class);
     }
 
+    public function supportedLocales(): BelongsToMany
+    {
+        return $this->belongsToMany(Locale::class, 'branch_supported_locales', 'branch_id', 'locale_code')
+            ->using(BranchSupportedLocale::class)->withPivot('clinic_id', 'is_enabled', 'is_default');
+    }
+
+    public function settings(): HasOne
+    {
+        return $this->hasOne(BranchSetting::class, 'branch_id');
+    }
+
+    public function locale(): BelongsTo
+    {
+        return $this->belongsTo(Locale::class, 'default_locale_code', 'code');
+    }
+
     public function legalEntity(): BelongsTo
     {
         return $this->belongsTo(ClinicLegalEntity::class);
@@ -77,6 +95,11 @@ class ClinicBranch extends Model
         return $this->hasMany(BranchWorkingHour::class, 'branch_id');
     }
 
+    public function translations(): HasMany
+    {
+        return $this->hasMany(BranchTranslation::class, 'branch_id');
+    }
+
     public function closures(): HasMany
     {
         return $this->hasMany(BranchClosure::class, 'branch_id');
@@ -93,4 +116,10 @@ public function addresses(): HasMany
         'branch_id'
     );
 }
+
+    /** @return HasMany<UserBranchMembership, $this> */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(UserBranchMembership::class, 'branch_id');
+    }
 }

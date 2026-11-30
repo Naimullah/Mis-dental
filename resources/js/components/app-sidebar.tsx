@@ -22,6 +22,7 @@ import {
     ShieldCheck,
     UserCog,
     Users,
+    UsersRound,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { LocaleSwitcher } from '@/components/locale-switcher';
@@ -161,7 +162,7 @@ function NavGroup({
 }
 
 export function AppSidebar() {
-    const { can, localeManagementUrl, branchAddressesUrl, branchContactsUrl, branchLicensesUrl, branchWorkingHoursUrl, branchClosuresUrl } = usePage().props;
+    const { can, localeManagementUrl, branchAddressesUrl, branchContactsUrl, branchLicensesUrl, branchWorkingHoursUrl, branchClosuresUrl, branchMembershipsUrl, positionsUrl, clinicSubscriptionsUrl, clinicUiTranslationsUrl, clinicSupportedLocalesUrl, branchSupportedLocalesUrl, branchSettingsUrl, branchTranslationsUrl } = usePage().props;
     const { t, isRtl } = useTrans();
 
     const mainNavItems: NavItem[] = [
@@ -279,6 +280,74 @@ export function AppSidebar() {
           ]
         : [];
 
+    if (can?.viewClinicSubscriptions && clinicSubscriptionsUrl) {
+        tenantItems.push({
+            title: t('Clinic subscriptions'),
+            href: clinicSubscriptionsUrl,
+            icon: Coins,
+        });
+    }
+
+    if (can?.viewClinicUsers) {
+        tenantItems.push({
+            title: t('Clinic users'),
+            href: '/platform/tenants/clinic-users',
+            icon: UsersRound,
+        });
+    }
+
+    if (can?.viewPositions && positionsUrl) {
+        tenantItems.push({ title: t('Positions'), href: positionsUrl, icon: ListChecks });
+    }
+
+    if (can?.viewEmployees) {
+        tenantItems.push({
+            title: t('Employees'),
+            href: '/platform/tenants/employees',
+            icon: UsersRound,
+        });
+    }
+
+    if (can?.viewEmployeeAssignments) {
+        tenantItems.push({
+            title: t('Branch assignments'),
+            href: '/platform/tenants/employee-assignments',
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewDentists) {
+        tenantItems.push({
+            title: t('Dentists'),
+            href: '/platform/tenants/dentists',
+            icon: UsersRound,
+        });
+    }
+
+    if (can?.viewDentistAssignments) {
+        tenantItems.push({
+            title: t('Dentist assignments'),
+            href: '/platform/tenants/dentist-assignments',
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewDepartments) {
+        tenantItems.push({
+            title: t('Departments'),
+            href: '/platform/tenants/departments',
+            icon: Building2,
+        });
+    }
+
+    if (can?.viewSubscriptionPlans) {
+        tenantItems.push({
+            title: t('Subscription plans'),
+            href: '/platform/subscription-plans',
+            icon: Coins,
+        });
+    }
+
     if (can?.viewClinicSettings) {
         tenantItems.push({
             title: t('Clinic settings'),
@@ -314,6 +383,44 @@ export function AppSidebar() {
             href: branchWorkingHoursUrl,
             icon: CalendarDays,
         });
+    }
+    if (can?.viewBranchSupportedLocales && branchSupportedLocalesUrl) {
+        tenantItems.push({
+            title: t('Branch languages'),
+            href: branchSupportedLocalesUrl,
+            icon: Languages,
+        });
+    }
+
+    if (can?.viewClinicUiTranslations && clinicUiTranslationsUrl) {
+        tenantItems.push({ title: t('Interface translations'), href: clinicUiTranslationsUrl, icon: Languages });
+    }
+
+    if (can?.viewClinicSupportedLocales && clinicSupportedLocalesUrl) {
+        tenantItems.push({
+            title: t('Supported languages'),
+            href: clinicSupportedLocalesUrl,
+            icon: Languages,
+        });
+    }
+
+    if (can?.viewBranchSettings && branchSettingsUrl) {
+        tenantItems.push({
+            title: t('Branch settings'),
+            href: branchSettingsUrl,
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewBranchTranslations && branchTranslationsUrl) {
+        tenantItems.push({
+            title: t('Branch translations'),
+            href: branchTranslationsUrl,
+            icon: Languages,
+        });
+    }
+    if (can?.viewBranchMemberships && branchMembershipsUrl) {
+        tenantItems.push({ title: t('Branch memberships'), href: branchMembershipsUrl, icon: ListChecks });
     }
     if (can?.viewBranchClosures && branchClosuresUrl) {
         tenantItems.push({

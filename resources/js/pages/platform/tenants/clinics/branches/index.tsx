@@ -57,6 +57,12 @@ type Props = {
     canViewAddresses?: boolean;
     canViewContacts?: boolean;
     canViewLicenses?: boolean;
+    canViewSupportedLocales?: boolean;
+    canManageSupportedLocales?: boolean;
+    canViewSettings?: boolean;
+    canViewTranslations?: boolean;
+    hasEligibleMembershipBranches?: boolean;
+    canViewMemberships?: boolean;
     canViewClosures?: boolean;
     canViewWorkingHours?: boolean;
 };
@@ -85,6 +91,12 @@ export default function BranchesIndex({
     canViewAddresses = false,
     canViewContacts = false,
     canViewLicenses = false,
+    canViewSupportedLocales = false,
+    canManageSupportedLocales = false,
+    canViewSettings = false,
+    canViewTranslations = false,
+    hasEligibleMembershipBranches = true,
+    canViewMemberships = false,
     canViewClosures = false,
     canViewWorkingHours = false,
 }: Props) {
@@ -291,6 +303,25 @@ export default function BranchesIndex({
                     )}
                 </div>
 
+                {canViewMemberships &&
+                    !clinicClosed &&
+                    !hasEligibleMembershipBranches && (
+                        <div className="flex flex-wrap items-center gap-3 rounded-md border p-3">
+                            <p>
+                                {t(
+                                    'An open branch is required before you can assign memberships.',
+                                )}
+                            </p>
+                            {canManage && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setCreating(true)}
+                                >
+                                    {t('Add branch')}
+                                </Button>
+                            )}
+                        </div>
+                    )}
                 {clinicClosed && (
                     <p className="rounded-lg border p-3 text-sm text-muted-foreground">
                         {t(
@@ -385,13 +416,56 @@ export default function BranchesIndex({
                                             {branch.code}
                                         </td>
                                         <td className="px-3 py-2">
-                                            <bdi>{branch.name}</bdi>
+                                            <bdi>
+                                                {branch.localized_name ??
+                                                    branch.name}
+                                            </bdi>
+                                            {branch.public_description && (
+                                                <p
+                                                    dir="auto"
+                                                    className="max-w-sm text-sm break-words whitespace-pre-wrap text-muted-foreground"
+                                                >
+                                                    {branch.public_description}
+                                                </p>
+                                            )}
                                             {canViewLicenses && (
                                                 <Link
                                                     className="block text-sm underline underline-offset-2"
                                                     href={`${url}/${branch.id}/licenses`}
                                                 >
                                                     {t('Branch licenses')}
+                                                </Link>
+                                            )}
+                                            {canViewSupportedLocales && (
+                                                <Link
+                                                    className="block text-sm underline underline-offset-2"
+                                                    href={`${url}/${branch.id}/supported-locales`}
+                                                >
+                                                    {t('Branch languages')}
+                                                </Link>
+                                            )}
+                                            {canViewSettings && (
+                                                <Link
+                                                    className="block text-sm underline underline-offset-2"
+                                                    href={`${url}/${branch.id}/settings`}
+                                                >
+                                                    {t('Branch settings')}
+                                                </Link>
+                                            )}
+                                            {canViewTranslations && (
+                                                <Link
+                                                    className="block text-sm underline underline-offset-2"
+                                                    href={`${url}/${branch.id}/translations`}
+                                                >
+                                                    {t('Branch translations')}
+                                                </Link>
+                                            )}
+                                            {canViewMemberships && (
+                                                <Link
+                                                    className="block text-sm underline underline-offset-2"
+                                                    href={`${url}/${branch.id}/memberships`}
+                                                >
+                                                    {t('Branch memberships')}
                                                 </Link>
                                             )}
                                             {canViewClosures && (
@@ -563,6 +637,7 @@ export default function BranchesIndex({
                         key={editing ? `edit-${editing.id}` : 'edit-closed'}
                         clinicId={clinic.id}
                         branch={editing}
+                        canChangeDefault={canManageSupportedLocales}
                         countryOptions={countryOptions}
                         currencyOptions={currencyOptions}
                         languageOptions={languageOptions}

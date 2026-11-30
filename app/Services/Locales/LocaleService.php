@@ -36,7 +36,10 @@ class LocaleService
             $locale->code = $attributes['code'];
             unset($attributes['code']);
 
-            return $this->save($locale->fill($attributes));
+            $locale->fill($attributes);
+            $this->ensureDeactivationAllowed($locale);
+
+            return $this->save($locale);
         });
     }
 
@@ -52,7 +55,10 @@ class LocaleService
                 $this->localeMessages(),
             )->validate();
 
-            return $this->save($locale->fill($attributes));
+            $locale->fill($attributes);
+            $this->ensureDeactivationAllowed($locale);
+
+            return $this->save($locale);
         });
     }
 
@@ -80,9 +86,19 @@ class LocaleService
             }
 
             $locale->is_active = $active;
+            $this->ensureDeactivationAllowed($locale);
 
             return $this->save($locale);
         });
+    }
+
+    private function ensureDeactivationAllowed(Locale $locale): void
+    {
+        if ($locale->exists && $locale->isDirty('is_active') && ! $locale->is_active
+            && (DB::table('clinics')->where('default_locale_code', $locale->code)->exists()
+                || DB::table('clinic_branches')->where('default_locale_code', $locale->code)->exists())) {
+            throw ValidationException::withMessages(['is_active' => __('Change the clinic or branch default before disabling this language.')]);
+        }
     }
 
     /** @param Closure(): Locale $operation */

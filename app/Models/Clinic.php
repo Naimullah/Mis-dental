@@ -6,6 +6,7 @@ use App\Enums\ClinicStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
@@ -57,6 +58,22 @@ class Clinic extends Model
     public function roles(): HasMany
     {
         return $this->hasMany(Role::class);
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(ClinicSubscription::class);
+    }
+
+    public function uiTranslationOverrides(): HasMany
+    {
+        return $this->hasMany(ClinicUiTranslationOverride::class);
+    }
+
+    public function supportedLocales(): BelongsToMany
+    {
+        return $this->belongsToMany(Locale::class, 'clinic_supported_locales', 'clinic_id', 'locale_code')
+            ->using(ClinicSupportedLocale::class)->withPivot('is_enabled', 'is_default', 'created_at');
     }
 
     public function settings(): HasOne

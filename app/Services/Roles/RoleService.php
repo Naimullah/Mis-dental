@@ -16,8 +16,8 @@ use RuntimeException;
 
 /**
  * P03.04 custom roles: create and rename. System roles are read-only here, and only active
- * platform users may act. Clinic custom roles wait for the clinics module; a clinic-scope user
- * can never create or change a platform role.
+ * platform users may act. A custom role is either a platform role or belongs to one clinic;
+ * a clinic-scope user can never create or change a role.
  */
 class RoleService
 {
@@ -30,25 +30,25 @@ class RoleService
 
         return $this->write(function () use ($actor, $input): Role {
             $input = $this->normalizeRoleInput($input);
+            $forClinic = ($input['scope'] ?? null) === 'clinic';
+            $clinicId = $forClinic && is_numeric($input['clinic_id'] ?? null) ? (int) $input['clinic_id'] : null;
             $attributes = Validator::make($input, [
                 'scope' => ['required', 'string', Rule::in(Role::SCOPES)],
-                'code' => [...$this->roleCodeRules(), Rule::unique('roles', 'code')->whereNull('clinic_id')],
+                // A clinic role may not reuse a shared code, nor one of the same clinic.
+                'code' => [...$this->roleCodeRules(), Rule::unique('roles', 'code')->whereNull('clinic_id'),
+                    ...($clinicId === null ? [] : [Rule::unique('roles', 'code')->where('clinic_id', $clinicId)])],
                 'name' => $this->roleNameRules(),
-                'clinic_id' => ['prohibited'],
+                'clinic_id' => $forClinic
+                    ? ['required', 'integer', Rule::exists('clinics', 'id')->where(fn ($clinic) => $clinic->where('status', '<>', 'closed'))]
+                    : ['prohibited'],
                 'is_system' => ['prohibited'],
             ], $this->roleMessages())->validate();
-
-            if ($attributes['scope'] !== 'platform') {
-                throw ValidationException::withMessages([
-                    'scope' => __('Clinic roles can be added once clinics exist.'),
-                ]);
-            }
 
             $role = new Role;
             $role->code = $attributes['code'];
             $role->name = $attributes['name'];
-            $role->scope = 'platform';
-            $role->clinic_id = null;
+            $role->scope = $attributes['scope'];
+            $role->clinic_id = $clinicId;
             $role->is_system = false;
             $this->save($role);
             $this->audit($actor, $role, 'created');
@@ -69,8 +69,9 @@ class RoleService
                 throw ValidationException::withMessages(['name' => __('System roles cannot be changed.')]);
             }
 
-            // Clinic custom roles will be managed by their own clinic's administrators.
-            abort_unless($role->scope === 'platform', 404);
+            if ($role->clinic_id !== null && DB::table('clinics')->where('id', $role->clinic_id)->where('status', 'closed')->exists()) {
+                throw ValidationException::withMessages(['name' => __('A closed clinic cannot be changed.')]);
+            }
 
             $attributes = Validator::make($this->normalizeRoleInput($input), [
                 'name' => $this->roleNameRules(),

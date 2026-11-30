@@ -26,6 +26,20 @@ class Permission extends Model
 
     public const VIEW_AUDIT_LOGS = 'platform.audit_logs.view';
 
+    public const VIEW_CLINIC_SUBSCRIPTIONS = 'platform.clinic_subscriptions.view';
+
+    public const MANAGE_CLINIC_SUBSCRIPTIONS = 'platform.clinic_subscriptions.manage';
+
+    public const VIEW_PLAN_ENTITLEMENTS = 'platform.plan_entitlements.view';
+
+    public const MANAGE_PLAN_ENTITLEMENTS = 'platform.plan_entitlements.manage';
+
+    public const VIEW_SUBSCRIPTION_PLANS = 'platform.subscription_plans.view';
+
+    public const EDIT_SUBSCRIPTION_PLANS = 'platform.subscription_plans.edit';
+
+    public const CHANGE_SUBSCRIPTION_PLAN_STATUS = 'platform.subscription_plans.status';
+
     public const VIEW_CLINICS = 'platform.clinics.view';
 
     public const MANAGE_CLINIC_TRANSLATIONS = 'platform.clinics.translations.manage';
@@ -81,6 +95,88 @@ class Permission extends Model
     public const VIEW_BRANCH_WORKING_HOURS = 'platform.branch_working_hours.view';
 
     public const MANAGE_BRANCH_WORKING_HOURS = 'platform.branch_working_hours.manage';
+
+    public const VIEW_CLINIC_UI_TRANSLATIONS = 'platform.clinic_ui_translations.view';
+
+    public const EDIT_CLINIC_UI_TRANSLATIONS = 'platform.clinic_ui_translations.edit';
+
+    public const REVIEW_CLINIC_UI_TRANSLATIONS = 'platform.clinic_ui_translations.review';
+
+    public const VIEW_BRANCH_SUPPORTED_LOCALES = 'platform.branch_supported_locales.view';
+
+    public const MANAGE_BRANCH_SUPPORTED_LOCALES = 'platform.branch_supported_locales.manage';
+
+    public const VIEW_CLINIC_SUPPORTED_LOCALES = 'platform.clinic_supported_locales.view';
+
+    public const MANAGE_CLINIC_SUPPORTED_LOCALES = 'platform.clinic_supported_locales.manage';
+
+    public const VIEW_BRANCH_SETTINGS = 'platform.branch_settings.view';
+
+    public const MANAGE_BRANCH_SETTINGS = 'platform.branch_settings.manage';
+
+    public const VIEW_BRANCH_TRANSLATIONS = 'platform.branch_translations.view';
+
+    public const MANAGE_BRANCH_TRANSLATIONS = 'platform.branch_translations.manage';
+
+    public const VIEW_BRANCH_MEMBERSHIPS = 'platform.user_branch_memberships.view';
+
+    public const MANAGE_BRANCH_MEMBERSHIPS = 'platform.user_branch_memberships.manage';
+
+    public const VIEW_BRANCH_ROLES = 'platform.user_branch_roles.view';
+
+    public const MANAGE_BRANCH_ROLES = 'platform.user_branch_roles.manage';
+
+    public const VIEW_CROSS_BORDER_APPROVALS = 'platform.cross_border_approvals.view';
+
+    public const SUBMIT_CROSS_BORDER_APPROVALS = 'platform.cross_border_approvals.submit';
+
+    public const DECIDE_CROSS_BORDER_APPROVALS = 'platform.cross_border_approvals.decide';
+
+    public const VIEW_SUBSCRIPTION_PLAN_PRICES = 'platform.subscription_plan_prices.view';
+
+    public const MANAGE_SUBSCRIPTION_PLAN_PRICES = 'platform.subscription_plan_prices.manage';
+
+    public const VIEW_SUBSCRIPTION_EVENTS = 'platform.subscription_events.view';
+
+    public const VIEW_SUBSCRIPTION_PLAN_TRANSLATIONS = 'platform.subscription_plan_translations.view';
+
+    public const MANAGE_SUBSCRIPTION_PLAN_TRANSLATIONS = 'platform.subscription_plan_translations.manage';
+
+    public const VIEW_POSITIONS = 'platform.positions.view';
+
+    public const MANAGE_POSITIONS = 'platform.positions.manage';
+
+    public const VIEW_DEPARTMENTS = 'platform.departments.view';
+
+    public const MANAGE_DEPARTMENTS = 'platform.departments.manage';
+
+    public const VIEW_CLINIC_USERS = 'platform.clinic_users.view';
+
+    public const MANAGE_CLINIC_USERS = 'platform.clinic_users.manage';
+
+    public const VIEW_EMPLOYEES = 'platform.employees.view';
+
+    public const MANAGE_EMPLOYEES = 'platform.employees.manage';
+
+    public const VIEW_EMPLOYEE_ASSIGNMENTS = 'platform.employee_assignments.view';
+
+    public const MANAGE_EMPLOYEE_ASSIGNMENTS = 'platform.employee_assignments.manage';
+
+    public const VIEW_DENTISTS = 'platform.dentists.view';
+
+    public const MANAGE_DENTISTS = 'platform.dentists.manage';
+
+    public const VIEW_DENTIST_ASSIGNMENTS = 'platform.dentist_assignments.view';
+
+    public const MANAGE_DENTIST_ASSIGNMENTS = 'platform.dentist_assignments.manage';
+
+    public const VIEW_DEPARTMENT_TRANSLATIONS = 'platform.department_translations.view';
+
+    public const MANAGE_DEPARTMENT_TRANSLATIONS = 'platform.department_translations.manage';
+
+    public const VIEW_POSITION_TRANSLATIONS = 'platform.position_translations.view';
+
+    public const MANAGE_POSITION_TRANSLATIONS = 'platform.position_translations.manage';
 
     public const VIEW_BRANCH_CLOSURES = 'platform.branch_closures.view';
 

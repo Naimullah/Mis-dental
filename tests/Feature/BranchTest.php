@@ -64,6 +64,24 @@ class BranchTest extends TestCase
             'ownership_type' => 'private', 'default_locale_code' => 'fa-AF',
         ])->id;
         $this->legalEntityId = $this->legalEntity($this->clinicId);
+
+        // Most cases here build their own branches, so start without the automatic one.
+        DB::table('clinic_branches')->where('clinic_id', $this->clinicId)->delete();
+    }
+
+    public function test_new_clinic_gets_one_draft_main_branch(): void
+    {
+        $clinic = app(ClinicService::class)->create($this->owner, [
+            'code' => 'HRT-SMILE', 'name' => 'Herat Dental', 'facility_type' => 'dental_clinic',
+            'ownership_type' => 'private', 'default_locale_code' => 'en',
+        ]);
+
+        $branch = ClinicBranch::query()->where('clinic_id', $clinic->id)->sole();
+        $this->assertSame(['MAIN', 'Herat Dental'], [$branch->code, $branch->name]);
+        $this->assertSame(BranchStatus::Draft, $branch->status);
+        $this->assertTrue($branch->is_main_branch);
+        $this->assertNull($branch->default_locale_code);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'branch.created', 'entity_id' => $branch->id]);
     }
 
     public function test_schema_enforces_the_branch_rules(): void
@@ -78,6 +96,9 @@ class BranchTest extends TestCase
         }
 
         $this->ensureClinic(2);
+        DB::table('clinic_supported_locales')->insert([
+            'clinic_id' => 2, 'locale_code' => 'fa-AF', 'is_enabled' => true, 'is_default' => false,
+        ]);
         $otherEntity = $this->legalEntity(2);
         $this->row(['code' => 'MAIN']);
         $this->row(['code' => 'MAIN', 'clinic_id' => 2]);
@@ -161,6 +182,11 @@ class BranchTest extends TestCase
                 '2026_11_29_100300_require_inherited_branch_address_country',
                 '2026_11_29_100400_create_branch_contacts_table',
                 '2026_11_29_100500_create_branch_licenses_table',
+                '2026_11_29_110000_create_branch_working_hours_table',
+                '2026_11_29_120000_create_branch_translations_table',
+                '2026_11_29_130000_create_branch_settings_table',
+                '2026_11_29_140000_harden_branch_settings_and_document_templates',
+                '2026_11_29_160000_create_branch_supported_locales_table',
             ],
         );
         foreach (array_reverse($addressMigrations) as $dependent) {
@@ -221,7 +247,7 @@ class BranchTest extends TestCase
     {
         $this->ensureClinic(2);
         $this->make(['code' => 'MAIN']);
-        $this->make(['code' => 'MAIN'], 2);
+        $this->make(['code' => 'MAIN', 'default_locale_code' => Clinic::findOrFail(2)->default_locale_code], 2);
         $this->assertSame(2, ClinicBranch::query()->where('code', 'MAIN')->count());
 
         $this->expectException(ModelNotFoundException::class);
@@ -389,7 +415,8 @@ class BranchTest extends TestCase
                 ->where('canManage', true)
                 ->has('countryOptions', 1)
                 ->has('currencyOptions', 1)
-                ->has('languageOptions', 2)
+                ->has('languageOptions', 1)
+                ->where('languageOptions.0.code', 'fa-AF')
                 ->where('timeZoneOptions', fn ($zones) => collect($zones)->contains('Asia/Kabul')));
 
         $this->actingAs($this->owner)->from($url);
@@ -454,6 +481,7 @@ class BranchTest extends TestCase
         if ($clinicId !== null && $clinicId !== $this->clinicId) {
             $input = ['legal_entity_id' => null, ...$input];
         }
+
         return $this->service()->create($actor ?? $this->owner, $clinicId ?? $this->clinicId, $this->input($input));
     }
 

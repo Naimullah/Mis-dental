@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Services\Clinics;
+
+use App\Enums\BranchStatus;
+use App\Enums\ClinicStatus;
+use App\Enums\MembershipStatus;
+use App\Models\Clinic;
+use App\Models\ClinicBranch;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\UserBranchMembership;
+use App\Services\Audit\AuditTrail;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * T04.02 assign and remove the clinic roles of one branch membership. A new membership starts
+ * with none; a revoked membership keeps what it had. The audit log holds the removal history.
+ */
+class BranchRoleAssignments
+{
+    public function __construct(private readonly AuditTrail $audit) {}
+
+    public function assign(User $actor, Clinic $clinic, ClinicBranch $branch, int $membershipId, int $roleId): void
+    {
+        $this->write($actor, $clinic, $branch, $membershipId, function (Clinic $clinic, ClinicBranch $branch, UserBranchMembership $membership) use ($actor, $roleId): void {
+            if ($clinic->status === ClinicStatus::Closed || $branch->status === BranchStatus::Closed) {
+                throw ValidationException::withMessages(['role_id' => __('A closed clinic or branch cannot be changed.')]);
+            }
+            if (! self::assignableRoles($clinic->id)->whereKey($roleId)->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages(['role_id' => __('Choose a role of this clinic.')]);
+            }
+
+            $added = DB::table('user_branch_roles')->insertOrIgnore([
+                'membership_id' => $membership->id,
+                'role_id' => $roleId,
+                'assigned_by' => $actor->id,
+                'assigned_at' => UserBranchMembership::stamp(now()),
+            ]);
+            if ($added === 1) {
+                $this->record('assigned', $actor, $membership, $roleId);
+            }
+        });
+    }
+
+    /** Removing a role only takes access away, so it also works when the clinic or branch is closed. */
+    public function remove(User $actor, Clinic $clinic, ClinicBranch $branch, int $membershipId, int $roleId): void
+    {
+        $this->write($actor, $clinic, $branch, $membershipId, function (Clinic $clinic, ClinicBranch $branch, UserBranchMembership $membership) use ($actor, $roleId): void {
+            if (DB::table('user_branch_roles')->where(['membership_id' => $membership->id, 'role_id' => $roleId])->delete() === 1) {
+                $this->record('removed', $actor, $membership, $roleId);
+            }
+        });
+    }
+
+    /**
+     * The shared built-in clinic roles and this clinic's own roles. Platform roles are never assignable.
+     *
+     * @return Builder<Role>
+     */
+    public static function assignableRoles(int $clinicId)
+    {
+        return Role::query()->where('scope', 'clinic')->where(fn ($owner) => $owner
+            ->where(fn ($shared) => $shared->where('is_system', true)->whereNull('clinic_id'))
+            ->orWhere(fn ($own) => $own->where('is_system', false)->where('clinic_id', $clinicId)));
+    }
+
+    /** @param callable(Clinic, ClinicBranch, UserBranchMembership): void $operation */
+    private function write(User $actor, Clinic $clinic, ClinicBranch $branch, int $membershipId, callable $operation): void
+    {
+        Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_ROLES);
+
+        DB::transaction(function () use ($clinic, $branch, $membershipId, $operation): void {
+            $clinic = Clinic::query()->lockForUpdate()->findOrFail($clinic->id);
+            $branch = $clinic->branches()->lockForUpdate()->findOrFail($branch->id);
+            $membership = $branch->memberships()->where('clinic_id', $clinic->id)->lockForUpdate()->findOrFail($membershipId);
+            if ($membership->status === MembershipStatus::Revoked) {
+                throw ValidationException::withMessages(['role_id' => __('A revoked membership cannot be changed.')]);
+            }
+
+            $operation($clinic, $branch, $membership);
+        });
+    }
+
+    private function record(string $event, User $actor, UserBranchMembership $membership, int $roleId): void
+    {
+        $this->audit->record('branch.role_'.$event, 'user_branch_role', $membership->id.':'.$roleId, $actor,
+            clinicId: $membership->clinic_id);
+    }
+}

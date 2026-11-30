@@ -30,6 +30,7 @@ export function ClinicFormDialog({
     facilityTypeOptions,
     ownershipTypeOptions,
     languageOptions,
+    canChangeDefault = true,
     open,
     onOpenChange,
 }: {
@@ -37,6 +38,7 @@ export function ClinicFormDialog({
     facilityTypeOptions: Option[];
     ownershipTypeOptions: Option[];
     languageOptions: LanguageOption[];
+    canChangeDefault?: boolean;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
@@ -84,6 +86,7 @@ export function ClinicFormDialog({
         <div className="grid gap-2">
             <Label htmlFor={id}>{label}</Label>
             <Select
+                disabled={field === 'default_locale_code' && !canChangeDefault}
                 value={form.data[field] === '' ? undefined : form.data[field]}
                 onValueChange={(value) => form.setData(field, value)}
             >

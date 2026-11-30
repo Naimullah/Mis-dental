@@ -5,7 +5,9 @@ namespace App\Services\Clinics;
 use App\Enums\BranchStatus;
 use App\Models\ClinicBranch;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** Branch list of one clinic for platform administrators. */
 class BranchQuery
@@ -35,21 +37,44 @@ class BranchQuery
      * @param  array{q: string, status: string, sort: string, dir: string}  $filters
      * @return Builder<ClinicBranch>
      */
-    public function build(int $clinicId, array $filters): Builder
+    public function build(int $clinicId, array $filters, ?string $locale = null): Builder
     {
-        $query = ClinicBranch::query()->where('clinic_id', $clinicId);
+        $query = ClinicBranch::query()->where('clinic_branches.clinic_id', $clinicId);
+        $name = 'COALESCE(interface_translation.display_name, default_translation.display_name, clinic_branches.name)';
+        if ($locale !== null) {
+            $activeLocales = DB::table('locales')->select('code')->where('is_active', true);
+            $query->select('clinic_branches.*')
+                ->leftJoin('branch_translations as interface_translation', fn (JoinClause $join) => $join
+                    ->on('interface_translation.branch_id', '=', 'clinic_branches.id')
+                    ->on('interface_translation.clinic_id', '=', 'clinic_branches.clinic_id')
+                    ->where('interface_translation.locale_code', $locale)
+                    ->whereIn('interface_translation.locale_code', $activeLocales))
+                ->leftJoin('branch_translations as default_translation', fn (JoinClause $join) => $join
+                    ->on('default_translation.branch_id', '=', 'clinic_branches.id')
+                    ->on('default_translation.clinic_id', '=', 'clinic_branches.clinic_id')
+                    ->on('default_translation.locale_code', '=', 'clinic_branches.default_locale_code')
+                    ->whereIn('default_translation.locale_code', $activeLocales))
+                ->selectRaw("{$name} AS localized_name")
+                ->selectRaw('CASE WHEN interface_translation.display_name IS NOT NULL THEN interface_translation.public_description ELSE default_translation.public_description END AS public_description');
+        }
 
         if ($filters['q'] !== '') {
             $term = '%'.addcslashes(mb_strtolower($filters['q']), '\\%_').'%';
-            $query->where(fn (Builder $where) => $where
-                ->whereRaw("LOWER(code) LIKE ? ESCAPE '\\'", [$term])
-                ->orWhereRaw("LOWER(name) LIKE ? ESCAPE '\\'", [$term]));
+            $query->where(function (Builder $where) use ($term, $locale, $name): void {
+                $where->whereRaw("LOWER(clinic_branches.code) LIKE ? ESCAPE '\\'", [$term])
+                    ->orWhereRaw("LOWER(clinic_branches.name) LIKE ? ESCAPE '\\'", [$term]);
+                if ($locale !== null) {
+                    $where->orWhereRaw("LOWER({$name}) LIKE ? ESCAPE '\\'", [$term]);
+                }
+            });
         }
 
         if ($filters['status'] !== 'all') {
             $query->where('status', $filters['status']);
         }
 
-        return $query->orderBy($filters['sort'], $filters['dir'])->orderBy('id');
+        $sort = $locale !== null && $filters['sort'] === 'name' ? 'localized_name' : 'clinic_branches.'.$filters['sort'];
+
+        return $query->orderBy($sort, $filters['dir'])->orderBy('clinic_branches.id');
     }
 }

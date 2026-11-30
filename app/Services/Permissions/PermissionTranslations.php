@@ -74,6 +74,7 @@ class PermissionTranslations
     {
         $maintainer = User::query()->lockForUpdate()->find($actor->id);
         abort_unless($maintainer instanceof User, 403);
+        app(\App\Services\Access\PlatformAccess::class)->forget($maintainer);
         Gate::forUser($maintainer)->authorize(Permission::MANAGE_TRANSLATIONS);
 
         return $maintainer;

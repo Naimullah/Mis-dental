@@ -31,6 +31,7 @@ export function BranchFormDialog({
     countryOptions,
     currencyOptions,
     languageOptions,
+    canChangeDefault = true,
     timeZoneOptions,
     legalEntityOptions,
     open,
@@ -41,6 +42,7 @@ export function BranchFormDialog({
     countryOptions: CodeName[];
     currencyOptions: CodeName[];
     languageOptions: CodeName[];
+    canChangeDefault?: boolean;
     timeZoneOptions: string[];
     legalEntityOptions: BranchLegalEntity[];
     open: boolean;
@@ -92,6 +94,7 @@ export function BranchFormDialog({
         <div className="grid gap-2">
             <Label htmlFor={id}>{label}</Label>
             <Select
+                disabled={field === 'default_locale_code' && !canChangeDefault}
                 value={form.data[field] === '' ? NONE : form.data[field]}
                 onValueChange={(value) =>
                     form.setData(field, value === NONE ? '' : value)

@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/platform-users.php',
             __DIR__.'/../routes/roles.php',
             __DIR__.'/../routes/clinics.php',
+            __DIR__.'/../routes/subscription-plans.php',
             __DIR__.'/../routes/teeth.php',
             __DIR__.'/../routes/tooth-numbering-systems.php',
             __DIR__.'/../routes/tooth-number-mappings.php',
@@ -43,6 +44,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias(['branch.permission' => \App\Http\Middleware\EnsureBranchPermission::class]);
+
         $middleware->prependToPriorityList(SubstituteBindings::class, BlockCountryMutationsAndExports::class);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);

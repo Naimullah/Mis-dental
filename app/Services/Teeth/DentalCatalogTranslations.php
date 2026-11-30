@@ -72,6 +72,7 @@ class DentalCatalogTranslations
     {
         $current = User::query()->lockForUpdate()->find($actor->id);
         abort_unless($current instanceof User, 403);
+        app(\App\Services\Access\PlatformAccess::class)->forget($current);
         Gate::forUser($current)->authorize($permission);
 
         return $current;

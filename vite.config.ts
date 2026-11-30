@@ -28,6 +28,13 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    test: {
+        exclude: [
+            '**/node_modules/**',
+            '**/.git/**',
+            'tests/frontend/countries-query.test.mjs',
+        ],
+    },
     server: {
         watch: {
             ignored: [

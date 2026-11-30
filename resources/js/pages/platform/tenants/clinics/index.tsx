@@ -55,6 +55,14 @@ type Props = {
     ownershipTypeOptions: Option[];
     languageOptions: LanguageOption[];
     canManage: boolean;
+    canManageSupportedLocales?: boolean;
+    canViewDentists?: boolean;
+    canViewEmployees?: boolean;
+    canViewDepartments?: boolean;
+    canViewCrossBorderApprovals?: boolean;
+    canViewSubscriptions?: boolean;
+    canViewUiTranslations?: boolean;
+    canViewSupportedLocales?: boolean;
     canTranslate?: boolean;
     translationLocales?: ClinicTranslationLocale[];
     exportsAvailable: { xlsx: boolean; pdf: boolean };
@@ -78,6 +86,14 @@ export default function ClinicsIndex({
     ownershipTypeOptions,
     languageOptions,
     canManage,
+    canManageSupportedLocales = false,
+    canViewDentists = false,
+    canViewEmployees = false,
+    canViewDepartments = false,
+    canViewCrossBorderApprovals = false,
+    canViewSubscriptions = false,
+    canViewUiTranslations = false,
+    canViewSupportedLocales = false,
     canTranslate = false,
     translationLocales = [],
     exportsAvailable,
@@ -219,6 +235,41 @@ export default function ClinicsIndex({
                     {t('Branches')}
                 </Link>
             </Button>
+            {canViewDentists && (
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/dentists`}>{t('Dentists')}</Link>
+                </Button>
+            )}
+            {canViewEmployees && (
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/employees`}>{t('Employees')}</Link>
+                </Button>
+            )}
+            {canViewDepartments && (
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/departments`}>{t('Departments')}</Link>
+                </Button>
+            )}
+            {canViewCrossBorderApprovals && (
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/cross-border-approvals`}>{t('Cross-border approvals')}</Link>
+                </Button>
+            )}
+            {canViewSubscriptions && (
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/subscriptions`}>{t('Clinic subscriptions')}</Link>
+                </Button>
+            )}
+            {canViewUiTranslations && (
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/ui-translations`}>{t('Interface translations')}</Link>
+                </Button>
+            )}
+            {canViewSupportedLocales && (
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/supported-locales`}>{t('Supported languages')}</Link>
+                </Button>
+            )}
             {canManage && clinic.status !== 'closed' && (
                 <Button
                     variant="outline"
@@ -514,6 +565,7 @@ export default function ClinicsIndex({
                     <ClinicFormDialog
                         key={editing ? `edit-${editing.id}` : 'edit-closed'}
                         clinic={editing}
+                        canChangeDefault={canManageSupportedLocales}
                         facilityTypeOptions={facilityTypeOptions}
                         ownershipTypeOptions={ownershipTypeOptions}
                         languageOptions={languageOptions}

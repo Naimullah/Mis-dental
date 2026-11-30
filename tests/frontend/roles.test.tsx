@@ -94,3 +94,47 @@ describe('Roles screen', () => {
         expect(screen).not.toContain('Edit</button>');
     });
 });
+
+describe('Clinic-owned roles', () => {
+    const clinicRole: RoleRow = {
+        id: 9,
+        code: 'front_desk',
+        name: 'Front desk',
+        scope: 'clinic',
+        is_system: false,
+    };
+    const screen = (closed: number[]) =>
+        renderToStaticMarkup(
+            <RolesIndex
+                filters={filters}
+                languageOptions={[]}
+                translationLocale=""
+                roleTranslations={{}}
+                roleClinics={{ 9: 'Khan hospital' }}
+                closedClinicRoles={closed}
+                roles={{
+                    data: [clinicRole],
+                    current_page: 1,
+                    last_page: 1,
+                    from: 1,
+                    to: 1,
+                    total: 1,
+                    per_page: 25,
+                    prev_page_url: null,
+                    next_page_url: null,
+                }}
+            />,
+        );
+
+    it('shows the owning clinic, allows editing and offers no translations', () => {
+        const html = screen([]);
+        expect(html).toContain('Khan hospital');
+        expect(html).toContain('Edit');
+        expect(html).not.toContain('>Translations<');
+    });
+
+    it('offers no editing for a closed clinic', () => {
+        expect(screen([9])).not.toContain('lucide-pencil');
+        expect(screen([])).toContain('lucide-pencil');
+    });
+});

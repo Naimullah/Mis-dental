@@ -34,12 +34,14 @@ class BranchController extends Controller
 
         return Inertia::render('platform/tenants/clinics/branches/index', [
             'clinic' => ['id' => $clinic->id, 'code' => $clinic->code, 'name' => $clinic->name, 'status' => $clinic->status->value],
-            'branches' => $this->query->build($clinic->id, $filters)->with('legalEntity:id,legal_name')
+            'branches' => $this->query->build($clinic->id, $filters, app()->getLocale())->with('legalEntity:id,legal_name')
                 ->paginate($filters['per_page'])->withQueryString()
                 ->through(fn (ClinicBranch $branch): array => [
                     'id' => $branch->id,
                     'code' => $branch->code,
                     'name' => $branch->name,
+                    'localized_name' => $branch->localized_name,
+                    'public_description' => $branch->public_description,
                     'legal_entity_id' => $branch->legal_entity_id,
                     'legal_entity_name' => $branch->legalEntity?->legal_name,
                     'country_iso2' => $branch->country_iso2,
@@ -55,7 +57,7 @@ class BranchController extends Controller
             'filters' => $filters,
             'statusOptions' => array_map(fn (BranchStatus $case): array => ['value' => $case->value, 'label' => $case->label()], BranchStatus::cases()),
             // Not named "locales": that shared prop feeds the interface language switcher.
-            'languageOptions' => Locale::query()->where('is_active', true)->orderBy('code')
+            'languageOptions' => $clinic->supportedLocales()->wherePivot('is_enabled', true)->where('locales.is_active', true)->orderBy('locales.code')
                 ->get(['code', 'english_name', 'native_name'])
                 ->map(fn (Locale $locale): array => ['code' => $locale->code, 'name' => $locale->native_name ?: $locale->english_name]),
             'countryOptions' => Country::query()->where('is_active', true)->orderBy('english_name')
@@ -73,6 +75,12 @@ class BranchController extends Controller
             'canViewAddresses' => $request->user()->can(Permission::VIEW_BRANCH_ADDRESSES),
             'canViewContacts' => $request->user()->can(Permission::VIEW_BRANCH_CONTACTS),
             'canViewLicenses' => $request->user()->can(Permission::VIEW_BRANCH_LICENSES),
+            'canViewSupportedLocales' => $request->user()->can(Permission::VIEW_BRANCH_SUPPORTED_LOCALES),
+            'canManageSupportedLocales' => $request->user()->can(Permission::MANAGE_BRANCH_SUPPORTED_LOCALES),
+            'canViewSettings' => $request->user()->can(Permission::VIEW_BRANCH_SETTINGS),
+            'canViewTranslations' => $request->user()->can(Permission::VIEW_BRANCH_TRANSLATIONS),
+            'hasEligibleMembershipBranches' => $clinic->branches()->where('status', '<>', BranchStatus::Closed->value)->exists(),
+            'canViewMemberships' => $request->user()->can(Permission::VIEW_BRANCH_MEMBERSHIPS),
             'canViewClosures' => $request->user()->can(Permission::VIEW_BRANCH_CLOSURES),
             'canViewWorkingHours' => $request->user()->can(Permission::VIEW_BRANCH_WORKING_HOURS),
         ]);

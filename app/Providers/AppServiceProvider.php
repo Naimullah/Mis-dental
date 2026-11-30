@@ -254,6 +254,188 @@ class AppServiceProvider extends ServiceProvider
                 || $this->grantedByRole($user, Permission::VIEW_BRANCH_WORKING_HOURS)
         );
 
+        foreach ([Permission::EDIT_CLINIC_UI_TRANSLATIONS, Permission::REVIEW_CLINIC_UI_TRANSLATIONS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+        Gate::define(
+            Permission::VIEW_CLINIC_UI_TRANSLATIONS,
+            fn (User $user): bool => $user->can(Permission::EDIT_CLINIC_UI_TRANSLATIONS)
+                || $user->can(Permission::REVIEW_CLINIC_UI_TRANSLATIONS)
+                || $this->grantedByRole($user, Permission::VIEW_CLINIC_UI_TRANSLATIONS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_BRANCH_SUPPORTED_LOCALES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_BRANCH_SUPPORTED_LOCALES)
+        );
+        Gate::define(
+            Permission::VIEW_BRANCH_SUPPORTED_LOCALES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_BRANCH_SUPPORTED_LOCALES)
+                || $this->grantedByRole($user, Permission::VIEW_BRANCH_SUPPORTED_LOCALES)
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINIC_SUPPORTED_LOCALES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINIC_SUPPORTED_LOCALES)
+        );
+        Gate::define(
+            Permission::VIEW_CLINIC_SUPPORTED_LOCALES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_SUPPORTED_LOCALES)
+                || $this->grantedByRole($user, Permission::VIEW_CLINIC_SUPPORTED_LOCALES)
+        );
+
+        Gate::define(
+            Permission::MANAGE_BRANCH_SETTINGS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_BRANCH_SETTINGS)
+        );
+        Gate::define(
+            Permission::VIEW_BRANCH_SETTINGS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_BRANCH_SETTINGS)
+                || $this->grantedByRole($user, Permission::VIEW_BRANCH_SETTINGS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_BRANCH_TRANSLATIONS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_BRANCH_TRANSLATIONS)
+        );
+        Gate::define(
+            Permission::VIEW_BRANCH_TRANSLATIONS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_BRANCH_TRANSLATIONS)
+                || $this->grantedByRole($user, Permission::VIEW_BRANCH_TRANSLATIONS)
+        );
+        Gate::define(
+            Permission::MANAGE_BRANCH_MEMBERSHIPS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_BRANCH_MEMBERSHIPS)
+        );
+        Gate::define(
+            Permission::VIEW_BRANCH_MEMBERSHIPS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_BRANCH_MEMBERSHIPS)
+                || $this->grantedByRole($user, Permission::VIEW_BRANCH_MEMBERSHIPS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_BRANCH_ROLES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_BRANCH_ROLES)
+        );
+        Gate::define(
+            Permission::VIEW_BRANCH_ROLES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_BRANCH_ROLES)
+                || $this->grantedByRole($user, Permission::VIEW_BRANCH_ROLES)
+        );
+
+        foreach ([Permission::SUBMIT_CROSS_BORDER_APPROVALS, Permission::DECIDE_CROSS_BORDER_APPROVALS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+        Gate::define(
+            Permission::VIEW_CROSS_BORDER_APPROVALS,
+            fn (User $user): bool => $user->can(Permission::SUBMIT_CROSS_BORDER_APPROVALS)
+                || $user->can(Permission::DECIDE_CROSS_BORDER_APPROVALS)
+                || $this->grantedByRole($user, Permission::VIEW_CROSS_BORDER_APPROVALS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_POSITIONS,
+            fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, Permission::MANAGE_POSITIONS)
+        );
+        Gate::define(
+            Permission::VIEW_POSITIONS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_POSITIONS) || $this->grantedByRole($user, Permission::VIEW_POSITIONS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_DEPARTMENTS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_DEPARTMENTS)
+        );
+        Gate::define(
+            Permission::VIEW_DEPARTMENTS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_DEPARTMENTS)
+                || $this->grantedByRole($user, Permission::VIEW_DEPARTMENTS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINIC_USERS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINIC_USERS)
+        );
+        Gate::define(
+            Permission::VIEW_CLINIC_USERS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_USERS)
+                || $this->grantedByRole($user, Permission::VIEW_CLINIC_USERS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_EMPLOYEES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_EMPLOYEES)
+        );
+        Gate::define(
+            Permission::VIEW_EMPLOYEES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_EMPLOYEES)
+                || $this->grantedByRole($user, Permission::VIEW_EMPLOYEES)
+        );
+
+        Gate::define(
+            Permission::MANAGE_EMPLOYEE_ASSIGNMENTS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_EMPLOYEE_ASSIGNMENTS)
+        );
+        Gate::define(
+            Permission::VIEW_EMPLOYEE_ASSIGNMENTS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_EMPLOYEE_ASSIGNMENTS)
+                || $this->grantedByRole($user, Permission::VIEW_EMPLOYEE_ASSIGNMENTS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_DENTISTS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_DENTISTS)
+        );
+        Gate::define(
+            Permission::VIEW_DENTISTS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_DENTISTS)
+                || $this->grantedByRole($user, Permission::VIEW_DENTISTS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_DENTIST_ASSIGNMENTS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_DENTIST_ASSIGNMENTS)
+        );
+        Gate::define(
+            Permission::VIEW_DENTIST_ASSIGNMENTS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_DENTIST_ASSIGNMENTS)
+                || $this->grantedByRole($user, Permission::VIEW_DENTIST_ASSIGNMENTS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_DEPARTMENT_TRANSLATIONS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_DEPARTMENT_TRANSLATIONS)
+        );
+        Gate::define(
+            Permission::VIEW_DEPARTMENT_TRANSLATIONS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_DEPARTMENT_TRANSLATIONS)
+                || $this->grantedByRole($user, Permission::VIEW_DEPARTMENT_TRANSLATIONS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_POSITION_TRANSLATIONS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_POSITION_TRANSLATIONS)
+        );
+        Gate::define(
+            Permission::VIEW_POSITION_TRANSLATIONS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_POSITION_TRANSLATIONS)
+                || $this->grantedByRole($user, Permission::VIEW_POSITION_TRANSLATIONS)
+        );
+
         Gate::define(
             Permission::MANAGE_BRANCH_CLOSURES,
             fn (User $user): bool => $this->isPlatformOwner($user)
@@ -404,6 +586,59 @@ class AppServiceProvider extends ServiceProvider
                 || $this->grantedByRole($user, Permission::MANAGE_TUTORIALS)
         );
 
+        foreach ([Permission::VIEW_SUBSCRIPTION_EVENTS, Permission::MANAGE_SUBSCRIPTION_PLAN_TRANSLATIONS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+        Gate::define(
+            Permission::VIEW_SUBSCRIPTION_PLAN_TRANSLATIONS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_SUBSCRIPTION_PLAN_TRANSLATIONS)
+                || $this->grantedByRole($user, Permission::VIEW_SUBSCRIPTION_PLAN_TRANSLATIONS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_SUBSCRIPTION_PLAN_PRICES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_SUBSCRIPTION_PLAN_PRICES)
+        );
+        Gate::define(
+            Permission::VIEW_SUBSCRIPTION_PLAN_PRICES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_SUBSCRIPTION_PLAN_PRICES)
+                || $this->grantedByRole($user, Permission::VIEW_SUBSCRIPTION_PLAN_PRICES)
+        );
+
+        Gate::define(
+            Permission::MANAGE_CLINIC_SUBSCRIPTIONS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_CLINIC_SUBSCRIPTIONS)
+        );
+        Gate::define(
+            Permission::VIEW_CLINIC_SUBSCRIPTIONS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_SUBSCRIPTIONS)
+                || $this->grantedByRole($user, Permission::VIEW_CLINIC_SUBSCRIPTIONS)
+        );
+
+        Gate::define(
+            Permission::MANAGE_PLAN_ENTITLEMENTS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_PLAN_ENTITLEMENTS)
+        );
+        Gate::define(
+            Permission::VIEW_PLAN_ENTITLEMENTS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_PLAN_ENTITLEMENTS)
+                || $this->grantedByRole($user, Permission::VIEW_PLAN_ENTITLEMENTS)
+        );
+
+        foreach ([Permission::EDIT_SUBSCRIPTION_PLANS, Permission::CHANGE_SUBSCRIPTION_PLAN_STATUS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+        Gate::define(
+            Permission::VIEW_SUBSCRIPTION_PLANS,
+            fn (User $user): bool => $user->can(Permission::EDIT_SUBSCRIPTION_PLANS)
+                || $user->can(Permission::CHANGE_SUBSCRIPTION_PLAN_STATUS)
+                || $user->can(Permission::VIEW_PLAN_ENTITLEMENTS)
+                || $this->grantedByRole($user, Permission::VIEW_SUBSCRIPTION_PLANS)
+        );
+
         Gate::define(
             Permission::VIEW_CLINICS,
             fn (User $user): bool => $user->can(Permission::MANAGE_CLINICS)
@@ -469,6 +704,8 @@ class AppServiceProvider extends ServiceProvider
             'manage-master-data',
             fn (User $user): bool => (
                 ! app()->isProduction()
+                && $user->is_active
+                && $user->scope === 'platform'
                 && (bool) config(
                     'master_data.open_access'
                 )
