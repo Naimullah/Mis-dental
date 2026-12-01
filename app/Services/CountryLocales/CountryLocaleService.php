@@ -4,6 +4,8 @@ namespace App\Services\CountryLocales;
 
 use App\Models\Country;
 use App\Models\Locale;
+use App\Services\Audit\MasterDataAudit;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -81,7 +83,7 @@ class CountryLocaleService
                 }
 
                 if ($isDefault) {
-                    $this->clearDefaults($country);
+                    $this->clearDefaults($country, $locale);
                 }
 
                 DB::table('country_locales')->insert([
@@ -89,6 +91,7 @@ class CountryLocaleService
                     'locale_code' => $locale->code,
                     'is_default' => $isDefault,
                 ]);
+                $this->audit($country, $locale->code, 'added');
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
@@ -110,10 +113,13 @@ class CountryLocaleService
             }
 
             if ($isDefault) {
-                $this->clearDefaults($country);
+                $this->clearDefaults($country, $locale);
             }
 
-            $this->link($country, $locale)->update(['is_default' => $isDefault]);
+            if ((bool) $this->link($country, $locale)->value('is_default') !== $isDefault) {
+                $this->link($country, $locale)->update(['is_default' => $isDefault]);
+                $this->audit($country, $locale->code, $isDefault ? 'default_set' : 'default_unset');
+            }
         });
     }
 
@@ -123,22 +129,34 @@ class CountryLocaleService
             $this->lockCountry($country);
             $this->assertLinked($country, $locale);
             $this->link($country, $locale)->delete();
+            $this->audit($country, $locale->code, 'removed');
         });
     }
 
-    private function link(Country $country, Locale $locale): \Illuminate\Database\Query\Builder
+    private function link(Country $country, Locale $locale): Builder
     {
         return DB::table('country_locales')
             ->where('country_code', $country->iso2)
             ->where('locale_code', $locale->code);
     }
 
-    private function clearDefaults(Country $country): void
+    private function clearDefaults(Country $country, Locale $keep): void
     {
-        DB::table('country_locales')
+        $others = DB::table('country_locales')
             ->where('country_code', $country->iso2)
-            ->where('is_default', true)
-            ->update(['is_default' => false]);
+            ->where('locale_code', '!=', $keep->code)
+            ->where('is_default', true);
+
+        foreach ((clone $others)->pluck('locale_code') as $code) {
+            $this->audit($country, $code, 'default_unset');
+        }
+
+        $others->update(['is_default' => false]);
+    }
+
+    private function audit(Country $country, string $locale, string $event): void
+    {
+        app(MasterDataAudit::class)->record('country_locale', $event, "{$country->iso2}:{$locale}");
     }
 
     /** Serialises default changes for one country. */

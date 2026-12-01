@@ -4,12 +4,12 @@ namespace App\Services\IdentityDocumentTypes;
 
 use App\Concerns\IdentityDocumentTypeValidationRules;
 use App\Models\IdentityDocumentType;
+use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 
 /**
  * P01.08 lifecycle: create → edit name/pattern → deactivate/reactivate. No deletion.
@@ -93,9 +93,7 @@ class IdentityDocumentTypeService
 
     private function save(IdentityDocumentType $type): IdentityDocumentType
     {
-        if (! $type->save()) {
-            throw new RuntimeException('The identity document type write was cancelled.');
-        }
+        app(MasterDataAudit::class)->save($type, 'identity_document_type');
 
         return $type;
     }

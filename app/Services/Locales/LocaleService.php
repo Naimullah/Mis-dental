@@ -4,13 +4,13 @@ namespace App\Services\Locales;
 
 use App\Concerns\LocaleValidationRules;
 use App\Models\Locale;
+use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use LogicException;
-use RuntimeException;
 
 class LocaleService
 {
@@ -121,9 +121,7 @@ class LocaleService
 
     private function save(Locale $locale): Locale
     {
-        if (! $locale->save()) {
-            throw new RuntimeException('The locale write was cancelled.');
-        }
+        app(MasterDataAudit::class)->save($locale, 'locale');
 
         return $locale;
     }

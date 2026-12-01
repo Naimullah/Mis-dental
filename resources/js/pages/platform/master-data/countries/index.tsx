@@ -350,19 +350,21 @@ export default function CountriesIndex({
                             >
                                 {t('Languages')}
                             </th>
-                            <th
-                                scope="col"
-                                className="px-2 py-2 text-start sm:px-3"
-                            >
-                                {t('Translations')}
-                            </th>
                             {canMutate && (
-                                <th
-                                    scope="col"
-                                    className="px-2 py-2 text-start sm:px-3"
-                                >
-                                    {t('Actions')}
-                                </th>
+                                <>
+                                    <th
+                                        scope="col"
+                                        className="px-2 py-2 text-start sm:px-3"
+                                    >
+                                        {t('Translations')}
+                                    </th>
+                                    <th
+                                        scope="col"
+                                        className="px-2 py-2 text-start sm:px-3"
+                                    >
+                                        {t('Actions')}
+                                    </th>
+                                </>
                             )}
                         </tr>
                     </thead>
@@ -412,16 +414,20 @@ export default function CountriesIndex({
                                         {t('Languages')}
                                     </Button>
                                 </td>
-                                <td className="px-3 py-3">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => setTranslating(country)}
-                                    >
-                                        {t('Translations')}
-                                    </Button>
-                                </td>
+                                {canMutate && (
+                                    <td className="px-3 py-3">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                                setTranslating(country)
+                                            }
+                                        >
+                                            {t('Translations')}
+                                        </Button>
+                                    </td>
+                                )}
                                 {canMutate && (
                                     <td className="px-3 py-3">
                                         <div className="flex flex-wrap gap-2">
@@ -459,7 +465,9 @@ export default function CountriesIndex({
                             <tr>
                                 <td
                                     colSpan={
-                                        columns.length + 2 + Number(canMutate)
+                                        columns.length +
+                                        1 +
+                                        2 * Number(canMutate)
                                     }
                                     className="p-8 text-center text-muted-foreground"
                                 >
@@ -519,7 +527,7 @@ export default function CountriesIndex({
                 )}
             </div>
 
-            {translating && (
+            {canMutate && translating && (
                 <CatalogTranslationsDialog
                     key={translating.iso2}
                     data={catalogTranslations}

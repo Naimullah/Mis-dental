@@ -4,12 +4,12 @@ namespace App\Services\Countries;
 
 use App\Concerns\CountryValidationRules;
 use App\Models\Country;
+use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 
 class CountryService
 {
@@ -90,9 +90,7 @@ class CountryService
 
     private function save(Country $country): Country
     {
-        if (! $country->save()) {
-            throw new RuntimeException('The country write was cancelled.');
-        }
+        app(MasterDataAudit::class)->save($country, 'country');
 
         return $country;
     }

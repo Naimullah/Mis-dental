@@ -57,10 +57,12 @@ class CatalogTranslationTest extends TestCase
         $identity = [$foreignKey => $code, 'locale_code' => 'fa-AF'];
 
         $this->put($endpoint)->assertRedirect(route('login'));
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($user = User::factory()->create());
         config(['master_data.open_access' => false]);
         $this->put($endpoint, ['translations' => ['fa-AF' => 'Denied']])->assertForbidden();
         config(['master_data.open_access' => true]);
+        // Country translations need the country write permission; open access is not enough.
+        config(['role-permissions.owner_user_id' => $catalog === 'countries' ? $user->id : null]);
 
         $this->putJson($endpoint, ['translations' => [
             'fa-AF' => str_repeat('a', $maxLength + 1),

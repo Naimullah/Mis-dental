@@ -11,7 +11,7 @@ abstract class CountryRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return false;
+        return $this->user()?->can('manage-countries') ?? false;
     }
 
     protected function prepareForValidation(): void

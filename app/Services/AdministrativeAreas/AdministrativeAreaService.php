@@ -5,12 +5,12 @@ namespace App\Services\AdministrativeAreas;
 use App\Concerns\AdministrativeAreaValidationRules;
 use App\Models\AdministrativeArea;
 use App\Models\Country;
+use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 
 /**
  * P01.05 administrative areas. Every write locks the country row, so hierarchy checks
@@ -198,9 +198,7 @@ class AdministrativeAreaService
 
     private function save(AdministrativeArea $area): AdministrativeArea
     {
-        if (! $area->save()) {
-            throw new RuntimeException('The administrative area write was cancelled.');
-        }
+        app(MasterDataAudit::class)->save($area, 'administrative_area');
 
         return $area;
     }

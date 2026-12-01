@@ -3,7 +3,8 @@
 namespace App\Concerns;
 
 use App\Models\Country;
-use Illuminate\Support\Str;
+use App\Support\SafeText;
+use Closure;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\RequiredIf;
 use Illuminate\Validation\Rules\Unique;
@@ -17,7 +18,7 @@ trait CountryValidationRules
     protected function normalizeCountryInput(array $input): array
     {
         if (is_string($input['english_name'] ?? null)) {
-            $input['english_name'] = Str::trim($input['english_name']);
+            $input['english_name'] = SafeText::normalize($input['english_name']);
         }
 
         return $input;
@@ -25,7 +26,7 @@ trait CountryValidationRules
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array<string, list<string|RequiredIf|Unique>>
+     * @return array<string, list<string|RequiredIf|Unique|Closure>>
      */
     protected function countryRules(array $input, bool $creating, ?Country $country = null): array
     {
@@ -47,7 +48,7 @@ trait CountryValidationRules
                 'regex:/\A[A-Z]{3}\z/',
                 $uniqueIso3,
             ],
-            'english_name' => ['required', 'string', 'max:120'],
+            'english_name' => ['bail', 'required', 'string', 'max:120', SafeText::rule()],
             'is_active' => ['required', 'boolean'],
         ];
     }

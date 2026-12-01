@@ -6,6 +6,7 @@ use App\Models\IdentityDocumentType;
 use App\Models\LicenseType;
 use App\Models\Locale;
 use App\Models\TaxCode;
+use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -127,13 +128,26 @@ class TypeTranslations
                 $name = $entry['display_name'] ?? '';
                 $help = $entry['help_text'] ?? '';
 
+                $current = DB::table($table)->where($identity)->lockForUpdate()->first(['display_name', $helpColumn.' as help_text']);
+                $help = $help === '' ? null : $help;
+
                 if ($name === '') {
+                    if ($current === null) {
+                        continue;
+                    }
                     DB::table($table)->where($identity)->delete();
+                    $event = 'removed';
                 } else {
+                    if ($current !== null && $current->display_name === $name && $current->help_text === $help) {
+                        continue;
+                    }
                     DB::table($table)->upsert([
-                        $identity + ['display_name' => $name, $helpColumn => $help === '' ? null : $help],
+                        $identity + ['display_name' => $name, $helpColumn => $help],
                     ], [$key, 'locale_code'], ['display_name', $helpColumn]);
+                    $event = $current === null ? 'created' : 'updated';
                 }
+
+                app(MasterDataAudit::class)->record(Str::singular($table), $event, "{$type->id}:{$code}");
             }
         });
     }

@@ -29,5 +29,8 @@ abstract class CurrencyDatabaseTestCase extends TestCase
 
         $migration = require database_path('migrations/2026_11_21_000001_create_currencies_table.php');
         $migration->up();
+
+        // Master-data writes record audit events.
+        (require database_path('migrations/2026_11_28_050000_create_audit_logs_table.php'))->up();
     }
 }

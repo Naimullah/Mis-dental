@@ -3,6 +3,7 @@
 namespace App\Services\AdministrativeAreas;
 
 use App\Models\AdministrativeArea;
+use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -48,18 +49,28 @@ class AdministrativeAreaTranslationService
         DB::transaction(function () use ($area, $normalized): void {
             foreach ($normalized as $code => $name) {
                 $row = DB::table('administrative_area_translations')->where('area_id', $area->id)->where('locale_code', $code);
+                $current = (clone $row)->lockForUpdate()->value('display_name');
+
+                if ($name === $current) {
+                    continue;
+                }
 
                 if ($name === null) {
                     $row->delete();
-                } elseif ($row->exists()) {
+                    $event = 'removed';
+                } elseif ($current !== null) {
                     $row->update(['display_name' => $name]);
+                    $event = 'updated';
                 } else {
                     DB::table('administrative_area_translations')->insert([
                         'area_id' => $area->id,
                         'locale_code' => $code,
                         'display_name' => $name,
                     ]);
+                    $event = 'created';
                 }
+
+                app(MasterDataAudit::class)->record('administrative_area_translation', $event, "{$area->id}:{$code}");
             }
         });
     }

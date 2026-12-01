@@ -49,7 +49,7 @@ class CountryController extends Controller
             'countries' => $countries,
             'catalogTranslations' => $translations->forPage(new Country, $countries->getCollection()->pluck('english_name', 'iso2')->all()),
             'filters' => $filters,
-            'canMutate' => false,
+            'canMutate' => $request->user()?->can('manage-countries') ?? false,
             'exportsAvailable' => ['xlsx' => false, 'pdf' => false],
             'canManageCountryLocales' => $request->user()?->can('manage-master-data') ?? false,
             // P01.04: languages panel for ?languages=ISO2.

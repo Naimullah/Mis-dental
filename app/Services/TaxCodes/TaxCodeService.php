@@ -5,13 +5,13 @@ namespace App\Services\TaxCodes;
 use App\Concerns\TaxCodeValidationRules;
 use App\Models\Country;
 use App\Models\TaxCode;
+use App\Services\Audit\MasterDataAudit;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 
 /**
  * P01.10 tax code versions.
@@ -131,6 +131,10 @@ class TaxCodeService
 
         if ($rows !== []) {
             DB::table('tax_code_translations')->insert($rows);
+
+            foreach ($rows as $row) {
+                app(MasterDataAudit::class)->record('tax_code_translation', 'created', "{$to->id}:{$row['locale_code']}");
+            }
         }
     }
 
@@ -210,9 +214,7 @@ class TaxCodeService
 
     private function save(TaxCode $taxCode): TaxCode
     {
-        if (! $taxCode->save()) {
-            throw new RuntimeException('The tax code write was cancelled.');
-        }
+        app(MasterDataAudit::class)->save($taxCode, 'tax_code', $taxCode->exists && $taxCode->isDirty('effective_to') ? 'closed' : null);
 
         return $taxCode;
     }

@@ -5,11 +5,11 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 
-class BlockCountryMutationsAndExports
+class BlockCountryExports
 {
     public function handle(Request $request, Closure $next): never
     {
-        // Remove this block only after explicit platform permissions are wired.
+        // Remove this block only after the Countries export report is approved.
         abort(403);
     }
 }

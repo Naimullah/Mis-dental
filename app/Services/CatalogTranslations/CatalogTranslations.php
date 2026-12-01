@@ -5,6 +5,7 @@ namespace App\Services\CatalogTranslations;
 use App\Models\Country;
 use App\Models\Currency;
 use App\Models\Locale;
+use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -100,12 +101,23 @@ class CatalogTranslations
             $table = DB::table($relation->getTable());
             foreach ($names as $code => $name) {
                 $identity = [$key => $record->getKey(), 'locale_code' => $code];
+                $current = (clone $table)->where($identity)->lockForUpdate()->value('display_name');
+
+                if ($name === $current) {
+                    continue;
+                }
 
                 if ($name === null) {
                     (clone $table)->where($identity)->delete();
                 } else {
-                    $table->upsert([$identity + ['display_name' => $name]], [$key, 'locale_code'], ['display_name']);
+                    (clone $table)->upsert([$identity + ['display_name' => $name]], [$key, 'locale_code'], ['display_name']);
                 }
+
+                app(MasterDataAudit::class)->record(
+                    Str::singular($relation->getTable()),
+                    $name === null ? 'removed' : ($current === null ? 'created' : 'updated'),
+                    "{$record->getKey()}:{$code}",
+                );
             }
         });
     }

@@ -93,4 +93,25 @@ describe('Platform Admin sidebar', () => {
             'href="/platform/master-data/teeth"',
         );
     });
+    it('links every P01 screen only with master-data access', () => {
+        const links = [
+            'countries',
+            'currencies',
+            'administrative-areas',
+            'public-holidays',
+            'license-types',
+            'identity-document-types',
+            'tax-codes',
+        ].map((name) => `href="/platform/master-data/${name}"`);
+        page.props.localeManagementUrl = '/platform/master-data/locales';
+        const allowed = render({ manageMasterData: true });
+        page.props.localeManagementUrl = null;
+        const denied = render({ viewTeeth: true });
+
+        expect(allowed).toContain('href="/platform/master-data/locales"');
+        for (const link of links) {
+            expect(allowed).toContain(link);
+            expect(denied).not.toContain(link);
+        }
+    });
 });

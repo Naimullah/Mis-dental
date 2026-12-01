@@ -4,12 +4,12 @@ namespace App\Services\LicenseTypes;
 
 use App\Concerns\LicenseTypeValidationRules;
 use App\Models\LicenseType;
+use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 
 /** P01.07 lifecycle: create → rename → deactivate/reactivate. No deletion. */
 class LicenseTypeService
@@ -90,9 +90,7 @@ class LicenseTypeService
 
     private function save(LicenseType $type): LicenseType
     {
-        if (! $type->save()) {
-            throw new RuntimeException('The license type write was cancelled.');
-        }
+        app(MasterDataAudit::class)->save($type, 'license_type');
 
         return $type;
     }

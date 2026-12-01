@@ -4,12 +4,12 @@ namespace App\Services\Currencies;
 
 use App\Concerns\CurrencyValidationRules;
 use App\Models\Currency;
+use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 
 class CurrencyService
 {
@@ -88,9 +88,7 @@ class CurrencyService
 
     private function save(Currency $currency): Currency
     {
-        if (! $currency->save()) {
-            throw new RuntimeException('The currency write was cancelled.');
-        }
+        app(MasterDataAudit::class)->save($currency, 'currency');
 
         return $currency;
     }

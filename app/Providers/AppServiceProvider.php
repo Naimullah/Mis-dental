@@ -709,7 +709,16 @@ class AppServiceProvider extends ServiceProvider
                 && (bool) config(
                     'master_data.open_access'
                 )
-            ) || $this->grantedByRole($user, Permission::MANAGE_MASTER_DATA)
+            ) || $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_MASTER_DATA)
+        );
+
+        // Country writes need the platform owner or a role grant: the local open-access
+        // switch never applies. The owner cannot hold roles (no self-assignment).
+        Gate::define(
+            'manage-countries',
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_MASTER_DATA)
         );
 
         Gate::define(

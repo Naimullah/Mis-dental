@@ -3,8 +3,10 @@
 namespace App\Services\PublicHolidays;
 
 use App\Models\PublicHoliday;
+use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -27,13 +29,27 @@ class PublicHolidayService
             'status' => $this->statusRules(),
         ])->validate();
 
-        $holiday->fill($attributes)->saveOrFail();
+        $this->write($holiday, $attributes);
     }
 
     public function updateStatus(PublicHoliday $holiday, mixed $status): void
     {
         $attributes = Validator::make(['status' => $status], ['status' => $this->statusRules()])->validate();
-        $holiday->fill($attributes)->saveOrFail();
+        $this->write($holiday, $attributes);
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function write(PublicHoliday $holiday, array $attributes): void
+    {
+        DB::transaction(function () use ($holiday, $attributes): void {
+            // Lock and compare against what is stored now, not what the request loaded.
+            if ($holiday->exists) {
+                $stored = PublicHoliday::query()->lockForUpdate()->findOrFail($holiday->id);
+                $holiday->setRawAttributes($stored->getAttributes(), true);
+            }
+
+            app(MasterDataAudit::class)->save($holiday->fill($attributes), 'public_holiday');
+        });
     }
 
     /** @return array<int, mixed> */

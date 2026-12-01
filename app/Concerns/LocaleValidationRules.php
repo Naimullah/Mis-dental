@@ -2,8 +2,8 @@
 
 namespace App\Concerns;
 
+use App\Support\SafeText;
 use Closure;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\In;
 use Illuminate\Validation\Rules\Unique;
@@ -19,12 +19,12 @@ trait LocaleValidationRules
     protected function normalizeLocaleInput(array $input): array
     {
         if (is_string($input['english_name'] ?? null)) {
-            $input['english_name'] = Str::trim($input['english_name']);
+            $input['english_name'] = SafeText::normalize($input['english_name']);
         }
 
         foreach (['native_name', 'default_calendar_code', 'default_numbering_system_code'] as $field) {
             if (is_string($input[$field] ?? null)) {
-                $value = Str::trim($input[$field]);
+                $value = SafeText::normalize($input[$field]);
                 $input[$field] = $value === '' ? null : $value;
             }
         }
@@ -45,7 +45,7 @@ trait LocaleValidationRules
             'code' => $creating
                 ? ['bail', 'required', 'string', Rule::in(array_keys($catalog)), Rule::unique('locales', 'code')]
                 : ['missing'],
-            'english_name' => ['required', 'string', 'max:100'],
+            'english_name' => ['bail', 'required', 'string', 'max:100', SafeText::rule()],
             'text_direction' => [
                 'bail',
                 'required',
@@ -59,7 +59,7 @@ trait LocaleValidationRules
             ],
             // Optional on input: the database default (true) applies when omitted.
             'is_active' => ['sometimes', 'required', 'boolean'],
-            'native_name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'native_name' => ['sometimes', 'nullable', 'string', 'max:120', SafeText::rule()],
             'default_calendar_code' => ['sometimes', 'nullable', 'string', 'max:32', Rule::in(config('locale_options.calendars', []))],
             'default_numbering_system_code' => ['sometimes', 'nullable', 'string', 'max:32', Rule::in(config('locale_options.numbering_systems', []))],
         ];

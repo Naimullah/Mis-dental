@@ -29,5 +29,8 @@ abstract class CountryDatabaseTestCase extends TestCase
 
         $migration = require database_path('migrations/2026_11_21_000000_create_countries_table.php');
         $migration->up();
+
+        // Master-data writes record audit events.
+        (require database_path('migrations/2026_11_28_050000_create_audit_logs_table.php'))->up();
     }
 }
