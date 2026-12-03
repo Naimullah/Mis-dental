@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\PermissionSensitivity;
+use Database\Factories\PermissionFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** @property PermissionSensitivity $sensitivity */
 class Permission extends Model
 {
+    /** @use HasFactory<PermissionFactory> */
+    use HasFactory;
+
     public const VIEW_CATALOG = 'platform.permissions.view';
 
     public const MANAGE_TRANSLATIONS = 'platform.permissions.translations.manage';
@@ -149,6 +154,10 @@ class Permission extends Model
     public const VIEW_DEPARTMENTS = 'platform.departments.view';
 
     public const MANAGE_DEPARTMENTS = 'platform.departments.manage';
+
+    public const VIEW_ANNOUNCEMENTS = 'platform.announcements.view';
+
+    public const MANAGE_ANNOUNCEMENTS = 'platform.announcements.manage';
 
     public const VIEW_CLINIC_USERS = 'platform.clinic_users.view';
 

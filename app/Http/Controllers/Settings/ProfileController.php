@@ -5,26 +5,46 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\Locale;
 use App\Models\User;
-use App\Models\UserBranchMembership;
 use App\Services\Audit\AuditTrail;
+use App\Services\Users\SessionRevocation;
+use App\Services\Users\UserChangeAudit;
+use DateTimeZone;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ProfileController extends Controller
 {
+    private const PREFERENCES = ['preferred_calendar_code', 'preferred_numbering_system_code', 'preferred_time_zone'];
+
     /**
      * Show the user's profile settings page.
      */
     public function edit(Request $request): Response
     {
+        $locale = Locale::find(app()->getLocale());
+
         return Inertia::render('settings/profile', [
+            'preferences' => $request->user()->only(self::PREFERENCES),
+            'preferenceOptions' => [
+                'preferred_calendar_code' => config('locale_options.calendars'),
+                'preferred_numbering_system_code' => config('locale_options.numbering_systems'),
+                'preferred_time_zone' => DateTimeZone::listIdentifiers(),
+            ],
+            'presentationDefaults' => [
+                'calendar' => $locale?->default_calendar_code,
+                'numberingSystem' => $locale?->default_numbering_system_code,
+            ],
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
         ]);
@@ -37,17 +57,27 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
-        $user->fill($request->validated());
+        $before = UserChangeAudit::snapshot($user);
+        $user->fill($request->safe()->except(self::PREFERENCES));
+        $user->forceFill($request->safe()->only(self::PREFERENCES));
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
         }
 
         if ($user->isDirty()) {
-            DB::transaction(function () use ($user): void {
-                $user->saveOrFail();
-                app(AuditTrail::class)->record('user.profile_updated', 'user', $user->id, $user);
-            });
+            try {
+                DB::transaction(function () use ($user, $before): void {
+                    $user->saveOrFail();
+                    $id = app(AuditTrail::class)->record('user.profile_updated', 'user', $user->id, $user);
+                    UserChangeAudit::record($id, $before, $user);
+                });
+            } catch (UniqueConstraintViolationException) {
+                // Another account took the address after validation; email is the only unique field here.
+                throw ValidationException::withMessages(['email' => __('The :attribute has already been taken.', [
+                    'attribute' => __('Email address'),
+                ])]);
+            }
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
@@ -56,36 +86,33 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's profile.
+     * Close the user's account while preserving its history.
      */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
-        // The owner controls role assignments, so the account cannot remove itself.
-        if ($user->id === config('role-permissions.owner_user_id')) {
-            throw ValidationException::withMessages(['password' => __('The platform owner account cannot be deleted.')]);
-        }
-        // Membership history keeps pointing at the account, so it can be deactivated but not deleted.
-        if (UserBranchMembership::query()->where('user_id', $user->id)->exists()) {
-            throw ValidationException::withMessages(['password' => __('This account has branch memberships and cannot be deleted.')]);
-        }
-        if (DB::table('employees')->where('user_id', $user->id)->exists()) {
-            throw ValidationException::withMessages(['password' => __('This account is linked to an employee record and cannot be deleted.')]);
-        }
-        if (DB::table('user_branch_roles')->where('assigned_by', $user->id)->exists()) {
-            throw ValidationException::withMessages(['password' => __('This account assigned branch roles and cannot be deleted.')]);
-        }
-        if (DB::table('cross_border_access_approvals')->where('requested_by', $user->id)->orWhere('approved_by', $user->id)->exists()) {
-            throw ValidationException::withMessages(['password' => __('This account is named in cross-border approvals and cannot be deleted.')]);
-        }
-        if (DB::table('subscription_events')->where('actor_user_id', $user->id)->exists()) {
-            throw ValidationException::withMessages(['password' => __('This account appears in subscription history and cannot be deleted.')]);
-        }
-        DB::transaction(function () use ($user): void {
-            $user->deleteOrFail();
-            app(AuditTrail::class)->record('user.deleted', 'user', $user->id, $user);
+        DB::transaction(function () use ($request, $user): void {
+            $account = User::query()->lockForUpdate()->findOrFail($user->id);
+            abort_unless($account->is_active, 403);
+
+            if ($account->id === config('role-permissions.owner_user_id')) {
+                throw ValidationException::withMessages(['password' => __('The platform owner account cannot be closed.')]);
+            }
+
+            if (! Hash::check($request->validated('password'), $account->getAuthPassword())) {
+                throw ValidationException::withMessages(['password' => __('The password you entered is incorrect.')]);
+            }
+
+            $account->forceFill(['is_active' => false, 'remember_token' => null])->saveOrFail();
+            app(AuditTrail::class)->record('user.account_closed', 'user', $account->id, $account);
+
+            $account->passkeys()->delete();
+            Password::broker()->deleteToken($account);
+
+            app(SessionRevocation::class)->purge($account);
         });
+
         Auth::logoutCurrentDevice();
 
         $request->session()->invalidate();

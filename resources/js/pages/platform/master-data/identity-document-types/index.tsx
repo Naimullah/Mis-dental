@@ -52,6 +52,7 @@ type Props = {
     countries: CountryOption[];
     patternMaxLength: number;
     exportsAvailable: { xlsx: boolean; pdf: boolean };
+    canManageTranslations?: boolean;
 };
 
 function queryFor(filters: DocumentTypeFilters): Record<string, string> {
@@ -77,6 +78,7 @@ export default function IdentityDocumentTypesIndex({
     countries,
     patternMaxLength,
     exportsAvailable,
+    canManageTranslations = false,
 }: Props) {
     const { t } = useTrans();
     const [search, setSearch] = useState(filters.q);
@@ -195,13 +197,15 @@ export default function IdentityDocumentTypesIndex({
                 <Pencil aria-hidden />
                 {t('Edit')}
             </Button>
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setTranslating(type)}
-            >
-                {t('Translations')}
-            </Button>
+            {canManageTranslations && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setTranslating(type)}
+                >
+                    {t('Translations')}
+                </Button>
+            )}
             <Button
                 variant="ghost"
                 size="sm"
@@ -466,7 +470,7 @@ export default function IdentityDocumentTypesIndex({
                 </>
             )}
 
-            {translationData && translating && (
+            {canManageTranslations && translationData && translating && (
                 <TypeTranslationsDialog
                     key={translating.id}
                     type={translating}

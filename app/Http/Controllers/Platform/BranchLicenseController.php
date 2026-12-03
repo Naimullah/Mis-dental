@@ -13,6 +13,7 @@ use App\Models\Clinic;
 use App\Models\ClinicBranch;
 use App\Models\LicenseType;
 use App\Models\Permission;
+use App\Services\CatalogTranslations\TypeTranslations;
 use App\Services\Clinics\BranchLicenseQuery;
 use App\Services\Clinics\BranchLicenseService;
 use App\Services\Clinics\ClinicLicenseQuery;
@@ -33,7 +34,7 @@ class BranchLicenseController extends Controller
         $types = LicenseType::query()->where('country_code', $branch->country_iso2)
             ->where('applies_to', LicenseAppliesTo::Facility->value)
             ->select(['id', 'is_active'])
-            ->selectRaw('COALESCE((SELECT display_name FROM license_type_translations t WHERE t.license_type_id = license_types.id AND t.locale_code = ?), name) AS display_name', [$locale])
+            ->selectSub(app(TypeTranslations::class)->licenseTypeName('license_types.id', $locale), 'display_name')
             ->orderBy('display_name')->orderBy('id')->toBase()->get()
             ->map(fn ($type): array => ['id' => $type->id, 'name' => $type->display_name, 'is_active' => (bool) $type->is_active]);
 

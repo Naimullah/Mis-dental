@@ -56,6 +56,7 @@ type Props = {
     canMaintainTranslations: boolean;
     canManageDefinitions: boolean;
     editablePermissionIds: number[];
+    deletablePermissionIds: number[];
     filters: Filters;
     sensitivities: { value: Sensitivity; label: string }[];
 };
@@ -69,11 +70,13 @@ export default function PermissionsIndex({
     canMaintainTranslations,
     canManageDefinitions,
     editablePermissionIds,
+    deletablePermissionIds,
     filters,
     sensitivities,
 }: Props) {
     const { t } = useTrans();
     const [search, setSearch] = useState(filters.q);
+    const [loading, setLoading] = useState(false);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [editor, setEditor] = useState<Permission | 'new' | null>(null);
     const [deleting, setDeleting] = useState<Permission | null>(null);
@@ -94,7 +97,13 @@ export default function PermissionsIndex({
         router.get(
             url,
             { ...filters, ...changes },
-            { preserveState: true, preserveScroll: true, replace: true },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onStart: () => setLoading(true),
+                onFinish: () => setLoading(false),
+            },
         );
 
     // Search as you type, like the Master Data lists.
@@ -189,7 +198,15 @@ export default function PermissionsIndex({
                 </Select>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border">
+            {loading && (
+                <p role="status" className="text-sm text-muted-foreground">
+                    {t('Loading…')}
+                </p>
+            )}
+            <div
+                className="overflow-x-auto rounded-lg border"
+                aria-busy={loading}
+            >
                 <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-muted-foreground">
                         <tr>
@@ -375,19 +392,22 @@ export default function PermissionsIndex({
                                 >
                                     {t('Edit')}
                                 </Button>
-                                <Button
-                                    variant="ghost"
-                                    onClick={() => {
-                                        setSelectedId(null);
-                                        setDeleting(selected);
-                                    }}
-                                >
-                                    {t('Delete')}
-                                </Button>
+                                {deletablePermissionIds.includes(selected.id) && (
+                                    <Button
+                                        variant="ghost"
+                                        onClick={() => {
+                                            setSelectedId(null);
+                                            setDeleting(selected);
+                                        }}
+                                    >
+                                        {t('Delete')}
+                                    </Button>
+                                )}
                             </div>
                         )}
                     {selected && (
                         <PermissionTranslations
+                            displayNameMaxLength={120}
                             key={selected.id}
                             locales={languageOptions}
                             translations={selected.translations}

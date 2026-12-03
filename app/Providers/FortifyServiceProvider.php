@@ -7,13 +7,17 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -34,6 +38,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureAuthentication();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->limitPasswordRoutes();
     }
 
     /**
@@ -42,6 +47,13 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+
+        // Unknown, inactive and throttled addresses get the same answer as a sent link,
+        // so the form does not reveal which accounts exist.
+        $this->app->bind(
+            FailedPasswordResetLinkRequestResponse::class,
+            fn () => new SuccessfulPasswordResetLinkRequestResponse(PasswordBroker::RESET_LINK_SENT),
+        );
     }
 
     /**
@@ -95,6 +107,20 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge', [
             'challengeUrl' => route('two-factor.login.store', absolute: false),
         ]));
+    }
+
+    /** Fortify offers no limiter setting for these, so it is added to its routes. */
+    private function limitPasswordRoutes(): void
+    {
+        $this->app->booted(function (): void {
+            $buckets = ['password.confirm.store' => 'password-confirm', 'password.update' => 'password-reset'];
+            // Name lookups are not refreshed yet at this point, so match on each route's name.
+            foreach (Route::getRoutes()->getRoutes() as $route) {
+                if (isset($buckets[$route->getName()])) {
+                    $route->middleware('throttle:6,1,'.$buckets[$route->getName()]);
+                }
+            }
+        });
     }
 
     /**

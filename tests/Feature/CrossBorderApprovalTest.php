@@ -123,8 +123,9 @@ class CrossBorderApprovalTest extends TestCase
         $this->get(self::URL.'?status=approved')->assertInertia(fn (Assert $page) => $page->has('approvals.data', 0));
         $this->get(str_replace('/50/', '/51/', self::URL))->assertInertia(fn (Assert $page) => $page->has('approvals.data', 0));
 
-        $this->actingAs($this->submitter)->delete('/settings/profile', ['password' => 'password'])->assertSessionHasErrors('password');
-        $this->assertDatabaseHas('users', ['id' => $this->submitter->id]);
+        $this->actingAs($this->submitter)->delete('/settings/profile', ['password' => 'password'])->assertRedirect(route('home'));
+        $this->assertFalse($this->submitter->fresh()->is_active);
+        $this->assertDatabaseHas('cross_border_access_approvals', ['requested_by' => $this->submitter->id]);
     }
 
     public function test_database_guards_the_record(): void

@@ -205,6 +205,8 @@ class TaxCodeTranslationTest extends TestCase
     {
         config(['master_data.open_access' => true]);
         $this->actingAs(User::factory()->create());
+        // Translation writes need the owner or a role grant; the open switch is not enough.
+        config(['role-permissions.owner_user_id' => auth()->id()]);
     }
 
     private function row(int $taxCodeId, string $locale, string $name, ?string $explanation = null): void

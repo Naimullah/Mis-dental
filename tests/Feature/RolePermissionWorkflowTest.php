@@ -69,6 +69,9 @@ class RolePermissionWorkflowTest extends TestCase
         $this->assertSame(['platform.audit_example.read'], $review->review($revocation)['removals']);
         $approve->approve($revocation, 'password');
         $assign->executeApprovedRevocation($revocation);
+        $this->assertSame(['platform.audit_example.read'], $review->review($id)['additions']);
+        $this->assertFalse($review->review($id)['before']);
+        $this->assertTrue($review->review($id)['after']);
         $this->invalid(fn () => $assign->executeApprovedRevocation($revocation));
         $this->assertDatabaseCount('role_permissions', 0);
         $this->assertDatabaseHas('role_permission_change_audits', ['change_request_id' => $revocation, 'was_assigned' => true, 'is_assigned' => false]);
@@ -209,6 +212,73 @@ class RolePermissionWorkflowTest extends TestCase
         $this->get($review)->assertInertia(fn (Assert $page) => $page
             ->where('review.status', 'consumed')->where('review.current', true)
             ->where('audit.0.change_request_id', $id));
+    }
+
+    public function test_expired_requests_leave_the_queue_without_losing_evidence_or_blocking_replacement(): void
+    {
+        $this->withoutVite();
+        $this->freezeSecond();
+        $valid = $this->request();
+        $expired = (array) $this->requests()->where('id', $valid)->first();
+        unset($expired['id']);
+        $expired['expires_at'] = now()->format('Y-m-d H:i:s');
+        $expired['created_at'] = now()->subMinute()->format('Y-m-d H:i:s');
+        for ($i = 0; $i < 50; $i++) {
+            $this->requests()->insert(array_replace($expired, ['request_hash' => hash('sha256', "expired-{$i}")]));
+        }
+
+        $this->get(self::URL.'?role_id='.$this->role)
+            ->assertInertia(fn (Assert $page) => $page->has('requests', 1)->where('requests.0.id', $valid));
+        $history = self::URL.'?role_id='.$this->role.'&history_status=expired&history_q=audit_example';
+        $this->get($history)->assertInertia(fn (Assert $page) => $page
+            ->where('history.total', 50)->has('history.data', 25)
+            ->where('history.data.0.id', $valid + 50)->where('history.data.0.expired', true));
+        $this->get($history.'&history_page=2')->assertInertia(fn (Assert $page) => $page
+            ->where('history.current_page', 2)->where('history.data.0.id', $valid + 25));
+        $this->actingAs(User::factory()->create())->getJson($history)->assertForbidden();
+        $this->actingAs($this->owner);
+        $this->assertDatabaseCount('role_permission_change_requests', 51);
+        $this->invalid(fn () => $this->request());
+
+        $this->travel(16)->minutes();
+        $replacement = $this->request();
+        $this->assertNotSame($valid, $replacement);
+        $this->assertDatabaseHas('role_permission_change_requests', ['id' => $valid, 'status' => 'pending']);
+        $this->get(self::URL.'?role_id='.$this->role)
+            ->assertInertia(fn (Assert $page) => $page->has('requests', 1)->where('requests.0.id', $replacement));
+    }
+
+    public function test_refusals_are_signed_and_preserved_after_the_workflow_rejects_changes(): void
+    {
+        $id = $this->request();
+        $other = User::factory()->create();
+        $this->actingAs($other)->postJson(self::URL."/{$id}/approve", ['password' => 'password'])->assertForbidden();
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'permission.approval_refused', 'actor_id' => $other->id, 'entity_id' => (string) $id, 'result' => 'failure',
+        ]);
+
+        $this->actingAs($this->owner);
+        $this->travel(16)->minutes();
+        $this->postJson(self::URL."/{$id}/approve", ['password' => 'password'])->assertUnprocessable();
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'permission.request_expired', 'actor_id' => $this->owner->id, 'entity_id' => (string) $id,
+        ]);
+        $expiredRefusal = DB::table('audit_logs')->where([
+            'action' => 'permission.approval_refused', 'actor_id' => $this->owner->id, 'entity_id' => (string) $id,
+        ])->sole();
+        $this->assertDatabaseHas('audit_log_changes', [
+            'audit_log_id' => $expiredRefusal->id, 'field' => 'reason', 'new_value' => 'expired',
+        ]);
+        $this->postJson(self::URL."/{$id}/execute", ['operation' => 'assign'])->assertUnprocessable();
+        foreach (['permission.approval_refused', 'permission.execution_refused'] as $action) {
+            $log = \App\Models\AuditLog::query()->where([
+                'action' => $action, 'actor_id' => $this->owner->id, 'entity_id' => (string) $id, 'result' => 'failure',
+            ])->sole();
+            $this->assertTrue(app(\App\Services\Audit\AuditTrail::class)->verify($log));
+        }
+        $this->assertDatabaseHas('role_permission_change_requests', ['id' => $id, 'status' => 'pending']);
+        $this->assertDatabaseCount('role_permissions', 0);
+        $this->assertDatabaseCount('role_permission_change_audits', 0);
     }
 
     private function request(): int

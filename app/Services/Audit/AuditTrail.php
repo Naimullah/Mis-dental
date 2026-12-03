@@ -20,7 +20,7 @@ final class AuditTrail
         string $source = 'web',
         ?int $clinicId = null,
         ?string $scope = null,
-    ): void {
+    ): string {
         $scope = $actor?->scope === 'clinic' ? 'clinic' : ($scope ?? 'platform');
         if (! in_array($scope, ['platform', 'clinic'], true)
             || ! in_array($source, ['web', 'auth', 'console'], true)
@@ -47,6 +47,26 @@ final class AuditTrail
         if (! DB::table('audit_logs')->insert([...$record, 'integrity_hash' => $this->sign($record)])) {
             throw new RuntimeException('Audit recording failed.');
         }
+
+        return $record['id'];
+    }
+
+    /**
+     * Before-and-after values of one recorded event, signed like the event.
+     *
+     * @param  array<string, array{0: string|null, 1: string|null}>  $changes  field => [old, new]
+     */
+    public function recordChanges(string $logId, array $changes): void
+    {
+        foreach ($changes as $field => [$old, $new]) {
+            if ($old === $new) {
+                continue;
+            }
+            $row = ['audit_log_id' => $logId, 'field' => (string) $field, 'old_value' => $old, 'new_value' => $new];
+            if (! DB::table('audit_log_changes')->insert([...$row, 'integrity_hash' => $this->sign($row)])) {
+                throw new RuntimeException('Audit recording failed.');
+            }
+        }
     }
 
     public function verify(AuditLog $log): bool
@@ -62,6 +82,19 @@ final class AuditTrail
             'result' => $log->getRawOriginal('result'),
             'source' => $log->getRawOriginal('source'),
             'scope' => $log->getRawOriginal('scope'),
+        ]));
+    }
+
+    /**
+     * @param  array{audit_log_id: string, field: string, old_value: string|null, new_value: string|null, integrity_hash: string}  $change
+     */
+    public function verifyChange(array $change): bool
+    {
+        return hash_equals($change['integrity_hash'], $this->sign([
+            'audit_log_id' => $change['audit_log_id'],
+            'field' => $change['field'],
+            'old_value' => $change['old_value'],
+            'new_value' => $change['new_value'],
         ]));
     }
 

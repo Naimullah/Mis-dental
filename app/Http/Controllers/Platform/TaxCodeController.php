@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TaxCodeRequest;
+use App\Http\Requests\SaveCatalogTranslationsRequest;
 use App\Models\Country;
 use App\Models\TaxCode;
 use App\Services\CatalogTranslations\TypeTranslations;
@@ -57,6 +58,7 @@ class TaxCodeController extends Controller
             'countries' => Country::query()->orderBy('english_name')->get(['iso2', 'english_name', 'is_active'])
                 ->map(fn (Country $country): array => ['iso2' => $country->iso2, 'english_name' => $country->english_name, 'is_active' => $country->is_active]),
             'exportsAvailable' => TaxCodeExporter::available(),
+            'canManageTranslations' => request()->user()?->can('manage-reference-translations') ?? false,
         ]);
     }
 
@@ -88,7 +90,7 @@ class TaxCodeController extends Controller
         return $this->done(__('New version of :code added.', ['code' => $taxCode->code]));
     }
 
-    public function updateTranslations(Request $request, TaxCode $taxCode, TypeTranslations $translations): RedirectResponse
+    public function updateTranslations(SaveCatalogTranslationsRequest $request, TaxCode $taxCode, TypeTranslations $translations): RedirectResponse
     {
         $translations->update($taxCode, $request->input('translations'));
 

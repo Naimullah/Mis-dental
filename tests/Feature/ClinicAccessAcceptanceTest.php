@@ -118,6 +118,26 @@ class ClinicAccessAcceptanceTest extends TestCase
         $this->assertDatabaseHas('user_branch_roles', ['membership_id' => $membership]);
     }
 
+    public function test_suspended_and_closed_clinics_and_branches_deny_access_over_http(): void
+    {
+        $user = $this->createClinicUser();
+        $membership = $this->grant($user, $this->branch);
+        $this->post("{$this->memberships($this->branch)}/{$membership}/roles", ['role_id' => $this->role])->assertSessionHasNoErrors();
+        $this->actingAs($user)->get($this->page(50, $this->branch))->assertOk();
+
+        // Closing is permanent, so each suspension is checked and undone first.
+        foreach ([['clinic_branches', $this->branch], ['clinics', 50]] as [$table, $id]) {
+            $original = DB::table($table)->where('id', $id)->value('status');
+            DB::table($table)->where('id', $id)->update(['status' => 'suspended']);
+            $this->actingAs($user->fresh())->get($this->page(50, $this->branch))->assertForbidden();
+            DB::table($table)->where('id', $id)->update(['status' => $original]);
+        }
+        DB::table('clinic_branches')->where('id', $this->branch)->update(['status' => 'closed']);
+        $this->actingAs($user->fresh())->get($this->page(50, $this->branch))->assertForbidden();
+        DB::table('clinics')->where('id', 50)->update(['status' => 'closed']);
+        $this->actingAs($user->fresh())->get($this->page(50, $this->branch))->assertForbidden();
+    }
+
     public function test_removing_a_role_and_multiple_memberships(): void
     {
         $user = $this->createClinicUser();

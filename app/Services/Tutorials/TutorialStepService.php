@@ -2,6 +2,7 @@
 
 namespace App\Services\Tutorials;
 
+use App\Models\Permission;
 use App\Models\TutorialStep;
 use App\Models\User;
 use App\Services\Audit\AuditTrail;
@@ -9,7 +10,9 @@ use App\Support\SafeText;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -132,8 +135,8 @@ class TutorialStepService
         });
     }
 
-    /** @return \Illuminate\Support\Collection<int, TutorialStep> */
-    private function lockStep(string $stepCode): \Illuminate\Support\Collection
+    /** @return Collection<int, TutorialStep> */
+    private function lockStep(string $stepCode): Collection
     {
         $rows = TutorialStep::query()->where('step_code', $stepCode)->orderBy('locale_code')->lockForUpdate()->get();
         abort_if($rows->isEmpty(), 404);
@@ -207,6 +210,7 @@ class TutorialStepService
     private function assertPlatformActor(User $actor): void
     {
         abort_unless($actor->is_active && $actor->scope === 'platform', 403);
+        Gate::forUser($actor)->authorize(Permission::MANAGE_TUTORIALS);
     }
 
     /** @param Closure(): TutorialStep $operation */

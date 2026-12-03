@@ -21,4 +21,13 @@ class ProfileDeleteRequest extends FormRequest
             'password' => $this->currentPasswordRules(),
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'password.required' => __('Enter your current password to close your account.'),
+            'password.current_password' => __('The password you entered is incorrect.'),
+        ];
+    }
 }

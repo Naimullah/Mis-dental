@@ -62,6 +62,8 @@ class ClinicSettingsTest extends TestCase
         $this->withoutVite();
         $this->ensureClinic(50);
         $owner = User::factory()->create();
+        // Creating a clinic needs the maintenance ability; it is withdrawn again below.
+        config(['role-permissions.owner_user_id' => $owner->id]);
         $clinic = app(ClinicService::class)->create($owner, [
             'code' => 'SETTINGS-CLINIC', 'name' => 'Settings Clinic',
             'facility_type' => 'dental_clinic', 'ownership_type' => 'private',
@@ -70,6 +72,7 @@ class ClinicSettingsTest extends TestCase
         $record = $clinic->settings()->sole();
         $this->assertSame('fdi', $record->default_dental_numbering_code);
         $path = self::URL.'/'.$clinic->id;
+        config(['role-permissions.owner_user_id' => null]);
         $this->get($path)->assertRedirect(route('login'));
         $this->actingAs($owner)->get($path)->assertForbidden();
         $this->put($path, self::INPUT)->assertForbidden();

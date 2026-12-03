@@ -45,6 +45,8 @@ class IdentityDocumentTypeTranslationTest extends TestCase
         config(['master_data.open_access' => false]);
         $this->put($url)->assertForbidden();
         config(['master_data.open_access' => true]);
+        // Translation writes need the owner or a role grant; the open switch is not enough.
+        config(['role-permissions.owner_user_id' => auth()->id()]);
 
         $this->putJson($url, ['translations' => ['fa-AF' => ['display_name' => str_repeat('a', 161)]]])
             ->assertUnprocessable()->assertJsonValidationErrors('translations.fa-AF.display_name');

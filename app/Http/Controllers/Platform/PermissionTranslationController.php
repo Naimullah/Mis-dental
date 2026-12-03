@@ -17,7 +17,7 @@ class PermissionTranslationController extends Controller
     {
         $actor = $request->user();
         abort_unless($actor instanceof User, 403);
-        $translations->save($permission, $locale, $request->only(['display_name', 'description']), $actor);
+        $translations->save($permission, $locale, $request->all(), $actor);
 
         return $this->done(__('Translations for :name saved.', ['name' => $permission->code]));
     }

@@ -3,16 +3,21 @@
 namespace App\Services\Roles;
 
 use App\Concerns\RoleValidationRules;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * P03.04 custom roles: create and rename. System roles are read-only here, and only active
@@ -26,9 +31,7 @@ class RoleService
     /** @param array<string, mixed> $input */
     public function create(User $actor, array $input): Role
     {
-        $this->assertPlatformActor($actor);
-
-        return $this->write(function () use ($actor, $input): Role {
+        return $this->write($actor, null, function (User $actor) use ($input): Role {
             $input = $this->normalizeRoleInput($input);
             $forClinic = ($input['scope'] ?? null) === 'clinic';
             $clinicId = $forClinic && is_numeric($input['clinic_id'] ?? null) ? (int) $input['clinic_id'] : null;
@@ -51,7 +54,7 @@ class RoleService
             $role->clinic_id = $clinicId;
             $role->is_system = false;
             $this->save($role);
-            $this->audit($actor, $role, 'created');
+            $this->audit($actor, $role, 'created', null);
 
             return $role;
         });
@@ -60,9 +63,7 @@ class RoleService
     /** @param array<string, mixed> $input */
     public function rename(User $actor, int $id, array $input): Role
     {
-        $this->assertPlatformActor($actor);
-
-        return $this->write(function () use ($actor, $id, $input): Role {
+        return $this->write($actor, $id, function (User $actor) use ($id, $input): Role {
             $role = Role::query()->lockForUpdate()->findOrFail($id);
 
             if ($role->is_system) {
@@ -85,26 +86,45 @@ class RoleService
                 return $role;
             }
 
+            $previousName = $role->name;
             $role->name = $attributes['name'];
             $this->save($role);
-            $this->audit($actor, $role, 'renamed');
+            $this->audit($actor, $role, 'renamed', $previousName);
 
             return $role;
         });
     }
 
-    private function assertPlatformActor(User $actor): void
-    {
-        abort_unless($actor->is_active && $actor->scope === 'platform', 403);
-    }
-
-    /** @param Closure(): Role $operation */
-    private function write(Closure $operation): Role
+    /** @param Closure(User): Role $operation */
+    private function write(User $actor, ?int $roleId, Closure $operation): Role
     {
         try {
-            return DB::transaction($operation);
+            return DB::transaction(function () use ($actor, $operation): Role {
+                $current = User::query()->lockForUpdate()->find($actor->getKey());
+                if ($current !== null) {
+                    app(PlatformAccess::class)->forget($current);
+                }
+                abort_unless($current !== null && Gate::forUser($current)->allows(Permission::MANAGE_ROLES), 403);
+
+                return $operation($current);
+            });
         } catch (UniqueConstraintViolationException) {
+            app(RoleWriteAudit::class)->refused($actor, $roleId, 'duplicate_code');
             throw ValidationException::withMessages(['code' => __('validation.unique', ['attribute' => 'code'])]);
+        } catch (ValidationException $exception) {
+            $role = $roleId === null ? null : Role::query()->find($roleId);
+            $reason = match (true) {
+                $role?->is_system === true => 'protected_system_role',
+                $roleId !== null && array_intersect(Role::LOCKED, array_keys($exception->errors())) !== [] => 'immutable_identifier',
+                default => 'invalid_role_input',
+            };
+            app(RoleWriteAudit::class)->refused($actor, $roleId, $reason, $role?->clinic_id);
+            throw $exception;
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() === 403) {
+                app(RoleWriteAudit::class)->refused($actor, $roleId, 'unauthorized');
+            }
+            throw $exception;
         }
     }
 
@@ -115,8 +135,20 @@ class RoleService
         }
     }
 
-    private function audit(User $actor, Role $role, string $action): void
+    private function audit(User $actor, Role $role, string $action, ?string $previousName): void
     {
-        app(AuditTrail::class)->record('role.'.$action, 'role', $role->id, $actor);
+        $trail = app(AuditTrail::class);
+        $id = $trail->record('role.'.$action, 'role', $role->id, $actor, clinicId: $role->clinic_id);
+        if (Schema::hasTable('audit_log_changes')) {
+            $changes = ['name' => [$previousName, $role->name]];
+            if ($action === 'created') {
+                $changes += [
+                    'code' => [null, $role->code],
+                    'scope' => [null, $role->scope],
+                    'clinic_id' => [null, $role->clinic_id === null ? null : (string) $role->clinic_id],
+                ];
+            }
+            $trail->recordChanges($id, $changes);
+        }
     }
 }

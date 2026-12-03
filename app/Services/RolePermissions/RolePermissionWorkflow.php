@@ -36,6 +36,14 @@ final class RolePermissionWorkflow
         return DB::table('role_permission_change_requests');
     }
 
+    public function activeRequests(): Builder
+    {
+        return $this->requests()
+            ->whereIn('status', ['pending', 'approved'])
+            ->whereNull('consumed_at')
+            ->where('expires_at', '>', now()->format('Y-m-d H:i:s'));
+    }
+
     public function assignments(int $role, int $permission): Builder
     {
         return DB::table('role_permissions')->where('role_id', $role)->where('permission_id', $permission);
@@ -66,9 +74,11 @@ final class RolePermissionWorkflow
         $row = $this->requests()->where('id', $id)->lockForUpdate()->first();
         if ($row === null || (int) $row->requested_by !== $owner->id || $row->status !== $status
             || $row->consumed_at !== null || ! in_array($row->operation, ['assign', 'revoke'], true)
-            || ($operation !== null && $row->operation !== $operation)
-            || $row->expires_at <= now()->format('Y-m-d H:i:s')) {
+            || ($operation !== null && $row->operation !== $operation)) {
             throw ValidationException::withMessages(['request' => __('The permission request is no longer available for this action.')]);
+        }
+        if ($row->expires_at <= now()->format('Y-m-d H:i:s')) {
+            throw ExpiredRolePermissionRequest::withMessages(['request' => __('The permission request is no longer available for this action.')]);
         }
 
         return $row;

@@ -16,6 +16,7 @@ import {
     IdCard,
     Languages,
     LayoutGrid,
+    Megaphone,
     ListChecks,
     MapPinned,
     Percent,
@@ -69,7 +70,9 @@ const GROUP_STORAGE_PREFIX = 'sidebar-group:';
 /** Remembered open/closed state of a sidebar group in this browser; open by default. */
 function storedGroupOpen(id: string): boolean {
     try {
-        return window.localStorage.getItem(GROUP_STORAGE_PREFIX + id) !== 'closed';
+        return (
+            window.localStorage.getItem(GROUP_STORAGE_PREFIX + id) !== 'closed'
+        );
     } catch {
         return true;
     }
@@ -162,7 +165,24 @@ function NavGroup({
 }
 
 export function AppSidebar() {
-    const { can, localeManagementUrl, branchAddressesUrl, branchContactsUrl, branchLicensesUrl, branchWorkingHoursUrl, branchClosuresUrl, branchMembershipsUrl, positionsUrl, clinicSubscriptionsUrl, clinicUiTranslationsUrl, clinicSupportedLocalesUrl, branchSupportedLocalesUrl, branchSettingsUrl, branchTranslationsUrl } = usePage().props;
+    const {
+        can,
+        localeManagementUrl,
+        branchAddressesUrl,
+        branchContactsUrl,
+        branchLicensesUrl,
+        branchWorkingHoursUrl,
+        branchClosuresUrl,
+        branchMembershipsUrl,
+        positionsUrl,
+        clinicSubscriptionsUrl,
+        clinicUiTranslationsUrl,
+        clinicSupportedLocalesUrl,
+        branchSupportedLocalesUrl,
+        branchSettingsUrl,
+        branchTranslationsUrl,
+        auth,
+    } = usePage().props;
     const { t, isRtl } = useTrans();
 
     const mainNavItems: NavItem[] = [
@@ -176,6 +196,16 @@ export function AppSidebar() {
             href: '/getting-started',
             icon: GraduationCap,
         },
+        // Internal notices are read by clinic users; platform staff manage them per clinic.
+        ...(auth?.user?.scope === 'clinic'
+            ? [
+                  {
+                      title: t('Announcements'),
+                      href: '/announcements',
+                      icon: Megaphone,
+                  },
+              ]
+            : []),
     ];
 
     const masterDataItems: NavItem[] = can?.manageMasterData
@@ -297,7 +327,11 @@ export function AppSidebar() {
     }
 
     if (can?.viewPositions && positionsUrl) {
-        tenantItems.push({ title: t('Positions'), href: positionsUrl, icon: ListChecks });
+        tenantItems.push({
+            title: t('Positions'),
+            href: positionsUrl,
+            icon: ListChecks,
+        });
     }
 
     if (can?.viewEmployees) {
@@ -393,7 +427,11 @@ export function AppSidebar() {
     }
 
     if (can?.viewClinicUiTranslations && clinicUiTranslationsUrl) {
-        tenantItems.push({ title: t('Interface translations'), href: clinicUiTranslationsUrl, icon: Languages });
+        tenantItems.push({
+            title: t('Interface translations'),
+            href: clinicUiTranslationsUrl,
+            icon: Languages,
+        });
     }
 
     if (can?.viewClinicSupportedLocales && clinicSupportedLocalesUrl) {
@@ -420,7 +458,11 @@ export function AppSidebar() {
         });
     }
     if (can?.viewBranchMemberships && branchMembershipsUrl) {
-        tenantItems.push({ title: t('Branch memberships'), href: branchMembershipsUrl, icon: ListChecks });
+        tenantItems.push({
+            title: t('Branch memberships'),
+            href: branchMembershipsUrl,
+            icon: ListChecks,
+        });
     }
     if (can?.viewBranchClosures && branchClosuresUrl) {
         tenantItems.push({

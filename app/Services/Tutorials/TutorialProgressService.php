@@ -19,7 +19,7 @@ class TutorialProgressService
     public function complete(User $user, string $stepCode): void
     {
         $this->assertCanTrack($user);
-        abort_unless($this->guide->offers($user, $stepCode), 404);
+        abort_unless($this->guide->offers($user, $stepCode, app()->getLocale()), 404);
 
         try {
             DB::transaction(function () use ($user, $stepCode): void {

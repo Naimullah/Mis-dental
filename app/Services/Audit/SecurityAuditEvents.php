@@ -5,6 +5,7 @@ namespace App\Services\Audit;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Support\Facades\Auth;
@@ -55,6 +56,19 @@ final class SecurityAuditEvents
             if ($event->guard === 'web') {
                 $user = $event->user instanceof User ? $event->user : null;
                 $this->trail->record('auth.login', 'user', $user?->id, result: 'failure', source: 'auth', scope: $user?->scope);
+            }
+        });
+
+        // Recorded after the guard has cleared the session, so a failing audit store is reported
+        // rather than turning sign-out into an error.
+        $events->listen(Logout::class, function (Logout $event): void {
+            if ($event->guard === 'web' && $event->user instanceof User) {
+                $user = $event->user;
+                try {
+                    $this->trail->record('auth.logout', 'user', $user->id, $user, source: 'auth', scope: $user->scope);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
             }
         });
 

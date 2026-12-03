@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveUserAccountRequest;
+use App\Http\Requests\UserAccountStatusRequest;
 use App\Models\Locale;
 use App\Models\Permission;
 use App\Models\User;
@@ -43,31 +45,34 @@ class ClinicUserController extends Controller
             $query->where('is_active', $filters['status'] === 'active');
         }
 
+        $accounts = $query->orderBy($filters['sort'], $filters['direction'])->orderBy('id')->paginate(20)->withQueryString();
+        $locked = ClinicAccounts::emailLockedIds($request->user(), $accounts->getCollection()->modelKeys());
+        $accounts->getCollection()->each(fn (User $user) => $user->setAttribute('email_locked', in_array($user->id, $locked, true)));
+
         return Inertia::render('platform/tenants/clinic-users/index', [
             'filters' => $filters,
-            'accounts' => $query->orderBy($filters['sort'], $filters['direction'])->orderBy('id')->paginate(20)->withQueryString(),
+            'accounts' => $accounts,
             'languageOptions' => Locale::query()->where('is_active', true)->orderBy('code')->get(['code', 'english_name']),
             'canManage' => $request->user()->can(Permission::MANAGE_CLINIC_USERS),
         ]);
     }
 
-    public function store(Request $request, ClinicAccounts $accounts): RedirectResponse
+    public function store(SaveUserAccountRequest $request, ClinicAccounts $accounts): RedirectResponse
     {
         $accounts->save($request->user(), new User, [...$request->all(), 'scope' => $request->input('scope', 'clinic')]);
 
         return back();
     }
 
-    public function update(Request $request, User $account, ClinicAccounts $accounts): RedirectResponse
+    public function update(SaveUserAccountRequest $request, User $account, ClinicAccounts $accounts): RedirectResponse
     {
         $accounts->save($request->user(), $account, [...$request->all(), 'scope' => $request->input('scope', 'clinic')]);
 
         return back();
     }
 
-    public function status(Request $request, User $account, ClinicAccounts $accounts): RedirectResponse
+    public function status(UserAccountStatusRequest $request, User $account, ClinicAccounts $accounts): RedirectResponse
     {
-        $request->validate(['is_active' => ['required', 'boolean']]);
         $accounts->setActive($request->user(), $account, $request->boolean('is_active'));
 
         return back();

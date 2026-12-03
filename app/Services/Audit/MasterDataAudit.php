@@ -35,10 +35,22 @@ final class MasterDataAudit
         }
     }
 
-    public function record(string $entity, string $event, int|string $id): void
+    /** A refused write. Call outside any transaction, so the record is kept. */
+    public function refused(string $entity, int|string $id): void
     {
         $user = Auth::user();
 
-        $this->trail->record("{$entity}.{$event}", $entity, $id, $user, source: $user === null ? 'console' : 'web');
+        $this->trail->record("{$entity}.write_refused", $entity, $id, $user, 'failure', $user === null ? 'console' : 'web');
+    }
+
+    /** @param array<string, array{0: string|null, 1: string|null}>|null $changes field => [old, new] */
+    public function record(string $entity, string $event, int|string $id, ?array $changes = null): void
+    {
+        $user = Auth::user();
+
+        $logId = $this->trail->record("{$entity}.{$event}", $entity, $id, $user, source: $user === null ? 'console' : 'web');
+        if ($changes !== null) {
+            $this->trail->recordChanges($logId, $changes);
+        }
     }
 }

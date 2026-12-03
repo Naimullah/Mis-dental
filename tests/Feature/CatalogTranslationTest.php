@@ -61,8 +61,9 @@ class CatalogTranslationTest extends TestCase
         config(['master_data.open_access' => false]);
         $this->put($endpoint, ['translations' => ['fa-AF' => 'Denied']])->assertForbidden();
         config(['master_data.open_access' => true]);
-        // Country translations need the country write permission; open access is not enough.
-        config(['role-permissions.owner_user_id' => $catalog === 'countries' ? $user->id : null]);
+        // Translation writes need the owner or a role grant; open access is not enough.
+        $this->putJson($endpoint, ['translations' => ['fa-AF' => 'Denied']])->assertForbidden();
+        config(['role-permissions.owner_user_id' => $user->id]);
 
         $this->putJson($endpoint, ['translations' => [
             'fa-AF' => str_repeat('a', $maxLength + 1),

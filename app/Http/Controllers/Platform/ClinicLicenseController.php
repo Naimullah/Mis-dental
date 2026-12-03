@@ -12,6 +12,7 @@ use App\Models\ClinicLegalEntity;
 use App\Models\ClinicLicense;
 use App\Models\LicenseType;
 use App\Models\Permission;
+use App\Services\CatalogTranslations\TypeTranslations;
 use App\Services\Clinics\ClinicLicenseQuery;
 use App\Services\Clinics\ClinicLicenseService;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +38,10 @@ class ClinicLicenseController extends Controller
                 ->where('registration_status', '!=', ClinicLegalEntityStatus::Retired->value)
                 ->orderBy('legal_name')->orderBy('id')->get(['id', 'clinic_id', 'legal_name', 'country_code']),
             'licenseTypes' => LicenseType::query()->where('applies_to', LicenseAppliesTo::LegalEntity->value)
-                ->where('is_active', true)->orderBy('name')->orderBy('id')->toBase()->get(['id', 'country_code', 'name']),
+                ->where('is_active', true)
+                ->select(['id', 'country_code'])
+                ->selectSub(app(TypeTranslations::class)->licenseTypeName('license_types.id', $locale), 'name')
+                ->orderBy('name')->orderBy('id')->toBase()->get(),
             'statuses' => array_map(fn (Status $status): array => ['value' => $status->value, 'label' => $status->label()], Status::cases()),
             'canManage' => $request->user()->can(Permission::MANAGE_CLINIC_LICENSES),
             'canVerify' => $request->user()->can(Permission::VERIFY_CLINIC_LICENSES),

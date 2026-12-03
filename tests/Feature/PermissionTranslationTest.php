@@ -56,15 +56,40 @@ class PermissionTranslationTest extends TestCase
         $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('canMaintainTranslations', false));
         $this->put($url.'fa', ['display_name' => 'Denied'])->assertForbidden();
         $this->delete($url.'fa')->assertForbidden();
+        $this->assertSame(2, DB::table('audit_logs')->where([
+            'action' => 'permission.translation_refused', 'actor_id' => $viewer->id, 'entity_id' => $this->id.':fa',
+        ])->count());
 
         $this->maintainer();
         $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('canMaintainTranslations', true));
         $this->putJson($url.'ps-AF', ['display_name' => 'Disabled'])->assertUnprocessable()->assertJsonValidationErrors('locale_code');
         $this->putJson($url.'fr', ['display_name' => 'Unknown'])->assertNotFound();
-        $this->putJson($url.'fa', ['display_name' => str_repeat('a', 161)])->assertUnprocessable()->assertJsonValidationErrors('display_name');
+        $this->putJson($url.'fa', ['display_name' => str_repeat('د', 121)])->assertUnprocessable()->assertJsonValidationErrors('display_name');
         $this->putJson($url.'fa', ['display_name' => '  '])->assertUnprocessable()->assertJsonValidationErrors('display_name');
         $this->putJson($url.'fa', ['display_name' => 'Valid', 'description' => "Bad\u{202E}"])->assertUnprocessable()->assertJsonValidationErrors('description');
         $this->assertDatabaseCount('permission_translations', 0);
+    }
+
+    public function test_translation_identity_and_signed_change_evidence(): void
+    {
+        $this->maintainer();
+        $url = self::URL.'/'.$this->id.'/translations/fa-AF';
+        $identity = ['permission_id' => $this->id, 'locale_code' => 'fa-AF'];
+        $this->putJson($url, ['display_name' => 'Denied', 'permission_id' => $this->id + 1, 'sensitivity' => 'critical'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['permission_id', 'sensitivity']);
+        $this->put($url, ['display_name' => str_repeat('د', 120)])->assertRedirect();
+        $this->put($url, ['display_name' => 'Updated', 'description' => 'Optional'])->assertRedirect();
+        $this->put($url, ['display_name' => 'Updated', 'description' => 'Optional'])->assertRedirect();
+        $this->assertDatabaseCount('permission_translations', 1);
+        $this->assertDatabaseHas('permission_translations', $identity + ['display_name' => 'Updated']);
+        $updates = \App\Models\AuditLog::query()->where('entity_id', $this->id.':fa-AF')->orderBy('id')->get();
+        $this->assertSame(['permission.translation_refused', 'permission.translation_saved', 'permission.translation_saved'], $updates->pluck('action')->all());
+        $this->assertDatabaseHas('audit_log_changes', ['audit_log_id' => $updates->first()->id, 'field' => 'reason', 'new_value' => 'protected_parent']);
+        $this->assertDatabaseHas('audit_log_changes', ['audit_log_id' => $updates->last()->id, 'field' => 'display_name', 'old_value' => str_repeat('د', 120), 'new_value' => 'Updated']);
+        foreach ($updates as $event) {
+            $this->assertTrue(app(\App\Services\Audit\AuditTrail::class)->verify($event));
+        }
+        $this->assertDatabaseHas('permissions', ['id' => $this->id, 'code' => 'platform.example.view', 'sensitivity' => 'medium']);
     }
 
     public function test_search_filter_fallback_update_and_inactive_removal(): void
@@ -83,6 +108,13 @@ class PermissionTranslationTest extends TestCase
         $this->put($url.'fa-AF', ['display_name' => 'Updated'])->assertRedirect();
         $this->assertDatabaseCount('permission_translations', 2);
         $this->delete($url.'fa-AF')->assertRedirect();
+        $removed = \App\Models\AuditLog::query()->where([
+            'action' => 'permission.translation_removed', 'entity_id' => $this->id.':fa-AF',
+        ])->sole();
+        $this->assertTrue(app(\App\Services\Audit\AuditTrail::class)->verify($removed));
+        $this->assertDatabaseHas('audit_log_changes', [
+            'audit_log_id' => $removed->id, 'field' => 'display_name', 'old_value' => 'Updated', 'new_value' => null,
+        ]);
         $this->get(self::URL)->assertInertia(fn (Assert $page) => $page
             ->where($localized, ['display_name' => 'Base name', 'description' => 'Canonical description']));
 
@@ -161,7 +193,8 @@ class PermissionTranslationTest extends TestCase
                 $this->assertDatabaseHas('permission_translations', ['permission_id' => $this->id, 'display_name' => 'Original']);
             }
         }
-        $this->assertDatabaseCount('audit_logs', 1);
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'permission.translation_saved')->count());
+        $this->assertSame(2, DB::table('audit_logs')->where('action', 'permission.translation_refused')->count());
     }
 
     private function maintainer(): void

@@ -30,13 +30,19 @@ final class RolePermissionChangeReviewService
             ->where('permission_id', $row->permission_id)->exists();
         $expected = $row->operation === 'assign';
         $expired = $row->expires_at <= now()->format('Y-m-d H:i:s');
+        $execution = DB::table('role_permission_change_audits')->where('change_request_id', $requestId)
+            ->first(['was_assigned', 'is_assigned']);
+        $before = $execution === null ? $current : (bool) $execution->was_assigned;
+        $after = $execution === null ? $expected : (bool) $execution->is_assigned;
 
         return [
             ...(array) $row,
             'current' => $current,
             'expected' => $expected,
-            'additions' => ! $current && $expected ? [$row->permission_code] : [],
-            'removals' => $current && ! $expected ? [$row->permission_code] : [],
+            'before' => $before,
+            'after' => $after,
+            'additions' => ! $before && $after ? [$row->permission_code] : [],
+            'removals' => $before && ! $after ? [$row->permission_code] : [],
             'expired' => $expired,
         ];
     }

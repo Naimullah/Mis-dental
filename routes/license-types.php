@@ -13,6 +13,6 @@ Route::prefix('platform/master-data/license-types')
         Route::get('/export/xlsx', [LicenseTypeController::class, 'exportXlsx'])->name('export.xlsx');
         Route::get('/export/pdf', [LicenseTypeController::class, 'exportPdf'])->name('export.pdf');
         Route::put('/{licenseType}', [LicenseTypeController::class, 'update'])->whereNumber('licenseType')->name('update');
-        Route::put('/{licenseType}/translations', [LicenseTypeController::class, 'updateTranslations'])->whereNumber('licenseType')->name('translations.update');
+        Route::put('/{licenseType}/translations', [LicenseTypeController::class, 'updateTranslations'])->whereNumber('licenseType')->middleware('can:manage-reference-translations')->name('translations.update');
         Route::patch('/{licenseType}/status', [LicenseTypeController::class, 'updateStatus'])->whereNumber('licenseType')->name('status.update');
     });

@@ -17,6 +17,7 @@ type Account = {
     locale_code: string | null;
     is_active: boolean | number;
     clinic_name: string | null;
+    email_locked?: boolean;
 };
 type Filters = {
     q: string | null;
@@ -53,6 +54,7 @@ export default function ClinicUsers({
     const { t, direction } = useTrans();
     const [query, setQuery] = useState(filters);
     const [editing, setEditing] = useState<Account | null>(null);
+    const [loading, setLoading] = useState(false);
     const form = useForm(blank);
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const formErrors: Record<string, string | undefined> = form.errors;
@@ -93,7 +95,10 @@ export default function ClinicUsers({
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    router.get(url, query);
+                    router.get(url, query, {
+                        onStart: () => setLoading(true),
+                        onFinish: () => setLoading(false),
+                    });
                 }}
             >
                 <label>
@@ -199,7 +204,17 @@ export default function ClinicUsers({
                                 onChange={(event) =>
                                     form.setData(field, event.target.value)
                                 }
+                                readOnly={
+                                    field === 'email' && editing?.email_locked
+                                }
                             />
+                            {field === 'email' && editing?.email_locked && (
+                                <span className="text-sm text-muted-foreground">
+                                    {t(
+                                        'Only the platform owner or the account holder can change the email of a privileged account.',
+                                    )}
+                                </span>
+                            )}
                             <InputError message={formErrors[field]} />
                         </label>
                     ))}
@@ -221,6 +236,14 @@ export default function ClinicUsers({
                                     {language.english_name}
                                 </option>
                             ))}
+                            {editing?.locale_code &&
+                                !languageOptions.some(
+                                    ({ code }) => code === editing.locale_code,
+                                ) && (
+                                    <option value={editing.locale_code}>
+                                        {editing.locale_code}
+                                    </option>
+                                )}
                         </select>
                         <InputError message={formErrors.locale_code} />
                     </label>
@@ -239,7 +262,15 @@ export default function ClinicUsers({
                 </form>
             )}
             <InputError message={errors.is_active} />
-            <div className="overflow-x-auto rounded-md border">
+            {loading && (
+                <p role="status" className="text-sm text-muted-foreground">
+                    {t('Loading…')}
+                </p>
+            )}
+            <div
+                className="overflow-x-auto rounded-md border"
+                aria-busy={loading}
+            >
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="border-b">
@@ -264,7 +295,10 @@ export default function ClinicUsers({
                     </thead>
                     <tbody>
                         {accounts.data.map((row) => (
-                            <tr key={row.id} className="border-b last:border-b-0">
+                            <tr
+                                key={row.id}
+                                className="border-b last:border-b-0"
+                            >
                                 <th scope="row" className="p-3 text-start">
                                     <bdi>{row.name}</bdi>
                                 </th>

@@ -3,6 +3,7 @@
 namespace App\Services\Clinics;
 
 use App\Models\ClinicBranch;
+use App\Services\CatalogTranslations\TypeTranslations;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class BranchLicenseQuery
@@ -11,7 +12,10 @@ class BranchLicenseQuery
     {
         $query = $branch->licenses()->getQuery()->where('clinic_id', $branch->clinic_id)
             ->select(['id', 'license_type_id', 'license_number', 'issuing_authority', 'issued_on', 'expires_on', 'verification_status'])
-            ->selectRaw('COALESCE((SELECT display_name FROM license_type_translations t WHERE t.license_type_id = branch_licenses.license_type_id AND t.locale_code = ?), (SELECT name FROM license_types WHERE id = branch_licenses.license_type_id)) AS license_type_name', [$locale]);
+            ->selectSub(
+                app(TypeTranslations::class)->licenseTypeName('branch_licenses.license_type_id', $locale),
+                'license_type_name',
+            );
 
         foreach (['type' => 'license_type_id', 'status' => 'verification_status'] as $filter => $column) {
             if ($filters[$filter] !== '') {

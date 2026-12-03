@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Platform;
 use App\Enums\LicenseAppliesTo;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LicenseTypeRequest;
+use App\Http\Requests\SaveCatalogTranslationsRequest;
 use App\Models\Country;
 use App\Models\LicenseType;
 use App\Services\CatalogTranslations\TypeTranslations;
@@ -58,6 +59,7 @@ class LicenseTypeController extends Controller
                 LicenseAppliesTo::cases(),
             ),
             'exportsAvailable' => LicenseTypeExporter::available(),
+            'canManageTranslations' => request()->user()?->can('manage-reference-translations') ?? false,
         ]);
     }
 
@@ -87,7 +89,7 @@ class LicenseTypeController extends Controller
             : __('License type :code deactivated.', ['code' => $licenseType->code]));
     }
 
-    public function updateTranslations(Request $request, LicenseType $licenseType, TypeTranslations $translations): RedirectResponse
+    public function updateTranslations(SaveCatalogTranslationsRequest $request, LicenseType $licenseType, TypeTranslations $translations): RedirectResponse
     {
         $translations->update($licenseType, $request->input('translations'));
 

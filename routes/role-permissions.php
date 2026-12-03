@@ -1,11 +1,12 @@
 <?php
 
 use App\Http\Controllers\Platform\RolePermissionController;
+use App\Http\Middleware\AuditRefusedRolePermissionWrites;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('platform/security/role-permissions')
     ->name('platform.security.role-permissions.')
-    ->middleware(['auth', 'verified', 'can:platform.role-permissions.manage'])
+    ->middleware([AuditRefusedRolePermissionWrites::class, 'auth', 'verified', 'can:platform.role-permissions.manage'])
     ->group(function (): void {
         Route::get('/', [RolePermissionController::class, 'index'])->middleware('cache.headers:no_store')->name('index');
         Route::post('/', [RolePermissionController::class, 'store'])->name('store');

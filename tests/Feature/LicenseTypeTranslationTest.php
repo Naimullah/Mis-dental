@@ -46,6 +46,28 @@ class LicenseTypeTranslationTest extends TestCase
         ]);
     }
 
+    public function test_dependent_labels_skip_inactive_locales_and_use_the_same_fallback_as_the_catalog(): void
+    {
+        DB::table('license_type_translations')->insert([
+            ['license_type_id' => $this->licenseType, 'locale_code' => 'fa-AF', 'display_name' => 'Dari label'],
+            ['license_type_id' => $this->licenseType, 'locale_code' => 'fa', 'display_name' => 'Base label'],
+            ['license_type_id' => $this->licenseType, 'locale_code' => 'ps-AF', 'display_name' => 'Inactive label'],
+        ]);
+
+        $translations = app(TypeTranslations::class);
+        $label = fn (string $locale): string => LicenseType::query()
+            ->whereKey($this->licenseType)
+            ->selectSub($translations->licenseTypeName('license_types.id', $locale), 'display_name')
+            ->firstOrFail()->display_name;
+
+        $this->assertSame('Dari label', $label('fa-AF'));
+        $this->assertSame('Base label', $label('fa-IR'));
+        $this->assertSame('Dentist', $label('ps-AF'));
+
+        DB::table('locales')->where('code', 'fa-AF')->update(['is_active' => false]);
+        $this->assertSame('Base label', $label('fa-AF'));
+    }
+
     public function test_access_and_validation_are_enforced(): void
     {
         $url = self::URL.'/'.$this->licenseType.'/translations';
@@ -54,7 +76,12 @@ class LicenseTypeTranslationTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->put($url)->assertForbidden();
         config(['master_data.open_access' => true]);
+        // Translation writes need the owner or a role grant; the open switch is not enough.
+        config(['role-permissions.owner_user_id' => auth()->id()]);
 
+        $this->putJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('translations');
+        $this->putJson($url, ['translations' => 'invalid'])
+            ->assertUnprocessable()->assertJsonValidationErrors('translations');
         $this->putJson($url, ['translations' => ['fa' => ['display_name' => str_repeat('a', 181)]]])
             ->assertUnprocessable()->assertJsonValidationErrors('translations.fa.display_name');
         $this->putJson($url, ['translations' => ['fa' => ['display_name' => '', 'help_text' => 'Help']]])
@@ -73,6 +100,8 @@ class LicenseTypeTranslationTest extends TestCase
     {
         config(['master_data.open_access' => true]);
         $this->actingAs(User::factory()->create());
+        // Translation writes need the owner or a role grant; the open switch is not enough.
+        config(['role-permissions.owner_user_id' => auth()->id()]);
         $url = self::URL.'/'.$this->licenseType.'/translations';
         $list = self::URL.'?country=AF';
         $identity = ['license_type_id' => $this->licenseType, 'locale_code' => 'fa-AF'];

@@ -202,13 +202,14 @@ class BranchMembershipTest extends TestCase
         DB::table('user_branch_memberships')->where('id', $id)->update(['status' => 'active']);
     }
 
-    public function test_a_member_cannot_delete_the_account(): void
+    public function test_account_closure_retains_branch_memberships(): void
     {
         $this->actingAs($this->owner)->post($this->url, $this->payload())->assertSessionHasNoErrors();
 
         $this->actingAs($this->staff)->delete('/settings/profile', ['password' => 'password'])
-            ->assertSessionHasErrors('password');
-        $this->assertDatabaseHas('users', ['id' => $this->staff->id]);
+            ->assertRedirect(route('home'));
+        $this->assertFalse($this->staff->fresh()->is_active);
+        $this->assertDatabaseHas('user_branch_memberships', ['user_id' => $this->staff->id, 'branch_id' => $this->branch]);
     }
 
     private function makeBranch(int $clinic, string $code): int

@@ -33,6 +33,7 @@ class PermissionCatalogTest extends TestCase
         $this->assertDatabaseCount('permissions', 0);
 
         $this->artisan('permissions:sync', ['--apply' => true])->assertSuccessful();
+        $this->assertDatabaseHas('protected_permission_codes', ['code' => Permission::VIEW_CATALOG]);
         $catalogCodes = array_column(config('permissions.definitions'), 'code');
         $unlisted = array_values(array_diff($catalogCodes, [Permission::VIEW_CATALOG]));
         sort($unlisted);
@@ -48,6 +49,9 @@ class PermissionCatalogTest extends TestCase
         $this->artisan('permissions:sync', ['--apply' => true])->assertSuccessful();
         $this->artisan('permissions:sync')->expectsOutput('Update: none')->assertSuccessful();
         $this->assertDatabaseHas('permissions', ['id' => $original->id, 'code' => $original->code, 'description' => 'Updated details.', 'sensitivity' => 'critical']);
+        $audit = DB::table('audit_logs')->where(['action' => 'permission.catalog_synced', 'entity_id' => (string) $original->id])
+            ->orderByDesc('id')->first();
+        $this->assertDatabaseHas('audit_log_changes', ['audit_log_id' => $audit->id, 'field' => 'sensitivity', 'old_value' => 'medium', 'new_value' => 'critical']);
         $this->assertDatabaseCount('permissions', count($catalogCodes));
     }
 

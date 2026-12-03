@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use Database\Factories\PermissionTranslationFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 class PermissionTranslation extends Pivot
 {
+    /** @use HasFactory<PermissionTranslationFactory> */
+    use HasFactory;
+
     protected $table = 'permission_translations';
 
     public $timestamps = false;

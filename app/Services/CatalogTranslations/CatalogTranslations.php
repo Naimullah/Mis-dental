@@ -7,7 +7,9 @@ use App\Models\Currency;
 use App\Models\Locale;
 use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -64,6 +66,13 @@ class CatalogTranslations
 
     public function update(Country|Currency $record, mixed $input): void
     {
+        // The same ability as the route, so no other caller can write around it.
+        if (Gate::denies($record instanceof Country ? 'manage-countries' : 'manage-reference-translations')) {
+            app(MasterDataAudit::class)->refused($record instanceof Country ? 'country_translation' : 'currency_translation', $record->getKey());
+
+            throw new AuthorizationException;
+        }
+
         if (! is_array($input)) {
             throw ValidationException::withMessages(['translations' => __('validation.array', ['attribute' => __('Translations')])]);
         }
@@ -117,6 +126,7 @@ class CatalogTranslations
                     Str::singular($relation->getTable()),
                     $name === null ? 'removed' : ($current === null ? 'created' : 'updated'),
                     "{$record->getKey()}:{$code}",
+                    ['display_name' => [$current, $name]],
                 );
             }
         });

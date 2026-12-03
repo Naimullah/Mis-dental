@@ -277,6 +277,24 @@ describe.each(pages)('P01 %s page', (_name, Page, props, text) => {
         ).toContain(text);
     });
 
+    it('offers translations only with the translation permission', () => {
+        if (
+            ['locales', 'administrative areas', 'public holidays'].includes(
+                _name,
+            )
+        ) {
+            return;
+        }
+        const base = { ...props, exportsAvailable: noExports };
+
+        if (_name === 'currencies') {
+            expect(render(Page, base)).not.toContain('>Translations<');
+        }
+        expect(
+            render(Page, { ...base, canManageTranslations: true }),
+        ).toContain('Translations');
+    });
+
     it('shows export links only when exports are available', () => {
         expect(
             render(Page, { ...props, exportsAvailable: noExports }),

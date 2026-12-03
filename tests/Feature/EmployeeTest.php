@@ -81,7 +81,9 @@ class EmployeeTest extends TestCase
         $otherBranch = DB::table('clinic_branches')->insertGetId(['clinic_id' => 51, 'code' => 'ONE', 'name' => 'One']);
         $this->post("/platform/tenants/clinics/51/branches/{$otherBranch}/memberships",
             ['user_id' => $staff->id, 'starts_at' => '2040-01-01T00:00', 'is_primary' => false])->assertSessionHasErrors('user_id');
-        $this->actingAs($staff)->delete('/settings/profile', ['password' => 'password'])->assertSessionHasErrors('password');
+        $this->actingAs($staff)->delete('/settings/profile', ['password' => 'password'])->assertRedirect(route('home'));
+        $this->assertFalse($staff->fresh()->is_active);
+        $this->assertDatabaseHas('employees', ['user_id' => $staff->id, 'clinic_id' => 50]);
     }
 
     public function test_assignment_lifecycle_overlap_and_primary(): void

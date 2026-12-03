@@ -53,6 +53,7 @@ type Props = {
     countries: CountryOption[];
     appliesToOptions: AppliesToOption[];
     exportsAvailable: { xlsx: boolean; pdf: boolean };
+    canManageTranslations?: boolean;
 };
 
 function queryFor(filters: LicenseTypeFilters): Record<string, string> {
@@ -79,6 +80,7 @@ export default function LicenseTypesIndex({
     countries,
     appliesToOptions,
     exportsAvailable,
+    canManageTranslations = false,
 }: Props) {
     const { t } = useTrans();
     const [search, setSearch] = useState(filters.q);
@@ -190,13 +192,15 @@ export default function LicenseTypesIndex({
                 <Pencil aria-hidden />
                 {t('Edit')}
             </Button>
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setTranslating(type)}
-            >
-                {t('Translations')}
-            </Button>
+            {canManageTranslations && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setTranslating(type)}
+                >
+                    {t('Translations')}
+                </Button>
+            )}
             <Button
                 variant="ghost"
                 size="sm"
@@ -493,7 +497,7 @@ export default function LicenseTypesIndex({
                 </>
             )}
 
-            {translationData && translating && (
+            {canManageTranslations && translationData && translating && (
                 <TypeTranslationsDialog
                     key={translating.id}
                     type={translating}

@@ -60,7 +60,7 @@ class ClinicService
             if (! $clinic->settings()->create()->exists) {
                 throw new RuntimeException('The clinic settings write was cancelled.');
             }
-            $this->audit->record('clinic.created', 'clinic', $clinic->id, $actor);
+            $this->audit->record('clinic.created', 'clinic', $clinic->id, $actor, clinicId: $clinic->id);
             $this->createMainBranch($actor, $clinic);
 
             return $clinic;
@@ -104,7 +104,7 @@ class ClinicService
             if ($defaultChanged) {
                 $this->supportedLocales->recordDefault($actor, $clinic, $localeWasEnabled);
             }
-            $this->audit->record('clinic.updated', 'clinic', $clinic->id, $actor);
+            $this->audit->record('clinic.updated', 'clinic', $clinic->id, $actor, clinicId: $clinic->id);
 
             return $clinic;
         });
@@ -143,7 +143,7 @@ class ClinicService
                 ClinicStatus::Suspended => 'suspended',
                 ClinicStatus::Closed => 'closed',
                 ClinicStatus::Draft => 'reset',
-            }, 'clinic', $clinic->id, $actor);
+            }, 'clinic', $clinic->id, $actor, clinicId: $clinic->id);
 
             return $clinic;
         });
@@ -161,7 +161,7 @@ class ClinicService
         if (! $branch->save()) {
             throw new RuntimeException('The main branch write was cancelled.');
         }
-        $this->audit->record('branch.created', 'clinic_branch', $branch->id, $actor);
+        $this->audit->record('branch.created', 'clinic_branch', $branch->id, $actor, clinicId: $clinic->id);
     }
 
     /** @return array<string, list<mixed>> */
@@ -227,6 +227,7 @@ class ClinicService
     private function assertPlatformActor(User $actor): void
     {
         abort_unless($actor->is_active && $actor->scope === 'platform', 403);
+        Gate::forUser($actor)->authorize(Permission::MANAGE_CLINICS);
     }
 
     /** @param Closure(): Clinic $operation */

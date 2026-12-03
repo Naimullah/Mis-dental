@@ -4,6 +4,7 @@ namespace App\Services\Clinics;
 
 use App\Enums\ClinicLicenseStatus;
 use App\Models\ClinicLicense;
+use App\Services\CatalogTranslations\TypeTranslations;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 
@@ -43,9 +44,9 @@ class ClinicLicenseQuery
         $query = ClinicLicense::query()
             ->with(['clinic:id,name,status', 'legalEntity:id,legal_name'])
             ->select('clinic_licenses.*')
-            ->selectRaw(
-                'COALESCE((SELECT display_name FROM license_type_translations t WHERE t.license_type_id = clinic_licenses.license_type_id AND t.locale_code = ?), (SELECT name FROM license_types WHERE id = clinic_licenses.license_type_id)) AS license_type_name',
-                [$locale],
+            ->selectSub(
+                app(TypeTranslations::class)->licenseTypeName('clinic_licenses.license_type_id', $locale),
+                'license_type_name',
             );
 
         foreach (['clinic' => 'clinic_id', 'type' => 'license_type_id', 'status' => 'verification_status'] as $filter => $column) {

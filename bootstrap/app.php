@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Middleware\AuditAuthentication;
+use App\Http\Middleware\AuditRefusedTranslationWrites;
 use App\Http\Middleware\BlockCountryMutationsAndExports;
+use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
@@ -11,6 +13,8 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -36,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/tooth-numbering-systems.php',
             __DIR__.'/../routes/tooth-number-mappings.php',
             __DIR__.'/../routes/tutorials.php',
+            __DIR__.'/../routes/announcements.php',
             __DIR__.'/../routes/user-roles.php',
             __DIR__.'/../routes/audit-logs.php',
             __DIR__.'/../routes/role-permissions.php',
@@ -51,10 +56,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
+            EnsureActiveAccount::class,
             HandleAppearance::class,
             SetLocale::class,
             HandleInertiaRequests::class,
             AuditAuthentication::class,
+            AuditRefusedTranslationWrites::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })
@@ -63,4 +70,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // The permissions and user account screens show a translated access-denied page; the status stays 403.
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
+            if ($response->getStatusCode() !== 403 || ! $request->isMethod('GET') || ! $request->hasSession()
+                || ! $request->user() || $request->expectsJson() && ! $request->inertia()
+                || ! $request->is('platform/security/permissions', 'platform/security/users', 'platform/tenants/clinic-users')) {
+                return $response;
+            }
+
+            return Inertia::render('errors/forbidden')->toResponse($request)->setStatusCode(403);
+        });
     })->create();

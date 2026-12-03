@@ -4,6 +4,7 @@ namespace App\Services\Tutorials;
 
 use App\Models\TutorialStep;
 use App\Models\User;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -56,16 +57,10 @@ class TutorialGuide
         return $steps;
     }
 
-    /** Whether this step is currently offered to the user (active and for their audience). */
-    public function offers(User $user, string $stepCode): bool
+    /** Whether the user's guide shows this step in this language, so they may tick it. */
+    public function offers(User $user, string $stepCode, string $locale): bool
     {
-        $roles = $this->roleCodes($user);
-
-        return TutorialStep::query()
-            ->where('step_code', $stepCode)
-            ->where('is_active', true)
-            ->where(fn ($query) => $query->whereNull('applies_to_role')->orWhereIn('applies_to_role', $roles))
-            ->exists();
+        return in_array($stepCode, array_column($this->stepsFor($user, $locale), 'step_code'), true);
     }
 
     /** @return list<string> */
@@ -88,7 +83,7 @@ class TutorialGuide
             ->where('user_id', $user->getKey())
             ->whereNull('clinic_id')
             ->pluck('completed_at', 'step_code')
-            ->map(fn ($at): string => \Illuminate\Support\Facades\Date::parse($at)->toIso8601String())
+            ->map(fn ($at): string => Date::parse($at)->toIso8601String())
             ->all();
     }
 }

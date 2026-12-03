@@ -59,6 +59,7 @@ type Props = {
     canViewDentists?: boolean;
     canViewEmployees?: boolean;
     canViewDepartments?: boolean;
+    canViewAnnouncements?: boolean;
     canViewCrossBorderApprovals?: boolean;
     canViewSubscriptions?: boolean;
     canViewUiTranslations?: boolean;
@@ -90,6 +91,7 @@ export default function ClinicsIndex({
     canViewDentists = false,
     canViewEmployees = false,
     canViewDepartments = false,
+    canViewAnnouncements = false,
     canViewCrossBorderApprovals = false,
     canViewSubscriptions = false,
     canViewUiTranslations = false,
@@ -237,37 +239,62 @@ export default function ClinicsIndex({
             </Button>
             {canViewDentists && (
                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`${CLINICS_URL}/${clinic.id}/dentists`}>{t('Dentists')}</Link>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/dentists`}>
+                        {t('Dentists')}
+                    </Link>
                 </Button>
             )}
             {canViewEmployees && (
                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`${CLINICS_URL}/${clinic.id}/employees`}>{t('Employees')}</Link>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/employees`}>
+                        {t('Employees')}
+                    </Link>
                 </Button>
             )}
             {canViewDepartments && (
                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`${CLINICS_URL}/${clinic.id}/departments`}>{t('Departments')}</Link>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/departments`}>
+                        {t('Departments')}
+                    </Link>
+                </Button>
+            )}
+            {canViewAnnouncements && (
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/announcements`}>
+                        {t('Announcements')}
+                    </Link>
                 </Button>
             )}
             {canViewCrossBorderApprovals && (
                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`${CLINICS_URL}/${clinic.id}/cross-border-approvals`}>{t('Cross-border approvals')}</Link>
+                    <Link
+                        href={`${CLINICS_URL}/${clinic.id}/cross-border-approvals`}
+                    >
+                        {t('Cross-border approvals')}
+                    </Link>
                 </Button>
             )}
             {canViewSubscriptions && (
                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`${CLINICS_URL}/${clinic.id}/subscriptions`}>{t('Clinic subscriptions')}</Link>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/subscriptions`}>
+                        {t('Clinic subscriptions')}
+                    </Link>
                 </Button>
             )}
             {canViewUiTranslations && (
                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`${CLINICS_URL}/${clinic.id}/ui-translations`}>{t('Interface translations')}</Link>
+                    <Link href={`${CLINICS_URL}/${clinic.id}/ui-translations`}>
+                        {t('Interface translations')}
+                    </Link>
                 </Button>
             )}
             {canViewSupportedLocales && (
                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`${CLINICS_URL}/${clinic.id}/supported-locales`}>{t('Supported languages')}</Link>
+                    <Link
+                        href={`${CLINICS_URL}/${clinic.id}/supported-locales`}
+                    >
+                        {t('Supported languages')}
+                    </Link>
                 </Button>
             )}
             {canManage && clinic.status !== 'closed' && (

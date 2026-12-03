@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Revoking an account's sessions relies on them being rows that can be deleted.
+        if (! $this->app->environment('testing') && config('session.driver') !== 'database') {
+            throw new RuntimeException('SESSION_DRIVER must be "database".');
+        }
+
         Auth::provider(
             'active-eloquent',
             fn ($app, array $config) =>
@@ -228,11 +234,11 @@ class AppServiceProvider extends ServiceProvider
                 || $user->can(
                     Permission::MANAGE_DEFINITIONS
                 )
-                || in_array(
+                || ($user->is_active && $user->scope === 'platform' && in_array(
                     (string) $user->id,
                     config('permissions.viewer_ids', []),
                     true
-                )
+                ))
             ) || $this->grantedByRole($user, Permission::VIEW_CATALOG)
         );
     }
@@ -352,6 +358,17 @@ class AppServiceProvider extends ServiceProvider
             Permission::MANAGE_DEPARTMENTS,
             fn (User $user): bool => $this->isPlatformOwner($user)
                 || $this->grantedByRole($user, Permission::MANAGE_DEPARTMENTS)
+        );
+        // P05.04/P05.05 internal announcements: owner for first setup, or a platform role.
+        Gate::define(
+            Permission::MANAGE_ANNOUNCEMENTS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_ANNOUNCEMENTS)
+        );
+        Gate::define(
+            Permission::VIEW_ANNOUNCEMENTS,
+            fn (User $user): bool => $user->can(Permission::MANAGE_ANNOUNCEMENTS)
+                || $this->grantedByRole($user, Permission::VIEW_ANNOUNCEMENTS)
         );
         Gate::define(
             Permission::VIEW_DEPARTMENTS,
@@ -679,17 +696,17 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction()
         );
 
-        Password::defaults(
-            fn (): ?Password =>
-                app()->isProduction()
-                    ? Password::min(12)
-                        ->mixedCase()
-                        ->letters()
-                        ->numbers()
-                        ->symbols()
-                        ->uncompromised()
-                    : null
-        );
+        // The strong policy applies to every deployed environment; the breach check, which calls
+        // an external service, stays in production.
+        Password::defaults(function (): ?Password {
+            if (app()->environment(['local', 'testing'])) {
+                return null;
+            }
+
+            $rule = Password::min(12)->mixedCase()->letters()->numbers()->symbols();
+
+            return app()->isProduction() ? $rule->uncompromised() : $rule;
+        });
     }
 
     /**
@@ -717,6 +734,13 @@ class AppServiceProvider extends ServiceProvider
         // switch never applies. The owner cannot hold roles (no self-assignment).
         Gate::define(
             'manage-countries',
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_MASTER_DATA)
+        );
+
+        // Reference translation writes: the owner or a role grant, never the open-access switch.
+        Gate::define(
+            'manage-reference-translations',
             fn (User $user): bool => $this->isPlatformOwner($user)
                 || $this->grantedByRole($user, Permission::MANAGE_MASTER_DATA)
         );

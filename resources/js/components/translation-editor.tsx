@@ -31,11 +31,13 @@ export function TranslationEditor({
     locales,
     translations,
     endpoint,
+    displayNameMaxLength = 160,
     onSuccess,
 }: {
     locales: TranslationLocale[];
     translations: Translation[];
     endpoint?: string;
+    displayNameMaxLength?: number;
     onSuccess: () => void;
 }) {
     const { t } = useTrans();
@@ -129,6 +131,7 @@ export function TranslationEditor({
                                 (item) => item.locale_code === code,
                             )}
                             endpoint={`${endpoint}/${encodeURIComponent(code)}`}
+                            displayNameMaxLength={displayNameMaxLength}
                             onSuccess={onSuccess}
                         />
                     )}
@@ -142,11 +145,13 @@ function TranslationForm({
     locale,
     translation,
     endpoint,
+    displayNameMaxLength,
     onSuccess,
 }: {
     locale: TranslationLocale;
     translation?: Translation;
     endpoint: string;
+    displayNameMaxLength: number;
     onSuccess: () => void;
 }) {
     const { t } = useTrans();
@@ -181,7 +186,7 @@ function TranslationForm({
                         <span>{t('Display name')}</span>
                         <Input
                             required
-                            maxLength={160}
+                            maxLength={displayNameMaxLength}
                             lang={locale.code}
                             dir={dir}
                             disabled={form.processing}

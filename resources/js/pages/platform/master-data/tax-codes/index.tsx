@@ -55,6 +55,7 @@ type Props = {
     today: string;
     countries: CountryOption[];
     exportsAvailable: { xlsx: boolean; pdf: boolean };
+    canManageTranslations?: boolean;
 };
 
 function queryFor(filters: TaxCodeFilters): Record<string, string> {
@@ -83,6 +84,7 @@ export default function TaxCodesIndex({
     today,
     countries,
     exportsAvailable,
+    canManageTranslations = false,
 }: Props) {
     const { t } = useTrans();
     const [search, setSearch] = useState(filters.q);
@@ -191,14 +193,16 @@ export default function TaxCodesIndex({
                 <Pencil aria-hidden />
                 {t('Edit')}
             </Button>
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setTranslating(row)}
-            >
-                <Languages aria-hidden />
-                {t('Translations')}
-            </Button>
+            {canManageTranslations && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setTranslating(row)}
+                >
+                    <Languages aria-hidden />
+                    {t('Translations')}
+                </Button>
+            )}
             {row.effective_to === null && (
                 <>
                     <Button
@@ -402,10 +406,7 @@ export default function TaxCodesIndex({
                                             >
                                                 {row.rate_percent}
                                             </td>
-                                            <td
-                                                className="px-3 py-2"
-                                                dir="ltr"
-                                            >
+                                            <td className="px-3 py-2" dir="ltr">
                                                 {row.effective_from}
                                             </td>
                                             <td className="px-3 py-2">
@@ -433,7 +434,10 @@ export default function TaxCodesIndex({
 
                         <ul className="flex flex-col gap-3 md:hidden">
                             {taxCodes.data.map((row) => (
-                                <li key={row.id} className="rounded-lg border p-3">
+                                <li
+                                    key={row.id}
+                                    className="rounded-lg border p-3"
+                                >
                                     <div className="flex items-center justify-between gap-2">
                                         <span
                                             className="font-mono font-medium"
@@ -453,7 +457,10 @@ export default function TaxCodesIndex({
                                             }
                                         />
                                     </p>
-                                    <p className="mt-1 font-mono text-sm" dir="ltr">
+                                    <p
+                                        className="mt-1 font-mono text-sm"
+                                        dir="ltr"
+                                    >
                                         {row.rate_percent} %
                                     </p>
                                     <p className="mt-1 text-sm text-muted-foreground">
@@ -528,22 +535,24 @@ export default function TaxCodesIndex({
                         open={versioning !== null}
                         onOpenChange={(open) => !open && setVersioning(null)}
                     />
-                    {translationData && translating && (
-                        <TypeTranslationsDialog
-                            key={translating.id}
-                            type={{
-                                id: translating.id,
-                                code: translating.code,
-                                name: `${translating.description} · ${translating.effective_from} → ${translating.effective_to ?? t('Open-ended')}`,
-                            }}
-                            data={translationData}
-                            url={`${TAX_CODES_URL}/${translating.id}/translations`}
-                            maxLength={140}
-                            helpLabel={t('Explanation')}
-                            helpMaxLength={4000}
-                            onClose={() => setTranslating(null)}
-                        />
-                    )}
+                    {canManageTranslations &&
+                        translationData &&
+                        translating && (
+                            <TypeTranslationsDialog
+                                key={translating.id}
+                                type={{
+                                    id: translating.id,
+                                    code: translating.code,
+                                    name: `${translating.description} · ${translating.effective_from} → ${translating.effective_to ?? t('Open-ended')}`,
+                                }}
+                                data={translationData}
+                                url={`${TAX_CODES_URL}/${translating.id}/translations`}
+                                maxLength={140}
+                                helpLabel={t('Explanation')}
+                                helpMaxLength={4000}
+                                onClose={() => setTranslating(null)}
+                            />
+                        )}
                     <CloseVersionDialog
                         key={closing ? `close-${closing.id}` : 'close-closed'}
                         taxCode={closing}
@@ -587,7 +596,10 @@ function CloseVersionDialog({
     };
 
     return (
-        <Dialog open={taxCode !== null} onOpenChange={(open) => !open && onClose()}>
+        <Dialog
+            open={taxCode !== null}
+            onOpenChange={(open) => !open && onClose()}
+        >
             <DialogContent>
                 <form onSubmit={submit} className="flex flex-col gap-4">
                     <DialogHeader>
@@ -618,7 +630,11 @@ function CloseVersionDialog({
                         <InputError message={form.errors.effective_to} />
                     </div>
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={onClose}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onClose}
+                        >
                             {t('Cancel')}
                         </Button>
                         <Button type="submit" disabled={form.processing}>

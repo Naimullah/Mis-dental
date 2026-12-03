@@ -54,6 +54,7 @@ type Props = {
     catalogTranslations: CatalogTranslations;
     filters: CurrencyFilters;
     exportsAvailable: { xlsx: boolean; pdf: boolean };
+    canManageTranslations?: boolean;
 };
 
 function queryFor(filters: CurrencyFilters): Record<string, string> {
@@ -93,6 +94,7 @@ export default function CurrenciesIndex({
     catalogTranslations,
     filters,
     exportsAvailable,
+    canManageTranslations = false,
 }: Props) {
     const { t } = useTrans();
     const [search, setSearch] = useState(filters.q);
@@ -217,13 +219,15 @@ export default function CurrenciesIndex({
             >
                 {currency.is_active ? t('Deactivate') : t('Activate')}
             </Button>
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setTranslating(currency)}
-            >
-                {t('Translations')}
-            </Button>
+            {canManageTranslations && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setTranslating(currency)}
+                >
+                    {t('Translations')}
+                </Button>
+            )}
         </div>
     );
 
@@ -470,7 +474,7 @@ export default function CurrenciesIndex({
                 </div>
             </div>
 
-            {translating && (
+            {canManageTranslations && translating && (
                 <CatalogTranslationsDialog
                     key={translating.code}
                     data={catalogTranslations}

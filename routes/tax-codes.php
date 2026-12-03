@@ -17,5 +17,5 @@ Route::prefix('platform/master-data/tax-codes')
         Route::patch('/{taxCode}/close', [TaxCodeController::class, 'close'])->whereNumber('taxCode')->name('close');
         Route::post('/{taxCode}/versions', [TaxCodeController::class, 'storeVersion'])->whereNumber('taxCode')->name('versions.store');
         // P02.05 translated names and explanations of one version.
-        Route::put('/{taxCode}/translations', [TaxCodeController::class, 'updateTranslations'])->whereNumber('taxCode')->name('translations.update');
+        Route::put('/{taxCode}/translations', [TaxCodeController::class, 'updateTranslations'])->whereNumber('taxCode')->middleware('can:manage-reference-translations')->name('translations.update');
     });

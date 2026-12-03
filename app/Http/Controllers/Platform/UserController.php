@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveUserAccountRequest;
+use App\Http\Requests\UserAccountStatusRequest;
 use App\Models\Locale;
 use App\Models\User;
 use App\Services\Users\PlatformAccounts;
@@ -46,35 +48,38 @@ class UserController extends Controller
         }
 
         $filters = ['q' => $search, 'sort' => $sort, 'status' => $status, 'direction' => $direction];
+        $accounts = $query->orderBy($sort, $direction)->orderBy('id')->paginate(25, [
+            'id', 'username', 'name', 'email', 'scope', 'locale_code', 'is_active', 'last_login_at',
+            'email_verified_at', 'created_at',
+        ])->appends($filters);
+        $locked = PlatformAccounts::emailLockedIds($this->actor($request), $accounts->getCollection()->modelKeys());
+        $accounts->getCollection()->each(fn (User $user) => $user->setAttribute('email_locked', in_array($user->id, $locked, true)));
 
         return Inertia::render('platform/security/users/index', [
-            'accounts' => $query->orderBy($sort, $direction)->orderBy('id')->paginate(25, [
-                'id', 'username', 'name', 'email', 'scope', 'locale_code', 'is_active', 'last_login_at',
-                'email_verified_at', 'created_at',
-            ])->appends($filters),
+            'accounts' => $accounts,
             'filters' => $filters,
             // Not named "locales": that shared prop feeds the interface language switcher.
             'languageOptions' => Locale::query()->where('is_active', true)->orderBy('code')->get(['code', 'native_name', 'english_name']),
         ]);
     }
 
-    public function store(Request $request, PlatformAccounts $accounts): RedirectResponse
+    public function store(SaveUserAccountRequest $request, PlatformAccounts $accounts): RedirectResponse
     {
         $accounts->save($this->actor($request), new User, $request->all());
 
         return $this->done(__('User created.'));
     }
 
-    public function update(Request $request, User $account, PlatformAccounts $accounts): RedirectResponse
+    public function update(SaveUserAccountRequest $request, User $account, PlatformAccounts $accounts): RedirectResponse
     {
         $accounts->save($this->actor($request), $account, $request->all());
 
         return $this->done(__('User updated.'));
     }
 
-    public function status(Request $request, User $account, PlatformAccounts $accounts): RedirectResponse
+    public function status(UserAccountStatusRequest $request, User $account, PlatformAccounts $accounts): RedirectResponse
     {
-        $data = $request->validate(['is_active' => ['required', 'boolean']]);
+        $data = $request->validated();
         $accounts->setActive($this->actor($request), $account, (bool) $data['is_active']);
 
         return $this->done(__('User status updated.'));

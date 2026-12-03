@@ -88,6 +88,7 @@ class PermissionController extends Controller
             'canMaintainTranslations' => $canMaintain,
             'canManageDefinitions' => $canManageDefinitions,
             'editablePermissionIds' => $editablePermissionIds,
+            'deletablePermissionIds' => $custom->unreferencedIds($editablePermissionIds),
             'filters' => $filters,
             'sensitivities' => array_map(
                 fn (PermissionSensitivity $level): array => ['value' => $level->value, 'label' => $level->label()],

@@ -43,6 +43,7 @@ class CurrencyController extends Controller
             'catalogTranslations' => $translations->forPage(new Currency, $currencies->getCollection()->pluck('english_name', 'code')->all()),
             'filters' => $filters,
             'exportsAvailable' => CurrencyExporter::available(),
+            'canManageTranslations' => request()->user()?->can('manage-reference-translations') ?? false,
         ]);
     }
 

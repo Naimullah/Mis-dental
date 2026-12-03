@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IdentityDocumentTypeRequest;
+use App\Http\Requests\SaveCatalogTranslationsRequest;
 use App\Models\Country;
 use App\Models\IdentityDocumentType;
 use App\Services\CatalogTranslations\TypeTranslations;
@@ -55,6 +56,7 @@ class IdentityDocumentTypeController extends Controller
                 ->map(fn (Country $country): array => ['iso2' => $country->iso2, 'english_name' => $country->english_name, 'is_active' => $country->is_active]),
             'patternMaxLength' => SafeDocumentPattern::MAX_LENGTH,
             'exportsAvailable' => IdentityDocumentTypeExporter::available(),
+            'canManageTranslations' => request()->user()?->can('manage-reference-translations') ?? false,
         ]);
     }
 
@@ -84,7 +86,7 @@ class IdentityDocumentTypeController extends Controller
             : __('Document type :code deactivated.', ['code' => $documentType->code]));
     }
 
-    public function updateTranslations(Request $request, IdentityDocumentType $documentType, TypeTranslations $translations): RedirectResponse
+    public function updateTranslations(SaveCatalogTranslationsRequest $request, IdentityDocumentType $documentType, TypeTranslations $translations): RedirectResponse
     {
         $translations->update($documentType, $request->input('translations'));
 

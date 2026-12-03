@@ -9,6 +9,7 @@ use App\Services\RolePermissions\RolePermissionAssignmentService;
 use App\Services\RolePermissions\RolePermissionChangeReviewService;
 use App\Services\RolePermissions\RolePermissionOwnerAuthorizer;
 use App\Services\RolePermissions\RolePermissionRequestService;
+use App\Services\RolePermissions\RolePermissionWorkflow;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ use Inertia\Response;
 
 final class RolePermissionController extends Controller
 {
-    public function index(Request $request, RolePermissionOwnerAuthorizer $authorizer, RolePermissionChangeReviewService $review): Response
+    public function index(Request $request, RolePermissionOwnerAuthorizer $authorizer, RolePermissionChangeReviewService $review, RolePermissionWorkflow $workflow): Response
     {
         $owner = $authorizer->authorize();
         $filters = $request->validate([
@@ -30,6 +31,8 @@ final class RolePermissionController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'assigned' => ['nullable', Rule::in(['yes', 'no'])],
             'sensitivity' => ['nullable', Rule::in(['low', 'medium', 'high', 'critical'])],
+            'history_q' => ['nullable', 'string', 'max:100'],
+            'history_status' => ['nullable', Rule::in(['expired', 'consumed'])],
         ]);
         $roles = Role::query()->where('scope', 'platform')->whereNull('clinic_id')
             ->orderBy('name')->orderBy('id')->get(['id', 'name', 'code', 'is_system']);
@@ -52,12 +55,12 @@ final class RolePermissionController extends Controller
 
         $requests = $audit = [];
         if ($role !== null) {
-            $requests = DB::table('role_permission_change_requests as changes')
-                ->join('permissions', 'permissions.id', '=', 'changes.permission_id')
-                ->where('changes.role_id', $role->id)->where('changes.requested_by', $owner->id)
-                ->whereIn('changes.status', ['pending', 'approved'])->where('permissions.code', 'like', 'platform.%')
-                ->orderByDesc('changes.id')->limit(50)->get([
-                    'changes.id', 'changes.operation', 'changes.status', 'changes.expires_at', 'permissions.code',
+            $requests = $workflow->activeRequests()
+                ->join('permissions', 'permissions.id', '=', 'role_permission_change_requests.permission_id')
+                ->where('role_permission_change_requests.role_id', $role->id)->where('requested_by', $owner->id)
+                ->where('permissions.code', 'like', 'platform.%')
+                ->orderByDesc('role_permission_change_requests.id')->limit(50)->get([
+                    'role_permission_change_requests.id', 'operation', 'status', 'expires_at', 'permissions.code',
                 ]);
             $audit = DB::table('role_permission_change_audits as audit')
                 ->join('permissions', 'permissions.id', '=', 'audit.permission_id')
@@ -69,12 +72,37 @@ final class RolePermissionController extends Controller
         }
         Inertia::encryptHistory();
 
+        $now = now()->format('Y-m-d H:i:s');
+        $history = $workflow->requests()
+            ->join('permissions', 'permissions.id', '=', 'role_permission_change_requests.permission_id')
+            ->where('role_permission_change_requests.role_id', $role?->id)
+            ->where('requested_by', $owner->id)
+            ->where('permissions.code', 'like', 'platform.%');
+        $state = $filters['history_status'] ?? null;
+        $history->where(function ($rows) use ($state, $now): void {
+            if ($state !== 'expired') {
+                $rows->where('status', 'consumed');
+            }
+            if ($state !== 'consumed') {
+                $rows->orWhere(fn ($expired) => $expired->whereIn('status', ['pending', 'approved'])
+                    ->whereNull('consumed_at')->where('expires_at', '<=', $now));
+            }
+        });
+        if (isset($filters['history_q'])) {
+            $pattern = '%'.strtr($filters['history_q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $history->whereRaw("LOWER(permissions.code) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
+        }
+
         return Inertia::render('platform/security/role-permissions/index', [
             'roles' => $roles, 'role' => $role, 'filters' => $filters,
             'permissions' => $permissions->orderBy('permissions.code')->paginate(25, [
                 'permissions.id', 'permissions.code', 'permissions.sensitivity', 'assignment.role_id as assignment_role',
             ])->appends($filters),
             'requests' => $requests, 'audit' => $audit,
+            'history' => $history->orderByDesc('role_permission_change_requests.id')
+                ->paginate(25, ['role_permission_change_requests.id', 'operation', 'status', 'expires_at', 'permissions.code'], 'history_page')
+                ->appends($filters)
+                ->through(fn ($row) => (array) $row + ['expired' => $row->status !== 'consumed']),
             'review' => isset($filters['change']) ? $review->review((int) $filters['change']) : null,
         ]);
     }

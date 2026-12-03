@@ -212,6 +212,7 @@ class MasterDataAuditTest extends TestCase
 
     public function test_all_five_translation_tables_record_create_change_and_removal_once(): void
     {
+        config(['role-permissions.owner_user_id' => $this->actor->id]);
         $this->seedTranslationParents();
         $license = app(LicenseTypeService::class)->create(['country_code' => 'AF', 'code' => 'DENTAL', 'name' => 'Dental licence', 'applies_to' => 'practitioner']);
         $document = app(IdentityDocumentTypeService::class)->create(['country_code' => 'AF', 'code' => 'TAZKIRA', 'name' => 'Tazkira']);

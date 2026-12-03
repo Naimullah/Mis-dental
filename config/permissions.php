@@ -329,6 +329,16 @@ return [
             'sensitivity' => PermissionSensitivity::Medium->value,
         ],
         [
+            'code' => Permission::VIEW_ANNOUNCEMENTS,
+            'description' => 'View clinic announcements and their translations.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_ANNOUNCEMENTS,
+            'description' => 'Write, publish, archive and translate clinic announcements.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
             'code' => Permission::VIEW_CLINIC_USERS,
             'description' => 'View clinic user accounts.',
             'sensitivity' => PermissionSensitivity::High->value,

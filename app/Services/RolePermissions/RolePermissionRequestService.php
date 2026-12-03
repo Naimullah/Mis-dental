@@ -42,8 +42,7 @@ final class RolePermissionRequestService
             [, $permission] = $this->workflow->targets($roleId, $permissionId);
             $this->workflow->assertApplicable($operation, $roleId, $permissionId);
             $now = now();
-            if ($this->workflow->requests()->where('role_id', $roleId)->where('permission_id', $permissionId)
-                ->whereIn('status', ['pending', 'approved'])->whereNull('consumed_at')->where('expires_at', '>', $now)->exists()) {
+            if ($this->workflow->activeRequests()->where('role_id', $roleId)->where('permission_id', $permissionId)->exists()) {
                 throw ValidationException::withMessages(['request' => __('An active permission change request already exists.')]);
             }
 

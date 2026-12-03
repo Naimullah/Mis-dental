@@ -3,23 +3,23 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveCatalogTranslationsRequest;
 use App\Models\Country;
 use App\Models\Currency;
 use App\Services\CatalogTranslations\CatalogTranslations;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class CatalogTranslationController extends Controller
 {
-    public function country(Request $request, Country $country, CatalogTranslations $translations): RedirectResponse
+    public function country(SaveCatalogTranslationsRequest $request, Country $country, CatalogTranslations $translations): RedirectResponse
     {
         $translations->update($country, $request->input('translations'));
 
         return $this->saved($country->english_name);
     }
 
-    public function currency(Request $request, Currency $currency, CatalogTranslations $translations): RedirectResponse
+    public function currency(SaveCatalogTranslationsRequest $request, Currency $currency, CatalogTranslations $translations): RedirectResponse
     {
         $translations->update($currency, $request->input('translations'));
 

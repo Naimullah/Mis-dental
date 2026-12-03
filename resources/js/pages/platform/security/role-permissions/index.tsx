@@ -26,6 +26,8 @@ type Change = {
     expires_at: string;
 };
 type Review = Omit<Change, 'code'> & {
+    before: boolean;
+    after: boolean;
     role_id: number;
     role_name: string;
     role_code: string;
@@ -57,6 +59,8 @@ type Filters = {
     q?: string;
     assigned?: string;
     sensitivity?: string;
+    history_q?: string;
+    history_status?: string;
 };
 
 export default function RolePermissions({
@@ -67,6 +71,7 @@ export default function RolePermissions({
     requests,
     review,
     audit,
+    history,
 }: {
     roles: Role[];
     role: Role | null;
@@ -75,6 +80,7 @@ export default function RolePermissions({
     requests: Change[];
     review: Review | null;
     audit: Audit[];
+    history: Paginated<Change & { expired: boolean }>;
 }) {
     const { t } = useTrans();
     const [target, setTarget] = useState<Permission | null>(null);
@@ -386,11 +392,11 @@ export default function RolePermissions({
                     <dl className="grid gap-1 text-sm sm:grid-cols-2">
                         <div>
                             <dt>{t('Before')}</dt>
-                            <dd>{state(review.current)}</dd>
+                            <dd>{state(review.before)}</dd>
                         </div>
                         <div>
                             <dt>{t('After')}</dt>
-                            <dd>{state(review.expected)}</dd>
+                            <dd>{state(review.after)}</dd>
                         </div>
                         <div>
                             <dt>{t('Additions')}</dt>
@@ -507,6 +513,41 @@ export default function RolePermissions({
                                 </Button>
                             </form>
                         )}
+                </section>
+            )}
+            {role && (
+                <section className="space-y-2">
+                    <h2 className="font-medium">{t('Change history')}</h2>
+                    <form action={url} method="get" className="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="role_id" value={role.id} />
+                        <label className="grid gap-1">
+                            {t('Permission code')}
+                            <Input name="history_q" defaultValue={filters.history_q} maxLength={100} dir="ltr" />
+                        </label>
+                        <label className="grid gap-1">
+                            {t('Status')}
+                            <select className={selectClass} name="history_status" defaultValue={filters.history_status ?? ''}>
+                                <option value="">{t('All')}</option>
+                                <option value="expired">{t('Expired')}</option>
+                                <option value="consumed">{t('consumed')}</option>
+                            </select>
+                        </label>
+                        <Button type="submit">{t('Apply filters')}</Button>
+                    </form>
+                    {history.data.length === 0 && <p>{t('No change history found.')}</p>}
+                    <ul className="space-y-2 text-sm">
+                        {history.data.map((entry) => (
+                            <li className="rounded-md border p-2" key={entry.id}>
+                                <Link className="underline" href={reviewLink(entry.id)} preserveScroll>#{entry.id}</Link>
+                                {' · '}{operation(entry.operation)} <bdi>{entry.code}</bdi>
+                                {' · '}{t(entry.expired ? 'Expired' : entry.status)}
+                            </li>
+                        ))}
+                    </ul>
+                    <nav className="flex gap-4" aria-label={t('Change history')}>
+                        {history.prev_page_url && <Link href={history.prev_page_url} preserveScroll>{t('Previous')}</Link>}
+                        {history.next_page_url && <Link href={history.next_page_url} preserveScroll>{t('Next')}</Link>}
+                    </nav>
                 </section>
             )}
             {role && (

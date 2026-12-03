@@ -133,7 +133,10 @@ class TaxCodeService
             DB::table('tax_code_translations')->insert($rows);
 
             foreach ($rows as $row) {
-                app(MasterDataAudit::class)->record('tax_code_translation', 'created', "{$to->id}:{$row['locale_code']}");
+                app(MasterDataAudit::class)->record('tax_code_translation', 'created', "{$to->id}:{$row['locale_code']}", [
+                    'display_name' => [null, $row['display_name']],
+                    'explanation' => [null, $row['explanation']],
+                ]);
             }
         }
     }

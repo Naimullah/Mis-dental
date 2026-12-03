@@ -5,8 +5,10 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Models\User;
 use App\Services\Audit\AuditTrail;
+use App\Services\Users\SessionRevocation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 
 class ResetUserPassword implements ResetsUserPasswords
@@ -25,7 +27,8 @@ class ResetUserPassword implements ResetsUserPasswords
         ])->validate();
 
         DB::transaction(function () use ($user, $input): void {
-            $user->forceFill(['password' => $input['password']])->saveOrFail();
+            $user->forceFill(['password' => $input['password'], 'remember_token' => Str::random(60)])->saveOrFail();
+            app(SessionRevocation::class)->purge($user);
             app(AuditTrail::class)->record('user.password_reset', 'user', $user->id, scope: $user->scope);
         });
     }

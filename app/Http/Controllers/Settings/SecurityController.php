@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Models\User;
 use App\Services\Audit\AuditTrail;
+use App\Services\Users\SessionRevocation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -67,7 +69,9 @@ class SecurityController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         DB::transaction(function () use ($request, $user): void {
-            $user->forceFill(['password' => $request->password])->saveOrFail();
+            // Other sessions and remember cookies end with the old password; this session stays.
+            $user->forceFill(['password' => $request->password, 'remember_token' => Str::random(60)])->saveOrFail();
+            app(SessionRevocation::class)->purge($user, $request->session()->getId());
             app(AuditTrail::class)->record('user.password_updated', 'user', $user->id, $user);
         });
 

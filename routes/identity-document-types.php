@@ -13,6 +13,6 @@ Route::prefix('platform/master-data/identity-document-types')
         Route::get('/export/xlsx', [IdentityDocumentTypeController::class, 'exportXlsx'])->name('export.xlsx');
         Route::get('/export/pdf', [IdentityDocumentTypeController::class, 'exportPdf'])->name('export.pdf');
         Route::put('/{documentType}', [IdentityDocumentTypeController::class, 'update'])->whereNumber('documentType')->name('update');
-        Route::put('/{documentType}/translations', [IdentityDocumentTypeController::class, 'updateTranslations'])->whereNumber('documentType')->name('translations.update');
+        Route::put('/{documentType}/translations', [IdentityDocumentTypeController::class, 'updateTranslations'])->whereNumber('documentType')->middleware('can:manage-reference-translations')->name('translations.update');
         Route::patch('/{documentType}/status', [IdentityDocumentTypeController::class, 'updateStatus'])->whereNumber('documentType')->name('status.update');
     });

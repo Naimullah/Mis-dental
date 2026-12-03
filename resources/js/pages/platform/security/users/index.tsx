@@ -29,6 +29,7 @@ type Account = {
     last_login_at: string | null;
     email_verified_at: string | null;
     created_at: string | null;
+    email_locked?: boolean;
 };
 type Locale = {
     code: string;
@@ -57,6 +58,7 @@ export default function PlatformUsers({
     const [selected, setSelected] = useState<Account | null>(null);
     const [editor, setEditor] = useState<Account | 'new' | null>(null);
     const [statusTarget, setStatusTarget] = useState<Account | null>(null);
+    const [loading, setLoading] = useState(false);
     const date = (value: string | null) =>
         value
             ? new Intl.DateTimeFormat(locale, {
@@ -76,7 +78,15 @@ export default function PlatformUsers({
         return option ? option.native_name || option.english_name : code;
     };
     const visit = (changes: Partial<Filters>) =>
-        router.get(url, { ...filters, ...changes }, { preserveScroll: true });
+        router.get(
+            url,
+            { ...filters, ...changes },
+            {
+                preserveScroll: true,
+                onStart: () => setLoading(true),
+                onFinish: () => setLoading(false),
+            },
+        );
     const columns: [Sort, string][] = [
         ['name', t('Name')],
         ['email', t('Email')],
@@ -133,7 +143,15 @@ export default function PlatformUsers({
                     <option value="inactive">{t('Inactive')}</option>
                 </select>
             </div>
-            <div className="overflow-x-auto rounded-lg border">
+            {loading && (
+                <p role="status" className="text-sm text-muted-foreground">
+                    {t('Loading…')}
+                </p>
+            )}
+            <div
+                className="overflow-x-auto rounded-lg border"
+                aria-busy={loading}
+            >
                 <table className="w-full text-sm">
                     <thead className="bg-muted/50">
                         <tr>
@@ -409,7 +427,17 @@ function AccountForm({
                                         : undefined
                                 }
                                 maxLength={key === 'username' ? 64 : undefined}
+                                readOnly={
+                                    key === 'email' && account?.email_locked
+                                }
                             />
+                            {key === 'email' && account?.email_locked && (
+                                <span className="block text-muted-foreground">
+                                    {t(
+                                        'Only the platform owner or the account holder can change the email of a privileged account.',
+                                    )}
+                                </span>
+                            )}
                             <InputError message={form.errors[key]} />
                         </label>
                     ))}

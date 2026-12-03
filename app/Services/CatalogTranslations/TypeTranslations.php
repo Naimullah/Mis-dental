@@ -9,7 +9,10 @@ use App\Models\TaxCode;
 use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
 use Closure;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +26,26 @@ use Illuminate\Validation\ValidationException;
  */
 class TypeTranslations
 {
+    public function licenseTypeName(string $parentColumn, string $locale): Builder
+    {
+        $base = Str::before($locale, '-');
+        $translations = DB::table('license_type_translations as translation')
+            ->join('locales', 'locales.code', '=', 'translation.locale_code')
+            ->whereColumn('translation.license_type_id', 'catalog_license_type.id')
+            ->where('locales.is_active', true)
+            ->whereIn('translation.locale_code', [$locale, $base])
+            ->orderByRaw('CASE WHEN translation.locale_code = ? THEN 0 ELSE 1 END', [$locale])
+            ->limit(1)
+            ->select('translation.display_name');
+
+        return DB::table('license_types as catalog_license_type')
+            ->whereColumn('catalog_license_type.id', $parentColumn)
+            ->selectRaw(
+                'COALESCE(('.$translations->toSql().'), catalog_license_type.name)',
+                $translations->getBindings(),
+            );
+    }
+
     /**
      * @param  list<int>  $ids
      * @return array{locales: list<array{code: string, english_name: string, native_name: string|null, text_direction: string}>, translations: array<int, array<string, Translation>>, localized: array<int, Translation>}
@@ -66,6 +89,13 @@ class TypeTranslations
 
     public function update(LicenseType|IdentityDocumentType|TaxCode $type, mixed $input): void
     {
+        // The same ability as the route, so no other caller can write around it.
+        if (Gate::denies('manage-reference-translations')) {
+            app(MasterDataAudit::class)->refused(Str::singular($this->storage($type)[0]), $type->id);
+
+            throw new AuthorizationException;
+        }
+
         if (! is_array($input)) {
             throw ValidationException::withMessages(['translations' => __('validation.array', ['attribute' => __('Translations')])]);
         }
@@ -147,7 +177,10 @@ class TypeTranslations
                     $event = $current === null ? 'created' : 'updated';
                 }
 
-                app(MasterDataAudit::class)->record(Str::singular($table), $event, "{$type->id}:{$code}");
+                app(MasterDataAudit::class)->record(Str::singular($table), $event, "{$type->id}:{$code}", [
+                    'display_name' => [$current?->display_name, $name === '' ? null : $name],
+                    $helpColumn => [$current?->help_text, $name === '' ? null : $help],
+                ]);
             }
         });
     }

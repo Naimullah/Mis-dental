@@ -73,7 +73,7 @@ class RoleTest extends TestCase
         config(['roles.definitions' => [['code' => 'dentist', 'name' => 'Dentist', 'scope' => 'platform']]]);
         $this->assertInvalid(fn () => $catalog->sync(apply: true));
 
-        $this->service()->create($this->platformUser(), ['code' => 'support_desk', 'name' => 'Support desk', 'scope' => 'platform']);
+        $this->service()->create($this->platformUser(canManage: true), ['code' => 'support_desk', 'name' => 'Support desk', 'scope' => 'platform']);
         config(['roles.definitions' => [['code' => 'support_desk', 'name' => 'Support', 'scope' => 'platform']]]);
         $this->assertInvalid(fn () => $catalog->sync(apply: true));
         $this->assertFalse(Role::query()->where('code', 'support_desk')->firstOrFail()->is_system);
@@ -82,7 +82,7 @@ class RoleTest extends TestCase
     public function test_platform_users_create_and_rename_custom_platform_roles_only(): void
     {
         app(RoleCatalog::class)->sync(apply: true);
-        $actor = $this->platformUser();
+        $actor = $this->platformUser(canManage: true);
 
         $role = $this->service()->create($actor, ['code' => '  Support_Desk ', 'name' => ' Support desk ', 'scope' => 'platform']);
         $this->assertSame(['support_desk', 'Support desk', 'platform', false, null], [$role->code, $role->name, $role->scope, $role->is_system, $role->clinic_id]);
@@ -107,7 +107,7 @@ class RoleTest extends TestCase
     public function test_clinic_and_inactive_users_can_never_change_roles(): void
     {
         app(RoleCatalog::class)->sync(apply: true);
-        $custom = $this->service()->create($this->platformUser(), ['code' => 'support_desk', 'name' => 'Support', 'scope' => 'platform']);
+        $custom = $this->service()->create($this->platformUser(canManage: true), ['code' => 'support_desk', 'name' => 'Support', 'scope' => 'platform']);
         $admin = Role::query()->where('code', 'platform_admin')->firstOrFail();
         $clinicUser = User::factory()->create(['scope' => 'clinic']);
         $inactive = User::factory()->create(['is_active' => false]);
@@ -135,7 +135,7 @@ class RoleTest extends TestCase
     public function test_model_protects_system_roles_identifiers_and_deletion(): void
     {
         app(RoleCatalog::class)->sync(apply: true);
-        $custom = $this->service()->create($this->platformUser(), ['code' => 'support_desk', 'name' => 'Support', 'scope' => 'platform']);
+        $custom = $this->service()->create($this->platformUser(canManage: true), ['code' => 'support_desk', 'name' => 'Support', 'scope' => 'platform']);
         $system = Role::query()->where('code', 'platform_admin')->firstOrFail();
 
         foreach ([
@@ -255,9 +255,62 @@ class RoleTest extends TestCase
         return app(RoleService::class);
     }
 
-    private function platformUser(): User
+    public function test_role_write_gate_and_audit_apply_to_direct_calls_and_http(): void
     {
-        return User::factory()->create(['scope' => 'platform', 'is_active' => true]);
+        app(RoleCatalog::class)->sync(apply: true);
+        $maintainer = $this->platformUser(canManage: true);
+        $other = $this->platformUser();
+        $role = $this->service()->create($maintainer, ['code' => 'custom_desk', 'name' => 'Support', 'scope' => 'platform']);
+        $system = Role::query()->where('code', 'platform_admin')->firstOrFail();
+
+        foreach ([
+            fn () => $this->service()->create($other, ['code' => 'denied_role', 'name' => 'Denied', 'scope' => 'platform']),
+            fn () => $this->service()->rename($other, $role->id, ['name' => 'Denied']),
+        ] as $operation) {
+            try {
+                $operation();
+                $this->fail('Expected the role write gate to deny access.');
+            } catch (HttpException $exception) {
+                $this->assertSame(403, $exception->getStatusCode());
+            }
+        }
+
+        $this->actingAs($other)->putJson(self::URL.'/'.$role->id, ['name' => 'Denied'])->assertForbidden();
+        $this->actingAs($maintainer)->putJson(self::URL.'/'.$system->id, ['name' => 'Denied'])->assertUnprocessable();
+        $this->assertSame('Support', $role->fresh()->name);
+        $this->assertSame('Platform Administrator', $system->fresh()->name);
+        $this->assertDatabaseMissing('roles', ['code' => 'denied_role']);
+        $this->assertSame(3, DB::table('audit_logs')->where('action', 'role.write_refused')->where('actor_id', $other->id)->count());
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'role.write_refused', 'actor_id' => $maintainer->id, 'entity_id' => (string) $system->id, 'result' => 'failure',
+        ]);
+        $this->assertInvalid(fn () => $this->service()->rename($maintainer, $role->id, ['name' => 'Denied', 'code' => 'new_code']), 'code');
+        foreach ([
+            [$other->id, null, 'unauthorized'],
+            [$maintainer->id, (string) $system->id, 'protected_system_role'],
+            [$maintainer->id, (string) $role->id, 'immutable_identifier'],
+        ] as [$actorId, $entityId, $reason]) {
+            $refused = DB::table('audit_logs')->where([
+                'action' => 'role.write_refused', 'actor_id' => $actorId, 'entity_id' => $entityId, 'result' => 'failure',
+            ])->sole();
+            $this->assertDatabaseHas('audit_log_changes', ['audit_log_id' => $refused->id, 'field' => 'reason', 'new_value' => $reason]);
+        }
+
+        $this->service()->rename($maintainer, $role->id, ['name' => 'Help']);
+        $log = DB::table('audit_logs')->where('action', 'role.renamed')->where('entity_id', (string) $role->id)->sole();
+        $this->assertDatabaseHas('audit_log_changes', [
+            'audit_log_id' => $log->id, 'field' => 'name', 'old_value' => 'Support', 'new_value' => 'Help',
+        ]);
+    }
+
+    private function platformUser(bool $canManage = false): User
+    {
+        $user = User::factory()->create(['scope' => 'platform', 'is_active' => true]);
+        if ($canManage) {
+            config(['roles.maintainer_ids' => [(string) $user->id]]);
+        }
+
+        return $user;
     }
 
     private function assertInvalid(callable $write, ?string $field = null): void

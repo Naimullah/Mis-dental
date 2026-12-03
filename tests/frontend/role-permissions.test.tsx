@@ -37,6 +37,8 @@ const review = {
     operation: 'assign' as const,
     current: false,
     expected: true,
+    before: false,
+    after: true,
     additions: [permission.code],
     removals: [],
     status: 'pending',
@@ -58,6 +60,17 @@ function render(
             filters={{}}
             requests={[]}
             audit={[]}
+            history={{
+                data: [],
+                current_page: 1,
+                last_page: 1,
+                from: null,
+                to: null,
+                total: 0,
+                per_page: 25,
+                prev_page_url: null,
+                next_page_url: null,
+            }}
             review={review}
             permissions={{
                 data: [permission],
@@ -76,6 +89,34 @@ function render(
 }
 
 describe('Role permissions screen', () => {
+    it('renders expired history separately with its own pagination', () => {
+        const screen = render({
+            history: {
+                data: [{
+                    id: 8,
+                    code: permission.code,
+                    operation: 'assign',
+                    status: 'pending',
+                    expires_at: review.expires_at,
+                    expired: true,
+                }],
+                current_page: 1,
+                last_page: 2,
+                from: 1,
+                to: 25,
+                total: 26,
+                per_page: 25,
+                prev_page_url: null,
+                next_page_url: '?history_page=2',
+            },
+        });
+        expect(screen).toContain('No pending or approved requests.');
+        expect(screen).toContain('Change history');
+        expect(screen).toContain('Expired');
+        expect(screen).toContain('history_page=2');
+        expect(screen).toContain('change=8');
+    });
+
     it('shows before and after with password approval for a pending request', () => {
         const screen = render();
         expect(screen).toContain('Before');
