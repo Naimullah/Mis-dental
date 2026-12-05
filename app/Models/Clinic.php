@@ -3,7 +3,10 @@
 namespace App\Models;
 
 use App\Enums\ClinicStatus;
+use Database\Factories\ClinicFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -26,8 +29,12 @@ use LogicException;
  * @property string|null $logo_storage_key
  */
 #[Fillable(['name', 'short_name', 'facility_type', 'ownership_type', 'default_locale_code'])]
+#[Hidden(['logo_storage_key'])]
 class Clinic extends Model
 {
+    /** @use HasFactory<ClinicFactory> */
+    use HasFactory;
+
     protected $attributes = ['status' => 'draft'];
 
     protected function casts(): array

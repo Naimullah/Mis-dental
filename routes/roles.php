@@ -10,13 +10,14 @@ Route::prefix('platform/security/roles')
     ->name('platform.security.roles.')
     ->middleware(['auth'])
     ->group(function () {
-        Route::middleware([AuditRefusedRoleWrites::class, 'can:'.Permission::MANAGE_ROLES])->group(function () {
-            Route::post('/', [RoleController::class, 'store'])->name('store');
-            Route::put('/{role}', [RoleController::class, 'update'])->whereNumber('role')->name('update');
+        Route::middleware(AuditRefusedRoleWrites::class)->group(function () {
+            Route::post('/', [RoleController::class, 'store'])->middleware('can:'.Permission::CREATE_ROLES)->name('store');
+            Route::put('/{role}', [RoleController::class, 'update'])->middleware('can:'.Permission::UPDATE_ROLES)->whereNumber('role')->name('update');
         });
 
+        Route::get('/', [RoleController::class, 'index'])->middleware('can:'.Permission::VIEW_ROLES)->name('index');
+
         Route::middleware('can:'.Permission::MANAGE_ROLES)->group(function () {
-            Route::get('/', [RoleController::class, 'index'])->name('index');
             Route::put('/{role}/translations/{locale}', [RoleController::class, 'updateTranslation'])->whereNumber('role')->name('translations.update');
             Route::delete('/{role}/translations/{locale}', [RoleController::class, 'destroyTranslation'])->whereNumber('role')->name('translations.destroy');
         });

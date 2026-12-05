@@ -21,6 +21,21 @@ return [
             'sensitivity' => PermissionSensitivity::Critical->value,
         ],
         [
+            'code' => Permission::VIEW_ROLES,
+            'description' => 'View platform and clinic roles.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::CREATE_ROLES,
+            'description' => 'Add custom roles.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::UPDATE_ROLES,
+            'description' => 'Rename custom roles.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
             'code' => Permission::MANAGE_ROLES,
             'description' => 'Create and rename custom platform roles; system roles stay read-only.',
             'sensitivity' => PermissionSensitivity::Critical->value,
@@ -446,6 +461,16 @@ return [
         [
             'code' => Permission::MANAGE_CLINIC_SETTINGS,
             'description' => 'Change organization settings for clinics.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::CREATE_CLINICS,
+            'description' => 'Onboard new clinics (tenants).',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::UPDATE_CLINICS,
+            'description' => 'Edit clinic details and change clinic status.',
             'sensitivity' => PermissionSensitivity::High->value,
         ],
         [

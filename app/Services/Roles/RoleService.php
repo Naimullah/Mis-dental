@@ -31,7 +31,7 @@ class RoleService
     /** @param array<string, mixed> $input */
     public function create(User $actor, array $input): Role
     {
-        return $this->write($actor, null, function (User $actor) use ($input): Role {
+        return $this->write($actor, Permission::CREATE_ROLES, null, function (User $actor) use ($input): Role {
             $input = $this->normalizeRoleInput($input);
             $forClinic = ($input['scope'] ?? null) === 'clinic';
             $clinicId = $forClinic && is_numeric($input['clinic_id'] ?? null) ? (int) $input['clinic_id'] : null;
@@ -63,7 +63,7 @@ class RoleService
     /** @param array<string, mixed> $input */
     public function rename(User $actor, int $id, array $input): Role
     {
-        return $this->write($actor, $id, function (User $actor) use ($id, $input): Role {
+        return $this->write($actor, Permission::UPDATE_ROLES, $id, function (User $actor) use ($id, $input): Role {
             $role = Role::query()->lockForUpdate()->findOrFail($id);
 
             if ($role->is_system) {
@@ -96,15 +96,15 @@ class RoleService
     }
 
     /** @param Closure(User): Role $operation */
-    private function write(User $actor, ?int $roleId, Closure $operation): Role
+    private function write(User $actor, string $ability, ?int $roleId, Closure $operation): Role
     {
         try {
-            return DB::transaction(function () use ($actor, $operation): Role {
+            return DB::transaction(function () use ($actor, $ability, $operation): Role {
                 $current = User::query()->lockForUpdate()->find($actor->getKey());
                 if ($current !== null) {
                     app(PlatformAccess::class)->forget($current);
                 }
-                abort_unless($current !== null && Gate::forUser($current)->allows(Permission::MANAGE_ROLES), 403);
+                abort_unless($current !== null && Gate::forUser($current)->allows($ability), 403);
 
                 return $operation($current);
             });

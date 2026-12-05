@@ -98,7 +98,7 @@ class ClinicSettingsTest extends TestCase
         ])->count());
         $this->patchJson('/platform/master-data/tooth-numbering-systems/universal/status', ['is_active' => false])
             ->assertUnprocessable()->assertJsonValidationErrors('is_active');
-        app(ClinicService::class)->changeStatus($owner, $clinic->id, 'closed');
+        app(ClinicService::class)->close($owner, $clinic->id);
         $this->putJson($path, self::INPUT)->assertUnprocessable()->assertJsonValidationErrors('status');
     }
 }

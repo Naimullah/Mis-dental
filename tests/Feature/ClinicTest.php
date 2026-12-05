@@ -99,7 +99,7 @@ class ClinicTest extends TestCase
     {
         $clinic = $this->service()->create($this->owner, $this->input());
 
-        $this->assertInvalid(fn () => $this->service()->changeStatus($this->owner, $clinic->id, 'active'), 'status');
+        $this->assertInvalid(fn () => $this->service()->activate($this->owner, $clinic->id), 'status');
         $this->assertSame(ClinicStatus::Draft, $clinic->fresh()->status);
         $this->assertSame(0, $this->audits('clinic.activated', $clinic->id));
     }
@@ -115,17 +115,18 @@ class ClinicTest extends TestCase
         });
         $clinic = $this->service()->create($this->owner, $this->input());
 
-        $this->service()->changeStatus($this->owner, $clinic->id, 'active');
-        $this->service()->changeStatus($this->owner, $clinic->id, 'suspended');
-        $this->service()->changeStatus($this->owner, $clinic->id, 'active');
-        $this->assertInvalid(fn () => $this->service()->changeStatus($this->owner, $clinic->id, 'draft'), 'status');
-        $this->assertInvalid(fn () => $this->service()->changeStatus($this->owner, $clinic->id, 'open'), 'status');
-        $this->service()->changeStatus($this->owner, $clinic->id, 'closed');
+        $this->service()->activate($this->owner, $clinic->id);
+        $this->service()->suspend($this->owner, $clinic->id);
+        $this->service()->reactivate($this->owner, $clinic->id);
+        $this->assertInvalid(fn () => $this->service()->activate($this->owner, $clinic->id), 'status');
+        $this->assertInvalid(fn () => $this->service()->reactivate($this->owner, $clinic->id), 'status');
+        $this->service()->close($this->owner, $clinic->id);
 
         $this->assertSame(ClinicStatus::Closed, $clinic->fresh()->status);
-        $this->assertInvalid(fn () => $this->service()->changeStatus($this->owner, $clinic->id, 'active'), 'status');
+        $this->assertInvalid(fn () => $this->service()->activate($this->owner, $clinic->id), 'status');
         $this->assertInvalid(fn () => $this->service()->update($this->owner, $clinic->id, $this->details(['name' => 'Reopened'])), 'status');
-        $this->assertSame(2, $this->audits('clinic.activated', $clinic->id));
+        $this->assertSame(1, $this->audits('clinic.activated', $clinic->id));
+        $this->assertSame(1, $this->audits('clinic.reactivated', $clinic->id));
         $this->assertSame(1, $this->audits('clinic.suspended', $clinic->id));
         $this->assertSame(1, $this->audits('clinic.closed', $clinic->id));
     }
@@ -138,7 +139,7 @@ class ClinicTest extends TestCase
             foreach ([
                 fn () => $this->service()->create($actor, $this->input(['code' => 'NEW-ONE'])),
                 fn () => $this->service()->update($actor, $clinic->id, $this->details(['name' => 'Taken'])),
-                fn () => $this->service()->changeStatus($actor, $clinic->id, 'closed'),
+                fn () => $this->service()->close($actor, $clinic->id),
             ] as $attempt) {
                 try {
                     $attempt();
@@ -179,12 +180,12 @@ class ClinicTest extends TestCase
 
         $this->actingAs($this->owner)->get(self::URL)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('platform/tenants/clinics/index')
-            ->where('canManage', true)
+            ->where('canUpdate', true)
             ->where('can.viewClinics', true));
 
         app(PermissionCatalog::class)->sync(true);
         $viewer = $this->userWith(Permission::VIEW_CLINICS);
-        $this->actingAs($viewer)->get(self::URL)->assertOk()->assertInertia(fn (Assert $page) => $page->where('canManage', false));
+        $this->actingAs($viewer)->get(self::URL)->assertOk()->assertInertia(fn (Assert $page) => $page->where('canUpdate', false));
         $this->post(self::URL, $this->input())->assertForbidden();
         $this->assertDatabaseCount('clinics', 0);
 
@@ -205,8 +206,8 @@ class ClinicTest extends TestCase
         $id = (int) Clinic::query()->value('id');
         $this->put(self::URL."/{$id}", $this->details(['name' => 'Renamed']))->assertSessionHasNoErrors();
         $this->put(self::URL."/{$id}", [...$this->details(), 'code' => 'OTHER'])->assertSessionHasErrors('code');
-        $this->patch(self::URL."/{$id}/status", ['status' => 'active'])->assertSessionHasErrors('status');
-        $this->patch(self::URL."/{$id}/status", ['status' => 'closed'])->assertSessionHasNoErrors();
+        $this->patch(self::URL."/{$id}/activate")->assertSessionHasErrors('status');
+        $this->patch(self::URL."/{$id}/close")->assertSessionHasNoErrors();
 
         $this->delete(self::URL."/{$id}")->assertMethodNotAllowed();
         $this->put(self::URL.'/99999', $this->details())->assertNotFound();
@@ -220,12 +221,12 @@ class ClinicTest extends TestCase
         $this->service()->create($this->owner, $this->input(['code' => 'KBL-SMILE', 'name' => 'Smile Dental']));
         $this->service()->create($this->owner, $this->input(['code' => 'HRT-CARE', 'name' => 'Herat Care', 'short_name' => 'HC', 'facility_type' => 'polyclinic', 'ownership_type' => 'ngo']));
         $closed = $this->service()->create($this->owner, $this->input(['code' => 'MZR-50', 'name' => 'Mazar 50%_off']));
-        $this->service()->changeStatus($this->owner, $closed->id, 'closed');
+        $this->service()->close($this->owner, $closed->id);
 
         $this->get(self::URL)->assertInertia(fn (Assert $page) => $page
             ->where('clinics.total', 3)
             ->where('clinics.data.0.code', 'HRT-CARE')
-            ->where('clinics.data.0.allowed_statuses', ['active', 'closed'])
+            ->where('clinics.data.0.allowed_actions', ['activate', 'close'])
             ->where('filters', ['q' => '', 'status' => 'all', 'facility_type' => 'all', 'ownership_type' => 'all', 'sort' => 'name', 'dir' => 'asc', 'per_page' => 25])
             ->has('languageOptions', 2)
             ->where('locales.0.code', 'en'));
@@ -234,7 +235,7 @@ class ClinicTest extends TestCase
         $this->get(self::URL.'?q=kbl')->assertInertia(fn (Assert $page) => $page->where('clinics.data.0.code', 'KBL-SMILE'));
         $this->get(self::URL.'?q=%25_')->assertInertia(fn (Assert $page) => $page->where('clinics.total', 1)->where('clinics.data.0.code', 'MZR-50'));
         $this->get(self::URL.'?status=closed')->assertInertia(fn (Assert $page) => $page
-            ->where('clinics.total', 1)->where('clinics.data.0.allowed_statuses', []));
+            ->where('clinics.total', 1)->where('clinics.data.0.allowed_actions', []));
         $this->get(self::URL.'?facility_type=polyclinic&ownership_type=ngo')->assertInertia(fn (Assert $page) => $page->where('clinics.total', 1));
         $this->get(self::URL.'?sort=code&dir=desc')->assertInertia(fn (Assert $page) => $page->where('clinics.data.0.code', 'MZR-50'));
         $this->get(self::URL.'?per_page=10&sort=bogus&status=open')->assertInertia(fn (Assert $page) => $page

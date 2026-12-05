@@ -159,7 +159,7 @@ class ClinicAddressTest extends TestCase
         $this->actingAs($this->owner);
         $this->post(self::URL.'/71', $this->input())->assertRedirect();
         $address = ClinicAddress::query()->sole();
-        app(ClinicService::class)->changeStatus($this->owner, 71, 'closed');
+        app(ClinicService::class)->close($this->owner, 71);
 
         $this->putJson(self::URL.'/71/'.$address->id, $this->input(['street_address' => 'New']))
             ->assertUnprocessable()->assertJsonValidationErrors('status');

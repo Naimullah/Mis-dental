@@ -233,7 +233,7 @@ class ClinicLicenseTest extends TestCase
     {
         $this->actingAs($this->owner);
         $license = $this->service()->save($this->owner, Clinic::findOrFail(80), null, $this->input());
-        app(ClinicService::class)->changeStatus($this->owner, 80, 'closed');
+        app(ClinicService::class)->close($this->owner, 80);
 
         $this->putJson(self::URL.'/80/'.$license->id, ['license_number' => 'New', 'issued_on' => '2025-01-01'])
             ->assertUnprocessable()->assertJsonValidationErrors('status');

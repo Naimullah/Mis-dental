@@ -47,13 +47,13 @@ class RoleQuery
         }
 
         if ($filters['q'] !== '') {
-            $term = '%'.addcslashes(mb_strtolower($filters['q']), '\\%_').'%';
+            $term = '%'.addcslashes($filters['q'], '\\%_').'%';
             $query->where(fn (Builder $where) => $where
-                ->whereRaw("LOWER(code) LIKE ? ESCAPE '\\'", [$term])
-                ->orWhereRaw("LOWER(name) LIKE ? ESCAPE '\\'", [$term])
+                ->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '\\'", [$term])
+                ->orWhereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '\\'", [$term])
                 ->orWhereHas('translations', fn (Builder $translations) => $translations
                     ->whereIn('locale_code', $locale === '' ? $activeLocales : [$locale])
-                    ->whereRaw("LOWER(display_name) LIKE ? ESCAPE '\\'", [$term])));
+                    ->whereRaw("LOWER(display_name) LIKE LOWER(?) ESCAPE '\\'", [$term])));
         }
 
         if ($filters['scope'] !== 'all') {

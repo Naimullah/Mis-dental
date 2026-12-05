@@ -11,7 +11,7 @@ Re-verified at `bb9a66b` (branch `feat/master-data-access-and-audit`). An earlie
 | P03.01 `permissions` | 23 | 0 | 100% (23 applicable) | Accepted by owner 3 December 2026, SQLite scope |
 | P03.02 `permission_translations` | 10 | 13 | 43.5% | Implemented in part; acceptance pending |
 | P03.03 `users` | 23 checkpoints | 0 | 100% (accepted scope) | Accepted by owner 5 December 2026, SQLite scope ([completion pass, 5 December 2026](#p0303-users-completion-pass-5-december-2026)) |
-| P03.04 `roles` | 10 | 13 | 43.5% | Implemented in part; acceptance pending |
+| P03.04 `roles` | R1.1 checklist | 0 | Approved R1.1 scope | Signed off by owner 5 December 2026, SQLite scope |
 | P03.05 `role_permissions` | 6 | 18 | 25.0% | Scoped grant and revoke exist; acceptance pending |
 | P03.06 `user_roles` | 9 | 14 | 39.1% | Implemented in part; acceptance pending |
 | P03.07 `role_translations` | 9 | 14 | 39.1% | Implemented in part; acceptance pending |
@@ -524,6 +524,56 @@ Optional MFA and passkey settings are retained unchanged. T01 (integrity sign-of
 
 ### P03.04 roles
 
+#### R1.1 steps 1 and 2: findings and approval request (5 December 2026)
+
+**Step 1 done. Step 2 sent, awaiting written approval. No code, schema or data changed.** This supersedes older counts below.
+
+- **Exists:** both roles migrations, `Role` model, `RoleService` (transaction, signed audit with old and new name), `RoleQuery`, `RoleController`, `routes/roles.php`, `config/roles.php` with `roles:sync` as the seed, refused-write auditing and the React page.
+- **Missing against the checklist:** no policy, no Form Request (the service validates inline), no factory, one `platform.roles.manage` ability instead of separate view, create and update.
+- **Legacy** (`D:dentaldentalMIS`, migration file only): `id, code(100, globally unique), name(150), scope(30), description, is_system, is_active, created_at, updated_at`; no `clinic_id`.
+- **Workspace database (read-only):** 9 roles (7 clinic templates, 1 platform system, 1 platform custom), longest code 16 and name 26, 2 `user_roles`, 0 role permissions and role translations, 0 foreign-key violations. `audit_log_changes` now exists; no retirement storage.
+- **Checks:** 7 role-related backend suites, 37 tests and 678 assertions passed on in-memory SQLite (migrations run there); 9 tests in the three role component files passed. No browser run.
+- **Dependency:** Clinics is **not signed off**. Its approved changes are implemented but uncommitted, with browser gaps and owner sign-off open.
+
+| Column | Current | Proposed by checklist | Recommendation |
+| --- | --- | --- | --- |
+| id | integer primary key | BIGINT identity | Keep |
+| clinic_id | nullable, SQLite triggers / PostgreSQL FK | nullable FK clinics.id | Keep |
+| code | 100 | 40 | Keep 100 |
+| name | 150 | 180 | Keep 150 |
+| scope | 16, platform or clinic | 40 | Keep 16 |
+| is_system | required boolean | required boolean | Keep |
+
+Uniqueness: the existing per-clinic index plus one code space for roles without a clinic satisfies "unique code within clinic".
+
+Approval requested:
+
+- **A1.** Confirm the six columns with current widths; no migration.
+- **A2.** Add `RolePolicy`, create and update Form Requests and a `RoleFactory`; add `platform.roles.view`, `.create` and `.update`, with `.manage` still covering all three. This adds permission catalog entries; syncing a persistent database stays a separate owner step.
+- **A3.** "Limited to the signed-in clinic": keep role administration platform-only, with clinic accounts denied, because accounts have no signed-in clinic context.
+- **A4.** Proceed before the Clinics sign-off, or wait for it. Recommended: sign off Clinics first; A2 touches the same permission files that are uncommitted there.
+- **A5.** Leave role retirement (R03, proposal below) outside this checklist.
+
+**Step 2 approved (5 December 2026):** the owner replied "Approve as recommended": A1, A2, A3 and A5 as written, and under A4 Clinics is signed off before Roles is built. Steps 3 to 7 have not started. This reply does not sign off Clinics.
+
+#### R1.1 steps 3 to 7: implementation and results (5 December 2026)
+
+The owner then wrote "I sign off Clinics, start Roles" (recorded in P05-module-review.md). **Implemented, verified and SIGNED OFF by the owner on 5 December 2026 ("I sign off Roles"), SQLite scope, with the open items below. Nothing committed.**
+
+- **Schema (A1):** no migration. Added `RoleFactory`; the seed stays `config/roles.php` with `roles:sync`.
+- **Access (A2, A3):** `platform.roles.view`, `.create` and `.update` added, with `.manage` covering all three; `RolePolicy`; Store and Update form requests (shape only; field rules and their audit stay in `RoleService`); the service checks the matching ability. Translations still need `.manage`. Clinic accounts are denied.
+- **Screen:** actions follow the abilities (none by default), a loading message, and the translated access-denied page.
+- **Defect fixed:** role search missed names with non-ASCII capitals (reproduced by a failing test first).
+- **Backend:** full suite 897 passed, 12,598 assertions, in-memory SQLite; role filter afterwards 73 passed, 1,341 assertions. New `RoleAccessTest.php`.
+- **Frontend:** 173 component tests and 4 query tests passed; type check and production build passed. One test added to `roles.test.tsx`; its existing renders now pass the abilities explicitly, assertions unchanged.
+- **Browser (disposable SQLite):** create, duplicate and invalid code refusal, rename, search, empty state, second page; Dari and Pashto right-to-left list, Dari add form, Pashto 375 px; view-only account sees no actions and gets 403 on create; unprivileged account sees Access denied.
+- **Audit:** 13 role events in that database, 0 invalid signatures; integrity `ok`, 0 foreign-key violations. The audit re-run after `audit_logs` is covered, as that table exists.
+- **Another clinic:** clinic accounts cannot read or change any role (tests).
+
+**Files:** `app/Models/Role.php`, `app/Models/Permission.php`, `app/Providers/AppServiceProvider.php`, `config/permissions.php`, `bootstrap/app.php`, `app/Policies/RolePolicy.php`, the two role requests, `database/factories/RoleFactory.php`, `routes/roles.php`, `RoleController.php`, `HandleInertiaRequests.php`, `RoleService.php`, `RoleQuery.php`, the roles page, `app-sidebar.tsx`, `global.d.ts`, `roles.test.tsx`, `RoleAccessTest.php`. Four of the first five also hold uncommitted Clinics changes.
+
+**Open:** run the permission catalog sync on the development database (not run; until then the three new permissions cannot be granted there). No native-speaker review; role names stay English until translations are supplied (R04); the browser's "required" tooltip follows the browser language. Edit and translation dialogs not checked right-to-left; PostgreSQL not run; retirement (R03) is outside this checklist.
+
 #### Step 1 read-only refresh (5 December 2026)
 
 - **Current inventory:** Base roles migration `2026_11_22_000020_create_roles_table.php`, clinic-link migration `2026_11_28_070100_link_roles_to_clinics.php`, `app/Models/Role.php`, `routes/roles.php`, `app/Services/Roles/RoleService.php`, and `resources/js/pages/platform/security/roles/index.tsx` remain in place. Do not rebuild.
@@ -608,6 +658,18 @@ Modified files for this pass are app/Services/Roles/RoleWriteAudit.php, app/Serv
 
 
 ### P03.05 role_permissions
+
+#### R1.1 checklist refresh (5 December 2026)
+
+| Step | Status | Evidence or remaining gate |
+| --- | --- | --- |
+| 1 — Inspect | Complete; Roles dependency open | Current create migration, Role/Permission pivot relations, `routes/role-permissions.php`, workflow services and React review page are in place. Legacy migration defines only `role_id` and `permission_id`, with cascading parent deletes. Permissions has SQLite owner acceptance; Roles has no final sign-off. |
+| 2 — Approve | Approved for retained scope | Prior written owner confirmation retains the two-column schema and controlled grant/revoke. No patient-access, permission-policy, or database scope-guard change was approved. |
+| 3 — Schema | Verified for SQLite | Read-only workspace check confirmed batch 14, both required columns, composite PK, restrictive delete FKs, and the permission_id index. Scoped FK check returned no violations. Prior disposable migration verification stands. The parent relations represent the pivot; no standalone factory or grant seeder was added. |
+| 4 — Access and logic | Verified for existing controlled workflow | Verified-email and owner-only authorization, validated request/approval/execution, transactional changes, signed audit evidence, and protected scopes. No direct editing or expansion to clinic-owned roles or system templates. |
+| 5 — Screen | Existing workflow verified; broader acceptance open | Dedicated review screen, not parent-form editing. Prior Edge checks cover grant/revoke and English LTR, Dari RTL and Pashto RTL. Source has validation, empty and processing states. Denied navigation and keyboard/mobile evidence remain open. |
+| 6 — Test | Verified from existing results | Disposable SQLite: 31 passed, 443 assertions, including AuditLogTest with audit tables present, workflow, concurrency, and access regressions. No duplicate test run. |
+| 7 — Close | Awaiting acceptance | Roles sign-off and final role_permissions owner acceptance are outstanding. No application or data change in this refresh; user_roles not advanced. |
 
 #### R1.1 checklist reconciliation (3 December 2026)
 
@@ -1085,3 +1147,7 @@ The owner replied "Accept as recommended": rulings U1 to U4 are adopted as recom
 - U4: no account PDF or Excel report.
 
 The acceptance does not cover PostgreSQL, native-language review, other modules or a commit. Work on Users stops here; Roles has not been started.
+
+### T11 final browser rerun (5 December 2026, after acceptance)
+
+A pasted note from the interrupted T11 check said its rerun after the last label correction was unconfirmed. That script was run from a copy (port, screenshot folder and catalog path changed) in headless Edge against commit `8bec84e` and a new disposable SQLite file. It passed in English LTR, Dari RTL and Pashto RTL: labels and options, save and reload, invalid-value refusal, desktop and 375 px bounds, guest denial, persistence across sign-out and sign-in, clearing, account isolation, and no page errors. ProfileUpdateTest passed 16 tests with 176 assertions and the two related component suites 6 tests. This closes the T11 browser gap; no application code changed.

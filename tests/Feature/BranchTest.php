@@ -202,9 +202,9 @@ class BranchTest extends TestCase
         $this->assertDatabaseHas('clinic_branches', ['id' => 41, 'status' => 'active', 'is_main_branch' => true, 'legal_entity_id' => null]);
         $this->service()->update($this->owner, $this->clinicId, 41, $this->details(['name' => 'Legacy branch']));
         $clinics = app(ClinicService::class);
-        $this->assertInvalid(fn () => $clinics->changeStatus($this->owner, $this->clinicId, 'active'), 'status');
+        $this->assertInvalid(fn () => $clinics->activate($this->owner, $this->clinicId), 'status');
         $this->service()->update($this->owner, $this->clinicId, 41, $this->details(['legal_entity_id' => $this->legalEntityId]));
-        $clinics->changeStatus($this->owner, $this->clinicId, 'active');
+        $clinics->activate($this->owner, $this->clinicId);
         $this->assertDatabaseHas('clinic_branches', ['id' => 41, 'legal_entity_id' => $this->legalEntityId]);
     }
 
@@ -324,9 +324,9 @@ class BranchTest extends TestCase
         $other = $this->activeBranch('NORTH');
 
         // Active branches alone are not enough: one must be the main branch.
-        $this->assertInvalid(fn () => $clinics->changeStatus($this->owner, $this->clinicId, 'active'), 'status');
+        $this->assertInvalid(fn () => $clinics->activate($this->owner, $this->clinicId), 'status');
         $this->service()->makeMain($this->owner, $this->clinicId, $main->id);
-        $clinics->changeStatus($this->owner, $this->clinicId, 'active');
+        $clinics->activate($this->owner, $this->clinicId);
         $this->assertSame('active', DB::table('clinics')->where('id', $this->clinicId)->value('status'));
 
         // While the clinic is active its main branch cannot be suspended or closed.
@@ -346,16 +346,16 @@ class BranchTest extends TestCase
         $main = $this->activeBranch('MAIN');
         $other = $this->activeBranch('NORTH');
         $this->service()->makeMain($this->owner, $this->clinicId, $main->id);
-        $clinics->changeStatus($this->owner, $this->clinicId, 'active');
+        $clinics->activate($this->owner, $this->clinicId);
 
         $this->service()->makeMain($this->owner, $this->clinicId, $other->id);
         $this->service()->changeStatus($this->owner, $this->clinicId, $main->id, 'suspended');
         $this->assertSame(BranchStatus::Suspended, $main->fresh()->status);
 
         // Once the clinic is suspended, even the main branch can be suspended; re-activating the clinic then fails.
-        $clinics->changeStatus($this->owner, $this->clinicId, 'suspended');
+        $clinics->suspend($this->owner, $this->clinicId);
         $this->service()->changeStatus($this->owner, $this->clinicId, $other->id, 'suspended');
-        $this->assertInvalid(fn () => $clinics->changeStatus($this->owner, $this->clinicId, 'active'), 'status');
+        $this->assertInvalid(fn () => $clinics->reactivate($this->owner, $this->clinicId), 'status');
         $this->assertSame(ClinicStatus::Suspended->value, DB::table('clinics')->where('id', $this->clinicId)->value('status'));
     }
 

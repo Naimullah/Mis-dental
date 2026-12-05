@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreRoleRequest;
+use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Clinic;
 use App\Models\Locale;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\RoleTranslation;
 use App\Models\User;
@@ -47,7 +50,14 @@ class RoleController extends Controller
 
         $clinicNames = Clinic::query()->orderBy('name')->orderBy('id')->pluck('name', 'id');
 
+        $actor = $this->actor($request);
+
         return Inertia::render('platform/security/roles/index', [
+            'abilities' => [
+                'create' => $actor->can('create', Role::class),
+                'update' => $actor->can(Permission::UPDATE_ROLES),
+                'translate' => $actor->can(Permission::MANAGE_ROLES),
+            ],
             'clinicOptions' => Clinic::query()->where('status', '<>', 'closed')->orderBy('name')->orderBy('id')->get(['id', 'name']),
             'roleClinics' => (object) collect($roles->items())->whereNotNull('clinic_id')
                 ->mapWithKeys(fn (Role $role) => [$role->id => $clinicNames[$role->clinic_id] ?? null])->all(),
@@ -82,14 +92,14 @@ class RoleController extends Controller
         return $this->done(__('Translation removed.'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreRoleRequest $request): RedirectResponse
     {
         $role = $this->roles->create($this->actor($request), $request->only(['code', 'name', 'scope', 'clinic_id', 'is_system']));
 
         return $this->done(__('Role :code created.', ['code' => $role->code]));
     }
 
-    public function update(Request $request, Role $role): RedirectResponse
+    public function update(UpdateRoleRequest $request, Role $role): RedirectResponse
     {
         $this->roles->rename($this->actor($request), $role->id, $request->only(['code', 'name', 'scope', 'clinic_id', 'is_system']));
 

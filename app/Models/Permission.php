@@ -27,6 +27,12 @@ class Permission extends Model
 
     public const MANAGE_ROLES = 'platform.roles.manage';
 
+    public const VIEW_ROLES = 'platform.roles.view';
+
+    public const CREATE_ROLES = 'platform.roles.create';
+
+    public const UPDATE_ROLES = 'platform.roles.update';
+
     public const MANAGE_USER_ROLES = 'platform.user_roles.manage';
 
     public const VIEW_AUDIT_LOGS = 'platform.audit_logs.view';
@@ -86,6 +92,10 @@ class Permission extends Model
     public const MANAGE_TOOTH_NUMBERING_TRANSLATIONS = 'platform.tooth_numbering.translations.manage';
 
     public const MANAGE_CLINICS = 'platform.clinics.manage';
+
+    public const CREATE_CLINICS = 'platform.clinics.create';
+
+    public const UPDATE_CLINICS = 'platform.clinics.update';
 
     public const MANAGE_TUTORIALS = 'platform.tutorials.manage';
 

@@ -31,7 +31,7 @@ const draft: ClinicRow = {
     facility_type: 'dental_clinic',
     ownership_type: 'private',
     status: 'draft',
-    allowed_statuses: ['active', 'closed'],
+    allowed_actions: ['activate', 'close'],
     default_locale_code: 'fa-AF',
     created_at: '2026-11-28T08:00:00+00:00',
     updated_at: null,
@@ -43,7 +43,7 @@ const closed: ClinicRow = {
     name: 'Mazar Dental',
     short_name: null,
     status: 'closed',
-    allowed_statuses: [],
+    allowed_actions: [],
 };
 
 function render(
@@ -84,7 +84,8 @@ function render(
             ]}
             ownershipTypeOptions={[{ value: 'private', label: 'Private' }]}
             languageOptions={[{ code: 'fa-AF', name: 'دری' }]}
-            canManage={canManage}
+            canCreate={canManage}
+            canUpdate={canManage}
             canTranslate={canTranslate}
             translationLocales={[
                 {

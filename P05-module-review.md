@@ -331,3 +331,7 @@ The department and position translation page passes props named `translations` a
 - **Proposed migration approach:** Do not edit applied migrations. Inspect data and dependent checks/triggers before designing a forward migration; preserve IDs and references. Approve an explicit null-timestamp backfill and source timezone before converting timestamps. Test the upgrade and SQLite integrity on a disposable database before requesting any persistent migration.
 - **Verification and blockers:** P01 review records locales as not accepted; no written sign-off was found. Existing P05 evidence records SQLite and static component passes, not a fresh run or browser RTL acceptance for this request. No tests, migrations, or application edits were made here. Step 2 awaits written owner decisions on locales, schema, lifecycle and timestamp handling.
 
+
+## P05.01 clinics owner sign-off (5 December 2026)
+
+The owner wrote "I sign off Clinics, start Roles". Items open at sign-off: edit form, view dialog, server field errors, Pashto forms and mobile width not checked in a browser; permission catalog sync on the development database not run; the Clinics changes are not committed. The sign-off does not cover a commit, a database write or PostgreSQL.

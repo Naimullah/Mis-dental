@@ -1,5 +1,7 @@
 export type ClinicStatus = 'draft' | 'active' | 'suspended' | 'closed';
 
+export type ClinicAction = 'activate' | 'suspend' | 'reactivate' | 'close';
+
 export type ClinicRow = {
     id: number;
     code: string;
@@ -11,8 +13,8 @@ export type ClinicRow = {
     facility_type: string;
     ownership_type: string;
     status: ClinicStatus;
-    /** Statuses this clinic may move to next (server rules). */
-    allowed_statuses: ClinicStatus[];
+    /** Named status changes available now (server rules). */
+    allowed_actions: ClinicAction[];
     default_locale_code: string;
     created_at: string | null;
     updated_at: string | null;

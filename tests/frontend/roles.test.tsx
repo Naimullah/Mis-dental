@@ -23,6 +23,8 @@ vi.mock('@/lib/i18n', () => ({
     useTrans: () => ({ t: (message: string) => message }),
 }));
 
+const abilities = { create: true, update: true, translate: true };
+
 const filters: RoleFilters = {
     q: '',
     scope: 'all',
@@ -35,6 +37,7 @@ const filters: RoleFilters = {
 function render(rows: RoleRow[]) {
     return renderToStaticMarkup(
         <RolesIndex
+            abilities={abilities}
             filters={filters}
             languageOptions={[]}
             translationLocale=""
@@ -95,6 +98,43 @@ describe('Roles screen', () => {
     });
 });
 
+describe('Role abilities', () => {
+    it('offers no create, edit or translation action by default', () => {
+        const html = renderToStaticMarkup(
+            <RolesIndex
+                filters={filters}
+                languageOptions={[]}
+                translationLocale=""
+                roleTranslations={{}}
+                roles={{
+                    data: [
+                        {
+                            id: 2,
+                            code: 'support_desk',
+                            name: 'Support desk',
+                            scope: 'platform',
+                            is_system: false,
+                        },
+                    ],
+                    current_page: 1,
+                    last_page: 1,
+                    from: 1,
+                    to: 1,
+                    total: 1,
+                    per_page: 25,
+                    prev_page_url: null,
+                    next_page_url: null,
+                }}
+            />,
+        );
+
+        expect(html).toContain('Support desk');
+        expect(html).not.toContain('Add role');
+        expect(html).not.toContain('Edit</button>');
+        expect(html).not.toContain('>Translations<');
+    });
+});
+
 describe('Clinic-owned roles', () => {
     const clinicRole: RoleRow = {
         id: 9,
@@ -106,6 +146,7 @@ describe('Clinic-owned roles', () => {
     const screen = (closed: number[]) =>
         renderToStaticMarkup(
             <RolesIndex
+                abilities={abilities}
                 filters={filters}
                 languageOptions={[]}
                 translationLocale=""

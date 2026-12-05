@@ -20,22 +20,6 @@ enum ClinicStatus: string
         };
     }
 
-    /** @return list<self> */
-    public function allowedNext(): array
-    {
-        return match ($this) {
-            self::Draft => [self::Active, self::Closed],
-            self::Active => [self::Suspended, self::Closed],
-            self::Suspended => [self::Active, self::Closed],
-            self::Closed => [],
-        };
-    }
-
-    public function canMoveTo(self $next): bool
-    {
-        return in_array($next, $this->allowedNext(), true);
-    }
-
     /** @return list<string> */
     public static function values(): array
     {

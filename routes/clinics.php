@@ -445,10 +445,16 @@ Route::prefix('platform/tenants/clinics')
                 });
         });
 
-        Route::middleware('can:'.Permission::MANAGE_CLINICS)->group(function () {
-            Route::post('/', [ClinicController::class, 'store'])->name('store');
+        Route::post('/', [ClinicController::class, 'store'])->middleware('can:'.Permission::CREATE_CLINICS)->name('store');
+        Route::middleware('can:'.Permission::UPDATE_CLINICS)->group(function () {
             Route::put('/{clinic}', [ClinicController::class, 'update'])->whereNumber('clinic')->name('update');
-            Route::patch('/{clinic}/status', [ClinicController::class, 'updateStatus'])->whereNumber('clinic')->name('status.update');
+            // One named route per status change.
+            foreach (['activate', 'suspend', 'reactivate', 'close'] as $action) {
+                Route::patch("/{clinic}/{$action}", [ClinicController::class, $action])->whereNumber('clinic')->name($action);
+            }
+        });
+
+        Route::middleware('can:'.Permission::MANAGE_CLINICS)->group(function () {
 
             // Branches. No delete route: branches are closed instead.
             Route::post('/{clinic}/branches', [BranchController::class, 'store'])->whereNumber('clinic')->name('branches.store');

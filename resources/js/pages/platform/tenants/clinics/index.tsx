@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/select';
 import { useTrans } from '@/lib/i18n';
 import type {
+    ClinicAction,
     ClinicFilters,
     ClinicRow,
     ClinicStatus,
@@ -54,7 +55,8 @@ type Props = {
     facilityTypeOptions: Option[];
     ownershipTypeOptions: Option[];
     languageOptions: LanguageOption[];
-    canManage: boolean;
+    canCreate: boolean;
+    canUpdate: boolean;
     canManageSupportedLocales?: boolean;
     canViewDentists?: boolean;
     canViewEmployees?: boolean;
@@ -71,12 +73,12 @@ type Props = {
 
 const PER_PAGE = [10, 25, 50, 100];
 
-/** Button label for moving a clinic to a status. */
-const STATUS_ACTION: Record<ClinicStatus, string> = {
-    draft: 'Reset to draft',
-    active: 'Activate',
-    suspended: 'Suspend',
-    closed: 'Close clinic',
+/** Button label of each named status change. */
+const ACTION_LABEL: Record<ClinicAction, string> = {
+    activate: 'Activate',
+    suspend: 'Suspend',
+    reactivate: 'Reactivate',
+    close: 'Close clinic',
 };
 
 export default function ClinicsIndex({
@@ -86,7 +88,8 @@ export default function ClinicsIndex({
     facilityTypeOptions,
     ownershipTypeOptions,
     languageOptions,
-    canManage,
+    canCreate,
+    canUpdate,
     canManageSupportedLocales = false,
     canViewDentists = false,
     canViewEmployees = false,
@@ -108,8 +111,9 @@ export default function ClinicsIndex({
     const [translating, setTranslating] = useState<ClinicRow | null>(null);
     const [statusChange, setStatusChange] = useState<{
         clinic: ClinicRow;
-        status: ClinicStatus;
+        action: ClinicAction;
     } | null>(null);
+    const [loading, setLoading] = useState(false);
     const [statusError, setStatusError] = useState('');
     const [changing, setChanging] = useState(false);
 
@@ -126,7 +130,13 @@ export default function ClinicsIndex({
         router.get(
             CLINICS_URL,
             { ...filters, ...changes },
-            { preserveState: true, preserveScroll: true, replace: true },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onStart: () => setLoading(true),
+                onFinish: () => setLoading(false),
+            },
         );
 
     useEffect(() => {
@@ -209,8 +219,8 @@ export default function ClinicsIndex({
         setChanging(true);
         setStatusError('');
         router.patch(
-            `${CLINICS_URL}/${statusChange.clinic.id}/status`,
-            { status: statusChange.status },
+            `${CLINICS_URL}/${statusChange.clinic.id}/${statusChange.action}`,
+            {},
             {
                 preserveScroll: true,
                 onSuccess: () => setStatusChange(null),
@@ -297,7 +307,7 @@ export default function ClinicsIndex({
                     </Link>
                 </Button>
             )}
-            {canManage && clinic.status !== 'closed' && (
+            {canUpdate && clinic.status !== 'closed' && (
                 <Button
                     variant="outline"
                     size="sm"
@@ -319,18 +329,18 @@ export default function ClinicsIndex({
                         {t('Translations')}
                     </Button>
                 )}
-            {canManage &&
-                clinic.allowed_statuses.map((status) => (
+            {canUpdate &&
+                clinic.allowed_actions.map((action) => (
                     <Button
-                        key={status}
-                        variant={status === 'closed' ? 'ghost' : 'outline'}
+                        key={action}
+                        variant={action === 'close' ? 'ghost' : 'outline'}
                         size="sm"
                         onClick={() => {
                             setStatusError('');
-                            setStatusChange({ clinic, status });
+                            setStatusChange({ clinic, action });
                         }}
                     >
-                        {t(STATUS_ACTION[status])}
+                        {t(ACTION_LABEL[action])}
                     </Button>
                 ))}
         </div>
@@ -400,7 +410,7 @@ export default function ClinicsIndex({
                                 </a>
                             </Button>
                         )}
-                        {canManage && (
+                        {canCreate && (
                             <Button onClick={() => setCreating(true)}>
                                 <Plus aria-hidden />
                                 {t('Add clinic')}
@@ -443,6 +453,12 @@ export default function ClinicsIndex({
                         ownershipTypeOptions,
                     )}
                 </div>
+
+                {loading && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                        {t('Loading…')}
+                    </p>
+                )}
 
                 {clinics.data.length === 0 ? (
                     <p className="rounded-lg border p-8 text-center text-muted-foreground">
@@ -579,7 +595,7 @@ export default function ClinicsIndex({
                 </div>
             </div>
 
-            {canManage && (
+            {(canCreate || canUpdate) && (
                 <>
                     <ClinicFormDialog
                         key={creating ? 'create-open' : 'create-closed'}
@@ -682,10 +698,10 @@ export default function ClinicsIndex({
                     <DialogHeader>
                         <DialogTitle>
                             {statusChange &&
-                                t(STATUS_ACTION[statusChange.status])}
+                                t(ACTION_LABEL[statusChange.action])}
                         </DialogTitle>
                         <DialogDescription>
-                            {statusChange?.status === 'closed'
+                            {statusChange?.action === 'close'
                                 ? t(
                                       'Closing is final: a closed clinic cannot be reopened or edited.',
                                   )
@@ -705,7 +721,7 @@ export default function ClinicsIndex({
                         </Button>
                         <Button
                             variant={
-                                statusChange?.status === 'closed'
+                                statusChange?.action === 'close'
                                     ? 'destructive'
                                     : 'default'
                             }

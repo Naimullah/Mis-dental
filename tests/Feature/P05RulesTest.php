@@ -63,7 +63,7 @@ class P05RulesTest extends TestCase
             fn () => app(TutorialStepService::class)->updateSettings($plain, 'welcome', []),
             fn () => app(ClinicService::class)->create($plain, []),
             fn () => app(ClinicService::class)->update($plain, 1, []),
-            fn () => app(ClinicService::class)->changeStatus($plain, 1, 'active'),
+            fn () => app(ClinicService::class)->activate($plain, 1),
         ] as $call) {
             try {
                 $call();
@@ -83,7 +83,7 @@ class P05RulesTest extends TestCase
         ]);
 
         try {
-            app(ClinicService::class)->changeStatus($this->owner, $clinic->id, 'active');
+            app(ClinicService::class)->activate($this->owner, $clinic->id);
             $this->fail('Activated without an active main branch.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('status', $exception->errors());

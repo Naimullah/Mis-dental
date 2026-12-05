@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuditAuthentication;
+use App\Http\Middleware\AuditRefusedClinicWrites;
 use App\Http\Middleware\AuditRefusedTranslationWrites;
 use App\Http\Middleware\BlockCountryMutationsAndExports;
 use App\Http\Middleware\EnsureActiveAccount;
@@ -62,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AuditAuthentication::class,
             AuditRefusedTranslationWrites::class,
+            AuditRefusedClinicWrites::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })
@@ -70,11 +72,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
-        // The permissions and user account screens show a translated access-denied page; the status stays 403.
+        // The permissions, user account and clinic screens show a translated access-denied page; the status stays 403.
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
             if ($response->getStatusCode() !== 403 || ! $request->isMethod('GET') || ! $request->hasSession()
                 || ! $request->user() || $request->expectsJson() && ! $request->inertia()
-                || ! $request->is('platform/security/permissions', 'platform/security/users', 'platform/tenants/clinic-users')) {
+                || ! $request->is('platform/security/permissions', 'platform/security/users', 'platform/tenants/clinic-users', 'platform/tenants/clinics', 'platform/security/roles')) {
                 return $response;
             }
 

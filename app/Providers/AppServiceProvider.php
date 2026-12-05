@@ -96,6 +96,18 @@ class AppServiceProvider extends ServiceProvider
             ) || $this->grantedByRole($user, Permission::MANAGE_ROLES)
         );
 
+        // The older "manage" grant keeps covering view, create and update.
+        foreach ([Permission::CREATE_ROLES, Permission::UPDATE_ROLES] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $user->can(Permission::MANAGE_ROLES)
+                || $this->grantedByRole($user, $ability));
+        }
+        Gate::define(
+            Permission::VIEW_ROLES,
+            fn (User $user): bool => $user->can(Permission::CREATE_ROLES)
+                || $user->can(Permission::UPDATE_ROLES)
+                || $this->grantedByRole($user, Permission::VIEW_ROLES)
+        );
+
         /*
         |--------------------------------------------------------------------------
         | P03.03 — Platform User Management
@@ -656,9 +668,16 @@ class AppServiceProvider extends ServiceProvider
                 || $this->grantedByRole($user, Permission::VIEW_SUBSCRIPTION_PLANS)
         );
 
+        // The older "manage" grant keeps covering both create and update.
+        foreach ([Permission::CREATE_CLINICS, Permission::UPDATE_CLINICS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $user->can(Permission::MANAGE_CLINICS)
+                || $this->grantedByRole($user, $ability));
+        }
+
         Gate::define(
             Permission::VIEW_CLINICS,
-            fn (User $user): bool => $user->can(Permission::MANAGE_CLINICS)
+            fn (User $user): bool => $user->can(Permission::CREATE_CLINICS)
+                || $user->can(Permission::UPDATE_CLINICS)
                 || $this->grantedByRole($user, Permission::VIEW_CLINICS)
         );
     }

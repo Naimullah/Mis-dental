@@ -55,7 +55,9 @@ export default function RolesIndex({
     clinicOptions = [],
     roleClinics = {},
     closedClinicRoles = [],
+    abilities = { create: false, update: false, translate: false },
 }: Props & {
+    abilities?: { create: boolean; update: boolean; translate: boolean };
     closedClinicRoles?: number[];
     clinicOptions?: { id: number; name: string }[];
     roleClinics?: Record<number, string>;
@@ -63,6 +65,7 @@ export default function RolesIndex({
     const { t } = useTrans();
     const [search, setSearch] = useState(filters.q);
     const [creating, setCreating] = useState(false);
+    const [loading, setLoading] = useState(false);
     const [editing, setEditing] = useState<RoleRow | null>(null);
     const [translationRoleId, setTranslationRoleId] = useState<number | null>(
         null,
@@ -84,7 +87,13 @@ export default function RolesIndex({
         router.get(
             ROLES_URL,
             { ...filters, locale: translationLocale, ...changes },
-            { preserveState: true, preserveScroll: true, replace: true },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onStart: () => setLoading(true),
+                onFinish: () => setLoading(false),
+            },
         );
     };
 
@@ -151,18 +160,20 @@ export default function RolesIndex({
 
     const actions = (role: RoleRow) => (
         <div className="flex flex-wrap gap-2">
-            {!role.is_system && !closedClinicRoles.includes(role.id) && (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditing(role)}
-                >
-                    <Pencil aria-hidden />
-                    {t('Edit')}
-                </Button>
-            )}
+            {abilities.update &&
+                !role.is_system &&
+                !closedClinicRoles.includes(role.id) && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditing(role)}
+                    >
+                        <Pencil aria-hidden />
+                        {t('Edit')}
+                    </Button>
+                )}
             {/* A clinic's own role has no translations of its own. */}
-            {!roleClinics[role.id] && (
+            {abilities.translate && !roleClinics[role.id] && (
                 <Button
                     variant="outline"
                     size="sm"
@@ -202,10 +213,12 @@ export default function RolesIndex({
                             'System roles come from the version-controlled catalog and cannot be changed here. Custom platform and clinic roles can be added and renamed.',
                         )}
                     />
-                    <Button onClick={() => setCreating(true)}>
-                        <Plus aria-hidden />
-                        {t('Add role')}
-                    </Button>
+                    {abilities.create && (
+                        <Button onClick={() => setCreating(true)}>
+                            <Plus aria-hidden />
+                            {t('Add role')}
+                        </Button>
+                    )}
                 </div>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -300,6 +313,12 @@ export default function RolesIndex({
                         </SelectContent>
                     </Select>
                 </div>
+
+                {loading && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                        {t('Loading…')}
+                    </p>
+                )}
 
                 {roles.data.length === 0 ? (
                     <p className="rounded-lg border p-8 text-center text-muted-foreground">

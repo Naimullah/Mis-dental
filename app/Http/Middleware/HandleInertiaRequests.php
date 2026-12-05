@@ -56,6 +56,7 @@ class HandleInertiaRequests extends Middleware
                 'viewPermissionCatalog' => fn (): bool => $request->user()?->can(Permission::VIEW_CATALOG) ?? false,
                 'managePlatformUsers' => fn (): bool => $request->user()?->can(Permission::MANAGE_USERS) ?? false,
                 'manageRoles' => fn (): bool => $request->user()?->can(Permission::MANAGE_ROLES) ?? false,
+                'viewRoles' => fn (): bool => $request->user()?->can(Permission::VIEW_ROLES) ?? false,
                 'viewClinicSubscriptions' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_SUBSCRIPTIONS) ?? false,
                 'viewSubscriptionPlans' => fn (): bool => $request->user()?->can(Permission::VIEW_SUBSCRIPTION_PLANS) ?? false,
                 'viewPositions' => fn (): bool => $request->user()?->can(Permission::VIEW_POSITIONS) ?? false,

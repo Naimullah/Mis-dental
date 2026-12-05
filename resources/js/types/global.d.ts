@@ -21,6 +21,7 @@ declare module '@inertiajs/core' {
                 viewPermissionCatalog: boolean;
                 managePlatformUsers: boolean;
                 manageRoles: boolean;
+                viewRoles?: boolean;
                 viewClinicSubscriptions?: boolean;
                 viewSubscriptionPlans?: boolean;
                 viewPositions?: boolean;

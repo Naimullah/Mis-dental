@@ -80,7 +80,7 @@ class BranchLicenseRulesTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->get($this->url)->assertInertia(fn (Assert $page) => $page->where('canManage', false)->where('canVerify', false));
 
-        app(ClinicService::class)->changeStatus($this->owner, 50, 'closed');
+        app(ClinicService::class)->close($this->owner, 50);
         $this->putJson("{$this->url}/{$license->id}", array_diff_key($input, ['license_type_id' => true]))->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->assertSame(1, BranchLicense::count());
     }

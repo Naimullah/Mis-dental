@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Enums\ClinicAction;
 use App\Enums\ClinicFacilityType;
 use App\Enums\ClinicOwnershipType;
 use App\Enums\ClinicStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreClinicRequest;
+use App\Http\Requests\UpdateClinicRequest;
 use App\Models\Clinic;
 use App\Models\Locale;
 use App\Models\Permission;
@@ -53,7 +56,7 @@ class ClinicController extends Controller
                     'facility_type' => $clinic->facility_type,
                     'ownership_type' => $clinic->ownership_type,
                     'status' => $clinic->status->value,
-                    'allowed_statuses' => array_map(fn (ClinicStatus $next): string => $next->value, $clinic->status->allowedNext()),
+                    'allowed_actions' => array_column(ClinicAction::availableFor($clinic->status), 'value'),
                     'default_locale_code' => $clinic->default_locale_code,
                     'created_at' => $clinic->created_at?->toIso8601String(),
                     'updated_at' => $clinic->updated_at?->toIso8601String(),
@@ -69,7 +72,8 @@ class ClinicController extends Controller
                     'code' => $locale->code,
                     'name' => $locale->native_name ?: $locale->english_name,
                 ]),
-            'canManage' => $request->user()?->can(Permission::MANAGE_CLINICS) ?? false,
+            'canCreate' => $request->user()->can('create', Clinic::class),
+            'canUpdate' => $request->user()->can(Permission::UPDATE_CLINICS),
             'canManageSupportedLocales' => $request->user()->can(Permission::MANAGE_CLINIC_SUPPORTED_LOCALES),
             'canViewDentists' => $request->user()->can(Permission::VIEW_DENTISTS),
             'canViewEmployees' => $request->user()->can(Permission::VIEW_EMPLOYEES),
@@ -87,31 +91,49 @@ class ClinicController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreClinicRequest $request): RedirectResponse
     {
         $clinic = $this->clinics->create($this->actor($request), $request->only([
-            'code', 'name', 'short_name', 'facility_type', 'ownership_type', 'default_locale_code', 'status', 'logo_storage_key',
+            'code', 'name', 'short_name', 'facility_type', 'ownership_type', 'default_locale_code',
         ]));
 
         return $this->done(__('Clinic :code created as a draft.', ['code' => $clinic->code]));
     }
 
-    public function update(Request $request, Clinic $clinic): RedirectResponse
+    public function update(UpdateClinicRequest $request, Clinic $clinic): RedirectResponse
     {
         $this->clinics->update($this->actor($request), $clinic->id, $request->only([
-            'code', 'name', 'short_name', 'facility_type', 'ownership_type', 'default_locale_code', 'status', 'logo_storage_key',
+            'name', 'short_name', 'facility_type', 'ownership_type', 'default_locale_code',
         ]));
 
         return $this->done(__('Clinic :code updated.', ['code' => $clinic->code]));
     }
 
-    public function updateStatus(Request $request, Clinic $clinic): RedirectResponse
+    public function activate(Request $request, Clinic $clinic): RedirectResponse
     {
-        $updated = $this->clinics->changeStatus($this->actor($request), $clinic->id, $request->input('status'));
+        return $this->statusDone($this->clinics->activate($this->actor($request), $clinic->id));
+    }
 
+    public function suspend(Request $request, Clinic $clinic): RedirectResponse
+    {
+        return $this->statusDone($this->clinics->suspend($this->actor($request), $clinic->id));
+    }
+
+    public function reactivate(Request $request, Clinic $clinic): RedirectResponse
+    {
+        return $this->statusDone($this->clinics->reactivate($this->actor($request), $clinic->id));
+    }
+
+    public function close(Request $request, Clinic $clinic): RedirectResponse
+    {
+        return $this->statusDone($this->clinics->close($this->actor($request), $clinic->id));
+    }
+
+    private function statusDone(Clinic $clinic): RedirectResponse
+    {
         return $this->done(__('Clinic :code is now :status.', [
-            'code' => $updated->code,
-            'status' => $updated->status->label(),
+            'code' => $clinic->code,
+            'status' => $clinic->status->label(),
         ]));
     }
 

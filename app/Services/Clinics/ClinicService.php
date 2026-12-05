@@ -3,6 +3,7 @@
 namespace App\Services\Clinics;
 
 use App\Enums\BranchStatus;
+use App\Enums\ClinicAction;
 use App\Enums\ClinicFacilityType;
 use App\Enums\ClinicOwnershipType;
 use App\Enums\ClinicStatus;
@@ -32,6 +33,9 @@ class ClinicService
 {
     public const CODE_PATTERN = '/\A[A-Z0-9][A-Z0-9-]{1,31}\z/';
 
+    /** Fields whose old and new values are audited. */
+    private const AUDITED = ['name', 'short_name', 'facility_type', 'ownership_type', 'default_locale_code', 'status'];
+
     public function __construct(
         private readonly MainBranchCheck $mainBranch,
         private readonly AuditTrail $audit,
@@ -42,14 +46,10 @@ class ClinicService
     public function create(User $actor, array $input): Clinic
     {
         $this->assertPlatformActor($actor);
+        Gate::forUser($actor)->authorize('create', Clinic::class);
 
         return $this->write(function () use ($actor, $input): Clinic {
-            $data = Validator::make($this->normalize($input), [
-                'code' => ['bail', 'required', 'string', 'regex:'.self::CODE_PATTERN, Rule::unique('clinics', 'code')],
-                ...$this->detailRules(),
-                'status' => ['prohibited'],
-                'logo_storage_key' => ['prohibited'],
-            ], $this->messages())->validate();
+            $data = Validator::make(self::normalize($input), self::createRules(), self::messages())->validate();
 
             $this->supportedLocales->ensureActive($data['default_locale_code']);
             $clinic = new Clinic;
@@ -60,7 +60,7 @@ class ClinicService
             if (! $clinic->settings()->create()->exists) {
                 throw new RuntimeException('The clinic settings write was cancelled.');
             }
-            $this->audit->record('clinic.created', 'clinic', $clinic->id, $actor, clinicId: $clinic->id);
+            $this->recordChange($actor, $clinic, 'created', [], $clinic->only(['code', ...self::AUDITED]));
             $this->createMainBranch($actor, $clinic);
 
             return $clinic;
@@ -71,6 +71,7 @@ class ClinicService
     public function update(User $actor, int $id, array $input): Clinic
     {
         $this->assertPlatformActor($actor);
+        Gate::forUser($actor)->authorize(Permission::UPDATE_CLINICS);
 
         return $this->write(function () use ($actor, $id, $input): Clinic {
             $clinic = Clinic::query()->lockForUpdate()->findOrFail($id);
@@ -78,13 +79,9 @@ class ClinicService
                 throw ValidationException::withMessages(['status' => __('A closed clinic cannot be changed.')]);
             }
 
-            $data = Validator::make($this->normalize($input), [
-                'code' => ['missing'],
-                ...$this->detailRules(),
-                'status' => ['missing'],
-                'logo_storage_key' => ['missing'],
-            ], $this->messages())->validate();
+            $data = Validator::make(self::normalize($input), self::updateRules(), self::messages())->validate();
 
+            $before = $clinic->only(self::AUDITED);
             $clinic->fill($this->details($data));
             if (! $clinic->isDirty()) {
                 return $clinic;
@@ -104,49 +101,78 @@ class ClinicService
             if ($defaultChanged) {
                 $this->supportedLocales->recordDefault($actor, $clinic, $localeWasEnabled);
             }
-            $this->audit->record('clinic.updated', 'clinic', $clinic->id, $actor, clinicId: $clinic->id);
+            $this->recordChange($actor, $clinic, 'updated', $before, $clinic->only(self::AUDITED));
 
             return $clinic;
         });
     }
 
-    public function changeStatus(User $actor, int $id, mixed $status): Clinic
+    public function activate(User $actor, int $id): Clinic
+    {
+        return $this->apply($actor, $id, ClinicAction::Activate);
+    }
+
+    public function suspend(User $actor, int $id): Clinic
+    {
+        return $this->apply($actor, $id, ClinicAction::Suspend);
+    }
+
+    public function reactivate(User $actor, int $id): Clinic
+    {
+        return $this->apply($actor, $id, ClinicAction::Reactivate);
+    }
+
+    public function close(User $actor, int $id): Clinic
+    {
+        return $this->apply($actor, $id, ClinicAction::Close);
+    }
+
+    private function apply(User $actor, int $id, ClinicAction $action): Clinic
     {
         $this->assertPlatformActor($actor);
-        $next = is_string($status) ? ClinicStatus::tryFrom($status) : null;
-        if ($next === null) {
-            throw ValidationException::withMessages(['status' => __('validation.in', ['attribute' => 'status'])]);
-        }
+        Gate::forUser($actor)->authorize(Permission::UPDATE_CLINICS);
 
-        return $this->write(function () use ($actor, $id, $next): Clinic {
+        return $this->write(function () use ($actor, $id, $action): Clinic {
             $clinic = Clinic::query()->lockForUpdate()->findOrFail($id);
+            $from = $clinic->status;
 
-            if ($clinic->status === $next) {
-                return $clinic;
-            }
-
-            if (! $clinic->status->canMoveTo($next)) {
+            if (! $action->allowedFrom($from)) {
                 throw ValidationException::withMessages(['status' => __('A :from clinic cannot become :to.', [
-                    'from' => $clinic->status->label(),
-                    'to' => $next->label(),
+                    'from' => $from->label(),
+                    'to' => $action->target()->label(),
                 ])]);
             }
 
-            if ($next === ClinicStatus::Active && ! $this->mainBranch->hasActiveMainBranch($clinic)) {
+            if ($action->target() === ClinicStatus::Active && ! $this->mainBranch->hasActiveMainBranch($clinic)) {
                 throw ValidationException::withMessages(['status' => __('Set an active main branch with a registered legal entity first.')]);
             }
 
-            $clinic->status = $next;
+            $clinic->status = $action->target();
             $this->save($clinic);
-            $this->audit->record('clinic.'.match ($next) {
-                ClinicStatus::Active => 'activated',
-                ClinicStatus::Suspended => 'suspended',
-                ClinicStatus::Closed => 'closed',
-                ClinicStatus::Draft => 'reset',
-            }, 'clinic', $clinic->id, $actor, clinicId: $clinic->id);
+            $this->recordChange($actor, $clinic, $action->event(), ['status' => $from->value], ['status' => $clinic->status->value]);
 
             return $clinic;
         });
+    }
+
+    /**
+     * The event with its before-and-after values. The logo key is never among them.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     */
+    private function recordChange(User $actor, Clinic $clinic, string $event, array $before, array $after): void
+    {
+        $logId = $this->audit->record("clinic.{$event}", 'clinic', $clinic->id, $actor, clinicId: $clinic->id);
+        $changes = [];
+        foreach ($after as $field => $value) {
+            $old = $before[$field] ?? null;
+            $changes[$field] = [
+                $old instanceof ClinicStatus ? $old->value : $old,
+                $value instanceof ClinicStatus ? $value->value : $value,
+            ];
+        }
+        $this->audit->recordChanges($logId, $changes);
     }
 
     /** Every new clinic starts with a draft main branch; it is configured and activated through BranchService. */
@@ -165,7 +191,29 @@ class ClinicService
     }
 
     /** @return array<string, list<mixed>> */
-    private function detailRules(): array
+    public static function createRules(): array
+    {
+        return [
+            'code' => ['bail', 'required', 'string', 'regex:'.self::CODE_PATTERN, Rule::unique('clinics', 'code')],
+            ...self::detailRules(),
+            'status' => ['prohibited'],
+            'logo_storage_key' => ['prohibited'],
+        ];
+    }
+
+    /** @return array<string, list<mixed>> */
+    public static function updateRules(): array
+    {
+        return [
+            'code' => ['missing'],
+            ...self::detailRules(),
+            'status' => ['missing'],
+            'logo_storage_key' => ['missing'],
+        ];
+    }
+
+    /** @return array<string, list<mixed>> */
+    private static function detailRules(): array
     {
         return [
             'name' => ['bail', 'required', 'string', 'max:160', SafeText::rule()],
@@ -196,7 +244,7 @@ class ClinicService
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
-    private function normalize(array $input): array
+    public static function normalize(array $input): array
     {
         if (is_string($input['code'] ?? null)) {
             $input['code'] = Str::upper(Str::trim($input['code']));
@@ -216,7 +264,7 @@ class ClinicService
     }
 
     /** @return array<string, string> */
-    private function messages(): array
+    public static function messages(): array
     {
         return [
             'code.regex' => __('Use 2–32 upper-case letters, digits or hyphens, starting with a letter or digit (for example KBL-SMILE).'),
@@ -227,7 +275,6 @@ class ClinicService
     private function assertPlatformActor(User $actor): void
     {
         abort_unless($actor->is_active && $actor->scope === 'platform', 403);
-        Gate::forUser($actor)->authorize(Permission::MANAGE_CLINICS);
     }
 
     /** @param Closure(): Clinic $operation */

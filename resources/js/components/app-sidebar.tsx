@@ -266,7 +266,7 @@ export function AppSidebar() {
         });
     }
 
-    if (can?.manageRoles) {
+    if (can?.viewRoles || can?.manageRoles) {
         securityItems.push({
             title: t('Roles'),
             href: '/platform/security/roles',
