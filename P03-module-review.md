@@ -10,7 +10,7 @@ Re-verified at `bb9a66b` (branch `feat/master-data-access-and-audit`). An earlie
 | --- | ---: | ---: | ---: | --- |
 | P03.01 `permissions` | 23 | 0 | 100% (23 applicable) | Accepted by owner 3 December 2026, SQLite scope |
 | P03.02 `permission_translations` | 10 | 13 | 43.5% | Implemented in part; acceptance pending |
-| P03.03 `users` | 5 | 19 | 20.8% | Deletion failure; authorization acceptance pending |
+| P03.03 `users` | 23 checkpoints | 0 | 100% (accepted scope) | Accepted by owner 5 December 2026, SQLite scope ([completion pass, 5 December 2026](#p0303-users-completion-pass-5-december-2026)) |
 | P03.04 `roles` | 10 | 13 | 43.5% | Implemented in part; acceptance pending |
 | P03.05 `role_permissions` | 6 | 18 | 25.0% | Scoped grant and revoke exist; acceptance pending |
 | P03.06 `user_roles` | 9 | 14 | 39.1% | Implemented in part; acceptance pending |
@@ -241,6 +241,15 @@ T01-T08 and T10 are accepted within the SQLite scope; each has its own record be
 | T09 | EXCLUDED | Optional MFA not implemented, by owner instruction. |
 | T13 | PENDING | Broader account lifecycle authorization. |
 | T16 | PENDING | Last-eligible-administrator and lockout prevention. |
+
+#### Users follow-up tracker (5 December 2026)
+
+| Item | Status | Evidence or next gate |
+| --- | --- | --- |
+| Step 6 audit boolean serialization defect | RESOLVED AND ACCEPTED | Written owner acceptance on 5 December 2026; focused 2 tests/38 assertions and full Step 6 48 tests/1,024 assertions on disposable SQLite. This is not T19 acceptance. |
+| T11 — User preferences | IMPLEMENTED; VERIFICATION FOLLOW-UP OPEN | Next task: verify the existing self-service Profile preference controls interactively in English LTR, Dari RTL and Pashto RTL on disposable data, then request explicit T11 acceptance. Reuse existing backend and component evidence. |
+| T12 — Last-login tracking | PENDING TASK-SPECIFIC VERIFICATION | Tracking exists; defer until T11 acceptance. |
+| T19 — Users audit logging | NOT ACCEPTED | Defect-specific acceptance does not close broader audit requirements or the Users module. |
 
 #### T02 - Self-service account closure (3 December 2026)
 
@@ -514,6 +523,13 @@ Optional MFA and passkey settings are retained unchanged. T01 (integrity sign-of
 - **Final acceptance:** ACCEPTED by the owner on 3 December 2026, SQLite scope, with the limits above.
 
 ### P03.04 roles
+
+#### Step 1 read-only refresh (5 December 2026)
+
+- **Current inventory:** Base roles migration `2026_11_22_000020_create_roles_table.php`, clinic-link migration `2026_11_28_070100_link_roles_to_clinics.php`, `app/Models/Role.php`, `routes/roles.php`, `app/Services/Roles/RoleService.php`, and `resources/js/pages/platform/security/roles/index.tsx` remain in place. Do not rebuild.
+- **Legacy:** Rechecked the migration-defined fields: `id, code, name, scope, description, is_system, is_active, created_at, updated_at`. Legacy code is globally unique; no direct `clinic_id` is declared in the create migration. No live legacy database was queried.
+- **Workspace evidence:** Read-only SQLite confirmed migrations in batches 13 and 20, nine role rows, zero orphaned clinic links and zero scoped FK violations. This supersedes the earlier eight-row snapshot for current counts. No tests or migrations were repeated.
+- **Dependency and status:** No final Clinics owner sign-off found in the repository reviews. Roles Step 1 inspection is complete; dependency and overall acceptance are not. Only this report changed; Step 2 and Users T11 were not advanced.
 
 #### R1.1 checklist reconciliation (3 December 2026)
 
@@ -844,6 +860,64 @@ Changes from the earlier draft: added the takeover path (it had recorded no P0),
 
 ### R1.1 users checklist reconciliation (3 December 2026)
 
+#### Step 1 read-only refresh (5 December 2026)
+
+- **Current inventory:** Base users and platform-account alignment migrations, `app/Models/User.php`, `routes/platform-users.php`, clinic account routes in `routes/clinics.php`, `app/Services/Users/PlatformAccounts.php`, and the platform and clinic Users React pages. Existing behavior includes scoped account maintenance, active-account authentication, last-login tracking and signed audit events. The legacy migration-defined field inventory below remains unchanged.
+- **Workspace schema correction:** The current read-only SQLite inspection shows 19 columns. All three preference columns are present and the T11 migration is recorded in batch 62. This supersedes earlier workspace-state wording that says the migration was not applied. The ledger establishes application, not who applied it or final owner acceptance. No migration or database write ran during this refresh.
+- **What remains:** T11 final acceptance and interactive layout evidence are not recorded; T12 last-login code exists but task-specific verification remains open. The Users review also lists last-administrator protection, refused-operation audit policy and broader UI/RTL acceptance as open. Do not rebuild existing functionality or treat unverified items as missing code.
+- **Dependency sign-off:** No final written acceptance found for either clinics or locales in their current reviews. Step 1 inspection is complete; dependency and overall Users acceptance remain open. No new tests ran, and only this report changed.
+
+#### Step 2 — written approval request (5 December 2026)
+
+| Proposed field | Recommended disposition |
+|---|---|
+| id | Retain generated primary key; SQLite INTEGER, not a new identity column. |
+| clinic_id | Do not add a direct FK; retain clinic ownership via membership or employee links. |
+| username | Retain required unique username and application limit of 64, not 180. |
+| password_hash | Retain required Laravel hashed password field; do not impose CHAR(64). |
+| full_name | Retain required name field. |
+| user_scope | Retain required scope field and platform/clinic CHECK. |
+| email | Retain required unique email and application limit of 255, not nullable VARCHAR(254). |
+| preferred_locale_code | Retain nullable locale_code FK to locales.code. |
+| is_active | Retain required active flag with existing default and cast. |
+| last_login_at | Retain nullable timestamp; tracking already exists. |
+| mfa_enabled | Do not add the flag or enable or require MFA. Leave existing optional Fortify support and fields unchanged. |
+| created_at | Retain existing nullable Laravel timestamp; no NOT NULL or timezone migration proposed. |
+| updated_at | Retain existing nullable Laravel timestamp; no NOT NULL or timezone migration proposed. |
+
+- **Prior decisions:** T01 approved retaining the SQLite baseline and mappings. T11 separately approved nullable `preferred_calendar_code VARCHAR(32)`, `preferred_numbering_system_code VARCHAR(32)`, and `preferred_time_zone VARCHAR(64)` (IANA identifier) for self-service display. All three are present in workspace SQLite (batch 62); T11 final acceptance and browser evidence remain open.
+- **Proposed changes:** None beyond the existing additive preference migration. This step does not authorize or execute another migration, change access, or enable MFA.
+- **Step 2 approved (5 December 2026):** The owner confirmed the reconciled contract above in writing: retain the existing SQLite schema and three approved preferences, add no direct clinic FK or MFA flag, and do not enable or require MFA. No new migration or application change was approved or performed. Clinics and locales sign-offs, T11 final acceptance, and overall Users acceptance remain outstanding.
+
+#### Step 3 — approved SQLite schema verification (5 December 2026)
+
+- **Existing migration and model:** The base and account-alignment migrations, scope/deletion guards and additive preference migration already exist. Read-only inspection confirmed 19 columns, including nullable preference overrides (batch 62), and the integer primary key on `id`. Approved mappings remain `name`, hashed `password`, `scope`, and `locale_code`; there is no direct `clinic_id` or `mfa_enabled`. SQLite reports the preference types as VARCHAR without enforcing widths; migration declarations are 32/32/64 and the app validates the values.
+- **Keys and indexes:** The only standalone indexes observed are the unique username and email indexes. `locale_code` is a nullable FK to `locales.code` with RESTRICT on update/delete, but is not separately indexed. No `clinic_id` index is applicable to the approved membership-based model. A separate locale index would be an additive change requiring approval. The scoped FK check returned no violations.
+- **Factory and seed:** The `User` model uses `UserFactory`; `DatabaseSeeder` already defines a sample account. No duplicate factory or seeder was added and no seed ran against the workspace.
+- **Disposable SQLite evidence:** Reused the recorded 42-test, 998-assertion run, which exercised the existing migrations on in-memory SQLite and verified preference upgrade preservation, null defaults, FK integrity and existing triggers. No fresh suite ran; PHP was not on PATH and the prior portable runtime was not at its earlier temporary path.
+- **Status:** Step 3 verified for the approved SQLite schema using current read-only inspection and prior disposable test evidence. No new migration was written or applied. This does not close dependency, T11, or overall Users acceptance.
+
+#### Step 5 — Users screens (5 December 2026)
+
+- **Existing:** Both React pages provide account lists, create/edit forms, search and pagination. Field validation displays errors, empty lists show feedback, list requests set a loading indicator and aria-busy, and in-flight forms disable Save. The shared translated access-denied screen preserves HTTP 403 for covered GET paths. No screen was rebuilt.
+- **Language and tests:** All 47 distinct literal translation keys extracted from both pages and the shared forbidden screen have Dari and Pashto catalog entries; English uses source labels. This check does not cover dynamic keys or translation quality. Three component tests passed across the clinic Users and shared forbidden suites using a temporary test configuration. Those tests are static; they do not prove interactive pagination, form errors, loading transitions, or visual RTL.
+- **Open:** Run both pages in a browser with disposable accounts to verify English LTR, Dari and Pashto RTL, and create/edit, search, pagination, validation, empty, loading and forbidden paths. PHP was not available at the earlier portable path or on PATH; no interactive end-to-end run was performed. Step 5 is partially verified; only this report remains changed.
+
+#### Step 6 — Users regression and audit verification (5 December 2026)
+
+- **Isolation:** Restored checksum-verified portable PHP 8.4.28 in the temporary directory. Ran with testing environment, SQLite in-memory, blank DB URL and no configuration cache. PlatformAccountsTest asserts SQLite isolation before refreshing.
+- **Results:** Initial focused run: 44 passed, 960 assertions. Expanded run with UserAccountMaintenanceTest: 48 executed, 46 passed, 2 failed, 998 assertions. AuditLogTest was rerun with the audit tables present in the disposable schema.
+- **Verified cases:** Platform and clinic account create/update requests succeeded and signed audit detail name changes were found before the failing assertions. ClinicAccessAcceptanceTest verifies cross-clinic read denial and rejects self-grants; ClinicUserTest and BranchMembershipTest cover cross-clinic association denial and scoped status writes. Platform accounts cannot be linked as clinic members. A clinic-scoped account may be unlinked before onboarding under the approved contract; once linked it cannot be reassigned to another clinic through these paths. AccountStatusTest and PlatformAccountsTest verify inactive sign-in denial; UserRoleTest verifies platform self-grant denial.
+- **Failing audit regression:** Both platform and clinic UserAccountMaintenanceTest cases expect the deactivation detail to change from `1` to `0`; actual stored detail changes from `1` to an empty string. `UserChangeAudit::snapshot` casts a raw PHP boolean false to string without normalizing the boolean, yielding an empty string. The tests stopped before their secret-redaction assertions in these two cases; do not count those assertions as passed.
+- **Historical disposition:** The proposed normalization and rerun were subsequently completed; see the accepted correction below.
+
+##### Audit serialization correction and verification (5 December 2026)
+
+- **Defect and root cause:** The account audit snapshot cast PHP false to a string, producing an empty string instead of the expected `0` in signed deactivation details.
+- **Correction and files:** `app/Services/Users/UserChangeAudit.php` now normalizes true/false to `1`/`0` while retaining null and the existing casts for other values. `tests/Feature/UserAccountMaintenanceTest.php` retains existing assertions and verifies both transitions, persisted account status, and parent and detail signatures for platform and clinic accounts. This report is the only documentation change.
+- **Evidence:** Focused formerly failing cases passed (2 tests, 38 assertions). Full Step 6 rerun passed (48 tests, 1,024 assertions, zero failures or errors) on disposable in-memory SQLite, with a blank DB URL, no cached configuration and isolation assertions in the suite. AuditLogTest and ClinicAccessAcceptanceTest covered existing audit-failure rollback. The first expanded run passed 47 of 48; the branch listing failed with a missing Vite font asset logged. The complete rerun passed without changes to branch code or tests.
+- **Final owner acceptance (5 December 2026): RESOLVED AND ACCEPTED.** The owner accepted this specific defect correction and its SQLite evidence. No users schema, migration, persistent database, historical audit row or signing algorithm changed. This does not accept T19 or the overall Users module. No tests were repeated and no next task was implemented during acceptance.
+
 - **Current implementation:** Base users and platform-account alignment migrations, `User` model, `UserFactory` and sample seed, `routes/platform-users.php`, `PlatformAccounts`, and separate React pages for platform and clinic users. Existing features include active-account sign-in checks, login timestamp tracking, scoped account maintenance, search and pagination, signed audit events, and linked-account scope guards. Login tracking exists; T12 acceptance has not been run.
 - **Legacy migration-defined fields:** `id, name, email, email_verified_at, password, remember_token, created_at, updated_at, two_factor_secret, two_factor_recovery_codes, two_factor_confirmed_at, clinic_id, user_scope, is_active, last_login_at, auth_session_version, username, preferred_locale_code, deleted_at, preferred_calendar_code, preferred_numbering_system_code, preferred_time_zone`. Source: migrations in `D:\dental\dentalMIS\database\migrations`; no legacy database queried.
 - **Approval and schema:** T01 already accepted the SQLite baseline and mappings for the 13 proposed fields. Retain the Laravel password hash, `name`, `scope`, and indexed locale FK mapping in place; do not add a direct clinic FK or a duplicate MFA flag. Clinic ownership is linked by membership or employee records; a clinic-scoped account may be unlinked before onboarding. T11 separately approved the three nullable overrides; implementation exists, with verification and deployment still pending. No new schema change is proposed here.
@@ -872,3 +946,142 @@ The users section uses 24 checkpoints and disposable SQLite for step 22. The oth
 - Proposed v5.1 preferences remain absent from the model, schema and user forms. Owner approval is pending for nullable preferred_calendar_code VARCHAR(32), preferred_numbering_system_code VARCHAR(32) and preferred_time_zone VARCHAR(64) using an IANA zone name. Clinic ownership follows branch membership. Account creation and maintenance grant no branch privileges. The baseline MFA flag maps to Laravel Fortify state, with optional MFA unchanged.
 - The current working tree adds privileged email protection in app/Services/Users/PlatformAccounts.php and matching locked-field state in the platform and clinic user pages. Successful privileged-email protection checks do not establish production delivery of verification/reset mail or concurrent assignment behavior.
 - The focused rerun passed 41 tests with 670 assertions on disposable SQLite. It covered PlatformAccountsTest, PlatformAccountsMigrationTest, PlatformAccountLoginTest, PrivilegedAccountEmailTest, ClinicUserTest, ClinicAccessAcceptanceTest, AuthenticationTest, TwoFactorChallengeTest and ProfileUpdateTest. The deletion issue above is based on the prior isolated result and current source. It was not independently rerun.
+
+## P03.03 Users completion pass (5 December 2026)
+
+This section supersedes the users checkpoint table, the earlier trackers and section F wherever they differ. Nothing is committed. **ACCEPTED by the owner on 5 December 2026, SQLite scope** (see the acceptance record at the end of this section).
+
+### Changes in this pass
+
+- **Settings screens were partly English in Dari and Pashto** (seen in the browser): the settings heading and tabs, breadcrumbs, the password form and the unverified-email notice now use translation. Ten keys added per language. `breadcrumbs.tsx` is shared, so breadcrumb titles with a catalog entry are now translated on other pages too.
+- **Clinic user search missed non-ASCII capitals** (reproduced by a failing test): the term was lower-cased by PHP while SQLite lower-cases ASCII only. It now lower-cases both sides in the database, as the platform list does.
+- **Clinic user status changed on one click:** it now asks for confirmation, as the platform page does. Language options show native names.
+- **Tests added:** `UserListingTest.php`, `platform-users.test.tsx`. No assertion was removed or weakened.
+- Another process was running its own T11 check in this folder. Its uncommitted changes (preference validation messages, profile page translation, three catalog keys) were kept and are covered by the results below. Its `t11-*` files, servers and temporary folder were not touched; its results are not used here.
+
+### Task tracker
+
+| Task ID | Task | Current status | Remaining issue | Implemented correction | Verification evidence | Acceptance |
+| --- | --- | --- | --- | --- | --- | --- |
+| T01 | Schema and FK reconciliation | ACCEPTED | SQLite scope only | Earlier record | Earlier record; full run | Accepted 3 Dec |
+| T02 | Deletion and dependency protection | ACCEPTED | Refused closures not audited | Earlier record | UserDeletionGuardTest in full run | Accepted 3 Dec |
+| T03 | Activation and deactivation | ACCEPTED | — | Earlier record | AccountStatusTest; browser | Accepted 3 Dec |
+| T04 | Session revocation | ACCEPTED | No multi-device browser check | Earlier record | SessionRevocationTest | Accepted 3 Dec |
+| T05 | Platform and clinic authentication | ACCEPTED | — | Earlier record | Authentication suites; browser sign-in | Accepted 3 Dec |
+| T06 | User scope validation | ACCEPTED | — | Earlier record | UserScopeAuthorizationTest | Accepted 3 Dec |
+| T07 | Username and email validation | ACCEPTED | SQLite does not enforce widths | Earlier record | AccountIdentifierValidationTest; browser duplicate refusal | Accepted 3 Dec |
+| T08 | Password security | ACCEPTED | Breach check not run | Earlier record | PasswordSecurityTest | Accepted 3 Dec |
+| T09 | Optional MFA | EXCLUDED | Excluded by owner | None | — | Not applicable |
+| T10 | Preferred locale validation | ACCEPTED | — | Earlier record | PreferredLocaleTest | Accepted 3 Dec |
+| T11 | User preference fields | ACCEPTED | Option labels are raw identifiers | Settings frame, breadcrumbs and password form translated | Browser en, fa-AF, ps-AF; ProfileUpdateTest | Accepted 5 Dec |
+| T12 | Last-login tracking | ACCEPTED | Remember-me resume not tested on its own | Tests added | UserListingTest | Accepted 5 Dec |
+| T13 | Authorization consistency | ACCEPTED | — | None needed | UserAccountMaintenanceTest, UserScopeAuthorizationTest; browser 403 | Accepted 5 Dec |
+| T14 | Tenant and branch isolation | ACCEPTED | Clinic accounts are maintained only from the platform | None needed | ClinicUserTest, ClinicAccessAcceptanceTest | Accepted 5 Dec |
+| T15 | Self-elevation prevention | ACCEPTED | Concurrent role and email change not tested | None needed | PrivilegedAccountEmailTest, UserRoleTest | Accepted 5 Dec |
+| T16 | Administrator lockout prevention | ACCEPTED | No counted last-administrator guard (decision U1) | None (policy) | Owner and self-deactivation protection: AccountStatusTest; browser | Accepted 5 Dec |
+| T17 | Privileged email protection | ACCEPTED | Locked field not exercised in browser | None needed | PrivilegedAccountEmailTest | Accepted 5 Dec |
+| T18 | Clinic membership integration | ACCEPTED | Employee-only link lists as unassigned (decision U2) | None (preserved membership rule) | ClinicUserTest, BranchMembershipTest | Accepted 5 Dec |
+| T19 | Audit logging | ACCEPTED | Most refused operations unrecorded (decision U3) | Boolean serialization fix (accepted earlier) | 20 browser change rows and all events verify | Accepted 5 Dec |
+| T20 | Controller and route protection | ACCEPTED | — | None needed | 8 account routes listed; denial tests | Accepted 5 Dec |
+| T21 | Listing, search, sort, filter, pagination | ACCEPTED | Platform ignores bad query values; clinic rejects them | Clinic search now matches non-ASCII capitals | UserListingTest; browser | Accepted 5 Dec |
+| T22 | React interface | ACCEPTED | Clinic list has no separate detail view; platform pages show no breadcrumb | Clinic status confirmation; native language names | Component tests; browser | Accepted 5 Dec |
+| T23 | Sidebar | ACCEPTED | — | None needed | app-sidebar.test.tsx; no account links for an unprivileged user | Accepted 5 Dec |
+| T24 | English, Dari, Pashto | ACCEPTED | No native-speaker review; see limitations | 10 keys added per language | Browser; component tests | Accepted 5 Dec |
+| T25 | RTL and LTR | ACCEPTED | Mobile width checked on Profile only | None needed | Browser screenshots reviewed, not stored | Accepted 5 Dec |
+| T26 | PDF and Excel reports | EXCLUDED | No report approved (decision U4) | None built | — | Accepted 5 Dec |
+| T27 | Database constraint tests | ACCEPTED | SQLite only | None needed | See database results | Accepted 5 Dec |
+| T28 | Backend regression | ACCEPTED | — | — | 889 tests, 12,491 assertions | Accepted 5 Dec |
+| T29 | Frontend component tests | ACCEPTED | Static rendering only | platform-users.test.tsx added | 172 component and 4 query tests | Accepted 5 Dec |
+| T30 | Browser workflows | ACCEPTED | See limitations | — | Disposable file SQLite | Accepted 5 Dec |
+| T31 | TypeScript | ACCEPTED | — | — | tsc --noEmit clean | Accepted 5 Dec |
+| T32 | Production build | ACCEPTED | — | — | npm run build succeeded | Accepted 5 Dec |
+| T33 | Disposable SQLite acceptance | ACCEPTED | PostgreSQL not run | — | integrity ok, 0 FK violations | Accepted 5 Dec |
+| T34 | CRUD completion | ACCEPTED | Removal is deactivation only | — | CRUD matrix | Accepted 5 Dec |
+| T35 | Review report update | ACCEPTED | — | This section | — | Accepted 5 Dec |
+| T36 | Final owner acceptance | ACCEPTED | — | — | — | Accepted 5 Dec |
+
+**Completion:** of 36 tasks, 34 accepted and 2 excluded (T09 by instruction, T26 by ruling U4).
+
+### 23 checkpoints
+
+| Checkpoint | Status |
+| --- | --- |
+| 01 Inspection | ACCEPTED |
+| 02 Schema/FK approval | ACCEPTED (T01, T11 schema) |
+| 03 Migration | ACCEPTED (no new migration) |
+| 04 Model | ACCEPTED |
+| 05 Database tests | ACCEPTED |
+| 06 Form Requests | ACCEPTED |
+| 07 Service | ACCEPTED |
+| 08 Authorization | ACCEPTED (U1) |
+| 09 Audit | ACCEPTED (U3) |
+| 10 Controller/routes | ACCEPTED |
+| 11 Listing | ACCEPTED (query is in the controllers, not a separate query service) |
+| 12 Search | ACCEPTED |
+| 13 Sorting | ACCEPTED |
+| 14 Filtering | ACCEPTED |
+| 15 Pagination | ACCEPTED |
+| 16 React listing and forms | ACCEPTED |
+| 17 Sidebar | ACCEPTED |
+| 18 Multilingual, RTL/LTR | ACCEPTED (no native review) |
+| 19 Reports | EXCLUDED (U4) |
+| 20 Backend tests | ACCEPTED |
+| 21 Frontend and browser tests | ACCEPTED |
+| 22 Disposable SQLite | ACCEPTED |
+| 23 Owner acceptance | ACCEPTED |
+
+### CRUD matrix
+
+| Operation | Platform accounts | Clinic accounts | Evidence |
+| --- | --- | --- | --- |
+| Create | Works | Works | Browser; feature tests |
+| List and read | List and detail dialog | List | Browser; UserListingTest |
+| Update permitted fields | Works; scope fixed, password not editable here | Same | Browser; feature tests |
+| Activate and deactivate | Works, confirmed | Works, now confirmed | Browser; AccountStatusTest |
+| Self-service closure | Deactivates and signs out; sign-in then refused | Same rule | Browser (platform); ProfileUpdateTest |
+| Administrative removal | Deactivation only; physical delete refused by guard | Same | UserDeletionGuardTest |
+| Unauthorized operation | 403, 404 for wrong scope | Same | Browser 403; feature tests |
+| Signed audit events | created, updated, activated, deactivated, closed, profile updated, sign-in and sign-out | Same | Signature verification below |
+
+### Results
+
+- **Backend:** full suite 889 passed, 12,491 assertions, in-memory SQLite. Users-related filter: 195 passed, 2,411 assertions. The full run includes the other uncommitted clinic work in this folder.
+- **Frontend:** 49 files, 172 component tests and 4 query tests passed. `tsc --noEmit` clean. Production build succeeded. Pint passed on the two PHP files of this pass; `vp check` passed on its changed TSX files.
+- **Database constraints:** covered by UserDeletionGuardTest, ClinicUserScopeIntegrityTest, PlatformAccountsMigrationTest and UserListingTest within the full run.
+- **Browser:** built-in browser against a new SQLite file outside the repository (testing environment, effective database path checked before seeding, database sessions).
+  - Profile preferences: save, reload, clear and invalid-value refusal; English LTR, Dari and Pashto RTL; Profile fits 375 px.
+  - Platform users (English): create, duplicate refusal, edit, view, deactivate, activate, own-account refusal, search, sort, paging. Dari and Pashto RTL list.
+  - Clinic users: create, edit, cancel and confirm deactivation, reactivate, non-ASCII search (English); Dari and Pashto RTL list.
+  - Security page in Pashto; unprivileged account gets Access denied on both lists; self-service closure, then sign-in refused.
+- **Browser database after the run:** integrity `ok`, 0 foreign-key violations, 15 audit events and 20 change rows, 0 invalid signatures.
+- **Workspace database:** read-only check: integrity `ok`, 0 foreign-key violations, 19 users columns, 2 users, 93 ledger rows for 93 migration files; last written before this pass.
+- **Migrations:** none added or changed; none applied to a persistent database.
+
+### Files changed in this pass
+
+`app/Http/Controllers/Platform/ClinicUserController.php`, `resources/js/pages/platform/tenants/clinic-users/index.tsx`, `resources/js/layouts/settings/layout.tsx`, `resources/js/components/breadcrumbs.tsx`, `resources/js/pages/settings/security.tsx`, `resources/js/pages/settings/profile.tsx`, `lang/fa-AF.json`, `lang/ps-AF.json`, `tests/Feature/UserListingTest.php`, `tests/frontend/platform-users.test.tsx`, this report. `public/build` was rebuilt.
+
+### Owner decisions
+
+- **U1 (T16).** Today the configured platform owner cannot be deactivated, closed or changed by others, and can restore any access. There is no rule that counts remaining administrators, and the protection depends on `ROLE_PERMISSION_OWNER_ID` naming an active account. Recommended: accept this as the lockout rule.
+- **U2 (T18).** An account linked to a clinic only by an employee record shows as "Not assigned to a clinic yet". Recommended: keep membership-based ownership and accept the label.
+- **U3 (T19).** Only the refused privileged email change is audited among refused account operations (refused sign-ins are recorded). Recommended: accept for this module and decide refusal auditing with P03.08.
+- **U4 (T26).** Recommended: no account PDF or Excel report.
+
+### Limitations and open dependencies
+
+- SQLite only; PostgreSQL not run. No final clinics or locales sign-off found.
+- No native-speaker review. Still English: "Toggle sidebar", the appearance page body, two-factor and passkey details not shown in this run, the "Show password" label on pages that do not pass one, and attribute capitalisation in some English messages. The Pashto search hint does not mention the username. Month names in the Pashto preview come from the browser and appear in Latin letters.
+- Not exercised in a browser: password reset and change, two-factor sign-in, the locked privileged email field, clinic list paging, mobile widths other than Profile.
+- The development, production and PostgreSQL behavior of earlier accepted items is unchanged.
+
+### Owner acceptance (5 December 2026)
+
+The owner replied "Accept as recommended": rulings U1 to U4 are adopted as recommended above, and P03.03 Users is accepted for the SQLite scope with the listed limitations.
+
+- U1: platform owner protection is the lockout rule; no counted last-administrator guard.
+- U2: membership-based clinic ownership stays; the unassigned label for employee-only links is accepted.
+- U3: current Users audit coverage is accepted; wider refusal auditing is decided with P03.08.
+- U4: no account PDF or Excel report.
+
+The acceptance does not cover PostgreSQL, native-language review, other modules or a commit. Work on Users stops here; Roles has not been started.

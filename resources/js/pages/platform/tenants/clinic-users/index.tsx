@@ -3,6 +3,14 @@ import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useTrans } from '@/lib/i18n';
 
@@ -48,13 +56,19 @@ export default function ClinicUsers({
         prev_page_url: string | null;
         next_page_url: string | null;
     };
-    languageOptions: { code: string; english_name: string }[];
+    languageOptions: {
+        code: string;
+        native_name?: string | null;
+        english_name: string;
+    }[];
     canManage: boolean;
 }) {
     const { t, direction } = useTrans();
     const [query, setQuery] = useState(filters);
     const [editing, setEditing] = useState<Account | null>(null);
     const [loading, setLoading] = useState(false);
+    const [statusTarget, setStatusTarget] = useState<Account | null>(null);
+    const [changing, setChanging] = useState(false);
     const form = useForm(blank);
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const formErrors: Record<string, string | undefined> = form.errors;
@@ -233,7 +247,8 @@ export default function ClinicUsers({
                                     key={language.code}
                                     value={language.code}
                                 >
-                                    {language.english_name}
+                                    {language.native_name ||
+                                        language.english_name}
                                 </option>
                             ))}
                             {editing?.locale_code &&
@@ -336,16 +351,7 @@ export default function ClinicUsers({
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() =>
-                                                    router.patch(
-                                                        `${url}/${row.id}/status`,
-                                                        {
-                                                            is_active:
-                                                                !row.is_active,
-                                                        },
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
+                                                    setStatusTarget(row)
                                                 }
                                             >
                                                 {t(
@@ -392,6 +398,57 @@ export default function ClinicUsers({
                         </Button>
                     )}
                 </nav>
+            )}
+            {statusTarget && (
+                <Dialog
+                    open
+                    onOpenChange={(open) =>
+                        !open && !changing && setStatusTarget(null)
+                    }
+                >
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>
+                                {t(
+                                    statusTarget.is_active
+                                        ? 'Deactivate'
+                                        : 'Reactivate',
+                                )}
+                            </DialogTitle>
+                            <DialogDescription>
+                                <bdi>{statusTarget.name}</bdi>
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <Button
+                                variant="outline"
+                                disabled={changing}
+                                onClick={() => setStatusTarget(null)}
+                            >
+                                {t('Cancel')}
+                            </Button>
+                            <Button
+                                disabled={changing}
+                                onClick={() =>
+                                    router.patch(
+                                        `${url}/${statusTarget.id}/status`,
+                                        { is_active: !statusTarget.is_active },
+                                        {
+                                            preserveScroll: true,
+                                            onStart: () => setChanging(true),
+                                            onFinish: () => {
+                                                setChanging(false);
+                                                setStatusTarget(null);
+                                            },
+                                        },
+                                    )
+                                }
+                            >
+                                {t('Confirm')}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             )}
         </section>
     );

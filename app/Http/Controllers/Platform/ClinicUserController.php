@@ -35,11 +35,11 @@ class ClinicUserController extends Controller
                 ->whereColumn('user_branch_memberships.user_id', 'users.id')
                 ->select('clinics.name')->limit(1), 'clinic_name');
         if (filled($filters['q'])) {
-            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $term = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(fn ($match) => $match
-                ->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(username) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(email) LIKE ? ESCAPE '!'", [$term]));
+                ->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(username) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(email) LIKE LOWER(?) ESCAPE '!'", [$term]));
         }
         if ($filters['status'] !== null) {
             $query->where('is_active', $filters['status'] === 'active');
@@ -52,7 +52,7 @@ class ClinicUserController extends Controller
         return Inertia::render('platform/tenants/clinic-users/index', [
             'filters' => $filters,
             'accounts' => $accounts,
-            'languageOptions' => Locale::query()->where('is_active', true)->orderBy('code')->get(['code', 'english_name']),
+            'languageOptions' => Locale::query()->where('is_active', true)->orderBy('code')->get(['code', 'native_name', 'english_name']),
             'canManage' => $request->user()->can(Permission::MANAGE_CLINIC_USERS),
         ]);
     }

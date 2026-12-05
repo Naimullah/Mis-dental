@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -57,6 +59,21 @@ class UserAccountMaintenanceTest extends TestCase
         $this->assertDatabaseHas('audit_log_changes', ['field' => 'name', 'old_value' => 'Before', 'new_value' => 'After']);
         $this->assertDatabaseHas('audit_log_changes', ['field' => 'is_active', 'old_value' => '1', 'new_value' => '0']);
         $this->assertDatabaseHas('audit_log_changes', ['field' => 'email', 'new_value' => '[changed]']);
+        $this->assertFalse($account->fresh()->is_active);
+        $this->patch("{$url}/{$account->id}/status", ['is_active' => true])->assertSessionHasNoErrors();
+        $this->assertTrue($account->fresh()->is_active);
+
+        $trail = app(AuditTrail::class);
+        foreach (['user.deactivated' => ['1', '0'], 'user.activated' => ['0', '1']] as $action => [$before, $after]) {
+            $event = AuditLog::query()->where('action', $action)
+                ->where('entity_type', 'user')->where('entity_id', (string) $account->id)->sole();
+            $this->assertTrue($trail->verify($event));
+            $change = DB::table('audit_log_changes')->where('audit_log_id', $event->id)
+                ->where('field', 'is_active')->sole();
+            $this->assertSame([$before, $after], [$change->old_value, $change->new_value]);
+            $this->assertTrue($trail->verifyChange((array) $change));
+        }
+
         $stored = DB::table('audit_log_changes')->get()->toJson();
         foreach (['example.test', 'example-password', $account->fresh()->password] as $secret) {
             $this->assertStringNotContainsString($secret, $stored);

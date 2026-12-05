@@ -1,5 +1,10 @@
 {
     "Preferred calendar": "تقویم ترجیحی",
+    "Choose a supported value for :attribute.": "برای :attribute یک گزینهٔ معتبر انتخاب کنید.",
+    "Profile settings": "تنظیمات پروفایل",
+    "Profile": "پروفایل",
+    "Full name": "نام کامل",
+    "Update your name, email address, and display preferences": "نام، نشانی ایمیل و تنظیمات نمایش خود را به‌روز کنید",
     "Preferred digits": "ارقام ترجیحی",
     "Preferred time zone": "منطقهٔ زمانی ترجیحی",
     "Use default": "استفاده از پیش‌فرض",
@@ -1177,5 +1182,15 @@
     "validation.password.numbers": ":attribute باید دست‌کم یک رقم داشته باشد.",
     "validation.password.symbols": ":attribute باید دست‌کم یک نماد داشته باشد.",
     "validation.password.uncompromised": "این :attribute در یک افشای اطلاعات دیده شده است. :attribute دیگری انتخاب کنید.",
-    "Choose an enabled language.": "یک زبان فعال انتخاب کنید."
+    "Choose an enabled language.": "یک زبان فعال انتخاب کنید.",
+    "Manage your profile and account settings": "پروفایل و تنظیمات حساب خود را مدیریت کنید",
+    "Appearance": "ظاهر",
+    "Security settings": "تنظیمات امنیتی",
+    "Appearance settings": "تنظیمات ظاهر",
+    "Update password": "تغییر رمز عبور",
+    "Ensure your account is using a long, random password to stay secure": "برای امنیت حساب خود از رمز عبور طولانی و تصادفی استفاده کنید",
+    "New password": "رمز عبور جدید",
+    "Your email address is unverified.": "نشانی ایمیل شما تأیید نشده است.",
+    "Click here to resend the verification email.": "برای ارسال دوبارهٔ ایمیل تأیید اینجا کلیک کنید.",
+    "A new verification link has been sent to your email address.": "پیوند تأیید جدید به نشانی ایمیل شما فرستاده شد."
 }

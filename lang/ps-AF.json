@@ -1,5 +1,10 @@
 {
     "Preferred calendar": "غوره کلیزه",
+    "Choose a supported value for :attribute.": "د :attribute لپاره یوه منل شوې ټاکنه غوره کړئ.",
+    "Profile settings": "د پروفایل امستنې",
+    "Profile": "پروفایل",
+    "Full name": "بشپړ نوم",
+    "Update your name, email address, and display preferences": "خپل نوم، برېښنالیک او د ښودنې امستنې تازه کړئ",
     "Preferred digits": "غوره شمېرې",
     "Preferred time zone": "غوره وخت‌سیمه",
     "Use default": "تلواله وکاروئ",
@@ -1177,5 +1182,15 @@
     "validation.password.numbers": ":attribute باید لږ تر لږه یوه شمېره ولري.",
     "validation.password.symbols": ":attribute باید لږ تر لږه یوه نښه ولري.",
     "validation.password.uncompromised": "دا :attribute په یوه معلوماتي افشا کې لیدل شوی. بل :attribute وټاکئ.",
-    "Choose an enabled language.": "یوه فعاله ژبه وټاکئ."
+    "Choose an enabled language.": "یوه فعاله ژبه وټاکئ.",
+    "Manage your profile and account settings": "خپل پروفایل او د حساب امستنې اداره کړئ",
+    "Appearance": "بڼه",
+    "Security settings": "امنیتي امستنې",
+    "Appearance settings": "د بڼې امستنې",
+    "Update password": "پټنوم بدل کړئ",
+    "Ensure your account is using a long, random password to stay secure": "د حساب د خوندیتوب لپاره اوږد او ناڅاپي پټنوم وکاروئ",
+    "New password": "نوی پټنوم",
+    "Your email address is unverified.": "ستاسو برېښنالیک پته نه ده تایید شوې.",
+    "Click here to resend the verification email.": "د تایید برېښنالیک بیا لېږلو لپاره دلته کلیک وکړئ.",
+    "A new verification link has been sent to your email address.": "ستاسو برېښنالیک ته د تایید نوی لینک ولېږل شو."
 }

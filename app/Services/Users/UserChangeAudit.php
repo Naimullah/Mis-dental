@@ -23,7 +23,12 @@ class UserChangeAudit
         $values = [];
         foreach ([...self::FIELDS, 'email'] as $field) {
             $value = $user->exists ? $user->getRawOriginal($field) : null;
-            $values[$field] = $value === null ? null : (string) $value;
+            $values[$field] = match ($value) {
+                true => '1',
+                false => '0',
+                null => null,
+                default => (string) $value,
+            };
         }
 
         return $values;
