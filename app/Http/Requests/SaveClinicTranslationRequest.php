@@ -34,4 +34,12 @@ class SaveClinicTranslationRequest extends FormRequest
             'locale_code' => ['missing'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'display_name' => mb_strtolower(__('Display name')),
+            'public_description' => mb_strtolower(__('Public description')),
+        ];
+    }
 }

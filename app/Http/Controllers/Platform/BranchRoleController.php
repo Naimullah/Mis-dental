@@ -58,7 +58,7 @@ class BranchRoleController extends Controller
             'membership_id' => ['missing'],
             'assigned_by' => ['missing'],
             'assigned_at' => ['missing'],
-        ]);
+        ], [], ['role_id' => mb_strtolower(__('Role'))]);
         $service->assign($request->user(), $clinic, $branch, $membership, (int) $input['role_id']);
 
         return back();

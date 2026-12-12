@@ -51,7 +51,7 @@ class SubscriptionPlanPriceTest extends TestCase
         $this->put("{$this->url}/{$id}", $this->payload(['amount' => '12.5']))->assertSessionHasNoErrors();
         $this->get($this->url)->assertInertia(fn (Assert $page) => $page->where('prices.data.0.amount', '12.50'));
         $this->delete("{$this->url}/{$id}")->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('subscription_plan_prices', 0);
+        $this->assertDatabaseMissing('subscription_plan_prices', ['deleted_at' => null]);
         foreach (['created', 'updated', 'removed'] as $event) {
             $this->assertDatabaseHas('audit_logs', ['action' => 'subscription_plan_price.'.$event]);
         }

@@ -119,6 +119,7 @@ class TaxCodeService
     {
         $rows = DB::table('tax_code_translations')
             ->where('tax_code_id', $from->id)
+            ->whereNull('deleted_at')
             ->orderBy('locale_code')
             ->get(['locale_code', 'display_name', 'explanation'])
             ->map(fn (object $row): array => [

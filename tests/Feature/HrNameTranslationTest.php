@@ -51,7 +51,7 @@ class HrNameTranslationTest extends TestCase
         $this->put("{$positionUrl}/fa-AF", ['display_name' => 'جراح'])->assertSessionHasNoErrors();
         $this->put("{$positionUrl}/fa-AF", ['display_name' => 'جراح دندان'])->assertSessionHasNoErrors();
         $this->get($departmentUrl.'?q=جراحی&locale=fa-AF')->assertInertia(fn (Assert $page) => $page
-            ->where('original', 'Surgery')->has('translations.data', 1));
+            ->where('original', 'Surgery')->has('nameTranslationRows.data', 1));
 
         app()->setLocale('fa-AF');
         $this->withSession(['locale' => 'fa-AF'])->get($this->departments)->assertInertia(fn (Assert $page) => $page
@@ -63,6 +63,34 @@ class HrNameTranslationTest extends TestCase
         $this->get($this->departments)->assertInertia(fn (Assert $page) => $page->where('departments.data.0.localized_name', null));
         foreach (['department_translation_created', 'department_translation_removed', 'position_translation_created', 'position_translation_updated'] as $event) {
             $this->assertDatabaseHas('audit_logs', ['action' => 'clinic.'.$event, 'clinic_id' => 50]);
+        }
+    }
+
+    public function test_both_translation_pages_preserve_the_shared_interface_language_props(): void
+    {
+        $departmentUrl = "{$this->departments}/{$this->department}/translations";
+        $positionUrl = "{$this->departments}/{$this->department}/positions/{$this->position}/translations";
+
+        foreach ([
+            [$departmentUrl, 'department', 'Department translations'],
+            [$positionUrl, 'position', 'Position translations'],
+        ] as [$url, $type, $heading]) {
+            $this->actingAs($this->owner)->withSession(['locale' => 'fa-AF'])
+                ->get($url)
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('platform/tenants/clinics/departments/translations')
+                    ->where('type', $type)
+                    ->where('locale', 'fa-AF')
+                    ->where('direction', 'rtl')
+                    ->where("translations.{$heading}", __($heading, [], 'fa-AF'))
+                    ->where('locales.1.code', 'fa-AF')
+                    ->where('locales.1.name', config('locales.supported.fa-AF.name'))
+                    ->missing('locales.1.available')
+                    ->has('nameTranslationRows.data', 0)
+                    ->where('nameTranslationLocales.1.code', 'fa-AF')
+                    ->where('nameTranslationLocales.1.available', true)
+                    ->where('nameTranslationLocales.2.code', 'ps-AF')
+                    ->where('nameTranslationLocales.2.available', false));
         }
     }
 

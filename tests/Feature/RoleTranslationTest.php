@@ -58,7 +58,7 @@ class RoleTranslationTest extends TestCase
         Locale::query()->whereKey('fa-AF')->update(['is_active' => false]);
         $this->putJson($this->endpoint('fa-AF'), ['display_name' => 'Blocked'])->assertUnprocessable()->assertJsonValidationErrors('locale_code');
         $this->delete($this->endpoint('fa-AF'))->assertRedirect();
-        $this->assertDatabaseMissing('role_translations', ['role_id' => $this->role->id, 'locale_code' => 'fa-AF']);
+        $this->assertDatabaseMissing('role_translations', ['role_id' => $this->role->id, 'locale_code' => 'fa-AF', 'deleted_at' => null]);
     }
 
     public function test_fallback_uses_enabled_exact_base_and_configured_languages_and_supports_additional_locales(): void

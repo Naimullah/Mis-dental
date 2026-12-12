@@ -35,4 +35,13 @@ class SaveBranchTranslationRequest extends FormRequest
             'locale_code' => ['missing'],
         ];
     }
+
+    /** Field names as the signed-in user's language shows them on the form. */
+    public function attributes(): array
+    {
+        return array_map(fn (string $label): string => mb_strtolower(__($label)), [
+            'display_name' => 'Display name',
+            'public_description' => 'Public description',
+        ]);
+    }
 }

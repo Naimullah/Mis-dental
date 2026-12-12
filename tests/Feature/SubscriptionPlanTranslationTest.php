@@ -50,7 +50,7 @@ class SubscriptionPlanTranslationTest extends TestCase
         $this->get($this->url.'?q=اساس&locale=fa-AF')->assertInertia(fn (Assert $page) => $page->has('translations.data', 1));
         $this->get($this->url.'?q=nothing')->assertInertia(fn (Assert $page) => $page->has('translations.data', 0));
         $this->delete($this->url.'/fa-AF')->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('subscription_plan_translations', 0);
+        $this->assertDatabaseMissing('subscription_plan_translations', ['deleted_at' => null]);
         foreach (['created', 'updated', 'removed'] as $event) {
             $this->assertDatabaseHas('audit_logs', ['action' => 'subscription_plan.translation_'.$event]);
         }

@@ -79,6 +79,6 @@ class DepartmentController extends Controller
             'id' => ['missing'],
             'clinic_id' => ['missing'],
             'is_active' => ['missing'],
-        ])->validate()['name'];
+        ], [], ['name' => mb_strtolower(__('Name'))])->validate()['name'];
     }
 }

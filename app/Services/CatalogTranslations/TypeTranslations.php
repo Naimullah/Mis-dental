@@ -33,6 +33,7 @@ class TypeTranslations
             ->join('locales', 'locales.code', '=', 'translation.locale_code')
             ->whereColumn('translation.license_type_id', 'catalog_license_type.id')
             ->where('locales.is_active', true)
+            ->whereNull('translation.deleted_at')
             ->whereIn('translation.locale_code', [$locale, $base])
             ->orderByRaw('CASE WHEN translation.locale_code = ? THEN 0 ELSE 1 END', [$locale])
             ->limit(1)
@@ -65,6 +66,7 @@ class TypeTranslations
 
         $translations = [];
         $rows = DB::table($table)
+            ->whereNull('deleted_at')
             ->whereIn($key, $ids)
             ->whereIn('locale_code', array_column($locales, 'code'))
             ->get([$key.' as entity_id', 'locale_code', 'display_name', $helpColumn.' as help_text']);
@@ -158,22 +160,22 @@ class TypeTranslations
                 $name = $entry['display_name'] ?? '';
                 $help = $entry['help_text'] ?? '';
 
-                $current = DB::table($table)->where($identity)->lockForUpdate()->first(['display_name', $helpColumn.' as help_text']);
+                $current = DB::table($table)->where($identity)->whereNull('deleted_at')->lockForUpdate()->first(['display_name', $helpColumn.' as help_text']);
                 $help = $help === '' ? null : $help;
 
                 if ($name === '') {
                     if ($current === null) {
                         continue;
                     }
-                    DB::table($table)->where($identity)->delete();
+                    DB::table($table)->where($identity)->update(['deleted_at' => now()]);
                     $event = 'removed';
                 } else {
                     if ($current !== null && $current->display_name === $name && $current->help_text === $help) {
                         continue;
                     }
                     DB::table($table)->upsert([
-                        $identity + ['display_name' => $name, $helpColumn => $help],
-                    ], [$key, 'locale_code'], ['display_name', $helpColumn]);
+                        $identity + ['display_name' => $name, $helpColumn => $help, 'deleted_at' => null],
+                    ], [$key, 'locale_code'], ['display_name', $helpColumn, 'deleted_at']);
                     $event = $current === null ? 'created' : 'updated';
                 }
 

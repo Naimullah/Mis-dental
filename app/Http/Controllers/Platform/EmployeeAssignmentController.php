@@ -61,7 +61,7 @@ class EmployeeAssignmentController extends Controller
             'branch_id' => ['required', 'integer'],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             ...$this->changeRules(),
-        ]);
+        ], [], $this->labels());
         $assignments->create($request->user(), $clinic, $employee, $input);
 
         return back();
@@ -69,7 +69,7 @@ class EmployeeAssignmentController extends Controller
 
     public function update(Request $request, Clinic $clinic, int $employee, int $assignment, EmployeeAssignments $assignments): RedirectResponse
     {
-        $input = $request->validate(['branch_id' => ['missing'], 'starts_on' => ['missing'], ...$this->changeRules()]);
+        $input = $request->validate(['branch_id' => ['missing'], 'starts_on' => ['missing'], ...$this->changeRules()], [], $this->labels());
         $assignments->update($request->user(), $clinic, $employee, $assignment, $input);
 
         return back();
@@ -77,7 +77,7 @@ class EmployeeAssignmentController extends Controller
 
     public function end(Request $request, Clinic $clinic, int $employee, int $assignment, EmployeeAssignments $assignments): RedirectResponse
     {
-        $input = $request->validate(['ends_on' => ['required', 'date_format:Y-m-d']]);
+        $input = $request->validate(['ends_on' => ['required', 'date_format:Y-m-d']], [], $this->labels());
         $assignments->end($request->user(), $clinic, $employee, $assignment, $input['ends_on']);
 
         return back();
@@ -100,5 +100,11 @@ class EmployeeAssignmentController extends Controller
             'clinic_id' => ['missing'],
             'employee_id' => ['missing'],
         ];
+    }
+
+    /** Field names as the forms label them, for validation messages. */
+    private function labels(): array
+    {
+        return ['branch_id' => mb_strtolower(__('Branch')), 'position_id' => mb_strtolower(__('Position')), 'starts_on' => mb_strtolower(__('Starts on')), 'ends_on' => mb_strtolower(__('Ends on')), 'is_primary' => mb_strtolower(__('Primary assignment'))];
     }
 }

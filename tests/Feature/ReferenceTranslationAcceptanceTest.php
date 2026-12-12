@@ -172,7 +172,7 @@ class ReferenceTranslationAcceptanceTest extends TestCase
         $this->put($url, $this->payload($table, '', 'fa'))->assertSessionHasNoErrors();
         $this->assertNull($this->shown($table), 'no translation left, so the canonical name is shown');
 
-        $this->assertDatabaseCount($table, 0);
+        $this->assertDatabaseMissing($table, ['deleted_at' => null]);
         $this->assertSame($before, (array) DB::table($parent)->first());
         $this->assertSame(2, AuditLog::query()->where('action', rtrim($table, 's').'.removed')->where('actor_id', $this->owner->id)->count());
     }

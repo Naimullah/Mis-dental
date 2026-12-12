@@ -15,6 +15,28 @@ return [
     'definition_maintainer_ids' => $userIds((string) env('PERMISSION_DEFINITION_MAINTAINER_IDS', '')),
 
     'definitions' => [
+        ['code' => Permission::VIEW_GENDERS, 'description' => 'View the gender catalog.', 'sensitivity' => PermissionSensitivity::Low->value],
+        ['code' => Permission::MANAGE_GENDERS, 'description' => 'Maintain the gender catalog.', 'sensitivity' => PermissionSensitivity::Medium->value],
+        ['code' => Permission::VIEW_BRANCH_GENDERS, 'description' => 'View the gender catalog in an authorized branch.', 'sensitivity' => PermissionSensitivity::Low->value],
+        ['code' => Permission::VIEW_PATIENTS, 'description' => 'View the patient registry of an authorized branch.', 'sensitivity' => PermissionSensitivity::High->value],
+        ['code' => Permission::VIEW_SENSITIVE_PATIENT_DATA, 'description' => 'View sensitive patient details in an authorized branch.', 'sensitivity' => PermissionSensitivity::High->value],
+        ['code' => Permission::CREATE_PATIENTS, 'description' => 'Register patients in an authorized branch.', 'sensitivity' => PermissionSensitivity::High->value],
+        ['code' => Permission::UPDATE_PATIENTS, 'description' => 'Update patient records and lifecycle in an authorized branch.', 'sensitivity' => PermissionSensitivity::High->value],
+        [
+            'code' => Permission::VIEW_PATIENT_BRANCH_ACCESS,
+            'description' => 'View patient branch access grants within authorized scope.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::GRANT_PATIENT_BRANCH_ACCESS,
+            'description' => 'Issue and reissue patient branch access grants with approved authority.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
+            'code' => Permission::REVOKE_PATIENT_BRANCH_ACCESS,
+            'description' => 'Revoke patient branch access grants within authorized scope.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
         [
             'code' => Permission::MANAGE_DEFINITIONS,
             'description' => 'Create, update, and delete custom permission definitions.',
@@ -331,6 +353,61 @@ return [
         [
             'code' => Permission::MANAGE_POSITIONS,
             'description' => 'Create, rename and change the status of positions.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_SERVICE_CATEGORIES,
+            'description' => 'View service categories.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_SERVICE_CATEGORIES,
+            'description' => 'Add, change, deactivate and reactivate service categories.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::MANAGE_SERVICE_CATEGORY_TRANSLATIONS,
+            'description' => 'Add, change and remove service category translations.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_SERVICES,
+            'description' => 'View services.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_SERVICES,
+            'description' => 'Add, change, deactivate and reactivate services.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::MANAGE_SERVICE_TRANSLATIONS,
+            'description' => 'Add, change and remove service translations.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_CLINIC_SERVICES,
+            'description' => 'View clinic services.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_CLINIC_SERVICES,
+            'description' => 'Add, change, deactivate and reactivate clinic services.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::MANAGE_CLINIC_SERVICE_TRANSLATIONS,
+            'description' => 'Add, change and remove clinic service translations.',
+            'sensitivity' => PermissionSensitivity::Medium->value,
+        ],
+        [
+            'code' => Permission::VIEW_CLINIC_SERVICE_PRICES,
+            'description' => 'View clinic service prices.',
+            'sensitivity' => PermissionSensitivity::Low->value,
+        ],
+        [
+            'code' => Permission::MANAGE_CLINIC_SERVICE_PRICES,
+            'description' => 'Add, change, end and remove clinic service prices.',
             'sensitivity' => PermissionSensitivity::Medium->value,
         ],
         [

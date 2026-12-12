@@ -51,7 +51,8 @@ class RoleTranslations
                 'locale_code' => $language->code,
                 'display_name' => $attributes['display_name'],
                 'description' => $description === '' ? null : $description,
-            ]], ['role_id', 'locale_code'], ['display_name', 'description']);
+                'deleted_at' => null,
+            ]], ['role_id', 'locale_code'], ['display_name', 'description', 'deleted_at']);
             app(AuditTrail::class)->record('role.translation_saved', 'role', $role->id, $actor);
         }, attempts: 3);
     }

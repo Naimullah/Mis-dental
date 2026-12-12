@@ -28,7 +28,8 @@ class IdentityDocumentType extends Model
     public function translationLocales(): BelongsToMany
     {
         return $this->belongsToMany(Locale::class, 'identity_document_type_translations', 'document_type_id', 'locale_code', 'id', 'code')
-            ->using(IdentityDocumentTypeTranslation::class)->withPivot(['display_name', 'help_text']);
+            ->using(IdentityDocumentTypeTranslation::class)->withPivot(['display_name', 'help_text'])
+            ->wherePivotNull('deleted_at');
     }
 
     protected function casts(): array

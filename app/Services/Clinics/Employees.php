@@ -46,11 +46,11 @@ class Employees
             ->when($clinic !== null, fn ($query) => $query->where('employees.clinic_id', $clinic->id));
 
         if (filled($filters['q'])) {
-            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $term = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(fn ($match) => $match
-                ->whereRaw("LOWER(employee_no) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(first_name) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(last_name) LIKE ? ESCAPE '!'", [$term]));
+                ->whereRaw("LOWER(employee_no) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(first_name) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(last_name) LIKE LOWER(?) ESCAPE '!'", [$term]));
         }
         foreach (['status' => 'employees.status', 'type' => 'employment_type', 'department' => 'employees.department_id'] as $filter => $column) {
             if ($filters[$filter] !== null) {

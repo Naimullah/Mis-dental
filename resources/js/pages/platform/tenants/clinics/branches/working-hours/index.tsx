@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -67,6 +67,12 @@ export default function BranchWorkingHoursIndex({
     return (
         <div dir={direction} className="space-y-4 p-4">
             <Head title={t('Branch working hours')} />
+            <Link
+                className="underline underline-offset-2"
+                href={`/platform/tenants/clinics/${clinic.id}/branches`}
+            >
+                {t('Back to branches')}
+            </Link>
             <Heading
                 title={t('Branch working hours')}
                 description={`${clinic.name} / ${branch.name}`}

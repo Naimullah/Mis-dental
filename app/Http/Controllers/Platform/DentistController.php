@@ -61,7 +61,7 @@ class DentistController extends Controller
             'id' => ['missing'],
             'clinic_id' => ['missing'],
             'created_at' => ['missing'],
-        ])->validate();
+        ], [], ['employee_id' => mb_strtolower(__('Employee')), 'professional_registration_no' => mb_strtolower(__('Registration number')), 'license_country_code' => mb_strtolower(__('Country')), 'license_type_id' => mb_strtolower(__('License type')), 'license_valid_until' => mb_strtolower(__('License valid until')), 'professional_status' => mb_strtolower(__('Professional status'))])->validate();
     }
 
     private function page(Request $request, Dentists $dentists, ?Clinic $clinic): Response

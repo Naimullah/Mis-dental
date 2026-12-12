@@ -29,8 +29,8 @@ export default function HrNameTranslations({
     backUrl,
     translationsUrl: url,
     filters,
-    translations,
-    locales,
+    nameTranslationRows,
+    nameTranslationLocales,
     canManage,
 }: {
     clinic: { id: number; name: string };
@@ -39,12 +39,12 @@ export default function HrNameTranslations({
     backUrl: string;
     translationsUrl: string;
     filters: Filters;
-    translations: {
+    nameTranslationRows: {
         data: Translation[];
         prev_page_url: string | null;
         next_page_url: string | null;
     };
-    locales: LocaleOption[];
+    nameTranslationLocales: LocaleOption[];
     canManage: boolean;
 }) {
     const { t, direction } = useTrans();
@@ -58,7 +58,7 @@ export default function HrNameTranslations({
             : 'Position translations',
     );
     const textDirection = (code: string) =>
-        locales
+        nameTranslationLocales
             .find((locale) => locale.code === code)
             ?.text_direction.toLowerCase() === 'rtl'
             ? 'rtl'
@@ -108,7 +108,7 @@ export default function HrNameTranslations({
                         }
                     >
                         <option value="">{t('All')}</option>
-                        {locales.map((locale) => (
+                        {nameTranslationLocales.map((locale) => (
                             <option key={locale.code} value={locale.code}>
                                 {locale.english_name}
                             </option>
@@ -185,7 +185,7 @@ export default function HrNameTranslations({
                             }
                         >
                             <option value="">—</option>
-                            {locales
+                            {nameTranslationLocales
                                 .filter((locale) => locale.available)
                                 .map((locale) => (
                                     <option
@@ -235,7 +235,7 @@ export default function HrNameTranslations({
                         </tr>
                     </thead>
                     <tbody>
-                        {translations.data.map((row) => (
+                        {nameTranslationRows.data.map((row) => (
                             <tr
                                 key={row.locale_code}
                                 className="border-b last:border-b-0"
@@ -295,7 +295,7 @@ export default function HrNameTranslations({
                                 )}
                             </tr>
                         ))}
-                        {translations.data.length === 0 && (
+                        {nameTranslationRows.data.length === 0 && (
                             <tr>
                                 <td colSpan={canManage ? 3 : 2} className="p-3">
                                     {t('No translations found.')}
@@ -306,16 +306,16 @@ export default function HrNameTranslations({
                 </table>
             </div>
             <nav aria-label={t('Pagination')} className="flex gap-3">
-                {translations.prev_page_url && (
+                {nameTranslationRows.prev_page_url && (
                     <Button variant="outline" asChild>
-                        <Link href={translations.prev_page_url}>
+                        <Link href={nameTranslationRows.prev_page_url}>
                             {t('Previous')}
                         </Link>
                     </Button>
                 )}
-                {translations.next_page_url && (
+                {nameTranslationRows.next_page_url && (
                     <Button variant="outline" asChild>
-                        <Link href={translations.next_page_url}>
+                        <Link href={nameTranslationRows.next_page_url}>
                             {t('Next')}
                         </Link>
                     </Button>

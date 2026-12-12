@@ -48,12 +48,12 @@ class DentistAssignments
             ->when($dentistId !== null, fn ($query) => $query->where('a.dentist_id', $dentistId));
 
         if (filled($filters['q'])) {
-            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $term = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(fn ($match) => $match
-                ->whereRaw("LOWER(e.first_name) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(e.last_name) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(d.professional_registration_no) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(b.name) LIKE ? ESCAPE '!'", [$term]));
+                ->whereRaw("LOWER(e.first_name) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(e.last_name) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(d.professional_registration_no) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(b.name) LIKE LOWER(?) ESCAPE '!'", [$term]));
         }
         if ($filters['status'] !== null) {
             $query->where('a.status', $filters['status']);

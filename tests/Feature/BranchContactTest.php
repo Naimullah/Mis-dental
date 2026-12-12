@@ -50,7 +50,7 @@ class BranchContactTest extends TestCase
             ->where('contacts.data.0.contact_value', 'Help@example.org')->missing('contacts.data.0.normalized_value'));
         $this->put($base.'/'.$original->id, [...$input, 'contact_value' => 'Clinic@example.org', 'is_primary' => false])->assertSessionHasNoErrors();
         $this->delete($base.'/'.$original->id)->assertSessionHasNoErrors();
-        $this->assertDatabaseMissing('branch_contacts', ['id' => $original->id]);
+        $this->assertDatabaseMissing('branch_contacts', ['id' => $original->id, 'deleted_at' => null]);
         foreach (['created', 'updated', 'primary_changed', 'visibility_changed', 'removed'] as $event) {
             $this->assertDatabaseHas('audit_logs', ['action' => 'branch.contact_'.$event, 'clinic_id' => 50, 'actor_id' => $owner->id]);
         }

@@ -113,4 +113,24 @@ class ClinicTranslationTest extends TestCase
             }
         }
     }
+
+    public function test_database_refuses_to_move_a_translation(): void
+    {
+        $this->ensureClinic(51);
+        $row = ['clinic_id' => 50, 'locale_code' => 'fa-AF', 'display_name' => 'Localized'];
+        DB::table('clinic_translations')->insert($row);
+
+        foreach ([['clinic_id' => 51], ['locale_code' => 'ps-AF']] as $move) {
+            try {
+                DB::transaction(fn () => DB::table('clinic_translations')->update($move));
+                $this->fail('Expected the database to refuse moving a translation.');
+            } catch (QueryException $exception) {
+                $this->assertStringContainsString('A translation cannot move', $exception->getMessage());
+            }
+        }
+        DB::table('clinic_translations')->update(['display_name' => 'Renamed']);
+
+        $this->assertDatabaseHas('clinic_translations', [...$row, 'display_name' => 'Renamed']);
+        $this->assertDatabaseCount('clinic_translations', 1);
+    }
 }

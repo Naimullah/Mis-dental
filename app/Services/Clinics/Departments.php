@@ -40,11 +40,11 @@ class Departments
             ->selectSub(HrNameTranslations::localized('department', app()->getLocale()), 'localized_name')
             ->when($clinic !== null, fn ($query) => $query->where('departments.clinic_id', $clinic->id));
         if (filled($filters['q'])) {
-            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $term = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(function ($match) use ($clinic, $term): void {
-                $match->whereRaw("LOWER(departments.name) LIKE ? ESCAPE '!'", [$term]);
+                $match->whereRaw("LOWER(departments.name) LIKE LOWER(?) ESCAPE '!'", [$term]);
                 if ($clinic === null) {
-                    $match->orWhereRaw("LOWER(clinics.name) LIKE ? ESCAPE '!'", [$term]);
+                    $match->orWhereRaw("LOWER(clinics.name) LIKE LOWER(?) ESCAPE '!'", [$term]);
                 }
             });
         }

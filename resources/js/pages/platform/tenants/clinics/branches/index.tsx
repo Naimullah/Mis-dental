@@ -111,6 +111,8 @@ export default function BranchesIndex({
     } | null>(null);
     const [statusError, setStatusError] = useState('');
     const [changing, setChanging] = useState(false);
+    const [mainError, setMainError] = useState('');
+    const [makingMain, setMakingMain] = useState(false);
     const clinicClosed = clinic.status === 'closed';
 
     useEffect(() => {
@@ -210,8 +212,20 @@ export default function BranchesIndex({
         );
     };
 
-    const makeMain = (branch: BranchRow) =>
-        router.patch(`${url}/${branch.id}/main`, {}, { preserveScroll: true });
+    const makeMain = (branch: BranchRow) => {
+        setMakingMain(true);
+        setMainError('');
+        router.patch(
+            `${url}/${branch.id}/main`,
+            {},
+            {
+                preserveScroll: true,
+                onError: (errors) =>
+                    setMainError(Object.values(errors).join(' ')),
+                onFinish: () => setMakingMain(false),
+            },
+        );
+    };
 
     const actions = (branch: BranchRow) => (
         <div className="flex flex-wrap gap-2">
@@ -231,6 +245,7 @@ export default function BranchesIndex({
                     <Button
                         variant="outline"
                         size="sm"
+                        disabled={makingMain}
                         onClick={() => makeMain(branch)}
                     >
                         <Star aria-hidden />
@@ -368,6 +383,8 @@ export default function BranchesIndex({
                         </SelectContent>
                     </Select>
                 </div>
+
+                <InputError role="alert" message={mainError} />
 
                 {branches.data.length === 0 ? (
                     <p className="rounded-lg border p-8 text-center text-muted-foreground">

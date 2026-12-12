@@ -63,7 +63,7 @@ class DentistAssignmentController extends Controller
             'status' => ['missing'],
             'clinic_id' => ['missing'],
             'dentist_id' => ['missing'],
-        ]);
+        ], [], $this->labels());
         $assignments->create($request->user(), $clinic, $dentist, $input);
 
         return back();
@@ -76,7 +76,7 @@ class DentistAssignmentController extends Controller
             'branch_id' => ['missing'],
             'starts_on' => ['missing'],
             'status' => ['missing'],
-        ]);
+        ], [], $this->labels());
         $assignments->update($request->user(), $clinic, $dentist, $assignment, $input['ends_on']);
 
         return back();
@@ -84,7 +84,7 @@ class DentistAssignmentController extends Controller
 
     public function end(Request $request, Clinic $clinic, int $dentist, int $assignment, DentistAssignments $assignments): RedirectResponse
     {
-        $input = $request->validate(['ends_on' => ['required', 'date_format:Y-m-d']]);
+        $input = $request->validate(['ends_on' => ['required', 'date_format:Y-m-d']], [], $this->labels());
         $assignments->end($request->user(), $clinic, $dentist, $assignment, $input['ends_on']);
 
         return back();
@@ -95,5 +95,11 @@ class DentistAssignmentController extends Controller
         $assignments->cancel($request->user(), $clinic, $dentist, $assignment);
 
         return back();
+    }
+
+    /** Field names as the forms label them, for validation messages. */
+    private function labels(): array
+    {
+        return ['branch_id' => mb_strtolower(__('Branch')), 'starts_on' => mb_strtolower(__('Starts on')), 'ends_on' => mb_strtolower(__('Ends on'))];
     }
 }

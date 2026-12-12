@@ -346,7 +346,11 @@ export default function EmployeeAssignments({
                     </div>
                 </form>
             )}
-            <InputError message={pageErrors.ends_on ?? pageErrors.status} />
+            {!form.hasErrors && (
+                <InputError
+                    message={pageErrors.ends_on ?? pageErrors.status}
+                />
+            )}
             <div className="overflow-x-auto rounded-md border">
                 <table className="w-full text-sm">
                     <thead>
@@ -437,6 +441,7 @@ export default function EmployeeAssignments({
                                                         className="flex gap-2"
                                                         onSubmit={(event) => {
                                                             event.preventDefault();
+                                                            form.clearErrors();
                                                             router.patch(
                                                                 `${url}/${row.id}/end`,
                                                                 {
@@ -499,7 +504,8 @@ export default function EmployeeAssignments({
                                                                     'Cancel this assignment as entered by mistake?',
                                                                 ),
                                                             )
-                                                        )
+                                                        ) {
+                                                            form.clearErrors();
                                                             router.patch(
                                                                 `${url}/${row.id}/cancel`,
                                                                 {},
@@ -507,6 +513,7 @@ export default function EmployeeAssignments({
                                                                     preserveScroll: true,
                                                                 },
                                                             );
+                                                        }
                                                     }}
                                                 >
                                                     {t('Cancel assignment')}

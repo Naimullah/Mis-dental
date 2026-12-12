@@ -37,7 +37,7 @@ class HrNameTranslations
         ['table' => $table, 'key' => $key, 'parent' => $parent] = self::TYPES[$type];
 
         return DB::table($table)->select('display_name')
-            ->whereColumn("{$table}.{$key}", "{$parent}.id")->where("{$table}.locale_code", $locale)->limit(1);
+            ->whereColumn("{$table}.{$key}", "{$parent}.id")->where("{$table}.locale_code", $locale)->whereNull("{$table}.deleted_at")->limit(1);
     }
 
     public function filters(Request $request): array
@@ -53,7 +53,7 @@ class HrNameTranslations
     public function paginate(string $type, int $id, array $filters): LengthAwarePaginator
     {
         ['table' => $table, 'key' => $key] = self::TYPES[$type];
-        $query = DB::table($table)->where($key, $id)->select('locale_code', 'display_name');
+        $query = DB::table($table)->where($key, $id)->whereNull('deleted_at')->select('locale_code', 'display_name');
         if (filled($filters['q'])) {
             $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->whereRaw("LOWER(display_name) LIKE ? ESCAPE '!'", [$term]);
@@ -75,15 +75,11 @@ class HrNameTranslations
             }
 
             $where = ['clinic_id' => $clinic->id, $config['key'] => $id, 'locale_code' => $locale];
-            $previous = DB::table($config['table'])->where($where)->value('display_name');
+            $previous = DB::table($config['table'])->where($where)->whereNull('deleted_at')->value('display_name');
             if ($previous === $name) {
                 return;
             }
-            if ($previous === null) {
-                DB::table($config['table'])->insert([...$where, 'display_name' => $name]);
-            } else {
-                DB::table($config['table'])->where($where)->update(['display_name' => $name]);
-            }
+            DB::table($config['table'])->updateOrInsert($where, ['display_name' => $name, 'deleted_at' => null]);
             $this->record($previous === null ? 'created' : 'updated', $actor, $clinic, $type, $id, $locale);
         });
     }
@@ -91,7 +87,7 @@ class HrNameTranslations
     public function remove(User $actor, Clinic $clinic, string $type, int $id, string $locale): void
     {
         $this->write($actor, $clinic, $type, $id, function (Clinic $clinic, array $config) use ($actor, $type, $id, $locale): void {
-            if (DB::table($config['table'])->where([$config['key'] => $id, 'locale_code' => $locale])->delete() > 0) {
+            if (DB::table($config['table'])->where([$config['key'] => $id, 'locale_code' => $locale])->whereNull('deleted_at')->update(['deleted_at' => now()]) > 0) {
                 $this->record('removed', $actor, $clinic, $type, $id, $locale);
             }
         });

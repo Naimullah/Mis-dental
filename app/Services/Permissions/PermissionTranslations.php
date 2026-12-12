@@ -59,11 +59,11 @@ class PermissionTranslations
                 'display_name' => $attributes['display_name'],
                 'description' => ($attributes['description'] ?? '') === '' ? null : $attributes['description'],
             ];
-            $before = (array) DB::table('permission_translations')->where($identity)->first(['display_name', 'description']);
+            $before = (array) DB::table('permission_translations')->where($identity)->whereNull('deleted_at')->first(['display_name', 'description']);
             if ($before === $values) {
                 return;
             }
-            DB::table('permission_translations')->upsert([$identity + $values], ['permission_id', 'locale_code'], ['display_name', 'description']);
+            DB::table('permission_translations')->upsert([$identity + $values + ['deleted_at' => null]], ['permission_id', 'locale_code'], ['display_name', 'description', 'deleted_at']);
             $this->audit($actor, $permission, $language, 'saved', $before, $values);
         });
     }
@@ -80,9 +80,9 @@ class PermissionTranslations
         DB::transaction(function () use ($permission, $locale, $actor): void {
             $actor = $this->lockMaintainer($actor);
             Permission::query()->whereKey($permission->id)->lockForUpdate()->firstOrFail();
-            $query = DB::table('permission_translations')->where('permission_id', $permission->id)->where('locale_code', $locale->code);
+            $query = DB::table('permission_translations')->where('permission_id', $permission->id)->where('locale_code', $locale->code)->whereNull('deleted_at');
             $before = (array) $query->first(['display_name', 'description']);
-            if ($query->delete() > 0) {
+            if ($query->update(['deleted_at' => now()]) > 0) {
                 $this->audit($actor, $permission, $locale, 'removed', $before, []);
             }
         });

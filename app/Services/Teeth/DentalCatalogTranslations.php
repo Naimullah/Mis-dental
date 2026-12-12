@@ -32,12 +32,12 @@ class DentalCatalogTranslations
             $relation = $record->translations();
             $table = $relation->getRelated()->getTable();
             $key = [$relation->getForeignKeyName() => $record->getKey(), 'locale_code' => $locale->code];
-            $previous = DB::table($table)->where($key)->value('display_name');
+            $previous = DB::table($table)->where($key)->whereNull('deleted_at')->value('display_name');
             if ($previous === $name) {
                 return;
             }
 
-            DB::table($table)->upsert([[...$key, 'display_name' => $name]], array_keys($key), ['display_name']);
+            DB::table($table)->upsert([[...$key, 'display_name' => $name, 'deleted_at' => null]], array_keys($key), ['display_name', 'deleted_at']);
             $this->auditChange($previous === null ? 'created' : 'updated', $record, $locale, $actor);
         });
     }

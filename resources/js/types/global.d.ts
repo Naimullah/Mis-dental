@@ -25,6 +25,10 @@ declare module '@inertiajs/core' {
                 viewClinicSubscriptions?: boolean;
                 viewSubscriptionPlans?: boolean;
                 viewPositions?: boolean;
+                viewServiceCategories?: boolean;
+                viewServices?: boolean;
+                viewClinicServices?: boolean;
+                viewGenders?: boolean;
                 viewDepartments?: boolean;
                 viewClinicUsers?: boolean;
                 viewEmployees?: boolean;

@@ -36,8 +36,8 @@ class Positions
         $query = $department->positions()->select('positions.*')
             ->selectSub(HrNameTranslations::localized('position', app()->getLocale()), 'localized_title');
         if (filled($filters['q'])) {
-            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->whereRaw("LOWER(title) LIKE ? ESCAPE '!'", [$term]);
+            $term = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->whereRaw("LOWER(title) LIKE LOWER(?) ESCAPE '!'", [$term]);
         }
         if ($filters['state'] !== null) {
             $query->where('is_active', $filters['state'] === 'active');

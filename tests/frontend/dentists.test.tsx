@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import Assignments from '@/pages/platform/tenants/clinics/dentists/assignments';
 import Dentists from '@/pages/platform/tenants/clinics/dentists/index';
 
+const pageErrors = vi.hoisted(() => ({}) as Record<string, string>);
+
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
     Link: 'a',
     router: { get: vi.fn(), patch: vi.fn(), put: vi.fn() },
     useForm: (data: object) => ({ data, errors: {}, processing: false }),
-    usePage: () => ({ props: { errors: {} } }),
+    usePage: () => ({ props: { errors: pageErrors } }),
 }));
 vi.mock('@/lib/i18n', () => ({
     useTrans: () => ({ direction: 'rtl', t: (message: string) => message }),
@@ -117,5 +119,12 @@ describe('dentist assignments', () => {
     it('offers actions on active assignments only', () => {
         expect(render('active')).toContain('>End assignment<');
         expect(render('ended')).not.toContain('>End assignment<');
+    });
+
+    // Changing an end date is not a form submission, so its refusal is only a page error.
+    it('shows an overlap refused while changing an end date', () => {
+        pageErrors.starts_on = 'Already assigned in that period';
+        expect(render('active')).toContain('Already assigned in that period');
+        delete pageErrors.starts_on;
     });
 });

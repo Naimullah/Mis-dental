@@ -58,6 +58,18 @@ Parent writes and route binding preserve the configured identity in the inspecte
 
 ### P02.01 country_translations
 
+#### R1.2 checklist refresh (5 December 2026)
+
+| Step | Status | Evidence or next gate |
+| --- | --- | --- |
+| 1 — Inspect | Complete; dependencies open | Current migration, CountryTranslation pivot, protected country translation route, CatalogTranslations service and parent dialog exist. Legacy migration defines id, country_code, locale_code, display_name (180), created_at and updated_at, with a unique pair. No final Countries or Locales sign-off found. |
+| 2 — Approve | Existing scope approved | D1–D8 retain natural keys, name checks, gated writes, clear-to-remove, audit, inherited navigation and no separate reports. Owner supplies content. No new additive change proposed. |
+| 3 — Schema | Verified for SQLite | Read-only workspace: base migration batch 10, name guards batch 57; three required columns, composite PK, restrictive FKs to countries.iso2/locales.code and locale index. Insert/update guards reject blank or over-160 names. Zero stored rows and zero scoped FK violations. No seed added. |
+| 4 — Access and logic | Verified for approved behavior | Form Request and service validate enabled locale and safe names; authorized transactional save/remove, signed change evidence, and deterministic fallback. This is name-only; no description field added. |
+| 5 — Screen | Partially verified | Prior Edge verifies create/update and English LTR/Dari and Pashto RTL fields in the parent dialog. No post-authorization/audit-change browser rerun; live error, removal, keyboard/mobile and state checks remain. |
+| 6 — Test | Existing evidence reused | Prior P02 focused run: 56 tests, 1,006 assertions across translation and dependent suites. Database rejects a second pair; ordinary save updates the existing row by design. Existing tests cover fallback and audited changes. No tests repeated here. |
+| 7 — Close | Pending | Countries and Locales sign-offs, approved content, remaining interactive checks and final owner acceptance are outstanding. Only this report changed. Stopped before currency_translations. |
+
 | Step | Checkpoint | Current status | Evidence | Remaining issue | Required task |
 | --- | --- | --- | --- | --- | --- |
 | 01 | Project inspection | VERIFIED | `database/migrations/2026_11_22_000012_create_country_translations_table.php` and `resources/js/pages/platform/master-data/countries/index.tsx` identify the parent extension. | — | — |

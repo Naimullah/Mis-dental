@@ -28,6 +28,7 @@ type Props = {
     canonicalName: string;
     locales: ToothTranslationLocale[];
     translations: ToothTranslation[];
+    maxLength?: number;
 };
 
 export function DentalTranslationDialog(props: Props) {
@@ -71,6 +72,7 @@ function TranslationForm({
     translationsUrl,
     locales,
     translations,
+    maxLength = 120,
     close,
 }: Props & { close: () => void }) {
     const { t } = useTrans();
@@ -126,7 +128,7 @@ function TranslationForm({
                 <Input
                     dir="auto"
                     required
-                    maxLength={120}
+                    maxLength={maxLength}
                     value={form.data.display_name}
                     onChange={(event) =>
                         form.setData('display_name', event.target.value)

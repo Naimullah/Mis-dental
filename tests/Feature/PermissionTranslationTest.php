@@ -124,7 +124,7 @@ class PermissionTranslationTest extends TestCase
             ->has('permissions.data.0.translations', 1));
         $this->get(self::URL.'?q=Base+name')->assertInertia(fn (Assert $page) => $page->where('permissions.total', 0));
         $this->delete($url.'fa')->assertRedirect();
-        $this->assertDatabaseCount('permission_translations', 0);
+        $this->assertDatabaseMissing('permission_translations', ['deleted_at' => null]);
         $this->assertDatabaseHas('permissions', ['id' => $this->id, 'code' => 'platform.example.view', 'description' => 'Canonical description']);
     }
 

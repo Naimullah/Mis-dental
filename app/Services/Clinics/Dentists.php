@@ -49,12 +49,12 @@ class Dentists
             ->when($clinic !== null, fn ($query) => $query->where('d.clinic_id', $clinic->id));
 
         if (filled($filters['q'])) {
-            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $term = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(fn ($match) => $match
-                ->whereRaw("LOWER(d.professional_registration_no) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(e.first_name) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(e.last_name) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(e.employee_no) LIKE ? ESCAPE '!'", [$term]));
+                ->whereRaw("LOWER(d.professional_registration_no) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(e.first_name) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(e.last_name) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(e.employee_no) LIKE LOWER(?) ESCAPE '!'", [$term]));
         }
         if ($filters['status'] !== null) {
             $query->where('d.professional_status', $filters['status']);

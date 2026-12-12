@@ -51,7 +51,7 @@ class BranchService
                 'status' => ['prohibited'],
                 'is_main_branch' => ['prohibited'],
                 'clinic_id' => ['prohibited'],
-            ], $this->messages())->validate();
+            ], $this->messages(), $this->attributeNames())->validate();
 
             $branch = new ClinicBranch;
             $branch->clinic_id = $clinicId;
@@ -91,7 +91,7 @@ class BranchService
                 'status' => ['missing'],
                 'is_main_branch' => ['missing'],
                 'clinic_id' => ['missing'],
-            ], $this->messages())->validate();
+            ], $this->messages(), $this->attributeNames())->validate();
 
             $previousLocale = $branch->default_locale_code;
             $branch->fill($this->details($data));
@@ -225,6 +225,21 @@ class BranchService
     {
         return $branch->legalEntity()->where('clinic_id', $branch->clinic_id)
             ->where('registration_status', ClinicLegalEntityStatus::Registered->value)->exists();
+    }
+
+    /** Field names as the signed-in user's language shows them on the form. */
+    private function attributeNames(): array
+    {
+        return array_map(fn (string $label): string => mb_strtolower(__($label)), [
+            'code' => 'Code',
+            'name' => 'Name',
+            'country_iso2' => 'Country',
+            'time_zone' => 'Time zone',
+            'currency_code' => 'Currency',
+            'default_locale_code' => 'Default language',
+            'opened_on' => 'Opened on',
+            'legal_entity_id' => 'Legal entity',
+        ]);
     }
 
     /** @return array<string, list<mixed>> */

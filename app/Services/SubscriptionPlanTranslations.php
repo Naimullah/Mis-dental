@@ -24,7 +24,7 @@ class SubscriptionPlanTranslations
     public function displayName(SubscriptionPlan $plan, string $locale): string
     {
         return DB::table('subscription_plan_translations')->where(['plan_id' => $plan->id, 'locale_code' => $locale])
-            ->value('display_name') ?? $plan->name;
+            ->whereNull('deleted_at')->value('display_name') ?? $plan->name;
     }
 
     public function filters(Request $request): array
@@ -39,7 +39,7 @@ class SubscriptionPlanTranslations
 
     public function paginate(SubscriptionPlan $plan, array $filters): LengthAwarePaginator
     {
-        $query = DB::table('subscription_plan_translations')->where('plan_id', $plan->id)
+        $query = DB::table('subscription_plan_translations')->where('plan_id', $plan->id)->whereNull('deleted_at')
             ->select('locale_code', 'display_name', 'public_description');
         if (filled($filters['q'])) {
             $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
@@ -62,16 +62,12 @@ class SubscriptionPlanTranslations
 
             $key = ['plan_id' => $plan->id, 'locale_code' => $locale->code];
             $values = ['display_name' => $data['display_name'], 'public_description' => $data['public_description'] ?? null];
-            $previous = DB::table('subscription_plan_translations')->where($key)->first(array_keys($values));
+            $previous = DB::table('subscription_plan_translations')->where($key)->whereNull('deleted_at')->first(array_keys($values));
             if ($previous !== null && (array) $previous === $values) {
                 return;
             }
 
-            if ($previous === null) {
-                DB::table('subscription_plan_translations')->insert([...$key, ...$values]);
-            } else {
-                DB::table('subscription_plan_translations')->where($key)->update($values);
-            }
+            DB::table('subscription_plan_translations')->updateOrInsert($key, [...$values, 'deleted_at' => null]);
             $this->record($previous === null ? 'created' : 'updated', $actor, $plan, $locale);
         });
     }
@@ -79,7 +75,7 @@ class SubscriptionPlanTranslations
     public function remove(User $actor, SubscriptionPlan $plan, Locale $locale): void
     {
         $this->write($actor, $plan, function (SubscriptionPlan $plan) use ($actor, $locale): void {
-            if (DB::table('subscription_plan_translations')->where(['plan_id' => $plan->id, 'locale_code' => $locale->code])->delete() > 0) {
+            if (DB::table('subscription_plan_translations')->where(['plan_id' => $plan->id, 'locale_code' => $locale->code])->whereNull('deleted_at')->update(['deleted_at' => now()]) > 0) {
                 $this->record('removed', $actor, $plan, $locale);
             }
         });

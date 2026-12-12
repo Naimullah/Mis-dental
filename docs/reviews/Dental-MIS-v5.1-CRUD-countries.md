@@ -64,4 +64,26 @@ Read-only inspection found one row, 14 incoming FK declarations, no outgoing FK,
 
 ## E. Completion
 
+### SQLite verification after owner scope approval
+
+- Owner approved the four existing columns, immutable ISO2, nullable unique ISO3, deactivation, and deferral of additional database guards. Existing read/write authorization and signed mutation auditing remain the approved contract. PDF and Excel remain disabled. PostgreSQL is deferred and remains mandatory for final acceptance.
+- Ran the compiled application in headless Microsoft Edge against a new file-backed SQLite fixture with foreign keys enabled, testing mode, and ordinary migrations excluding both Patients migrations. English LTR, Dari RTL and Pashto RTL each passed creation, edit, deactivation, refresh, reactivation, and duplicate rejection with a visible field error. Browser checks also passed pagination, search with no results, denial for a user without access, and HTTP 403 for both export routes.
+- Fixture verification found exactly three countries, 12 signed mutation events and 12 valid signatures. SQLite integrity was OK with zero foreign-key violations. The server was stopped and the disposable file and temporary harness were removed.
+- All four existing frontend query tests passed. The earlier disposable backend run of 66 tests and 759 assertions was reused. No application code, applied migrations or persistent records changed.
+- **SQLite verification complete for the approved contract.** 22 of 23 checkpoints have approval or verification evidence for SQLite (95.7%); SQLite owner acceptance is pending. PostgreSQL verification and final acceptance remain open. Stop before Clinic Legal Entities until explicit SQLite acceptance.
+
 **14 of 23 verified (60.9%)**, 6 partially implemented, 3 awaiting approval; 0 implemented–unverified, failed, missing, blocked or approved non-applicable. CRUD is partial overall; final acceptance is pending. No new tests or migrations ran in this pass; prior SQLite verification was reused. No application or persistent records changed. Stop before currencies.
+
+## P01.01 separate SQLite acceptance checkpoint (6 December 2026)
+
+- **Scope approved.** Retain the four columns, application-level immutable ISO2, nullable unique ISO3, deactivation, existing authorization and signed mutation audit. The previously approved deferral of added database guards and disabled PDF/Excel remain in force. The user authorized recording separate SQLite acceptance after the required checks pass. PostgreSQL remains mandatory for final acceptance.
+- **Frontend query checkpoint.** Fresh run of `node --test tests/frontend/countries-query.test.mjs` passed all four tests.
+- **Laravel regression checkpoint in progress.** PHP 8.4.28 with PDO SQLite was found in a previous disposable tool directory. Two runs against explicit in-memory SQLite reported 66 passing tests and 759 assertions, but exited with code 1. The aggregate output gives no reason for the nonzero exit. A diagnostic rerun will inspect runner warnings before the checkpoint is closed.
+- **Progress.** 22/23 (95.7%) based on existing SQLite evidence. Fresh regression exit, production build and authenticated browser recheck remain required before recording acceptance. No persistent writes or source changes. Clinic Legal Entities remains gated.
+
+- **Laravel checkpoint passed.** The discovery warnings came from an unrelated `UserListingTest` data provider with excess arguments. A disposable PHPUnit configuration that listed only the six target test classes passed 66 tests and 759 assertions, with zero errors, failures or skips and exit code 0. No test assertions were suppressed and no test source changed.
+- **Production build checkpoint passed.** `npm.cmd run build` exited 0 with fresh Wayfinder generation in the disposable copy. The workspace assets were left untouched. The dashboard remains at 22/23 (95.7%) while the authenticated browser check is in progress.
+
+- **Authenticated browser checkpoint passed.** The freshly compiled application ran in headless Edge against a new file-backed SQLite database made with ordinary migrations. English LTR, Dari RTL and Pashto RTL passed create, immutable ISO2 in edit, edit, deactivate, refresh, reactivate and duplicate field error. Pagination, empty search, authenticated denial and both disabled exports passed. There were no uncaught page errors.
+- **Fixture integrity checkpoint passed.** Three disposable country rows remained active after the tests, and all 12 mutation signatures verified. SQLite integrity was OK with zero foreign-key violations. The disposable server stopped after the run.
+- **Separate SQLite acceptance recorded.** 23/23 (100%) for the approved SQLite track, under the owner's conditional authorization. PostgreSQL is still mandatory for final acceptance. Clinic Legal Entities can now proceed through its separate checkpoints.

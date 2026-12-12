@@ -70,7 +70,7 @@ class PermissionCatalogTest extends TestCase
     public function test_schema_rejects_duplicates_invalid_sensitivity_and_blank_descriptions(): void
     {
         $columns = collect(DB::select("PRAGMA table_info('permissions')"))->keyBy('name');
-        $this->assertSame(['id', 'code', 'description', 'sensitivity'], $columns->keys()->all());
+        $this->assertSame(['id', 'code', 'description', 'sensitivity', 'deleted_at'], $columns->keys()->all());
         $this->assertEquals(1, $columns['id']->pk);
         foreach (['code', 'description', 'sensitivity'] as $field) {
             $this->assertEquals(1, $columns[$field]->notnull);

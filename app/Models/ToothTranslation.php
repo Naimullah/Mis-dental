@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\HidesRemoved;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 
 /** Translation rows are keyed by tooth and locale. */
+#[ScopedBy([HidesRemoved::class])]
 class ToothTranslation extends Model
 {
     protected $primaryKey = null;

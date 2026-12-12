@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\HidesRemoved;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Clinic translations are keyed by clinic and locale. */
+#[ScopedBy([HidesRemoved::class])]
 class ClinicTranslation extends Model
 {
     protected $primaryKey = null;

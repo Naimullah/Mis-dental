@@ -48,23 +48,25 @@ class BranchQuery
                     ->on('interface_translation.branch_id', '=', 'clinic_branches.id')
                     ->on('interface_translation.clinic_id', '=', 'clinic_branches.clinic_id')
                     ->where('interface_translation.locale_code', $locale)
-                    ->whereIn('interface_translation.locale_code', $activeLocales))
+                    ->whereIn('interface_translation.locale_code', $activeLocales)
+                    ->whereNull('interface_translation.deleted_at'))
                 ->leftJoin('branch_translations as default_translation', fn (JoinClause $join) => $join
                     ->on('default_translation.branch_id', '=', 'clinic_branches.id')
                     ->on('default_translation.clinic_id', '=', 'clinic_branches.clinic_id')
                     ->on('default_translation.locale_code', '=', 'clinic_branches.default_locale_code')
-                    ->whereIn('default_translation.locale_code', $activeLocales))
+                    ->whereIn('default_translation.locale_code', $activeLocales)
+                    ->whereNull('default_translation.deleted_at'))
                 ->selectRaw("{$name} AS localized_name")
                 ->selectRaw('CASE WHEN interface_translation.display_name IS NOT NULL THEN interface_translation.public_description ELSE default_translation.public_description END AS public_description');
         }
 
         if ($filters['q'] !== '') {
-            $term = '%'.addcslashes(mb_strtolower($filters['q']), '\\%_').'%';
+            $term = '%'.addcslashes($filters['q'], '\\%_').'%';
             $query->where(function (Builder $where) use ($term, $locale, $name): void {
-                $where->whereRaw("LOWER(clinic_branches.code) LIKE ? ESCAPE '\\'", [$term])
-                    ->orWhereRaw("LOWER(clinic_branches.name) LIKE ? ESCAPE '\\'", [$term]);
+                $where->whereRaw("LOWER(clinic_branches.code) LIKE LOWER(?) ESCAPE '\\'", [$term])
+                    ->orWhereRaw("LOWER(clinic_branches.name) LIKE LOWER(?) ESCAPE '\\'", [$term]);
                 if ($locale !== null) {
-                    $where->orWhereRaw("LOWER({$name}) LIKE ? ESCAPE '\\'", [$term]);
+                    $where->orWhereRaw("LOWER({$name}) LIKE LOWER(?) ESCAPE '\\'", [$term]);
                 }
             });
         }

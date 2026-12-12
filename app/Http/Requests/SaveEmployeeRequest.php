@@ -39,4 +39,9 @@ class SaveEmployeeRequest extends FormRequest
             'clinic_id' => ['missing'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return ['employee_no' => mb_strtolower(__('Employee number')), 'user_id' => mb_strtolower(__('Linked user account')), 'department_id' => mb_strtolower(__('Department')), 'position_id' => mb_strtolower(__('Position')), 'first_name' => mb_strtolower(__('First name')), 'last_name' => mb_strtolower(__('Last name')), 'hire_date' => mb_strtolower(__('Hire date')), 'employment_type' => mb_strtolower(__('Employment type')), 'status' => mb_strtolower(__('Status'))];
+    }
 }

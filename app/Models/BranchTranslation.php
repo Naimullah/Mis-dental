@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\HidesRemoved;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** T02.07 branch translations are keyed by branch and locale. */
+#[ScopedBy([HidesRemoved::class])]
 class BranchTranslation extends Model
 {
     protected $primaryKey = null;

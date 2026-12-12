@@ -88,7 +88,7 @@ class CatalogTranslationTest extends TestCase
         $this->assertDatabaseCount($table, 2);
 
         $this->put($endpoint, ['translations' => ['fa-AF' => '']])->assertRedirect();
-        $this->assertDatabaseMissing($table, $identity);
+        $this->assertDatabaseMissing($table, [...$identity, 'deleted_at' => null]);
         $this->get($index)->assertInertia(fn (Assert $page) => $page->where("catalogTranslations.displayNames.$code", 'Base'));
 
         DB::table('locales')->where('code', 'fa')->update(['is_active' => false]);
@@ -100,7 +100,7 @@ class CatalogTranslationTest extends TestCase
     public function test_composite_key_and_foreign_keys(string $catalog, string $table, string $foreignKey, string $code, string $canonical, int $maxLength): void
     {
         $columns = collect(DB::select("PRAGMA table_info('$table')"))->keyBy('name');
-        $this->assertSame([$foreignKey, 'locale_code', 'display_name'], $columns->keys()->all());
+        $this->assertSame([$foreignKey, 'locale_code', 'display_name', 'deleted_at'], $columns->keys()->all());
         $this->assertEquals(1, $columns[$foreignKey]->pk);
         $this->assertEquals(2, $columns['locale_code']->pk);
         $this->assertEquals(1, $columns['display_name']->notnull);

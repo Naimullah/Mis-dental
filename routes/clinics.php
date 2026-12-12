@@ -1,12 +1,12 @@
 <?php
 
-use App\Http\Controllers\Platform\BranchController;
 use App\Http\Controllers\Platform\BranchAddressController;
+use App\Http\Controllers\Platform\BranchClosureController;
 use App\Http\Controllers\Platform\BranchContactController;
+use App\Http\Controllers\Platform\BranchController;
 use App\Http\Controllers\Platform\BranchLicenseController;
 use App\Http\Controllers\Platform\BranchMembershipController;
 use App\Http\Controllers\Platform\BranchRoleController;
-use App\Http\Controllers\Platform\BranchClosureController;
 use App\Http\Controllers\Platform\BranchSettingsController;
 use App\Http\Controllers\Platform\BranchSupportedLocaleController;
 use App\Http\Controllers\Platform\BranchTranslationController;
@@ -14,13 +14,17 @@ use App\Http\Controllers\Platform\BranchWorkingHoursController;
 use App\Http\Controllers\Platform\ClinicAddressController;
 use App\Http\Controllers\Platform\ClinicContactController;
 use App\Http\Controllers\Platform\ClinicController;
-use App\Http\Controllers\Platform\ClinicLicenseController;
 use App\Http\Controllers\Platform\ClinicLegalEntityController;
+use App\Http\Controllers\Platform\ClinicLicenseController;
+use App\Http\Controllers\Platform\ClinicServiceController;
+use App\Http\Controllers\Platform\ClinicServicePriceController;
+use App\Http\Controllers\Platform\ClinicServiceTranslationController;
 use App\Http\Controllers\Platform\ClinicSettingsController;
 use App\Http\Controllers\Platform\ClinicSubscriptionController;
-use App\Http\Controllers\Platform\SubscriptionEventController;
 use App\Http\Controllers\Platform\ClinicSupportedLocaleController;
+use App\Http\Controllers\Platform\ClinicTranslationController;
 use App\Http\Controllers\Platform\ClinicUiTranslationController;
+use App\Http\Controllers\Platform\ClinicUserController;
 use App\Http\Controllers\Platform\CrossBorderApprovalController;
 use App\Http\Controllers\Platform\DentistAssignmentController;
 use App\Http\Controllers\Platform\DentistController;
@@ -28,10 +32,9 @@ use App\Http\Controllers\Platform\DepartmentController;
 use App\Http\Controllers\Platform\EmployeeAssignmentController;
 use App\Http\Controllers\Platform\EmployeeController;
 use App\Http\Controllers\Platform\HrNameTranslationController;
-use App\Http\Controllers\Platform\PositionController;
-use App\Http\Controllers\Platform\ClinicTranslationController;
-use App\Http\Controllers\Platform\ClinicUserController;
 use App\Http\Controllers\Platform\LegalEntityTaxRegistrationController;
+use App\Http\Controllers\Platform\PositionController;
+use App\Http\Controllers\Platform\SubscriptionEventController;
 use App\Models\Permission;
 use Illuminate\Support\Facades\Route;
 
@@ -122,6 +125,11 @@ Route::prefix('platform/tenants/clinic-legal-entities')
 Route::get('platform/tenants/departments', [DepartmentController::class, 'all'])
     ->middleware(['auth', 'can:'.Permission::VIEW_DEPARTMENTS])
     ->name('platform.tenants.departments.index');
+
+// Table 45 sidebar entry: services of all clinics. Changes happen on each clinic's own page.
+Route::get('platform/tenants/clinic-services', [ClinicServiceController::class, 'all'])
+    ->middleware(['auth', 'can:'.Permission::VIEW_CLINIC_SERVICES])
+    ->name('platform.tenants.clinic-services.index');
 
 // Clinic user accounts. Deactivated, never deleted from here.
 Route::prefix('platform/tenants/clinic-users')
@@ -280,6 +288,39 @@ Route::prefix('platform/tenants/clinics')
                     Route::put('/{position}', [PositionController::class, 'update'])->name('update');
                     Route::patch('/{position}/status', [PositionController::class, 'status'])->name('status');
                 });
+            });
+        // Table 45 services of one clinic. Deactivated, never deleted.
+        Route::prefix('/{clinic}/services')
+            ->name('services.')
+            ->where(['clinic' => '[0-9]+', 'clinicService' => '[0-9]+', 'price' => '[0-9]+'])
+            ->middleware('can:'.Permission::VIEW_CLINIC_SERVICES)
+            ->group(function () {
+                Route::get('/', [ClinicServiceController::class, 'index'])->name('index');
+                Route::middleware('can:'.Permission::MANAGE_CLINIC_SERVICES)->group(function () {
+                    Route::post('/', [ClinicServiceController::class, 'store'])->name('store');
+                    Route::put('/{clinicService}', [ClinicServiceController::class, 'update'])->name('update');
+                    Route::patch('/{clinicService}/status', [ClinicServiceController::class, 'status'])->name('status');
+                });
+                Route::middleware('can:'.Permission::MANAGE_CLINIC_SERVICE_TRANSLATIONS)
+                    ->prefix('/{clinicService}/translations/{locale}')->name('translations.')
+                    ->where(['locale' => '[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*'])
+                    ->group(function () {
+                        Route::put('/', [ClinicServiceTranslationController::class, 'update'])->name('update');
+                        Route::delete('/', [ClinicServiceTranslationController::class, 'destroy'])->name('destroy');
+                    });
+                // Table 47 prices of one clinic service.
+                Route::prefix('/{clinicService}/prices')->name('prices.')
+                    ->middleware('can:'.Permission::VIEW_CLINIC_SERVICE_PRICES)
+                    ->group(function () {
+                        Route::get('/', [ClinicServicePriceController::class, 'index'])->name('index');
+                        Route::middleware('can:'.Permission::MANAGE_CLINIC_SERVICE_PRICES)->group(function () {
+                            Route::post('/', [ClinicServicePriceController::class, 'store'])->name('store');
+                            Route::put('/{price}', [ClinicServicePriceController::class, 'update'])->name('update');
+                            Route::patch('/{price}/status', [ClinicServicePriceController::class, 'status'])->name('status');
+                            Route::patch('/{price}/end', [ClinicServicePriceController::class, 'end'])->name('end');
+                            Route::delete('/{price}', [ClinicServicePriceController::class, 'destroy'])->name('destroy');
+                        });
+                    });
             });
         // T05.01 departments of one clinic. Deactivated, never deleted.
         Route::prefix('/{clinic}/departments')

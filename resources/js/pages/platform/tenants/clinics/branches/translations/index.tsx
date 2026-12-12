@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -57,6 +57,12 @@ export default function BranchTranslationsIndex({
     return (
         <div dir={direction} className="space-y-4 p-4">
             <Head title={t('Branch translations')} />
+            <Link
+                className="underline underline-offset-2"
+                href={`/platform/tenants/clinics/${clinic.id}/branches`}
+            >
+                {t('Back to branches')}
+            </Link>
             <Heading
                 title={t('Branch translations')}
                 description={`${clinic.name} / ${branch.name}`}

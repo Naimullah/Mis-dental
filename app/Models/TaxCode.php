@@ -62,7 +62,8 @@ class TaxCode extends Model
     public function translationLocales(): BelongsToMany
     {
         return $this->belongsToMany(Locale::class, 'tax_code_translations', 'tax_code_id', 'locale_code', 'id', 'code')
-            ->using(TaxCodeTranslation::class)->withPivot(['display_name', 'explanation']);
+            ->using(TaxCodeTranslation::class)->withPivot(['display_name', 'explanation'])
+            ->wherePivotNull('deleted_at');
     }
 
     /**

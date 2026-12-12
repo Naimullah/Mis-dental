@@ -43,7 +43,7 @@ class AdministrativeAreaSchemaTest extends TestCase
         }
 
         $this->assertEqualsCanonicalizing(
-            ['area_id', 'locale_code', 'display_name'],
+            ['area_id', 'locale_code', 'display_name', 'deleted_at'],
             array_column(Schema::getColumns('administrative_area_translations'), 'name'),
         );
         $primary = collect(Schema::getIndexes('administrative_area_translations'))->firstWhere('primary', true);

@@ -50,9 +50,10 @@ class BranchMembershipAccess
      *
      * @return list<string>
      */
-    public function permissions(User $user, ClinicBranch $branch): array
+        public function permissions(User $user, ClinicBranch $branch): array
     {
         $membershipId = $this->effectiveMembershipId($user, $branch);
+
         if ($membershipId === null) {
             return [];
         }
@@ -64,8 +65,10 @@ class BranchMembershipAccess
             ->where('user_branch_roles.membership_id', $membershipId)
             ->where('roles.scope', 'clinic')
             // A shared built-in role, or one of this clinic's own.
-            ->where(fn ($owner) => $owner->whereNull('roles.clinic_id')->orWhere('roles.clinic_id', $branch->clinic_id))
+            ->where(fn ($owner) => $owner->whereNull('roles.clinic_id')
+                ->orWhere('roles.clinic_id', $branch->clinic_id))
             ->where('permissions.code', 'not like', 'platform.%')
+            ->whereNull('permissions.deleted_at')
             ->distinct()
             ->orderBy('permissions.code')
             ->pluck('permissions.code')

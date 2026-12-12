@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\HidesRemoved;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
@@ -11,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property string $display_name
  * @property string|null $description
  */
+#[ScopedBy([HidesRemoved::class])]
 class RoleTranslation extends Pivot
 {
     protected $table = 'role_translations';

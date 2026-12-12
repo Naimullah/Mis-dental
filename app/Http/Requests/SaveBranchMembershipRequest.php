@@ -30,4 +30,15 @@ class SaveBranchMembershipRequest extends FormRequest
             'created_at' => ['missing'],
         ];
     }
+
+    /** Field names as the signed-in user's language shows them on the form. */
+    public function attributes(): array
+    {
+        return array_map(fn (string $label): string => mb_strtolower(__($label)), [
+            'user_id' => 'User',
+            'starts_at' => 'Starts at',
+            'ends_at' => 'Ends at',
+            'is_primary' => 'Primary branch',
+        ]);
+    }
 }

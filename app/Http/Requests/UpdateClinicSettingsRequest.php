@@ -21,4 +21,15 @@ class UpdateClinicSettingsRequest extends FormRequest
             'require_patient_grant' => ['missing'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'online_booking_enabled' => mb_strtolower(__('Online booking')),
+            'patient_portal_enabled' => mb_strtolower(__('Patient portal')),
+            'appointment_buffer_minutes' => mb_strtolower(__('Appointment buffer (minutes)')),
+            'default_dental_numbering_code' => mb_strtolower(__('Default dental numbering system')),
+            'default_paper_size' => mb_strtolower(__('Default paper size')),
+        ];
+    }
 }

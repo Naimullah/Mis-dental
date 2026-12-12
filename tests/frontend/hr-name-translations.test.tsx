@@ -18,12 +18,12 @@ const props = {
     backUrl: '/platform/tenants/clinics/50/departments',
     translationsUrl: '/platform/tenants/clinics/50/departments/1/translations',
     filters: { q: null, locale: null, sort: 'locale_code', direction: 'asc' },
-    translations: {
+    nameTranslationRows: {
         data: [{ locale_code: 'fa-AF', display_name: 'جراحی' }],
         prev_page_url: null,
         next_page_url: null,
     },
-    locales: [
+    nameTranslationLocales: [
         {
             code: 'fa-AF',
             english_name: 'Dari',

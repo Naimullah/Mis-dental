@@ -85,7 +85,7 @@ class AnnouncementController extends Controller
             'url' => "{$base}/{$post->id}/translations",
             'original' => $post->only(['title', 'body']),
             // Not named "translations" or "locales": those shared props feed the interface language.
-            'rows' => DB::table('announcement_translations')->where('announcement_id', $post->id)
+            'rows' => DB::table('announcement_translations')->where('announcement_id', $post->id)->whereNull('deleted_at')
                 ->orderBy('locale_code')->get(['locale_code', 'title', 'body']),
             'languageOptions' => Locale::query()->orderBy('code')->get(['code', 'english_name', 'text_direction', 'is_active'])
                 ->map(fn (Locale $locale): array => [

@@ -27,12 +27,12 @@ class ClinicTranslations
 
             $key = ['clinic_id' => $clinic->id, 'locale_code' => $locale->code];
             $values = ['display_name' => $data['display_name'], 'public_description' => $data['public_description'] ?? null];
-            $previous = DB::table('clinic_translations')->where($key)->first(array_keys($values));
+            $previous = DB::table('clinic_translations')->where($key)->whereNull('deleted_at')->first(array_keys($values));
             if ($previous !== null && (array) $previous === $values) {
                 return;
             }
 
-            DB::table('clinic_translations')->upsert([[...$key, ...$values]], array_keys($key), array_keys($values));
+            DB::table('clinic_translations')->upsert([[...$key, ...$values, 'deleted_at' => null]], array_keys($key), [...array_keys($values), 'deleted_at']);
             $this->record($previous === null ? 'created' : 'updated', $actor, $clinic, $locale);
         });
     }

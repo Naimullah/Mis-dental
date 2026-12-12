@@ -50,7 +50,7 @@ class ClinicContactTest extends TestCase
         $this->post(self::URL.'/51', $phone)->assertSessionHasNoErrors();
         $this->put($base.'/'.$first->id, [...$phone, 'contact_value' => '+93 70 000 0000'])->assertSessionHasNoErrors();
         $this->delete($base.'/'.$first->id)->assertSessionHasNoErrors();
-        $this->assertDatabaseMissing('clinic_contacts', ['id' => $first->id]);
+        $this->assertDatabaseMissing('clinic_contacts', ['id' => $first->id, 'deleted_at' => null]);
 
         $this->get(self::URL.'?q=93702345678&visibility=public&type=phone&clinic=50')
             ->assertInertia(fn (Assert $page) => $page->component('platform/tenants/clinic-contacts/index')

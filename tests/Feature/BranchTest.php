@@ -243,6 +243,23 @@ class BranchTest extends TestCase
         $this->assertSame(1, ClinicBranch::query()->count());
     }
 
+    public function test_validation_messages_name_fields_in_the_interface_language(): void
+    {
+        $url = "/platform/tenants/clinics/{$this->clinicId}/branches";
+        DB::table('locales')->where('code', 'ps-AF')->update(['is_active' => true]);
+
+        foreach (['fa-AF', 'ps-AF'] as $locale) {
+            $response = $this->actingAs($this->owner)->withSession(['locale' => $locale])
+                ->post($url, ['code' => 'ONE', 'name' => '']);
+
+            $response->assertSessionHasErrors('name');
+            $message = session('errors')->first('name');
+            $this->assertStringContainsString(__('Name', [], $locale), $message);
+            $this->assertStringNotContainsString('name', $message);
+        }
+        $this->assertDatabaseMissing('clinic_branches', ['code' => 'ONE']);
+    }
+
     public function test_same_code_is_allowed_in_another_clinic_and_missing_clinic_is_404(): void
     {
         $this->ensureClinic(2);

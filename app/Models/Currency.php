@@ -25,7 +25,8 @@ class Currency extends Model
     public function translationLocales(): BelongsToMany
     {
         return $this->belongsToMany(Locale::class, 'currency_translations', self::TRANSLATION_ENTITY_KEY, 'locale_code', 'code', 'code')
-            ->using(CurrencyTranslation::class)->withPivot('display_name');
+            ->using(CurrencyTranslation::class)->withPivot('display_name')
+            ->wherePivotNull('deleted_at');
     }
 
     protected function casts(): array

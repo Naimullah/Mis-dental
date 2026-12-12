@@ -38,6 +38,10 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/clinics.php',
             __DIR__.'/../routes/subscription-plans.php',
             __DIR__.'/../routes/teeth.php',
+            __DIR__.'/../routes/service-categories.php',
+            __DIR__.'/../routes/services.php',
+            __DIR__.'/../routes/genders.php',
+            __DIR__.'/../routes/patients.php',
             __DIR__.'/../routes/tooth-numbering-systems.php',
             __DIR__.'/../routes/tooth-number-mappings.php',
             __DIR__.'/../routes/tutorials.php',
@@ -69,6 +73,12 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['tax_identifier', 'tax_number']);
+        $exceptions->render(function (\Illuminate\Validation\ValidationException $exception, Request $request) {
+            if ($request->routeIs('clinic.patients.*') && (! $request->expectsJson() || $request->inertia())) {
+                return redirect($exception->redirectTo ?? url()->previous())
+                    ->withErrors($exception->errors(), $exception->errorBag);
+            }
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
@@ -76,7 +86,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
             if ($response->getStatusCode() !== 403 || ! $request->isMethod('GET') || ! $request->hasSession()
                 || ! $request->user() || $request->expectsJson() && ! $request->inertia()
-                || ! $request->is('platform/security/permissions', 'platform/security/users', 'platform/tenants/clinic-users', 'platform/tenants/clinics', 'platform/security/roles')) {
+                || ! $request->is('platform/security/permissions', 'platform/security/users', 'platform/tenants/clinic-users', 'platform/tenants/clinics', 'platform/security/roles', 'platform/master-data/service-categories', 'platform/master-data/services', 'platform/tenants/clinic-services', 'platform/tenants/clinics/*/services', 'platform/tenants/clinics/*/services/*/prices', 'platform/master-data/genders', 'platform/master-data/genders/*', 'clinics/*/branches/*/genders', 'clinics/*/branches/*/genders/*', 'patient-registry', 'clinics/*/branches/*/patients', 'clinics/*/branches/*/patients/*')) {
                 return $response;
             }
 

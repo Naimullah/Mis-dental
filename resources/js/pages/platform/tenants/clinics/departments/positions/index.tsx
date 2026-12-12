@@ -77,6 +77,12 @@ export default function Positions({
     return (
         <section dir={direction} className="space-y-5 p-4 md:p-6">
             <Head title={t('Positions')} />
+            <Link
+                className="underline underline-offset-2"
+                href={url.replace(/\/\d+\/positions$/, '')}
+            >
+                {t('Back to departments')}
+            </Link>
             <Heading
                 title={t('Positions')}
                 description={clinic.name + ' / ' + department.name}

@@ -30,6 +30,7 @@ class CatalogTranslations
             $rows = DB::table($relation->getTable().' as translations')
                 ->join('locales', 'locales.code', '=', 'translations.locale_code')
                 ->where('locales.is_active', true)
+                ->whereNull('translations.deleted_at')
                 ->whereIn('translations.'.$key, array_keys($canonicalNames))
                 ->get(['translations.'.$key.' as entity_code', 'translations.locale_code', 'translations.display_name']);
 
@@ -110,16 +111,16 @@ class CatalogTranslations
             $table = DB::table($relation->getTable());
             foreach ($names as $code => $name) {
                 $identity = [$key => $record->getKey(), 'locale_code' => $code];
-                $current = (clone $table)->where($identity)->lockForUpdate()->value('display_name');
+                $current = (clone $table)->where($identity)->whereNull('deleted_at')->lockForUpdate()->value('display_name');
 
                 if ($name === $current) {
                     continue;
                 }
 
                 if ($name === null) {
-                    (clone $table)->where($identity)->delete();
+                    (clone $table)->where($identity)->update(['deleted_at' => now()]);
                 } else {
-                    (clone $table)->upsert([$identity + ['display_name' => $name]], [$key, 'locale_code'], ['display_name']);
+                    (clone $table)->upsert([$identity + ['display_name' => $name, 'deleted_at' => null]], [$key, 'locale_code'], ['display_name', 'deleted_at']);
                 }
 
                 app(MasterDataAudit::class)->record(

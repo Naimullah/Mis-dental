@@ -86,6 +86,7 @@ export default function DentistAssignments({
             preserveScroll: true,
             onSuccess: () => setChanging(null),
         };
+        form.clearErrors();
         if (changing?.action === 'end')
             router.patch(`${url}/${row.id}/end`, { ends_on: date }, options);
         else router.put(`${url}/${row.id}`, { ends_on: date || null }, options);
@@ -265,13 +266,16 @@ export default function DentistAssignments({
                     <Button disabled={form.processing}>{t('Save')}</Button>
                 </form>
             )}
-            <InputError
-                message={
-                    pageErrors.ends_on ??
-                    pageErrors.status ??
-                    pageErrors.branch_id
-                }
-            />
+            {!form.hasErrors && (
+                <InputError
+                    message={
+                        pageErrors.ends_on ??
+                        pageErrors.starts_on ??
+                        pageErrors.status ??
+                        pageErrors.branch_id
+                    }
+                />
+            )}
             <div className="overflow-x-auto rounded-md border">
                 <table className="w-full text-sm">
                     <thead>
@@ -392,7 +396,8 @@ export default function DentistAssignments({
                                                                         'Cancel this assignment as entered by mistake?',
                                                                     ),
                                                                 )
-                                                            )
+                                                            ) {
+                                                                form.clearErrors();
                                                                 router.patch(
                                                                     `${url}/${row.id}/cancel`,
                                                                     {},
@@ -400,6 +405,7 @@ export default function DentistAssignments({
                                                                         preserveScroll: true,
                                                                     },
                                                                 );
+                                                            }
                                                         }}
                                                     >
                                                         {t('Cancel assignment')}

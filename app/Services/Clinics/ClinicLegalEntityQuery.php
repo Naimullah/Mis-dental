@@ -39,10 +39,10 @@ class ClinicLegalEntityQuery
         }
 
         if ($filters['q'] !== '') {
-            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $term = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(fn (Builder $where) => $where
-                ->whereRaw("LOWER(legal_name) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(registration_number) LIKE ? ESCAPE '!'", [$term]));
+                ->whereRaw("LOWER(legal_name) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(registration_number) LIKE LOWER(?) ESCAPE '!'", [$term]));
         }
 
         return $query->orderBy($filters['sort'], $filters['dir'])->orderBy('id')

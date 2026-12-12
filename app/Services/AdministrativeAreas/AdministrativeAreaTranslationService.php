@@ -48,7 +48,7 @@ class AdministrativeAreaTranslationService
 
         DB::transaction(function () use ($area, $normalized): void {
             foreach ($normalized as $code => $name) {
-                $row = DB::table('administrative_area_translations')->where('area_id', $area->id)->where('locale_code', $code);
+                $row = DB::table('administrative_area_translations')->where('area_id', $area->id)->where('locale_code', $code)->whereNull('deleted_at');
                 $current = (clone $row)->lockForUpdate()->value('display_name');
 
                 if ($name === $current) {
@@ -56,17 +56,16 @@ class AdministrativeAreaTranslationService
                 }
 
                 if ($name === null) {
-                    $row->delete();
+                    $row->update(['deleted_at' => now()]);
                     $event = 'removed';
                 } elseif ($current !== null) {
                     $row->update(['display_name' => $name]);
                     $event = 'updated';
                 } else {
-                    DB::table('administrative_area_translations')->insert([
-                        'area_id' => $area->id,
-                        'locale_code' => $code,
-                        'display_name' => $name,
-                    ]);
+                    DB::table('administrative_area_translations')->updateOrInsert(
+                        ['area_id' => $area->id, 'locale_code' => $code],
+                        ['display_name' => $name, 'deleted_at' => null],
+                    );
                     $event = 'created';
                 }
 

@@ -60,7 +60,7 @@ class AnnouncementTest extends TestCase
             array_column(Schema::getColumns('announcement_posts'), 'name'),
         );
         $this->assertEqualsCanonicalizing(
-            ['clinic_id', 'announcement_id', 'locale_code', 'title', 'body'],
+            ['clinic_id', 'announcement_id', 'locale_code', 'title', 'body', 'deleted_at'],
             array_column(Schema::getColumns('announcement_translations'), 'name'),
         );
 

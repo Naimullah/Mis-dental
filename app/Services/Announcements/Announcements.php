@@ -48,7 +48,7 @@ class Announcements
         $query = AnnouncementPost::query()->where('clinic_id', $clinic->id)
             ->select('announcement_posts.*')
             ->selectSub(DB::table('announcement_translations')->selectRaw('count(*)')
-                ->whereColumn('announcement_id', 'announcement_posts.id'), 'translation_count')
+                ->whereColumn('announcement_id', 'announcement_posts.id')->whereNull('deleted_at'), 'translation_count')
             ->with('branch:id,name', 'creator:id,name');
 
         if (filled($filters['q'])) {
@@ -75,6 +75,7 @@ class Announcements
         $query->where(fn ($outer) => $matches($outer, 'announcement_posts')
             ->orWhereExists(fn ($sub) => $sub->selectRaw('1')->from('announcement_translations')
                 ->whereColumn('announcement_translations.announcement_id', 'announcement_posts.id')
+                ->whereNull('announcement_translations.deleted_at')
                 ->where(fn ($inner) => $matches($inner, 'announcement_translations'))));
     }
 
@@ -181,12 +182,12 @@ class Announcements
             ], ['locale_code.exists' => __('Choose an active language.')])->validate();
 
             $where = ['clinic_id' => $clinic->id, 'announcement_id' => $post->id, 'locale_code' => $locale];
-            $current = DB::table('announcement_translations')->where($where)->first(['title', 'body']);
+            $current = DB::table('announcement_translations')->where($where)->whereNull('deleted_at')->first(['title', 'body']);
             if ($current !== null && $current->title === $data['title'] && $current->body === $data['body']) {
                 return $post;
             }
 
-            DB::table('announcement_translations')->updateOrInsert($where, ['title' => $data['title'], 'body' => $data['body']]);
+            DB::table('announcement_translations')->updateOrInsert($where, ['title' => $data['title'], 'body' => $data['body'], 'deleted_at' => null]);
             $this->recordTranslation($current === null ? 'created' : 'updated', $actor, $post, $locale);
 
             return $post;
@@ -199,7 +200,7 @@ class Announcements
             $post = $this->locked($clinic, $id);
             $this->assertEditable($post);
 
-            if (DB::table('announcement_translations')->where(['announcement_id' => $post->id, 'locale_code' => $locale])->delete() > 0) {
+            if (DB::table('announcement_translations')->where(['announcement_id' => $post->id, 'locale_code' => $locale])->whereNull('deleted_at')->update(['deleted_at' => now()]) > 0) {
                 $this->recordTranslation('removed', $actor, $post, $locale);
             }
 

@@ -55,7 +55,7 @@ class TaxCodeTranslationTest extends TestCase
     public function test_schema_matches_the_specification(): void
     {
         $columns = collect(Schema::getColumns(self::TABLE))->keyBy('name');
-        $this->assertEqualsCanonicalizing(['tax_code_id', 'locale_code', 'display_name', 'explanation'], $columns->keys()->all());
+        $this->assertEqualsCanonicalizing(['tax_code_id', 'locale_code', 'display_name', 'explanation', 'deleted_at'], $columns->keys()->all());
         $this->assertTrue($columns['explanation']['nullable']);
         $this->assertFalse($columns['display_name']['nullable']);
 
@@ -117,8 +117,8 @@ class TaxCodeTranslationTest extends TestCase
         $this->assertDatabaseHas(self::TABLE, ['tax_code_id' => $this->vat, 'locale_code' => 'fa', 'display_name' => 'Base name', 'explanation' => null]);
 
         $this->put($url, ['translations' => ['fa' => ['display_name' => '', 'help_text' => '']]])->assertSessionHasNoErrors();
-        $this->assertDatabaseMissing(self::TABLE, ['tax_code_id' => $this->vat, 'locale_code' => 'fa']);
-        $this->assertDatabaseCount(self::TABLE, 1);
+        $this->assertDatabaseMissing(self::TABLE, ['tax_code_id' => $this->vat, 'locale_code' => 'fa', 'deleted_at' => null]);
+        $this->assertSame(1, DB::table(self::TABLE)->whereNull('deleted_at')->count());
     }
 
     public function test_page_resolves_exact_then_base_language_and_hides_disabled_languages(): void

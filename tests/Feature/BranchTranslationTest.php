@@ -75,7 +75,7 @@ class BranchTranslationTest extends TestCase
 
     public function test_the_table_has_exactly_the_approved_columns_and_rejects_invalid_rows(): void
     {
-        $this->assertSame(['clinic_id', 'branch_id', 'locale_code', 'display_name', 'public_description'], Schema::getColumnListing('branch_translations'));
+        $this->assertSame(['clinic_id', 'branch_id', 'locale_code', 'display_name', 'public_description', 'deleted_at'], Schema::getColumnListing('branch_translations'));
         DB::table('branch_translations')->insert($this->row(['display_name' => str_repeat('ب', 180), 'public_description' => str_repeat('x', 4000)]));
         $this->rejects([], 'duplicate branch and language');
         $this->rejects(['locale_code' => 'ps-AF', 'display_name' => ''], 'blank name');
@@ -127,7 +127,7 @@ class BranchTranslationTest extends TestCase
         $remove = fn () => app(BranchTranslations::class)->remove($this->owner, Clinic::findOrFail(50), ClinicBranch::findOrFail($this->branch), Locale::findOrFail('fa-AF'));
         $remove();
         $remove();
-        $this->assertSame(0, DB::table('branch_translations')->count());
+        $this->assertSame(0, DB::table('branch_translations')->whereNull('deleted_at')->count());
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'branch.translation_removed')->count());
     }
 
@@ -177,7 +177,7 @@ class BranchTranslationTest extends TestCase
         $this->get($this->url)->assertInertia(fn (Assert $page) => $page->has('translationLocales', 2));
 
         $this->delete("{$this->url}/fa-AF")->assertSessionHasNoErrors();
-        $this->assertSame(0, DB::table('branch_translations')->count());
+        $this->assertSame(0, DB::table('branch_translations')->whereNull('deleted_at')->count());
         DB::table('clinic_branches')->where('id', $this->branch)->update(['status' => 'closed']);
         $this->get($this->url)->assertInertia(fn (Assert $page) => $page->where('canManage', false));
     }

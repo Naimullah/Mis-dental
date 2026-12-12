@@ -8,12 +8,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** @property PermissionSensitivity $sensitivity */
 class Permission extends Model
 {
     /** @use HasFactory<PermissionFactory> */
     use HasFactory;
+
+    use SoftDeletes;
 
     public const VIEW_CATALOG = 'platform.permissions.view';
 
@@ -160,6 +163,48 @@ class Permission extends Model
     public const VIEW_POSITIONS = 'platform.positions.view';
 
     public const MANAGE_POSITIONS = 'platform.positions.manage';
+
+    public const VIEW_SERVICE_CATEGORIES = 'platform.service_categories.view';
+
+    public const VIEW_GENDERS = 'platform.genders.view';
+
+    public const MANAGE_GENDERS = 'platform.genders.manage';
+
+    public const VIEW_BRANCH_GENDERS = 'clinic.genders.view';
+
+    public const VIEW_PATIENTS = 'clinic.patients.view';
+
+    public const VIEW_SENSITIVE_PATIENT_DATA = 'clinic.patients.view_sensitive';
+
+    public const CREATE_PATIENTS = 'clinic.patients.create';
+
+        public const UPDATE_PATIENTS = 'clinic.patients.update';
+
+    public const VIEW_PATIENT_BRANCH_ACCESS = 'clinic.patient_branch_access.view';
+
+    public const GRANT_PATIENT_BRANCH_ACCESS = 'clinic.patient_branch_access.grant';
+
+    public const REVOKE_PATIENT_BRANCH_ACCESS = 'clinic.patient_branch_access.revoke';
+
+    public const MANAGE_SERVICE_CATEGORIES = 'platform.service_categories.manage';
+
+    public const MANAGE_SERVICE_CATEGORY_TRANSLATIONS = 'platform.service_category_translations.manage';
+
+    public const VIEW_SERVICES = 'platform.services.view';
+
+    public const MANAGE_SERVICES = 'platform.services.manage';
+
+    public const MANAGE_SERVICE_TRANSLATIONS = 'platform.service_translations.manage';
+
+    public const VIEW_CLINIC_SERVICES = 'platform.clinic_services.view';
+
+    public const MANAGE_CLINIC_SERVICES = 'platform.clinic_services.manage';
+
+    public const MANAGE_CLINIC_SERVICE_TRANSLATIONS = 'platform.clinic_service_translations.manage';
+
+    public const VIEW_CLINIC_SERVICE_PRICES = 'platform.clinic_service_prices.view';
+
+    public const MANAGE_CLINIC_SERVICE_PRICES = 'platform.clinic_service_prices.manage';
 
     public const VIEW_DEPARTMENTS = 'platform.departments.view';
 

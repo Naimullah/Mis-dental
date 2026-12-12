@@ -77,7 +77,7 @@ class CustomPermissionTest extends TestCase
 
         $this->actingAs($viewer)->delete($record)->assertForbidden();
         $this->actingAs($maintainer)->delete($record)->assertRedirect();
-        $this->assertDatabaseMissing('permissions', ['id' => $permission->id]);
+        $this->assertDatabaseMissing('permissions', ['id' => $permission->id, 'deleted_at' => null]);
         $removal = AuditLog::query()->where('action', 'permission.deleted')->sole();
         $this->assertTrue(app(AuditTrail::class)->verify($removal));
         $this->assertDatabaseHas('audit_log_changes', [

@@ -1,0 +1,131 @@
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { useTrans } from '@/lib/i18n';
+import {
+    demographicLabels,
+    precisionLabels,
+    statusLabels,
+} from './patient-fields';
+import type { Context, Patient } from './patient-fields';
+
+type Action = 'deactivate' | 'reactivate' | 'mark-deceased';
+
+export default function PatientProfile({
+    base,
+    canUpdate,
+    canViewSensitive,
+    patient,
+}: Context & { patient: Patient }) {
+    const { t, direction } = useTrans();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const path = `${base}/${patient.id}`;
+    const mutable =
+        patient.status === 'active' || patient.status === 'inactive';
+
+    function transition(action: Action) {
+        if (
+            action === 'mark-deceased' &&
+            !window.confirm(
+                t('Mark this patient as deceased? This action is permanent.'),
+            )
+        ) {
+            return;
+        }
+        setError('');
+        router.patch(
+            `${path}/${action}`,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onError: (errors) =>
+                    setError(errors.status ?? Object.values(errors).join(' ')),
+                onFinish: () => setBusy(false),
+            },
+        );
+    }
+
+    return (
+        <main className="space-y-5 p-4 md:p-6" dir={direction}>
+            <Head title={t('Patient profile')} />
+            <Link className="underline" href={base}>
+                {t('Back to patients')}
+            </Link>
+            <Heading title={t('Patient profile')} />
+            <dl className="grid gap-3 sm:grid-cols-2">
+                <div>
+                    <dt>{t('Patient number')}</dt>
+                    <dd>
+                        <bdi>{patient.patient_no}</bdi>
+                    </dd>
+                </div>
+                <div>
+                    <dt>{t('Status')}</dt>
+                    <dd>{t(statusLabels[patient.status])}</dd>
+                </div>
+                {canViewSensitive &&
+                    Object.entries(demographicLabels).map(([field, label]) => {
+                        const value =
+                            patient[field as keyof typeof demographicLabels];
+                        return (
+                            <div key={field}>
+                                <dt>{t(label)}</dt>
+                                <dd>
+                                    <bdi>
+                                        {field === 'birth_date_precision' &&
+                                        value
+                                            ? t(
+                                                  precisionLabels[
+                                                      value as keyof typeof precisionLabels
+                                                  ],
+                                              )
+                                            : (value ?? '—')}
+                                    </bdi>
+                                </dd>
+                            </div>
+                        );
+                    })}
+            </dl>
+            {canUpdate && mutable && (
+                <div className="flex flex-wrap gap-2">
+                    {canViewSensitive && (
+                        <Button asChild variant="outline">
+                            <Link href={`${path}/edit`}>
+                                {t('Edit patient')}
+                            </Link>
+                        </Button>
+                    )}
+                    {patient.status === 'active' ? (
+                        <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => transition('deactivate')}
+                        >
+                            {t('Deactivate')}
+                        </Button>
+                    ) : (
+                        <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => transition('reactivate')}
+                        >
+                            {t('Reactivate')}
+                        </Button>
+                    )}
+                    <Button
+                        variant="destructive"
+                        disabled={busy}
+                        onClick={() => transition('mark-deceased')}
+                    >
+                        {t('Mark deceased')}
+                    </Button>
+                </div>
+            )}
+            <InputError message={error} />
+        </main>
+    );
+}

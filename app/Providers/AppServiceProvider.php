@@ -2,10 +2,13 @@
 namespace App\Providers;
 
 use App\Auth\ActiveUserProvider;
+use App\Models\PatientBranchAccess;
 use App\Models\Permission;
 use App\Models\User;
+use App\Policies\PatientBranchAccessPolicy;
 use App\Services\Access\PlatformAccess;
 use App\Services\Audit\SecurityAuditEvents;
+use App\Services\PatientBranchAccessService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
@@ -46,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Event::subscribe(SecurityAuditEvents::class);
+        Gate::policy(PatientBranchAccess::class, PatientBranchAccessPolicy::class);
+        Gate::define(PatientBranchAccessService::VIEW, [PatientBranchAccessPolicy::class, 'viewAny']);
+        Gate::define(PatientBranchAccessService::GRANT, [PatientBranchAccessPolicy::class, 'create']);
+        Gate::define(PatientBranchAccessService::REVOKE, [PatientBranchAccessPolicy::class, 'revoke']);
         Gate::define(
             Permission::VIEW_AUDIT_LOGS,
             fn (User $user): bool => $user->can(Permission::MANAGE_USER_ROLES)
@@ -371,6 +378,41 @@ class AppServiceProvider extends ServiceProvider
             fn (User $user): bool => $this->isPlatformOwner($user)
                 || $this->grantedByRole($user, Permission::MANAGE_DEPARTMENTS)
         );
+        Gate::define(
+            Permission::MANAGE_SERVICE_CATEGORIES,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_SERVICE_CATEGORIES)
+        );
+        Gate::define(
+            Permission::VIEW_SERVICE_CATEGORIES,
+            fn (User $user): bool => $user->can(Permission::MANAGE_SERVICE_CATEGORIES)
+                || $this->grantedByRole($user, Permission::VIEW_SERVICE_CATEGORIES)
+        );
+        Gate::define(
+            Permission::MANAGE_SERVICE_CATEGORY_TRANSLATIONS,
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || $this->grantedByRole($user, Permission::MANAGE_SERVICE_CATEGORY_TRANSLATIONS)
+        );
+        Gate::define(Permission::MANAGE_SERVICES, fn (User $user): bool => $this->isPlatformOwner($user)
+            || $this->grantedByRole($user, Permission::MANAGE_SERVICES));
+        Gate::define(Permission::VIEW_SERVICES, fn (User $user): bool => $user->can(Permission::MANAGE_SERVICES)
+            || $this->grantedByRole($user, Permission::VIEW_SERVICES));
+        Gate::define(Permission::MANAGE_SERVICE_TRANSLATIONS, fn (User $user): bool => $this->isPlatformOwner($user)
+            || $this->grantedByRole($user, Permission::MANAGE_SERVICE_TRANSLATIONS));
+        Gate::define(Permission::MANAGE_CLINIC_SERVICES, fn (User $user): bool => $this->isPlatformOwner($user)
+            || $this->grantedByRole($user, Permission::MANAGE_CLINIC_SERVICES));
+        Gate::define(Permission::VIEW_CLINIC_SERVICES, fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_SERVICES)
+            || $this->grantedByRole($user, Permission::VIEW_CLINIC_SERVICES));
+        Gate::define(Permission::MANAGE_CLINIC_SERVICE_TRANSLATIONS, fn (User $user): bool => $this->isPlatformOwner($user)
+            || $this->grantedByRole($user, Permission::MANAGE_CLINIC_SERVICE_TRANSLATIONS));
+        Gate::define(Permission::MANAGE_CLINIC_SERVICE_PRICES, fn (User $user): bool => $this->isPlatformOwner($user)
+            || $this->grantedByRole($user, Permission::MANAGE_CLINIC_SERVICE_PRICES));
+        Gate::define(Permission::VIEW_CLINIC_SERVICE_PRICES, fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_SERVICE_PRICES)
+            || $this->grantedByRole($user, Permission::VIEW_CLINIC_SERVICE_PRICES));
+        Gate::define(Permission::MANAGE_GENDERS, fn (User $user): bool => $this->isPlatformOwner($user)
+            || $this->grantedByRole($user, Permission::MANAGE_GENDERS));
+        Gate::define(Permission::VIEW_GENDERS, fn (User $user): bool => $user->can(Permission::MANAGE_GENDERS)
+            || $this->grantedByRole($user, Permission::VIEW_GENDERS));
         // P05.04/P05.05 internal announcements: owner for first setup, or a platform role.
         Gate::define(
             Permission::MANAGE_ANNOUNCEMENTS,

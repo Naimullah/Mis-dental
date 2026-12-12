@@ -24,4 +24,9 @@ class SavePositionRequest extends FormRequest
             'is_active' => ['missing'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return ['title' => mb_strtolower(__('Position title'))];
+    }
 }

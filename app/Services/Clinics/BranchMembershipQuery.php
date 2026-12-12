@@ -56,8 +56,8 @@ class BranchMembershipQuery
             ->select('user_branch_memberships.*', 'users.name as user_name', 'users.username', 'users.is_active as user_is_active');
 
         if ($filters['q'] !== '') {
-            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->whereRaw("(LOWER(users.name) LIKE ? ESCAPE '!' OR LOWER(users.username) LIKE ? ESCAPE '!' OR LOWER(users.email) LIKE ? ESCAPE '!')",
+            $term = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->whereRaw("(LOWER(users.name) LIKE LOWER(?) ESCAPE '!' OR LOWER(users.username) LIKE LOWER(?) ESCAPE '!' OR LOWER(users.email) LIKE LOWER(?) ESCAPE '!')",
                 [$term, $term, $term]);
         }
         if ($filters['status'] !== '') {

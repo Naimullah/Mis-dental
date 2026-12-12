@@ -53,11 +53,13 @@ class ClinicQuery
                 ->leftJoin('clinic_translations as interface_translation', fn (JoinClause $join) => $join
                     ->on('interface_translation.clinic_id', '=', 'clinics.id')
                     ->where('interface_translation.locale_code', $displayLocale)
-                    ->whereIn('interface_translation.locale_code', $active))
+                    ->whereIn('interface_translation.locale_code', $active)
+                    ->whereNull('interface_translation.deleted_at'))
                 ->leftJoin('clinic_translations as default_translation', fn (JoinClause $join) => $join
                     ->on('default_translation.clinic_id', '=', 'clinics.id')
                     ->on('default_translation.locale_code', '=', 'clinics.default_locale_code')
-                    ->whereIn('default_translation.locale_code', $active))
+                    ->whereIn('default_translation.locale_code', $active)
+                    ->whereNull('default_translation.deleted_at'))
                 ->selectRaw("{$displayName} AS localized_name")
                 ->selectRaw('CASE WHEN interface_translation.display_name IS NOT NULL THEN interface_translation.public_description ELSE default_translation.public_description END AS public_description');
         }

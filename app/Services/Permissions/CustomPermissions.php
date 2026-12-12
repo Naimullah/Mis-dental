@@ -131,7 +131,7 @@ class CustomPermissions
                         }
                     },
 
-                    Rule::unique('permissions'),
+                    Rule::unique('permissions')->withoutTrashed(),
                 ]
                 : ['missing'],
 
@@ -176,10 +176,17 @@ class CustomPermissions
                         throw $this->duplicateCodeException();
                     }
 
-                    $record->setRawAttributes([]);
+                    // A removed permission with this code is brought back: its row still holds the code.
+                    $removed = Permission::onlyTrashed()->where('code', $attributes['code'])->lockForUpdate()->first();
+                    if ($removed === null) {
+                        $record->setRawAttributes([]);
+                    } else {
+                        $record = $removed;
+                        $record->deleted_at = null;
+                    }
                 }
 
-                $before = $this->definition($record);
+                $before = $creating ? [] : $this->definition($record);
 
                 $record->forceFill($attributes);
 
@@ -333,6 +340,8 @@ class CustomPermissions
                         $table.'.permission_id',
                         'permissions.id'
                     )
+                    // Removed translations do not hold a permission back.
+                    ->when($table === 'permission_translations', fn ($query) => $query->whereNull($table.'.deleted_at'))
             );
         }
 

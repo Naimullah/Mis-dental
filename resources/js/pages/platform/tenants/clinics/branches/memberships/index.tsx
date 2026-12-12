@@ -104,6 +104,12 @@ export default function BranchMembershipsIndex({
     return (
         <div dir={direction} className="space-y-4 p-4">
             <Head title={t('Branch memberships')} />
+            <Link
+                className="underline underline-offset-2"
+                href={`/platform/tenants/clinics/${clinic.id}/branches`}
+            >
+                {t('Back to branches')}
+            </Link>
             <div className="flex flex-wrap justify-between gap-3">
                 <Heading
                     title={t('Branch memberships')}
@@ -119,6 +125,10 @@ export default function BranchMembershipsIndex({
                 {t('Times are in the branch time zone: :zone.', { zone })}
             </p>
             <InputError message={errors.status} />
+            {/* A refused reactivation reports the account, not the status. */}
+            {editing === null && (
+                <InputError role="alert" message={errors.user_id} />
+            )}
             <form
                 action={url}
                 key={JSON.stringify(filters)}

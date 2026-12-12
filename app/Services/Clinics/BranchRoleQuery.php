@@ -39,8 +39,8 @@ class BranchRoleQuery
             ->select('roles.id', 'roles.name', 'roles.code', 'users.name as assigned_by_name', 'user_branch_roles.assigned_at');
 
         if ($filters['q'] !== '') {
-            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->whereRaw("(LOWER(roles.name) LIKE ? ESCAPE '!' OR LOWER(roles.code) LIKE ? ESCAPE '!')", [$term, $term]);
+            $term = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->whereRaw("(LOWER(roles.name) LIKE LOWER(?) ESCAPE '!' OR LOWER(roles.code) LIKE LOWER(?) ESCAPE '!')", [$term, $term]);
         }
 
         return $query->orderBy(self::SORTS[$filters['sort']], $filters['dir'])->orderBy('roles.id', $filters['dir'])

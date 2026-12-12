@@ -24,7 +24,8 @@ class LicenseType extends Model
     public function translationLocales(): BelongsToMany
     {
         return $this->belongsToMany(Locale::class, 'license_type_translations', 'license_type_id', 'locale_code', 'id', 'code')
-            ->using(LicenseTypeTranslation::class)->withPivot(['display_name', 'help_text']);
+            ->using(LicenseTypeTranslation::class)->withPivot(['display_name', 'help_text'])
+            ->wherePivotNull('deleted_at');
     }
 
     protected function casts(): array

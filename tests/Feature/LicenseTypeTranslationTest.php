@@ -130,7 +130,7 @@ class LicenseTypeTranslationTest extends TestCase
         DB::table('locales')->where('code', 'fa-AF')->update(['is_active' => true]);
 
         $this->put($url, ['translations' => ['fa-AF' => ['display_name' => '', 'help_text' => '']]])->assertRedirect();
-        $this->assertDatabaseMissing('license_type_translations', $identity);
+        $this->assertDatabaseMissing('license_type_translations', [...$identity, 'deleted_at' => null]);
         DB::table('locales')->where('code', 'fa')->update(['is_active' => false]);
         $this->get($list)->assertInertia(fn (Assert $page) => $page
             ->missing($localized)->where('licenseTypes.data.0.name', 'Dentist'));
@@ -140,7 +140,7 @@ class LicenseTypeTranslationTest extends TestCase
     {
         $table = 'license_type_translations';
         $columns = collect(DB::select("PRAGMA table_info('license_type_translations')"))->keyBy('name');
-        $this->assertSame(['license_type_id', 'locale_code', 'display_name', 'help_text'], $columns->keys()->all());
+        $this->assertSame(['license_type_id', 'locale_code', 'display_name', 'help_text', 'deleted_at'], $columns->keys()->all());
         $this->assertEquals(1, $columns['license_type_id']->pk);
         $this->assertEquals(2, $columns['locale_code']->pk);
         $this->assertEquals(1, $columns['display_name']->notnull);

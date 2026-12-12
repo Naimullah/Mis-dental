@@ -49,6 +49,7 @@ class AnnouncementFeed
         $translations = DB::table('announcement_translations as t')
             ->join('locales as l', 'l.code', '=', 't.locale_code')
             ->where('l.is_active', true)
+            ->whereNull('t.deleted_at')
             ->whereIn('t.announcement_id', $page->getCollection()->modelKeys())
             ->whereIn('t.locale_code', $chain)
             ->get(['t.announcement_id', 't.locale_code', 't.title', 't.body', 'l.text_direction'])

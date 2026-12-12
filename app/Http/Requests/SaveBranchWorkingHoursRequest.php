@@ -23,4 +23,14 @@ class SaveBranchWorkingHoursRequest extends FormRequest
             'branch_id' => ['missing'],
         ];
     }
+
+    /** Field names as the signed-in user's language shows them on the form. */
+    public function attributes(): array
+    {
+        return array_map(fn (string $label): string => mb_strtolower(__($label)), [
+            'shifts' => 'Branch working hours',
+            'shifts.*.opens_at' => 'Opens at',
+            'shifts.*.closes_at' => 'Closes at',
+        ]);
+    }
 }

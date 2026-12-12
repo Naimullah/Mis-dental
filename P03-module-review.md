@@ -731,6 +731,18 @@ Modified files for this pass are app/Services/Roles/RoleWriteAudit.php, app/Serv
 
 ### P03.06 user_roles
 
+#### R1.1 checklist refresh (5 December 2026)
+
+| Step | Status | Evidence or next gate |
+| --- | --- | --- |
+| 1 — Inspect | Complete; Roles dependency open | Existing create migration, User/Role pivot relations, `routes/user-roles.php`, `UserRoleAssignments` and dedicated React page. Legacy fields: `user_id, role_id, assigned_by, created_at, updated_at`. Users has SQLite owner acceptance; Roles does not. |
+| 2 — Approve | Approved for retained scope | Owner confirmed retaining the current four-column contract and separate platform grant/revoke workflow on 5 December 2026. No stricter attribution or timestamp migration, patient-access change, or permission-policy change was approved. |
+| 3 — Schema | Existing schema verified; proposed differences open | Read-only SQLite: batch 18, two rows, no null assigners and no scoped FK violations. Composite PK, indexed nullable `assigned_by` with SET NULL, and required `assigned_at` stored as DATETIME. Current service supplies the assigner, but the schema does not require one or declare PostgreSQL TIMESTAMPTZ. Parent models represent the pivot; no separate factory or grant seed was added. |
+| 4 — Access and logic | Existing workflow verified | Owner-only view/grant/revoke, input validation in the service, transactions, actor attribution and signed events. Grants confer no branch rights. Do not add direct editing or change access policy. |
+| 5 — Screen | Partially verified | Dedicated page with translated labels, validation and empty states, and controls disabled during writes. Existing component coverage is not interactive English/Dari/Pashto RTL or denied-screen verification. Retain dedicated page pending approval rather than embedding grants in parent forms. |
+| 6 — Test | Existing SQLite evidence reused | Prior Users Step 6 passed 48 tests/1,024 assertions, including UserRoleTest and AuditLogTest with audit tables present. Covers successful audited grant/revoke, self-grant denial and rollback. No repeat run. |
+| 7 — Close | Awaiting final acceptance | Roles dependency, interactive verification and final owner acceptance remain open. Step 2 approval is not final acceptance. No application or database changes; role_translations was not advanced. |
+
 #### R1.1 checklist reconciliation (3 December 2026)
 
 - **Current implementation:** The assignment migration, User/Role pivot relations, `routes/user-roles.php`, `UserRoleController`, `UserRoleAssignments`, and the React platform assignment page already exist. No standalone pivot factory or seeder was found. The owner-only transactional service derives the actor and time on grant, rejects self-changes, and writes signed grant/revoke events. Platform assignment scope guards exist; branch rights require separate membership and branch assignments.
@@ -769,6 +781,18 @@ Applied SQLite rows **1**. Scoped FK check returned zero violations.
 
 ### P03.07 role_translations
 
+#### R1.1 checklist refresh (5 December 2026)
+
+| Step | Status | Evidence or next gate |
+| --- | --- | --- |
+| 1 — Inspect | Complete; Locales dependency open | Migration, `RoleTranslation` model, protected routes in `routes/roles.php`, `RoleTranslations` service, and embedded Roles editor exist. Legacy fields: `role_id, locale_code, display_name, description`. Roles now has SQLite sign-off; no final Locales sign-off was found. |
+| 2 — Approve | Approved for retained scope | Prior owner confirmation retained the existing four columns and 160-character display-name limit, rather than 120. No additive migration or database text checks approved. |
+| 3 — Schema | Verified for existing SQLite contract | Read-only workspace check: batch 18, composite PK, restrictive FKs to roles.id and locales.code, locale index, zero rows and zero scoped FK violations. Prior disposable migration verification stands. No dedicated factory or seed data found. |
+| 4 — Access and logic | Implemented; audit detail open | Role-management gate, transactional upsert/remove, active-locale and text validation in the service, signed save/remove events. One row per role/language; fallback uses enabled languages and the canonical role label. Events identify the role, not the specific locale or field diff. |
+| 5 — Screen | Partially verified | Editor is embedded on Roles; parent UI evidence does not establish interactive translation create/edit/remove, loading/error/denied states or English/Dari/Pashto direction behavior in that editor. |
+| 6 — Test | Prior results reused | 30 tests and 605 assertions passed on disposable SQLite across RoleTranslationTest, RoleTest and AuditLogTest. The suite exercised upsert, duplicate-row rejection and fallback; it does not establish locale-specific audit attribution. No duplicate run. |
+| 7 — Close | Awaiting final acceptance | Locales sign-off, audit evidence and interactive editor verification remain open. No application or database changes; audit_logs not advanced. |
+
 #### R1.1 checklist reconciliation (3 December 2026)
 
 - **Existing:** The create migration, `RoleTranslation` model, protected translation routes in `routes/roles.php`, transactional `RoleTranslations` service, and translation fields on the React Roles page are in place. Save updates the existing role/language pair, rejects disabled locales and invalid text, and records a signed event; remove is audited when a row is deleted. Resolution uses enabled exact, base and configured fallback locales, then the canonical role name in the consumer. Clinic-owned translation editing is not enabled. No dedicated factory or seed data was found.
@@ -806,6 +830,18 @@ Applied SQLite rows **0**. Scoped FK check returned zero violations.
 | 23 | Final approval | AWAITING APPROVAL | Inspection and task list ready for owner review. | Owner decisions, remaining delivery and explicit acceptance pending. | T17 |
 
 ### P03.08 audit_logs
+
+#### R1.1 checklist refresh (5 December 2026)
+
+| Step | Status | Evidence or next gate |
+| --- | --- | --- |
+| 1 — Inspect | Complete | Existing audit migrations, AuditLog model, `routes/audit-logs.php`, AuditTrail service and React timeline identified. Legacy fields: `id, clinic_id, actor_user_id, subject_type, subject_id, action, old_values, new_values, metadata, ip_address, user_agent, created_at`; later migration adds `branch_id, event_result, reason`. Clinics and Users now have SQLite sign-off; neither sign-off accepts audit_logs. |
+| 2 — Approve | Approved for retained scope | Owner confirmed retention of the existing signed-log contract on 5 December 2026. Preserve signed rows and their verification format. No branch attribution, composite tenant FK, branch-reader access, free-text reasons or additional metadata collection approved. |
+| 3 — Schema | Existing SQLite schema verified; proposed extension open | Read-only ledger confirms batches 18, 57 and 59. Current columns: `id, occurred_at, actor_id, action, entity_type, entity_id, clinic_id, result, source, scope, integrity_hash`. ULID PK, nullable actor/target, scoped indexes, no base-table FKs. No branch, reason or general metadata column. Signed details are separate. Both tables have update/delete/replacement guards. No new migration, factory or seed proposed. |
+| 4 — Access and logic | Existing platform workflow verified; branch scope missing | Authorized GET only, no HTTP mutation route. Trusted services append signed events, and the platform viewer excludes clinic-origin records. No branch-scoped viewer or clinic/branch FK exists; exclusion is not proof of branch isolation. |
+| 5 — Screen | Partially verified | Read-only timeline with filters and pagination exists. Dedicated interactive English/Dari/Pashto, RTL, loading, validation and access-denied verification is outstanding. |
+| 6 — Test | Existing evidence reused; branch cases open | AuditLogTest was included in the previously passed disposable SQLite Step 6 suite (48 tests, 1,024 assertions across suites). It covers append, signature integrity, update/delete refusal, rollback and clinic-origin exclusion. Cross-clinic branch linking and branch-reader denial cannot be verified against an absent branch contract. No duplicate run. |
+| 7 — Close | Awaiting final acceptance | Step 2 approval is not final acceptance. Interactive timeline verification and written final acceptance remain open. Branch requirements remain outside the approved implementation scope unless approved separately. No application or database changes; countries not advanced. |
 
 #### R1.1 checklist reconciliation (3 December 2026)
 

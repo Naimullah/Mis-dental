@@ -192,6 +192,18 @@ Updated 2026-11-30, after the second development pass. Percentages count VERIFIE
 
 ### P01.07 — license_types
 
+#### R1.2 checklist refresh (5 December 2026)
+
+| Step | Status | Evidence or next gate |
+| --- | --- | --- |
+| 1 — Inspect | Complete; Countries dependency open | Existing migration, LicenseType model, protected routes, service/query and React list/forms. Legacy fields: id, country_code, code, name, applies_to, is_active; legacy uses country-scoped uniqueness plus domain checks. Countries is not finally signed off. |
+| 2 — Approve | Awaiting written approval | Recommend retaining the six existing columns and unique (country_code, code), not globally unique code. Do not change existing identifiers, grants or dependent references without approval. |
+| 3 — Schema | Existing SQLite contract verified | Batch 7 and no scoped FK violations. Required PK and country FK with restrictive updates/deletes; country-leading selection and uniqueness indexes, including (country_code, id) for same-country references. Current declarations match proposed widths; SQLite lacks legacy format/domain checks. No new migration, factory or seed added. |
+| 4 — Access and logic | Existing behavior verified; policy gap open | Form Request, transactional creation/edit/status and audit, country-scoped duplicate validation. Shared master-data gate is not a separate license-type write policy. |
+| 5 — Screen | Partially verified | List/forms, validation, search, pagination and empty state exist. Historical Dari/Pashto list checks do not cover interactive forms, loading and access-denied states. |
+| 6 — Test | Passed on disposable SQLite | LicenseTypeSchemaTest, LicenseTypeServiceTest, LicenseTypeHttpTest and MasterDataAuditTest: 35 passed, 299 assertions, exit 0. PHP reported an optional GD startup warning; no GD capability claimed. Same-country duplicate rejection and audited writes covered. |
+| 7 — Close | Awaiting approval | Countries sign-off, explicit country-scoped uniqueness decision, remaining screen evidence and final owner acceptance. Only this report changed. Stopped before license_type_translations. |
+
 | Step | Checkpoint | Status | Evidence | Remaining issue | Required task |
 |---|---|---|---|---|---|
 | 01 | Project inspection | VERIFIED | Columns: id, country_code, code, name, applies_to, is_active; unique (country, code) | — | — |
@@ -275,6 +287,18 @@ Updated 2026-11-30, after the second development pass. Percentages count VERIFIE
 | 23 | Final approval | AWAITING APPROVAL | No acceptance record found | Owner acceptance outstanding | T-13 |
 
 ### P01.10 — tax_codes
+
+#### R1.2 checklist refresh (5 December 2026)
+
+| Step | Status | Evidence or next gate |
+| --- | --- | --- |
+| 1 — Inspect | Complete; Countries dependency open | Existing migration, TaxCode model, protected routes, TaxCodeService/Query and React catalog. Legacy fields: id, country_code, code, description, rate_percent, effective_from, effective_to. Legacy date lookup index was non-unique. Countries is not finally signed off. |
+| 2 — Approve | Awaiting written approval | Recommend retaining date-versioned uniqueness (country_code, code, effective_from), not global code uniqueness. Do not rewrite historical rates or introduce a new jurisdiction or access rule without approval. |
+| 3 — Schema | Existing SQLite schema verified | Batch 9, generated PK, restrictive country FK, version uniqueness and country-leading lookup indexes; zero scoped FK violations. Rate uses NUMERIC(9,5) in migration intent. SQLite does not enforce the PostgreSQL rate/date CHECKs. No new migration, factory or seed added. |
+| 4 — Access and logic | Existing workflow verified; wider scope open | Shared master-data gate, request validation, active-country check, country-serialized overlap checks, audited create/description edit/close/new version, no delete route. End-before-start and overlap rejected by service; no claim of SQLite direct-write overlap protection or invoice snapshot verification. |
+| 5 — Screen | Partially verified | React list/forms, search and pagination exist. Interactive English/Dari/Pashto and RTL validation/loading/empty/denied checks not rerun. |
+| 6 — Test | SQLite passed; PostgreSQL open | TaxCodeSchemaTest, TaxCodeServiceTest, TaxCodeHttpTest and MasterDataAuditTest: 33 passed, 341 assertions on disposable in-memory SQLite. PostgreSQL needs an approved disposable target and a passing verification run; required for closure. |
+| 7 — Close | Awaiting approval | Country dependency, contract approval, PostgreSQL and remaining UI evidence, and final owner acceptance. Only this report changed; stopped before tax_code_translations. |
 
 | Step | Checkpoint | Status | Evidence | Remaining issue | Required task |
 |---|---|---|---|---|---|
@@ -372,6 +396,17 @@ Outside the 10 tables: the five P02 translation tables (country, currency, licen
 The browser database and server settings were removed afterwards. The development database was not written to.
 ### R1.2 countries — inspection and approval gate (3 December 2026)
 
+#### Countries checklist refresh (5 December 2026)
+
+| Step | Status | Evidence or next gate |
+| --- | --- | --- |
+| 1 — Inspect | Complete | Existing migration, Country model, protected routes, transactional CountryService, CountryQueryService and React page. Legacy fields: iso2, english_name, is_active, later nullable unique iso3. No prerequisite table. |
+| 2 — Approve | Awaiting written approval | Recommend retaining the four-column schema and ISO2 key, leaving exports blocked unless an audience is explicitly approved. No new migration is proposed for that scope. Any DB guard or access-policy change needs its own approval. |
+| 3 — Schema | Existing SQLite schema verified | Batch 2, ISO2 PK, nullable unique ISO3, required name and active flag. Prior disposable replay and ISO3 regressions passed. SQLite does not enforce the declared widths or ISO format; application rules do. No factory or seeder added. |
+| 4 — Access and logic | Existing behavior verified; policy scope open | Validated, audited transactions; writes require the dedicated countries permission. Reads use the shared master-data gate. Sorting and paging already tested. No deletion or access change proposed. |
+| 5 — Screen | Partially verified | List, forms, search, pagination, loading, empty and validation states exist. Interactive edit/status, denied state and full English/Dari/Pashto RTL checks remain open. PDF/XLSX code exists but both endpoints remain blocked. |
+| 6 — Test | SQLite passed; PostgreSQL required for closure | Reuse 66 backend tests/759 assertions and four frontend query tests. An approved disposable PostgreSQL target and a passing run remain mandatory; none was approved by this refresh. No tests rerun or data changed. |
+
 - **Existing:** The countries migration and model already use the four requested columns: `iso2 CHAR(2)` primary key, nullable unique `iso3 CHAR(3)`, required `english_name VARCHAR(120)`, and required `is_active`. Form Requests and `CountryService` handle validated audited writes; `CountryQueryService` provides server search, sorting, filters and pagination. The React page and country-language dialog exist. No dedicated factory or country seeder was found. There is no prerequisite table.
 - **Legacy migration-defined fields:** `iso2`, `english_name`, and `is_active` were created by `2026_10_14_041416_create_v4_reference_catalog_tables.php` in the legacy repository; `2026_10_15_120000_align_countries_master_table.php` added nullable unique `iso3` and database-level validation. No live legacy database was queried.
 - **Remaining and cause:** The current SQLite declarations do not enforce code width or format at the database layer, although app validation and nullable/duplicate ISO3 tests exist. PDF and XLSX code and routes exist but are deliberately blocked pending approval. Country reads still follow the shared master-data switch; writes require the dedicated grant. Browser verification of edit/status dialogs and approval of the country-language extension remain open.
@@ -379,6 +414,17 @@ The browser database and server settings were removed afterwards. The developmen
 - **Verification and closure:** Earlier SQLite and browser evidence is documented above, not rerun here. An approved disposable PostgreSQL target and passing PostgreSQL results are mandatory for closure. Only this review changed; no migration or access change was made. Awaiting written approval and a disposable PostgreSQL target; currencies have not started.
 - **SQLite rerun:** 66 tests and 759 assertions passed on disposable in-memory SQLite across country schema, service, HTTP, query, locale integration and master-data audit. All four frontend query tests passed. No persistent database, export policy or application code changed. PostgreSQL was not run and remains required for closure; no new interactive browser check ran.
 ### R1.2 currencies — inspection and approval gate (3 December 2026)
+
+#### Currencies checklist refresh (5 December 2026)
+
+| Step | Status | Evidence or next gate |
+| --- | --- | --- |
+| 1 — Inspect | Complete | Current migration, Currency model, routes, CurrencyService and React page are in place. Legacy fields: code, name, minor_units, symbol and is_active; current english_name maps to legacy name. No upstream table required. |
+| 2 — Approve | Approved for retained schema | Prior written confirmation retains the five columns. No catalog enforcement, DB guard or access-policy change approved. |
+| 3 — Schema | Verified for existing SQLite contract | Read-only check confirmed batch 2, code PK, required english_name/minor_units/is_active, nullable symbol and no scoped FK violations. Prior disposable replay stands. No duplicate migration, factory or seed data added. |
+| 4 — Access and logic | Existing behavior verified; policy scope open | Shared master-data gate is closed by default. Form Requests and transactional audited writes exist. Codes must be three uppercase letters and minor units 0–4; ISO 4217 membership and per-code precision are not enforced. Translated labels are stored separately. |
+| 5 — Screen | Partially verified | React list, forms, search and pagination exist; source shows validation, empty and disabled-submit states. Dedicated list loading and access-denied presentation plus interactive English/Dari/Pashto RTL checks are not verified. |
+| 6 — Test | SQLite evidence reused | Prior run passed 67 tests / 797 assertions, including create/update and master-data audit. No duplicate run. Final owner acceptance remains pending; no application or database changes. |
 
 - **Existing:** The create migration matches all five requested fields and the CHAR(3) primary key. The Currency model, protected routes, Form Requests, transactional and audited service, server search/sort/pagination, and React list and forms exist. Translated labels are separate from the currency code and numeric minor units. No dedicated factory or currency seeder was found. There is no prerequisite table.
 - **Legacy migration-defined fields:** `code`, `name`, and `minor_units` in `2026_10_14_041416_create_v4_reference_catalog_tables.php`, with `symbol` and `is_active` added by `2026_10_15_130000_align_currencies_master_table.php`. The current `english_name` maps to legacy `name`. Legacy alignment adds database validation and identity protection. No live legacy database was queried.

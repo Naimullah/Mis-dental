@@ -31,12 +31,12 @@ class BranchTranslations
 
             $key = ['clinic_id' => $branch->clinic_id, 'branch_id' => $branch->id, 'locale_code' => $locale->code];
             $values = ['display_name' => $data['display_name'], 'public_description' => $data['public_description'] ?? null];
-            $previous = DB::table('branch_translations')->where($key)->first(array_keys($values));
+            $previous = DB::table('branch_translations')->where($key)->whereNull('deleted_at')->first(array_keys($values));
             if ($previous !== null && (array) $previous === $values) {
                 return;
             }
 
-            DB::table('branch_translations')->upsert([[...$key, ...$values]], ['branch_id', 'locale_code'], array_keys($values));
+            DB::table('branch_translations')->upsert([[...$key, ...$values, 'deleted_at' => null]], ['branch_id', 'locale_code'], [...array_keys($values), 'deleted_at']);
             $this->record($previous === null ? 'created' : 'updated', $actor, $branch, $locale);
         });
     }

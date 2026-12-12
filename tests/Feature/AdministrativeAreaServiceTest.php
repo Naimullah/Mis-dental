@@ -206,7 +206,7 @@ class AdministrativeAreaServiceTest extends TestCase
     /** @return array<string, string> */
     private function stored(AdministrativeArea $area): array
     {
-        return DB::table('administrative_area_translations')->where('area_id', $area->id)->orderBy('locale_code')->pluck('display_name', 'locale_code')->all();
+        return DB::table('administrative_area_translations')->where('area_id', $area->id)->whereNull('deleted_at')->orderBy('locale_code')->pluck('display_name', 'locale_code')->all();
     }
 
     private function expectValidationError(string $field, callable $action): void

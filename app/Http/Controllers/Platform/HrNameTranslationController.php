@@ -32,8 +32,8 @@ class HrNameTranslationController extends Controller
             'backUrl' => $base,
             'translationsUrl' => "{$base}/{$record->id}/translations",
             'filters' => $filters,
-            'translations' => $translations->paginate($type, $record->id, $filters),
-            'locales' => DB::table('locales as l')
+            'nameTranslationRows' => $translations->paginate($type, $record->id, $filters),
+            'nameTranslationLocales' => DB::table('locales as l')
                 ->leftJoin('clinic_supported_locales as c', fn ($join) => $join->on('c.locale_code', '=', 'l.code')->where('c.clinic_id', $clinic->id))
                 ->orderBy('l.code')->get(['l.code', 'l.english_name', 'l.text_direction', 'l.is_active', 'c.is_enabled'])
                 ->map(fn (object $row): array => [
@@ -58,7 +58,7 @@ class HrNameTranslationController extends Controller
             'display_name' => ['bail', 'required', 'string', 'max:160', SafeText::rule()],
             'clinic_id' => ['missing'],
             'locale_code' => ['missing'],
-        ])->validate();
+        ], [], ['display_name' => mb_strtolower(__('Display name'))])->validate();
         $translations->save($request->user(), $clinic, $type, $record->id, (string) $request->route('locale'), $data['display_name']);
 
         return back();

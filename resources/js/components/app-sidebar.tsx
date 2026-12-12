@@ -204,6 +204,11 @@ export function AppSidebar() {
                       href: '/announcements',
                       icon: Megaphone,
                   },
+                  {
+                      title: t('Patients'),
+                      href: '/patient-registry',
+                      icon: Users,
+                  },
               ]
             : []),
     ];
@@ -374,6 +379,14 @@ export function AppSidebar() {
         });
     }
 
+    if (can?.viewClinicServices) {
+        tenantItems.push({
+            title: t('Clinic services'),
+            href: '/platform/tenants/clinic-services',
+            icon: ListChecks,
+        });
+    }
+
     if (can?.viewSubscriptionPlans) {
         tenantItems.push({
             title: t('Subscription plans'),
@@ -524,6 +537,30 @@ export function AppSidebar() {
             title: t('Locales'),
             href: localeManagementUrl,
             icon: Languages,
+        });
+    }
+
+    if (can?.viewGenders) {
+        masterDataItems.push({
+            title: t('Genders'),
+            href: '/platform/master-data/genders',
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewServiceCategories) {
+        masterDataItems.push({
+            title: t('Service categories'),
+            href: '/platform/master-data/service-categories',
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewServices) {
+        masterDataItems.push({
+            title: t('Services'),
+            href: '/platform/master-data/services',
+            icon: ListChecks,
         });
     }
 

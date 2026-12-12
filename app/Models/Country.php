@@ -25,7 +25,8 @@ class Country extends Model
     public function translationLocales(): BelongsToMany
     {
         return $this->belongsToMany(Locale::class, 'country_translations', self::TRANSLATION_ENTITY_KEY, 'locale_code', 'iso2', 'code')
-            ->using(CountryTranslation::class)->withPivot('display_name');
+            ->using(CountryTranslation::class)->withPivot('display_name')
+            ->wherePivotNull('deleted_at');
     }
 
     protected function casts(): array
