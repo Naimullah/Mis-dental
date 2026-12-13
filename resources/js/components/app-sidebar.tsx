@@ -368,6 +368,12 @@ export function AppSidebar() {
             icon: ShieldCheck,
             prefetch: false,
         });
+        rolesPermissionsItems.push({
+            title: t('Administrator Baseline'),
+            href: '/platform/security/administrator-baseline',
+            icon: ShieldCheck,
+            prefetch: false,
+        });
     }
 
     const tenantItems: NavItem[] = can?.viewClinics

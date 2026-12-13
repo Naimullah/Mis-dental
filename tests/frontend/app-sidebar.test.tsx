@@ -58,6 +58,7 @@ describe('Platform Admin sidebar', () => {
             managePlatformUsers: true,
             viewClinicUsers: true,
             manageUserRoles: true,
+            manageRolePermissions: true,
         });
 
         expect(screen).toContain('Master Data');
@@ -70,6 +71,7 @@ describe('Platform Admin sidebar', () => {
         }
         expect(screen).toContain('Countries');
         expect(screen).toContain('Roles');
+        expect(screen).toContain('Administrator Baseline');
     });
 
     it('shows only the items the user may open', () => {

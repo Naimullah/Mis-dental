@@ -584,6 +584,7 @@
     "Role": "نقش",
     "Role assigned.": "نقش تخصیص داده شد.",
     "Role permissions": "صلاحیت‌های نقش",
+    "Administrator Baseline": "مبنای مجوزهای مدیر",
     "Role revoked.": "نقش لغو شد.",
     "Scan the QR code with your authenticator app, then enter its current code.": "کود QR را با برنامهٔ تأییدکنندهٔ خود اسکن کنید، سپس کود فعلی آن را وارد کنید.",
     "Search by user or role": "جستجو بر اساس کاربر یا نقش",

@@ -584,6 +584,7 @@
     "Role": "رول",
     "Role assigned.": "رول ورکړل شو.",
     "Role permissions": "د رول صلاحیتونه",
+    "Administrator Baseline": "د مدیر مسلکي اسناد",
     "Role revoked.": "رول لغوه شو.",
     "Scan the QR code with your authenticator app, then enter its current code.": "QR کوډ د خپل تاییدوونکي اپ سره سکن کړئ، بیا یې اوسنی کوډ ولیکئ.",
     "Search by user or role": "د کارن یا رول له مخې لټون",

@@ -238,6 +238,16 @@ Frontend and static checks remain clean: 246 files formatted, 222 linted files w
 
 Operational status remains:
 
+## Administrator Baseline sidebar navigation
+
+The `Roles & Permissions` sidebar group now includes the owner-only `Administrator Baseline` item at `/platform/security/administrator-baseline`.
+
+Visibility uses the existing `manageRolePermissions` shared prop, backed by the existing `platform.role-permissions.manage` and owner authorization contract. Clinic and non-owner sessions do not receive the item.
+
+The live unauthenticated route redirects to `/login`; authenticated non-owner sessions are denied. The route displays the current 0 / 0 / 0 counts and the proposed 26 / 12 / 4 matrix after owner authentication.
+
+Focused sidebar and role-permission frontend tests passed 10 tests. Protected baseline and local-authentication tests passed 15 tests with 211 assertions.
+
 - User Management: **95% implementation complete**, with live administrator browser acceptance pending.
 - Administrator bootstrap: **75%** before persistent 26/12/4 execution.
 
