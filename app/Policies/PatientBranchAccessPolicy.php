@@ -2,6 +2,9 @@
 
 namespace App\Policies;
 
+use App\Enums\BranchStatus;
+use App\Enums\ClinicStatus;
+use App\Enums\PatientStatus;
 use App\Models\ClinicBranch;
 use App\Models\ClinicSetting;
 use App\Models\Patient;
@@ -9,12 +12,12 @@ use App\Models\PatientBranchAccess;
 use App\Models\Permission;
 use App\Models\User;
 use App\Services\Access\BranchMembershipAccess;
-use App\Services\PatientBranchAccessService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 final class PatientBranchAccessPolicy
 {
-       // Approved grant management permissions.
+    // Approved grant management permissions.
     public const VIEW = Permission::VIEW_PATIENT_BRANCH_ACCESS;
 
     public const GRANT = Permission::GRANT_PATIENT_BRANCH_ACCESS;
@@ -23,9 +26,10 @@ final class PatientBranchAccessPolicy
 
     public function __construct(private readonly BranchMembershipAccess $membership) {}
 
-    public function viewAny(User $actor, ClinicBranch $operating): bool
+    /** The three grant abilities refuse when asked without the branch or records they act on. */
+    public function viewAny(User $actor, ?ClinicBranch $operating = null): bool
     {
-        return $this->hasApprovedPermission($actor, $operating, self::VIEW);
+        return $operating !== null && $this->hasApprovedPermission($actor, $operating, self::VIEW);
     }
 
     public function view(User $actor, ClinicBranch $operating, PatientBranchAccess $grant): bool
@@ -36,12 +40,21 @@ final class PatientBranchAccessPolicy
             && $this->storedGrant($grant) !== null;
     }
 
-    public function create(User $actor, ClinicBranch $operating, ClinicBranch $destination, int $patientId): bool
+    public function create(User $actor, ?ClinicBranch $operating = null, ?ClinicBranch $destination = null, ?int $patientId = null): bool
     {
+        if ($operating === null || $destination === null || $patientId === null) {
+            return false;
+        }
+
         return (int) $operating->clinic_id === (int) $destination->clinic_id
+            && (int) $operating->id !== (int) $destination->id
+            && ClinicBranch::query()->where('clinic_id', $operating->clinic_id)
+                ->whereKey($destination->id)->where('status', BranchStatus::Active->value)->exists()
             && $this->hasApprovedPermission($actor, $operating, self::GRANT)
             && $this->hasApprovedPermission($actor, $destination, self::GRANT)
-            && Patient::query()->where('clinic_id', $operating->clinic_id)->whereKey($patientId)->exists();
+            && Patient::query()->where('clinic_id', $operating->clinic_id)
+                ->where('registered_at_branch_id', $operating->id)
+                ->where('status', PatientStatus::Active->value)->whereKey($patientId)->exists();
     }
 
     public function regrant(User $actor, ClinicBranch $operating, ClinicBranch $destination, int $patientId): bool
@@ -49,15 +62,16 @@ final class PatientBranchAccessPolicy
         return $this->create($actor, $operating, $destination, $patientId);
     }
 
-    public function revoke(User $actor, ClinicBranch $operating, ?PatientBranchAccess $grant): bool
+    public function revoke(User $actor, ?ClinicBranch $operating = null, ?PatientBranchAccess $grant = null): bool
     {
-        if ($grant === null || $grant->clinic_id !== (int) $operating->clinic_id
-            || ! $this->hasApprovedPermission($actor, $operating, self::REVOKE)) {
+        if ($operating === null || $grant === null || $grant->clinic_id !== (int) $operating->clinic_id
+            || ! $this->revokeFromBranch($actor, $operating)) {
             return false;
         }
 
         $stored = $this->storedGrant($grant);
-        if ($stored === null || $stored->grant_status !== 'active') {
+        if ($stored === null || $stored->grant_status !== 'active'
+            || ! ClinicBranch::query()->where('clinic_id', $stored->clinic_id)->whereKey($stored->branch_id)->exists()) {
             return false;
         }
         $homeBranch = Patient::query()->where('clinic_id', $stored->clinic_id)
@@ -65,6 +79,11 @@ final class PatientBranchAccessPolicy
 
         return $homeBranch !== null
             && in_array((int) $operating->id, [(int) $homeBranch, $stored->branch_id], true);
+    }
+
+    public function revokeFromBranch(User $actor, ClinicBranch $operating): bool
+    {
+        return $this->hasApprovedPermission($actor, $operating, self::REVOKE);
     }
 
     public function update(User $actor, PatientBranchAccess $grant): bool
@@ -87,7 +106,6 @@ final class PatientBranchAccessPolicy
         return false;
     }
 
-    /** A future grant-based decision only. Existing patient routes do not call it. */
     public function allowsGrantBasedClinicalAccess(User $actor, ClinicBranch $branch, int $patientId, string $privilege): bool
     {
         if (! in_array($privilege, [Permission::VIEW_PATIENTS, Permission::VIEW_SENSITIVE_PATIENT_DATA, Permission::UPDATE_PATIENTS], true)) {
@@ -98,21 +116,37 @@ final class PatientBranchAccessPolicy
             return false;
         }
 
-        $homeBranch = Patient::query()->where('clinic_id', $branch->clinic_id)
-            ->whereKey($patientId)->value('registered_at_branch_id');
-        $settings = ClinicSetting::query()->where('clinic_id', $branch->clinic_id)->first();
-        if ($homeBranch === null || $settings === null
-            || ((int) $homeBranch !== (int) $branch->id && ! $settings->cross_branch_patient_access_enabled)) {
-            return false;
-        }
+        return $this->clinicalPatients($branch)->whereKey($patientId)->exists();
+    }
 
-        return ! $settings->require_patient_grant
-            || app(PatientBranchAccessService::class)->hasActiveGrant((int) $branch->clinic_id, $patientId, (int) $branch->id);
+    /**
+     * Row scope for callers that have already enforced the operation's branch permissions.
+     *
+     * @return Builder<Patient>
+     */
+    public function clinicalPatients(ClinicBranch $branch): Builder
+    {
+        $grants = PatientBranchAccess::query()->selectRaw('1')->effective()
+            ->whereColumn('patient_branch_access.clinic_id', 'patients.clinic_id')
+            ->whereColumn('patient_branch_access.patient_id', 'patients.id')
+            ->where('branch_id', $branch->id);
+        $enabled = ClinicSetting::query()->selectRaw('1')
+            ->join('clinics', 'clinics.id', '=', 'clinic_settings.clinic_id')
+            ->join('clinic_branches', 'clinic_branches.clinic_id', '=', 'clinics.id')
+            ->whereColumn('clinic_settings.clinic_id', 'patients.clinic_id')
+            ->where('cross_branch_patient_access_enabled', true)
+            ->where('clinics.status', ClinicStatus::Active->value)
+            ->where('clinic_branches.id', $branch->id)->where('clinic_branches.status', BranchStatus::Active->value);
+
+        return Patient::query()->where('patients.clinic_id', $branch->clinic_id)
+            ->where(fn (Builder $scope) => $scope->where('registered_at_branch_id', $branch->id)
+                ->orWhere(fn (Builder $crossBranch) => $crossBranch->where('status', PatientStatus::Active->value)
+                    ->whereExists($enabled->toBase())->whereExists($grants->toBase())));
     }
 
     private function hasApprovedPermission(User $actor, ClinicBranch $branch, string $permission): bool
     {
-        return collect(config('permissions.definitions', []))->contains('code', $permission)
+        return in_array($permission, array_column(config()->array('permissions.definitions', []), 'code'), true)
             && in_array($permission, $this->effectivePermissions($actor, $branch), true);
     }
 
@@ -124,7 +158,7 @@ final class PatientBranchAccessPolicy
 
         return PatientBranchAccess::query()->where([
             'clinic_id' => $grant->clinic_id, 'patient_id' => $grant->patient_id, 'branch_id' => $grant->branch_id,
-        ])->find($grant->getKey());
+        ])->whereKey($grant->id)->first();
     }
 
     /** @return list<string> */
@@ -133,7 +167,7 @@ final class PatientBranchAccessPolicy
         if (! $actor->exists || $actor->getKey() === null || (string) Auth::id() !== (string) $actor->getKey()) {
             return [];
         }
-        $current = ClinicBranch::query()->where('clinic_id', $branch->clinic_id)->find($branch->getKey());
+        $current = ClinicBranch::query()->where('clinic_id', $branch->clinic_id)->whereKey($branch->id)->first();
 
         return $current === null ? [] : $this->membership->permissions($actor, $current);
     }

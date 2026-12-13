@@ -82,7 +82,7 @@ class ClinicSettingsAccessTest extends TestCase
 
         $this->actingAs($user)->get(self::URL)->assertOk();
         $this->actingAs($user)->get($path)->assertOk()->assertInertia(fn (Assert $page) => $page->where('canManage', false));
-        $this->actingAs($user)->putJson($path, self::INPUT)->assertForbidden();
+        $this->actingAs($user)->putJson($path, [...self::INPUT, 'cross_branch_patient_access_enabled' => true])->assertForbidden();
         $this->assertSame(0, (int) DB::table('clinic_settings')->where('clinic_id', 60)->value('appointment_buffer_minutes'));
 
         DB::table('role_permissions')->insert([

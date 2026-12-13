@@ -62,7 +62,21 @@ declare module '@inertiajs/core' {
                 manageUserRoles: boolean;
                 viewAuditLogs: boolean;
                 manageRolePermissions: boolean;
+                clinicDashboard?: boolean;
+                clinicBranchDashboard?: boolean;
+                clinicUsersView?: boolean;
+                clinicUsersCreate?: boolean;
+                clinicBranchesView?: boolean;
+                clinicMembershipsView?: boolean;
+                clinicSettingsView?: boolean;
             };
+            clinicContext?: {
+                clinic_id: number;
+                clinic_code: string;
+                clinic_name: string;
+                branch_id: number;
+                branch_code: string;
+            } | null;
             localeManagementUrl: string | null;
             branchAddressesUrl?: string;
             branchContactsUrl?: string;

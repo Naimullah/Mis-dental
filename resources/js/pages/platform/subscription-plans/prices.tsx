@@ -210,8 +210,7 @@ export default function SubscriptionPlanPrices({
                                 edit(null);
                             },
                         };
-                        if (editing)
-                            form.put(`${url}/${editing.id}`, options);
+                        if (editing) form.put(`${url}/${editing.id}`, options);
                         else form.post(url, options);
                     }}
                 >

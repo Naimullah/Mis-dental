@@ -9,14 +9,22 @@ vi.mock('@/lib/i18n', () => ({
 it('shows existing permission translations without write controls for a viewer', () => {
     const markup = renderToStaticMarkup(
         <TranslationEditor
-            locales={[{
-                code: 'fa-AF',
-                english_name: 'Dari',
-                native_name: 'دری',
-                text_direction: 'RTL',
-                is_active: true,
-            }]}
-            translations={[{ locale_code: 'fa-AF', display_name: 'نمونه', description: null }]}
+            locales={[
+                {
+                    code: 'fa-AF',
+                    english_name: 'Dari',
+                    native_name: 'دری',
+                    text_direction: 'RTL',
+                    is_active: true,
+                },
+            ]}
+            translations={[
+                {
+                    locale_code: 'fa-AF',
+                    display_name: 'نمونه',
+                    description: null,
+                },
+            ]}
             displayNameMaxLength={120}
             onSuccess={() => undefined}
         />,

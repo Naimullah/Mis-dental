@@ -254,11 +254,14 @@ export default function Dentists({
                             onSuccess: () => edit(null),
                         };
                         if (editing) {
-                            form.transform(({ employee_id: _, ...data }) => ({
-                                ...data,
-                                license_valid_until:
-                                    data.license_valid_until || null,
-                            }));
+                            form.transform(({ employee_id, ...data }) => {
+                                void employee_id;
+                                return {
+                                    ...data,
+                                    license_valid_until:
+                                        data.license_valid_until || null,
+                                };
+                            });
                             form.put(`${url}/${editing.id}`, options);
                         } else {
                             form.transform((data) => ({
@@ -450,7 +453,10 @@ export default function Dentists({
                     </thead>
                     <tbody>
                         {dentists.data.map((row) => (
-                            <tr key={row.id} className="border-b last:border-b-0">
+                            <tr
+                                key={row.id}
+                                className="border-b last:border-b-0"
+                            >
                                 <th scope="row" className="p-3 text-start">
                                     <bdi>
                                         {row.first_name} {row.last_name}

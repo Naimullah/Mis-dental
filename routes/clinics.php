@@ -35,8 +35,39 @@ use App\Http\Controllers\Platform\HrNameTranslationController;
 use App\Http\Controllers\Platform\LegalEntityTaxRegistrationController;
 use App\Http\Controllers\Platform\PositionController;
 use App\Http\Controllers\Platform\SubscriptionEventController;
+use App\Http\Controllers\Clinic\ClinicDashboardController;
 use App\Models\Permission;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('clinic')
+    ->name('clinic.')
+    ->middleware(['auth'])
+    ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+'])
+    ->group(function (): void {
+        Route::get('/{clinic}/dashboard', [ClinicDashboardController::class, 'clinic'])
+            ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_DASHBOARD)
+            ->name('dashboard');
+        Route::get('/{clinic}/users', [ClinicUserController::class, 'clinicIndex'])
+            ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_USERS_SCOPED)
+            ->name('users.index');
+        Route::post('/{clinic}/users', [ClinicUserController::class, 'clinicStore'])
+            ->middleware('clinic.permission:'.Permission::CREATE_CLINIC_USERS_SCOPED)
+            ->name('users.store');
+        Route::put('/{clinic}/users/{account}', [ClinicUserController::class, 'clinicUpdate'])
+            ->whereNumber('account')
+            ->middleware('clinic.permission:'.Permission::UPDATE_CLINIC_USERS_SCOPED)
+            ->name('users.update');
+        Route::patch('/{clinic}/users/{account}/status', [ClinicUserController::class, 'clinicStatus'])
+            ->whereNumber('account')
+            ->middleware('clinic.permission:'.Permission::UPDATE_CLINIC_USER_STATUS_SCOPED)
+            ->name('users.status');
+        Route::get('/{clinic}/branches/{branch}/dashboard', [ClinicDashboardController::class, 'branch'])
+            ->middleware('branch.permission:'.Permission::VIEW_CLINIC_BRANCH_DASHBOARD)
+            ->name('branches.dashboard');
+        Route::get('/{clinic}/branches/{branch}/users', [ClinicUserController::class, 'branchIndex'])
+            ->middleware('branch.permission:'.Permission::VIEW_CLINIC_USERS_SCOPED)
+            ->name('branches.users.index');
+    });
 
 Route::prefix('platform/tenants/clinic-contacts')
     ->name('platform.tenants.clinic-contacts.')
@@ -138,6 +169,7 @@ Route::prefix('platform/tenants/clinic-users')
     ->middleware(['auth', 'can:'.Permission::VIEW_CLINIC_USERS])
     ->group(function () {
         Route::get('/', [ClinicUserController::class, 'index'])->name('index');
+        Route::get('/{account}/details', [ClinicUserController::class, 'show'])->whereNumber('account')->name('show');
         Route::middleware('can:'.Permission::MANAGE_CLINIC_USERS)->group(function () {
             Route::post('/', [ClinicUserController::class, 'store'])->name('store');
             Route::put('/{account}', [ClinicUserController::class, 'update'])->name('update');

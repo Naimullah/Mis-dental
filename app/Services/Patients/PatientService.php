@@ -7,6 +7,7 @@ use App\Models\ClinicBranch;
 use App\Models\Patient;
 use App\Models\Permission;
 use App\Models\User;
+use App\Policies\PatientBranchAccessPolicy;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
@@ -26,6 +27,7 @@ final class PatientService
         private readonly BranchMembershipAccess $access,
         private readonly PatientNumberAllocator $numbers,
         private readonly AuditTrail $audit,
+        private readonly PatientBranchAccessPolicy $grantPolicy,
     ) {}
 
     /**
@@ -61,7 +63,7 @@ final class PatientService
                 Permission::UPDATE_PATIENTS,
                 Permission::VIEW_SENSITIVE_PATIENT_DATA,
             );
-            $patient = $this->branchPatients($branch)->lockForUpdate()->findOrFail($patientId);
+            $patient = $this->grantPolicy->clinicalPatients($branch)->lockForUpdate()->findOrFail($patientId);
             if (in_array($patient->status, [PatientStatus::Deceased, PatientStatus::Merged], true)) {
                 throw ValidationException::withMessages(['status' => __('This patient record is closed for editing.')]);
             }
@@ -137,7 +139,7 @@ final class PatientService
 
     private function authorize(User $actor, ClinicBranch $branch, string ...$required): ClinicBranch
     {
-        $branch = ClinicBranch::query()->where('clinic_id', $branch->clinic_id)->findOrFail($branch->getKey());
+        $branch = ClinicBranch::query()->where('clinic_id', $branch->clinic_id)->whereKey($branch->id)->firstOrFail();
         $granted = $this->access->permissions($actor, $branch);
         abort_if(array_diff([Permission::VIEW_PATIENTS, ...$required], $granted) !== [], 403);
 
@@ -152,6 +154,10 @@ final class PatientService
             ->where('registered_at_branch_id', $branch->getKey());
     }
 
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
     private function demographics(array $validated): array
     {
         return array_intersect_key($validated, array_flip(self::DEMOGRAPHICS));

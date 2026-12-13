@@ -26,7 +26,9 @@ export default function CloseAccount() {
             <Heading
                 variant="small"
                 title={t('Close Account')}
-                description={t('Close your account and sign out on all devices.')}
+                description={t(
+                    'Close your account and sign out on all devices.',
+                )}
             />
             <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
                 <Dialog>
@@ -39,11 +41,11 @@ export default function CloseAccount() {
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogTitle>
-                            {t('Close your account?')}
-                        </DialogTitle>
+                        <DialogTitle>{t('Close your account?')}</DialogTitle>
                         <DialogDescription>
-                            {t('Your account and history will be retained. Enter your current password to confirm.')}
+                            {t(
+                                'Your account and history will be retained. Enter your current password to confirm.',
+                            )}
                         </DialogDescription>
 
                         <Form
@@ -70,8 +72,12 @@ export default function CloseAccount() {
                                             name="password"
                                             ref={passwordInput}
                                             placeholder={t('Password')}
-                                            showPasswordLabel={t('Show password')}
-                                            hidePasswordLabel={t('Hide password')}
+                                            showPasswordLabel={t(
+                                                'Show password',
+                                            )}
+                                            hidePasswordLabel={t(
+                                                'Hide password',
+                                            )}
                                             autoComplete="current-password"
                                         />
 

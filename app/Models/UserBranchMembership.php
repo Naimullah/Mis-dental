@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MembershipStatus;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * T04.01 membership of a clinic user in one branch for [starts_at, ends_at), stored in UTC.
  * Written only through BranchMembershipService; the database refuses deletes and identity changes.
+ *
+ * @property MembershipStatus $status
+ * @property bool $is_primary
+ * @property CarbonImmutable|null $ends_at
+ * @property int $clinic_id
+ * @property int $branch_id
+ * @property int $user_id
+ * @property CarbonImmutable $starts_at
  */
 class UserBranchMembership extends Model
 {

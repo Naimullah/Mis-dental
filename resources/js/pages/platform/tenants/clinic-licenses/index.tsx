@@ -567,7 +567,9 @@ function LicenseDialog({
                             }
                             className={selectClass}
                         >
-                            <option value="">{t('Choose a license type')}</option>
+                            <option value="">
+                                {t('Choose a license type')}
+                            </option>
                             {(license ? licenseTypes : types).map((type) => (
                                 <option key={type.id} value={type.id}>
                                     {type.name}

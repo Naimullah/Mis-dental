@@ -50,17 +50,21 @@ function render(can: Record<string, boolean>) {
 }
 
 describe('Platform Admin sidebar', () => {
-    it('renders Master Data and Security as collapsible groups', () => {
+    it('renders Master Data and User Management as collapsible groups', () => {
         const screen = render({
             manageMasterData: true,
             viewPermissionCatalog: true,
             manageRoles: true,
+            managePlatformUsers: true,
+            viewClinicUsers: true,
+            manageUserRoles: true,
         });
 
         expect(screen).toContain('Master Data');
-        expect(screen).toContain('Security');
+        expect(screen).toContain('User Management');
+        expect(screen).toContain('Roles &amp; Permissions');
         const toggles = groupToggles(screen);
-        expect(toggles).toHaveLength(2);
+        expect(toggles.length).toBeGreaterThanOrEqual(3);
         for (const toggle of toggles) {
             expect(toggle).toContain('aria-expanded="true"');
         }

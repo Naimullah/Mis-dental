@@ -82,7 +82,7 @@ class ClinicSettingsTest extends TestCase
             ->component('platform/tenants/clinic-settings/index')->has('clinics.data', 1));
         $this->get($path)->assertInertia(fn (Assert $page) => $page
             ->where('canManage', true)->where('settings.require_patient_grant', true));
-        $this->putJson($path, [...self::INPUT, 'clinic_id' => 50, 'require_patient_grant' => false, 'cross_branch_patient_access_enabled' => true])
+        $this->putJson($path, [...self::INPUT, 'clinic_id' => 50, 'require_patient_grant' => false, 'cross_branch_patient_access_enabled' => 'yes'])
             ->assertUnprocessable()->assertJsonValidationErrors(['clinic_id', 'require_patient_grant', 'cross_branch_patient_access_enabled']);
         $this->putJson($path, [...self::INPUT, 'appointment_buffer_minutes' => 121, 'default_paper_size' => 'A3'])
             ->assertUnprocessable()->assertJsonValidationErrors(['appointment_buffer_minutes', 'default_paper_size']);

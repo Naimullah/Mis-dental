@@ -9,6 +9,7 @@ Route::prefix('/platform/security/users')
     ->name('platform.security.users.')
     ->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::get('/{account}/details', [UserController::class, 'show'])->whereNumber('account')->name('show');
         Route::post('/', [UserController::class, 'store'])->name('store');
         Route::put('/{account}', [UserController::class, 'update'])->whereNumber('account')->name('update');
         Route::patch('/{account}/status', [UserController::class, 'status'])->whereNumber('account')->name('status');

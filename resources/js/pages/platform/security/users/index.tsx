@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
@@ -29,6 +29,7 @@ type Account = {
     last_login_at: string | null;
     email_verified_at: string | null;
     created_at: string | null;
+    assigned_roles: string | null;
     email_locked?: boolean;
 };
 type Locale = {
@@ -41,6 +42,7 @@ type Filters = {
     q: string;
     sort: Sort;
     status: 'all' | 'active' | 'inactive';
+    role: string | null;
     direction: 'asc' | 'desc';
 };
 
@@ -48,13 +50,16 @@ export default function PlatformUsers({
     accounts,
     filters,
     languageOptions,
+    roleOptions,
 }: {
     accounts: Paginated<Account>;
     filters: Filters;
     /** Not named `locales`: that shared prop feeds the interface language switcher. */
     languageOptions: Locale[];
+    roleOptions: { code: string; name: string }[];
 }) {
     const { t, locale } = useTrans();
+    const errors = usePage().props.errors;
     const [selected, setSelected] = useState<Account | null>(null);
     const [editor, setEditor] = useState<Account | 'new' | null>(null);
     const [statusTarget, setStatusTarget] = useState<Account | null>(null);
@@ -142,7 +147,42 @@ export default function PlatformUsers({
                     <option value="active">{t('Active')}</option>
                     <option value="inactive">{t('Inactive')}</option>
                 </select>
+                <select
+                    className={selectClass}
+                    value={filters.role ?? ''}
+                    aria-label={t('System role')}
+                    onChange={(event) =>
+                        visit({
+                            role: event.target.value || null,
+                        } as Partial<Filters>)
+                    }
+                >
+                    <option value="">{t('All roles')}</option>
+                    {roleOptions.map((role) => (
+                        <option key={role.code} value={role.code}>
+                            {role.code}
+                        </option>
+                    ))}
+                </select>
+                {(filters.q || filters.status !== 'all' || filters.role) && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() =>
+                            visit({
+                                q: '',
+                                status: 'all',
+                                role: null,
+                            })
+                        }
+                    >
+                        {t('Clear filters')}
+                    </Button>
+                )}
             </div>
+            {['q', 'status', 'role', 'sort', 'direction'].map((filter) => (
+                <InputError key={filter} message={errors?.[filter]} />
+            ))}
             {loading && (
                 <p role="status" className="text-sm text-muted-foreground">
                     {t('Loading…')}
@@ -191,6 +231,9 @@ export default function PlatformUsers({
                                 </th>
                             ))}
                             <th scope="col" className="px-3 py-2 text-start">
+                                {t('Assigned role')}
+                            </th>
+                            <th scope="col" className="px-3 py-2 text-start">
                                 {t('Actions')}
                             </th>
                         </tr>
@@ -216,6 +259,14 @@ export default function PlatformUsers({
                                 <td className="px-3 py-2">{status(account)}</td>
                                 <td className="px-3 py-2">
                                     {date(account.last_login_at)}
+                                </td>
+                                <td className="px-3 py-2">
+                                    <bdi dir="ltr">
+                                        {account.assigned_roles
+                                            ?.split(',')
+                                            .filter(Boolean)
+                                            .join(', ') || t('None')}
+                                    </bdi>
                                 </td>
                                 <td className="px-3 py-2">
                                     <div className="flex flex-wrap gap-2">
@@ -252,7 +303,7 @@ export default function PlatformUsers({
                         ))}
                         {accounts.data.length === 0 && (
                             <tr>
-                                <td colSpan={5} className="p-6 text-center">
+                                <td colSpan={6} className="p-6 text-center">
                                     {t('No users found.')}
                                 </td>
                             </tr>

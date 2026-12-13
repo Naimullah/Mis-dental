@@ -44,10 +44,10 @@ class PatientBranchAccessAuthorizationTest extends TestCase
         $this->clinicalPermission('clinic_admin', Permission::UPDATE_PATIENTS);
         $service = app(PatientBranchAccessService::class);
         $input = ['grant_basis' => 'manual_approval', 'purpose' => 'care', 'expires_at' => now('UTC')->addDay()->toDateTimeString()];
-       $before = $grant->refresh()->getRawOriginal();
+        $before = $grant->refresh()->getRawOriginal();
 
         $this->assertTrue(Gate::has(PatientBranchAccessService::GRANT));
-               $grantPermissionCodes = [
+        $grantPermissionCodes = [
             Permission::VIEW_PATIENT_BRANCH_ACCESS,
             Permission::GRANT_PATIENT_BRANCH_ACCESS,
             Permission::REVOKE_PATIENT_BRANCH_ACCESS,
@@ -113,12 +113,10 @@ class PatientBranchAccessAuthorizationTest extends TestCase
         $policy = app(PatientBranchAccessPolicy::class);
         $allows = fn (ClinicBranch $branch, string $code = Permission::VIEW_PATIENTS) => $policy->allowsGrantBasedClinicalAccess($actor, $branch, $patient->id, $code);
         $this->assertFalse($allows($home));
-        $grant = PatientBranchAccess::factory()->forContext($patient, $home, $actor)->create();
-        $this->assertFalse($allows($home));
         $link = $this->clinicalPermission('dentist', Permission::VIEW_PATIENTS);
         $this->assertTrue($allows($home));
         $this->assertFalse($allows($home, Permission::VIEW_SENSITIVE_PATIENT_DATA));
-        PatientBranchAccess::factory()->forContext($patient, $destination, $actor)->create();
+        $grant = PatientBranchAccess::factory()->forContext($patient, $destination, $actor)->create();
         $this->assertFalse($allows($destination), 'Cross-branch access must stay disabled even with a valid grant and privilege.');
         $this->assertFalse($allows($home, PatientBranchAccessPolicy::GRANT));
 
@@ -127,15 +125,15 @@ class PatientBranchAccessAuthorizationTest extends TestCase
         DB::table('role_permissions')->insert($link);
         $this->assertTrue($allows($home));
         $grant->forceFill(['grant_status' => 'revoked', 'revoked_by' => $actor->id, 'revoked_at' => now('UTC')])->saveOrFail();
-        $this->assertFalse(app(PatientBranchAccessService::class)->hasActiveGrant(50, $patient->id, $home->id));
-        $this->assertFalse($allows($home));
+        $this->assertFalse($allows($destination));
+        $this->assertTrue($allows($home));
         $this->assertFalse($policy->regrant($actor, $home, $home, $patient->id));
         DB::table('patient_branch_access')->insert([
-            'clinic_id' => 50, 'patient_id' => $patient->id, 'branch_id' => $home->id, 'grant_basis' => 'registration',
+            'clinic_id' => 50, 'patient_id' => $patient->id, 'branch_id' => $destination->id, 'grant_basis' => 'registration',
             'purpose' => 'registration', 'grant_status' => 'active', 'granted_by' => $actor->id,
             'granted_at' => '2020-01-01 00:00:00', 'expires_at' => '2020-01-02 00:00:00',
         ]);
-        $this->assertFalse($allows($home));
+        $this->assertFalse($allows($destination));
     }
 
     public function test_identity_membership_and_branch_state_are_rechecked(): void

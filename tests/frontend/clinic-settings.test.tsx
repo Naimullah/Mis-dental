@@ -52,11 +52,9 @@ describe('clinic settings form', () => {
             expect(html).toContain(
                 translate(translations, 'Patient access safeguards'),
             );
-            expect(
-                html.match(
-                    /<input[^>]*disabled=""[^>]*type="checkbox"|<input[^>]*type="checkbox"[^>]*disabled=""/g,
-                ),
-            ).toHaveLength(2);
+            expect(html.match(/aria-disabled="true"/g)?.length ?? 0).toBe(
+                canManage ? 0 : 2,
+            );
             expect(html.includes('type="submit"')).toBe(canManage);
             expect(html.includes('<fieldset disabled=""')).toBe(!canManage);
         },

@@ -1,8 +1,19 @@
 <?php
 
+use App\Http\Controllers\Platform\AdministratorBaselineController;
 use App\Http\Controllers\Platform\RolePermissionController;
 use App\Http\Middleware\AuditRefusedRolePermissionWrites;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('platform/security/administrator-baseline')
+    ->name('platform.security.administrator-baseline.')
+    ->middleware(['auth', 'verified', 'can:platform.role-permissions.manage', 'cache.headers:private;no_store'])
+    ->group(function (): void {
+        Route::get('/', [AdministratorBaselineController::class, 'show'])->name('show');
+        Route::post('/', [AdministratorBaselineController::class, 'store'])->name('store');
+        Route::post('/{batch}/approve', [AdministratorBaselineController::class, 'approve'])->whereUuid('batch')->name('approve');
+        Route::post('/{batch}/execute', [AdministratorBaselineController::class, 'execute'])->whereUuid('batch')->name('execute');
+    });
 
 Route::prefix('platform/security/role-permissions')
     ->name('platform.security.role-permissions.')

@@ -14,7 +14,15 @@ vi.mock('@/lib/i18n', () => ({
 }));
 
 const props = {
-    filters: { q: null, status: null, sort: 'name', direction: 'asc' },
+    filters: {
+        q: null,
+        status: null,
+        clinic_id: null,
+        branch_id: null,
+        role: null,
+        sort: 'name',
+        direction: 'asc',
+    },
     accounts: {
         data: [
             {
@@ -25,6 +33,11 @@ const props = {
                 locale_code: null,
                 is_active: true,
                 clinic_name: null,
+                branch_code: null,
+                membership_status: null,
+                system_role: null,
+                last_login_at: null,
+                memberships: [],
             },
         ],
         current_page: 1,
@@ -34,6 +47,12 @@ const props = {
     },
     languageOptions: [{ code: 'en', english_name: 'English' }],
     canManage: true,
+    clinicOptions: [{ id: 1, code: 'KBL', name: 'Khan Hospital' }],
+    branchOptions: [{ id: 1, code: 'MAIN', clinic_name: 'Khan Hospital' }],
+    roleOptions: [
+        { code: 'clinic_admin', name: 'Clinic Super Administrator' },
+        { code: 'clinic_sub_admin', name: 'Clinic Sub Administrator' },
+    ],
 };
 
 describe('clinic users', () => {

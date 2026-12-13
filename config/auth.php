@@ -3,6 +3,27 @@
 use App\Models\User;
 
 return [
+    /*
+    |--------------------------------------------------------------------------
+    | Local Development Authentication Relaxation
+    |--------------------------------------------------------------------------
+    |
+    | These options are effective only in the local environment. Production
+    | and every other environment force secure defaults regardless of the
+    | environment variables.
+    |
+    */
+    'local_development' => [
+        'require_email_verification' => strtolower((string) env('APP_ENV', 'production')) === 'local'
+            ? env('LOCAL_REQUIRE_EMAIL_VERIFICATION', true)
+            : true,
+        'require_mfa' => strtolower((string) env('APP_ENV', 'production')) === 'local'
+            ? env('LOCAL_REQUIRE_MFA', true)
+            : true,
+        'admin_baseline_auth_mode' => strtolower((string) env('APP_ENV', 'production')) === 'local'
+            ? strtolower((string) env('LOCAL_ADMIN_BASELINE_AUTH_MODE', 'disabled'))
+            : 'disabled',
+    ],
 
     /*
     |--------------------------------------------------------------------------

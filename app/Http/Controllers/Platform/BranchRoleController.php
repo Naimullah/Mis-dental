@@ -37,6 +37,7 @@ class BranchRoleController extends Controller
                 'status' => $membership->status->label(),
             ],
             'membershipsUrl' => $membershipsUrl,
+            'branchMembershipsUrl' => $membershipsUrl,
             'rolesUrl' => "{$membershipsUrl}/{$membership->id}/roles",
             'assignments' => $query->paginate($membership, $branch, $filters),
             'filters' => $filters,

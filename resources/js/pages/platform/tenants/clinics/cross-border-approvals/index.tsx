@@ -82,7 +82,10 @@ export default function CrossBorderApprovalsIndex({
         });
     }
 
-    function decide(row: Approval, decision: 'approved' | 'denied' | 'revoked') {
+    function decide(
+        row: Approval,
+        decision: 'approved' | 'denied' | 'revoked',
+    ) {
         if (window.confirm(t('Confirm this decision?'))) {
             router.patch(
                 `${url}/${row.id}/decision`,

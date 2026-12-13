@@ -5,6 +5,8 @@ namespace App\Http\Middleware;
 use App\Models\Locale;
 use App\Models\Permission;
 use App\Support\InterfaceLocales;
+use App\Models\ClinicBranch;
+use App\Services\Access\BranchMembershipAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
@@ -97,10 +99,55 @@ class HandleInertiaRequests extends Middleware
                 'manageUserRoles' => fn (): bool => $request->user()?->can(Permission::MANAGE_USER_ROLES) ?? false,
                 'viewAuditLogs' => fn (): bool => $request->user()?->can(Permission::VIEW_AUDIT_LOGS) ?? false,
                 'manageRolePermissions' => fn (): bool => $request->user()?->can('platform.role-permissions.manage') ?? false,
+                'clinicDashboard' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_DASHBOARD),
+                'clinicBranchDashboard' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_BRANCH_DASHBOARD),
+                'clinicUsersView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_USERS_SCOPED),
+                'clinicUsersCreate' => fn (): bool => $this->hasClinicPermission($request, Permission::CREATE_CLINIC_USERS_SCOPED),
+                'clinicBranchesView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_BRANCHES_SCOPED),
+                'clinicMembershipsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_MEMBERSHIPS_SCOPED),
+                'clinicSettingsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_SETTINGS_SCOPED),
             ],
+            'clinicContext' => function () use ($request): ?array {
+                $user = $request->user();
+                if (! $user || $user->scope !== 'clinic') {
+                    return null;
+                }
+                $branch = ClinicBranch::query()
+                    ->whereHas('memberships', fn ($membership) => $membership
+                        ->where('user_id', $user->id)
+                        ->where('status', 'active')
+                        ->whereNull('ends_at'))
+                    ->orderBy('is_main_branch', 'desc')
+                    ->orderBy('id')
+                    ->first();
+                if (! $branch) {
+                    return null;
+                }
+                $clinic = $branch->clinic;
+                return ['clinic_id' => $clinic->id, 'clinic_code' => $clinic->code, 'clinic_name' => $clinic->name,
+                    'branch_id' => $branch->id, 'branch_code' => $branch->code];
+            },
             'localeManagementUrl' => fn (): ?string => $this->localeManagementUrl($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    private function hasClinicPermission(Request $request, string $permission): bool
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return false;
+        }
+        $access = app(BranchMembershipAccess::class);
+        foreach (ClinicBranch::query()->whereHas('memberships', fn ($membership) => $membership
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->whereNull('ends_at'))->get() as $branch) {
+            if (in_array($permission, $access->permissions($user, $branch), true)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function localeManagementUrl(Request $request): ?string

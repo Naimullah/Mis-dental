@@ -65,6 +65,7 @@ class UserListingTest extends TestCase
         $this->account($scope, 'Charlie', 'c', 'b@sort.test');
 
         $this->assertSame(['a', 'b', 'c'], $this->usernames($url, 'zz-owner'));
+        $this->assertSame(['a', 'b', 'c'], $this->usernames($url.'?status=all', 'zz-owner'));
         $this->assertSame(['c', 'b', 'a'], $this->usernames($url.'?sort=name&direction=desc', 'zz-owner'));
         $this->assertSame(['b', 'c', 'a'], $this->usernames($url.'?sort=email', 'zz-owner'));
         $this->assertSame(['a'], $this->usernames($url.'?status=inactive', 'zz-owner'));

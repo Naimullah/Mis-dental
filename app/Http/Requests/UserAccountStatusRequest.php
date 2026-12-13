@@ -9,7 +9,7 @@ class UserAccountStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $scope = $this->routeIs('platform.tenants.clinic-users.*') ? 'clinic' : 'platform';
+        $scope = $this->routeIs('platform.tenants.clinic-users.*') || $this->routeIs('clinic.users.*') || $this->routeIs('clinic.branches.users.*') ? 'clinic' : 'platform';
         $account = $this->route('account');
 
         return $account instanceof User && $this->user()->can('update', [$account, $scope]);

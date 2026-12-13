@@ -10,14 +10,26 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 const props = {
-    genders: { data: [{ code: 'unknown', english_name: 'Unknown', is_active: true }], prev_page_url: null, next_page_url: '/next' },
-    filters: { q: '', state: 'all', sort: 'code', direction: 'asc', per_page: 25 },
+    genders: {
+        data: [{ code: 'unknown', english_name: 'Unknown', is_active: true }],
+        prev_page_url: null,
+        next_page_url: '/next',
+    },
+    filters: {
+        q: '',
+        state: 'all',
+        sort: 'code',
+        direction: 'asc',
+        per_page: 25,
+    },
     selected: null,
     base: '/platform/master-data/genders',
 };
 
 it('shows catalog actions only to maintainers and retains pagination', () => {
-    const viewer = renderToStaticMarkup(<Genders {...props} canManage={false} />);
+    const viewer = renderToStaticMarkup(
+        <Genders {...props} canManage={false} />,
+    );
     const manager = renderToStaticMarkup(<Genders {...props} canManage />);
     expect(viewer).toContain('href="/next"');
     expect(viewer).toContain('href="/platform/master-data/genders/unknown"');

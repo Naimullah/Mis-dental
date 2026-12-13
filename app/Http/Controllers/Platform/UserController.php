@@ -8,31 +8,76 @@ use App\Http\Requests\UserAccountStatusRequest;
 use App\Models\Locale;
 use App\Models\User;
 use App\Services\Users\PlatformAccounts;
+use App\Services\Access\PlatformAccess;
+use App\Models\Permission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class UserController extends Controller
 {
+    public function show(Request $request, User $account): \Inertia\Response
+    {
+        abort_unless($request->user()->can(Permission::MANAGE_USERS), 403);
+        abort_unless($account->scope === 'platform', 404);
+
+        $platform = app(PlatformAccess::class);
+        $platformRoles = $account->roles()->orderBy('code')->get(['roles.id', 'roles.code', 'roles.name']);
+        $audit = DB::table('audit_logs')
+            ->where('entity_type', 'user')
+            ->where('entity_id', (string) $account->id)
+            ->orderByDesc('occurred_at')->limit(50)
+            ->get(['action', 'entity_type', 'entity_id', 'occurred_at', 'actor_id', 'result', 'scope', 'source']);
+
+        return Inertia::render('platform/security/users/show', [
+            'account' => $account->only([
+                'id', 'username', 'name', 'email', 'scope', 'is_active',
+                'locale_code', 'last_login_at', 'email_verified_at', 'created_at', 'updated_at',
+            ]),
+            'roles' => $platformRoles,
+            'effectivePermissions' => $platform->permissionCodes($account),
+            'auditHistory' => $audit,
+        ]);
+    }
     public function index(Request $request): Response
     {
-        $search = $request->query('q');
-        $search = is_string($search) ? mb_substr(trim($search), 0, 120) : '';
-        $sort = match ($request->query('sort')) {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', Rule::in(['all', 'active', 'inactive'])],
+            'role' => ['nullable', 'string', 'max:64', Rule::exists('roles', 'code')->where('scope', 'platform')->whereNull('clinic_id')],
+            'sort' => ['nullable', 'string', 'max:32'],
+            'direction' => ['nullable', 'string', 'max:8'],
+        ], [
+            '*.exists' => __('Select an available filter option.'),
+            '*.in' => __('Select an available filter option.'),
+        ]) + [
+            'q' => null,
+            'status' => null,
+            'role' => null,
+            'sort' => 'name',
+            'direction' => 'asc',
+        ];
+        $search = is_string($filters['q']) ? mb_substr(trim($filters['q']), 0, 120) : '';
+        $sort = match ($filters['sort']) {
             'email' => 'email',
             'is_active' => 'is_active',
             'last_login_at' => 'last_login_at',
+            'username' => 'username',
             default => 'name',
         };
-        $status = match ($request->query('status')) {
-            'active' => 'active',
-            'inactive' => 'inactive',
-            default => 'all',
-        };
-        $direction = $request->query('direction') === 'desc' ? 'desc' : 'asc';
-        $query = User::query()->where('scope', 'platform');
+        $status = $filters['status'] ?? 'all';
+        $direction = $filters['direction'] === 'desc' ? 'desc' : 'asc';
+        $query = User::query()->where('scope', 'platform')
+            ->select(['id', 'username', 'name', 'email', 'scope', 'locale_code', 'is_active', 'last_login_at', 'email_verified_at', 'created_at'])
+            ->selectSub(DB::table('user_roles')
+                ->join('roles', 'roles.id', '=', 'user_roles.role_id')
+                ->whereColumn('user_roles.user_id', 'users.id')
+                ->where('roles.scope', 'platform')->whereNull('roles.clinic_id')
+                ->select(DB::raw("group_concat(roles.code, ',')"))->limit(1), 'assigned_roles');
         if ($search !== '') {
             $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(fn (Builder $matches) => $matches
@@ -43,11 +88,20 @@ class UserController extends Controller
         if ($status !== 'all') {
             $query->where('is_active', $status === 'active');
         }
+        if (filled($filters['role'])) {
+            $query->whereExists(fn ($role) => $role
+                ->select(DB::raw('1'))
+                ->from('user_roles')
+                ->join('roles', 'roles.id', '=', 'user_roles.role_id')
+                ->whereColumn('user_roles.user_id', 'users.id')
+                ->where('roles.scope', 'platform')->whereNull('roles.clinic_id')
+                ->where('roles.code', $filters['role']));
+        }
         if ($sort === 'last_login_at') {
             $query->orderByRaw('CASE WHEN last_login_at IS NULL THEN 1 ELSE 0 END');
         }
 
-        $filters = ['q' => $search, 'sort' => $sort, 'status' => $status, 'direction' => $direction];
+        $filters = ['q' => $search, 'sort' => $sort, 'status' => $status, 'role' => $filters['role'], 'direction' => $direction];
         $accounts = $query->orderBy($sort, $direction)->orderBy('id')->paginate(25, [
             'id', 'username', 'name', 'email', 'scope', 'locale_code', 'is_active', 'last_login_at',
             'email_verified_at', 'created_at',
@@ -58,6 +112,7 @@ class UserController extends Controller
         return Inertia::render('platform/security/users/index', [
             'accounts' => $accounts,
             'filters' => $filters,
+            'roleOptions' => DB::table('roles')->where('scope', 'platform')->whereNull('clinic_id')->orderBy('code')->get(['code', 'name']),
             // Not named "locales": that shared prop feeds the interface language switcher.
             'languageOptions' => Locale::query()->where('is_active', true)->orderBy('code')->get(['code', 'native_name', 'english_name']),
         ]);

@@ -45,7 +45,9 @@ function render(sort: 'assigned_at' | 'user' | 'role', dir: 'asc' | 'desc') {
                 prev_page_url: null,
                 next_page_url: null,
             }}
-            roleOptions={[{ id: 3, name: 'Support desk', code: 'support_desk' }]}
+            roleOptions={[
+                { id: 3, name: 'Support desk', code: 'support_desk' },
+            ]}
             userOptions={[{ id: 7, name: 'Zahra Ahmadi', username: 'zahra' }]}
             filters={{
                 role_id: '',

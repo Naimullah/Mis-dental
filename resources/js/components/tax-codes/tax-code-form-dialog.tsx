@@ -56,8 +56,7 @@ export function TaxCodeFormDialog({
         country_code: country,
         code: taxCode?.code ?? '',
         description: taxCode?.description ?? '',
-        rate_percent:
-            isEdit && taxCode ? trimRate(taxCode.rate_percent) : '',
+        rate_percent: isEdit && taxCode ? trimRate(taxCode.rate_percent) : '',
         effective_from: isEdit && taxCode ? taxCode.effective_from : today,
         effective_to: isEdit && taxCode ? (taxCode.effective_to ?? '') : '',
     });

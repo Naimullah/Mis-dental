@@ -76,13 +76,14 @@ class BranchRoleAssignments
 
         DB::transaction(function () use ($clinic, $branch, $membershipId, $operation): void {
             $clinic = Clinic::query()->lockForUpdate()->findOrFail($clinic->id);
-            $branch = $clinic->branches()->lockForUpdate()->findOrFail($branch->id);
-            $membership = $branch->memberships()->where('clinic_id', $clinic->id)->lockForUpdate()->findOrFail($membershipId);
+            $resolvedBranch = $clinic->branches()->lockForUpdate()->findOrFail($branch->id);
+            abort_unless($resolvedBranch instanceof ClinicBranch, 404);
+            $membership = $resolvedBranch->memberships()->where('clinic_id', $clinic->id)->lockForUpdate()->findOrFail($membershipId);
             if ($membership->status === MembershipStatus::Revoked) {
                 throw ValidationException::withMessages(['role_id' => __('A revoked membership cannot be changed.')]);
             }
 
-            $operation($clinic, $branch, $membership);
+            $operation($clinic, $resolvedBranch, $membership);
         });
     }
 

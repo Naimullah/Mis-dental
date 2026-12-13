@@ -33,16 +33,21 @@ const weekdays = [
 const base = {
     clinic: { id: 1, name: 'Smile Dental' },
     branch: { id: 2, name: 'Main', time_zone: 'Asia/Kabul' },
-    branchWorkingHoursUrl: '/platform/tenants/clinics/1/branches/2/working-hours',
+    branchWorkingHoursUrl:
+        '/platform/tenants/clinics/1/branches/2/working-hours',
     weekdays,
-    shifts: [{ weekday: 0, shift_no: 1, opens_at: '08:00', closes_at: '12:00' }],
+    shifts: [
+        { weekday: 0, shift_no: 1, opens_at: '08:00', closes_at: '12:00' },
+    ],
     maxShifts: 4,
     canManage: true,
 };
 
 describe('branch working hours page', () => {
     it('shows every weekday, the time zone and editing controls for managers', () => {
-        const html = renderToStaticMarkup(<BranchWorkingHoursIndex {...base} />);
+        const html = renderToStaticMarkup(
+            <BranchWorkingHoursIndex {...base} />,
+        );
         for (const day of weekdays) {
             expect(html).toContain(day.label);
         }

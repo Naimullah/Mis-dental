@@ -55,7 +55,10 @@ export default function BranchRolesIndex({
     return (
         <div dir={direction} className="space-y-4 p-4">
             <Head title={t('Branch roles')} />
-            <Link className="underline underline-offset-2" href={membershipsUrl}>
+            <Link
+                className="underline underline-offset-2"
+                href={membershipsUrl}
+            >
                 {t('Back to memberships')}
             </Link>
             <Heading

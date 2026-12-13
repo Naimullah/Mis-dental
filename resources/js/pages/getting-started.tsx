@@ -19,10 +19,13 @@ export default function GettingStarted({
     const { t } = useTrans();
     const [busy, setBusy] = useState<string | null>(null);
     const done = steps.filter((step) => step.completed_at !== null).length;
-    const percent = steps.length === 0 ? 0 : Math.round((done / steps.length) * 100);
+    const percent =
+        steps.length === 0 ? 0 : Math.round((done / steps.length) * 100);
 
     useEffect(() => {
-        setLayoutProps({ breadcrumbs: [{ title: t('Getting started'), href: URL }] });
+        setLayoutProps({
+            breadcrumbs: [{ title: t('Getting started'), href: URL }],
+        });
     }, [t]);
 
     const toggle = (step: GuideStep) => {
@@ -53,8 +56,14 @@ export default function GettingStarted({
                 ) : (
                     <>
                         <div className="flex flex-col gap-2">
-                            <p className="text-sm text-muted-foreground" aria-live="polite">
-                                {t(':done of :total steps done', { done, total: steps.length })}
+                            <p
+                                className="text-sm text-muted-foreground"
+                                aria-live="polite"
+                            >
+                                {t(':done of :total steps done', {
+                                    done,
+                                    total: steps.length,
+                                })}
                             </p>
                             <div
                                 className="h-2 w-full overflow-hidden rounded-full bg-muted"
@@ -64,7 +73,10 @@ export default function GettingStarted({
                                 aria-valuenow={percent}
                                 aria-label={t('Progress')}
                             >
-                                <div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} />
+                                <div
+                                    className="h-full bg-primary transition-all"
+                                    style={{ width: `${percent}%` }}
+                                />
                             </div>
                         </div>
 
@@ -74,29 +86,45 @@ export default function GettingStarted({
                                 const Icon = complete ? CheckCircle2 : Circle;
 
                                 return (
-                                    <li key={step.step_code} className="flex gap-3 rounded-lg border p-4">
+                                    <li
+                                        key={step.step_code}
+                                        className="flex gap-3 rounded-lg border p-4"
+                                    >
                                         <Icon
                                             className={`mt-0.5 size-5 shrink-0 ${complete ? 'text-primary' : 'text-muted-foreground'}`}
                                             aria-hidden
                                         />
                                         <div className="flex flex-1 flex-col gap-1">
                                             <h3 className="font-medium">
-                                                <span className="text-muted-foreground">{index + 1}. </span>
-                                                <bdi lang={step.locale_code}>{step.title}</bdi>
+                                                <span className="text-muted-foreground">
+                                                    {index + 1}.{' '}
+                                                </span>
+                                                <bdi lang={step.locale_code}>
+                                                    {step.title}
+                                                </bdi>
                                             </h3>
-                                            <p className="text-sm whitespace-pre-wrap text-muted-foreground" lang={step.locale_code}>
+                                            <p
+                                                className="text-sm whitespace-pre-wrap text-muted-foreground"
+                                                lang={step.locale_code}
+                                            >
                                                 <bdi>{step.description}</bdi>
                                             </p>
                                         </div>
                                         {canTrack && (
                                             <Button
-                                                variant={complete ? 'outline' : 'default'}
+                                                variant={
+                                                    complete
+                                                        ? 'outline'
+                                                        : 'default'
+                                                }
                                                 size="sm"
                                                 disabled={busy !== null}
                                                 aria-pressed={complete}
                                                 onClick={() => toggle(step)}
                                             >
-                                                {complete ? t('Mark as not done') : t('Mark as done')}
+                                                {complete
+                                                    ? t('Mark as not done')
+                                                    : t('Mark as done')}
                                             </Button>
                                         )}
                                     </li>

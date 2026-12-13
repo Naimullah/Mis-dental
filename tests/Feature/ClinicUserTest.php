@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Permission;
 use App\Models\User;
 use App\Services\Permissions\PermissionCatalog;
+use App\Services\Roles\RoleCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +94,99 @@ class ClinicUserTest extends TestCase
             }
         }
         $this->assertGreaterThan(100, $checked);
+    }
+
+    public function test_unassigned_clinic_user_is_listed_without_assuming_a_clinic(): void
+    {
+        app(PermissionCatalog::class)->sync(true);
+        $unassigned = User::factory()->create([
+            'scope' => 'clinic',
+            'username' => 'naimullah',
+            'name' => 'naim',
+        ]);
+
+        $this->actingAs($this->owner)->get(self::URL)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('accounts.data.0.id', $unassigned->id)
+                ->where('accounts.data.0.memberships', [])
+                ->where('accounts.data.0.clinic_name', null)
+                ->where('accounts.data.0.branch_code', null)
+                ->where('accounts.data.0.system_role', null));
+    }
+
+    public function test_clinic_listing_includes_membership_role_branch_and_filters(): void
+    {
+        app(PermissionCatalog::class)->sync(true);
+        app(RoleCatalog::class)->sync(true);
+        $this->ensureClinic(50);
+        DB::table('countries')->insertOrIgnore([
+            'iso2' => 'AF', 'iso3' => 'AFG', 'english_name' => 'Afghanistan', 'is_active' => true,
+        ]);
+        DB::table('currencies')->insertOrIgnore([
+            'code' => 'AFN', 'english_name' => 'Afghani', 'minor_units' => 2, 'is_active' => true,
+        ]);
+        $entity = DB::table('clinic_legal_entities')->insertGetId([
+            'clinic_id' => 50, 'country_code' => 'AF', 'legal_name' => 'Test clinic',
+            'registration_number' => '50', 'registration_status' => 'registered',
+            'registered_at' => '2026-01-01', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $branch = DB::table('clinic_branches')->insertGetId([
+            'clinic_id' => 50, 'code' => 'MAIN', 'name' => 'Main',
+            'is_main_branch' => true, 'status' => 'active',
+            'legal_entity_id' => $entity,
+            'country_iso2' => 'AF', 'currency_code' => 'AFN',
+            'time_zone' => 'Asia/Kabul', 'default_locale_code' => 'en',
+        ]);
+        $super = User::factory()->create(['scope' => 'clinic', 'name' => 'Clinic Super Administrator']);
+        $sub = User::factory()->create(['scope' => 'clinic', 'name' => 'Clinic Sub Administrator']);
+        $membershipSuper = DB::table('user_branch_memberships')->insertGetId([
+            'user_id' => $super->id, 'clinic_id' => 50, 'branch_id' => $branch,
+            'status' => 'active', 'is_primary' => true,
+            'starts_at' => now()->subDay()->utc()->format('Y-m-d H:i:s'),
+        ]);
+        $membershipSub = DB::table('user_branch_memberships')->insertGetId([
+            'user_id' => $sub->id, 'clinic_id' => 50, 'branch_id' => $branch,
+            'status' => 'active', 'is_primary' => true,
+            'starts_at' => now()->subDay()->utc()->format('Y-m-d H:i:s'),
+        ]);
+        $superRole = DB::table('roles')->where('code', 'clinic_admin')->value('id');
+        $subRole = DB::table('roles')->where('code', 'clinic_sub_admin')->value('id');
+        DB::table('user_branch_roles')->insert([
+            ['membership_id' => $membershipSuper, 'role_id' => $superRole, 'assigned_at' => now(), 'assigned_by' => $this->owner->id],
+            ['membership_id' => $membershipSub, 'role_id' => $subRole, 'assigned_at' => now(), 'assigned_by' => $this->owner->id],
+        ]);
+
+        $secondBranch = DB::table('clinic_branches')->insertGetId([
+            'clinic_id' => 50, 'code' => 'SECOND', 'name' => 'Second',
+        ]);
+        $secondMembership = DB::table('user_branch_memberships')->insertGetId([
+            'user_id' => $super->id, 'clinic_id' => 50, 'branch_id' => $secondBranch,
+            'status' => 'suspended', 'is_primary' => false,
+            'starts_at' => now()->subDay()->utc()->format('Y-m-d H:i:s'),
+        ]);
+        DB::table('user_branch_roles')->insert([
+            'membership_id' => $secondMembership, 'role_id' => $subRole,
+            'assigned_at' => now(), 'assigned_by' => $this->owner->id,
+        ]);
+
+        $this->actingAs($this->owner)->get(self::URL.'?clinic_id=50&branch_id='.$secondBranch.'&role=clinic_admin')
+            ->assertInertia(fn (Assert $page) => $page->has('accounts.data', 0));
+
+        $this->actingAs($this->owner)->get(self::URL.'?clinic_id=50&branch_id='.$branch.'&role=clinic_admin')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('accounts.data', 1)
+                ->where('accounts.data.0.id', $super->id)
+                ->where('accounts.data.0.branch_code', 'MAIN')
+                ->where('accounts.data.0.system_role', 'clinic_admin')
+                ->where('accounts.data.0.membership_status', 'active')
+                ->has('accounts.data.0.memberships', 2)
+                ->where('accounts.data.0.memberships.1.membership_status', 'suspended')
+                ->where('accounts.data.0.memberships.1.roles', ['clinic_sub_admin'])
+                ->where('accounts.data.0.memberships.1.roles_url', "/platform/tenants/clinics/50/branches/{$secondBranch}/memberships/{$secondMembership}/roles"));
+
+        $this->getJson(self::URL.'?role=unknown&clinic_id=999999&branch_id=999999&sort=unknown&direction=unknown')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['role', 'clinic_id', 'branch_id', 'sort', 'direction']);
     }
 
     public function test_an_account_belongs_to_one_clinic(): void

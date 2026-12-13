@@ -95,11 +95,12 @@ final class PatientBranchAccessService
         return PatientBranchAccess::query()->where('clinic_id', $clinicId)->where('branch_id', $operatingBranchId)->findOrFail($grantId);
     }
 
-    public function revoke(int $clinicId, int $operatingBranchId, int $grantId): PatientBranchAccess
+    public function revoke(int $clinicId, int $operatingBranchId, int $grantId, ?int $patientId = null): PatientBranchAccess
     {
-        return $this->write(function () use ($clinicId, $operatingBranchId, $grantId): PatientBranchAccess {
+        return $this->write(function () use ($clinicId, $operatingBranchId, $grantId, $patientId): PatientBranchAccess {
             [$actor, $operating] = $this->context($clinicId, $operatingBranchId, self::REVOKE);
-            $grant = PatientBranchAccess::query()->where('clinic_id', $clinicId)->find($grantId);
+            $grant = PatientBranchAccess::query()->where('clinic_id', $clinicId)
+                ->when($patientId !== null, fn (Builder $query) => $query->where('patient_id', $patientId))->find($grantId);
             // The destination may be closed. Authority comes from the operating/home branch.
             $this->authorize($actor, self::REVOKE, [$operating, $grant]);
             abort_if($grant === null, 403);
@@ -123,13 +124,7 @@ final class PatientBranchAccessService
      */
     public function hasActiveGrant(int $clinicId, int $patientId, int $branchId): bool
     {
-        $now = $this->now()->toDateTimeString();
-
-        return $this->scope($clinicId, $patientId, $branchId)
-            ->where('grant_status', 'active')->where('granted_at', '<=', $now)
-            ->whereNull('revoked_by')->whereNull('revoked_at')
-            ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', $now))
-            ->exists();
+        return $this->scope($clinicId, $patientId, $branchId)->effective()->exists();
     }
 
     public function update(): never
@@ -142,7 +137,7 @@ final class PatientBranchAccessService
     {
         $sessionActor = Auth::user();
         abort_unless(Gate::has($ability) && $sessionActor instanceof User && $sessionActor->exists, 403);
-        $actor = User::query()->where('scope', 'clinic')->where('is_active', true)->find($sessionActor->getKey());
+        $actor = User::query()->where('scope', 'clinic')->where('is_active', true)->whereKey($sessionActor->getKey())->first();
         abort_if($actor === null, 403);
         $branch = $this->branch($clinicId, $operatingBranchId);
         abort_unless($this->membership->allows($actor, $branch), 403);
@@ -150,6 +145,7 @@ final class PatientBranchAccessService
         return [$actor, $branch];
     }
 
+    /** @param list<mixed> $arguments */
     private function authorize(User $actor, string $ability, array $arguments): void
     {
         Gate::forUser($actor)->authorize($ability, $arguments);
@@ -166,7 +162,10 @@ final class PatientBranchAccessService
         return PatientBranchAccess::query()->where(['clinic_id' => $clinicId, 'patient_id' => $patientId, 'branch_id' => $branchId]);
     }
 
-    /** @return array{string, string, string} */
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array{string, string, string}
+     */
     private function issuance(array $attributes, CarbonImmutable $now): array
     {
         if (array_diff_key($attributes, array_flip(['grant_basis', 'purpose', 'expires_at'])) !== []) {

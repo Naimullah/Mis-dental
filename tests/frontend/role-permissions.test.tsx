@@ -92,14 +92,16 @@ describe('Role permissions screen', () => {
     it('renders expired history separately with its own pagination', () => {
         const screen = render({
             history: {
-                data: [{
-                    id: 8,
-                    code: permission.code,
-                    operation: 'assign',
-                    status: 'pending',
-                    expires_at: review.expires_at,
-                    expired: true,
-                }],
+                data: [
+                    {
+                        id: 8,
+                        code: permission.code,
+                        operation: 'assign',
+                        status: 'pending',
+                        expires_at: review.expires_at,
+                        expired: true,
+                    },
+                ],
                 current_page: 1,
                 last_page: 2,
                 from: 1,

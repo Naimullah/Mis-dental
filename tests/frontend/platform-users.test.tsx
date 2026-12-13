@@ -30,6 +30,7 @@ const account = {
     last_login_at: null,
     email_verified_at: null,
     created_at: null,
+    assigned_roles: 'platform_admin',
 };
 const render = (data = [account], lastPage = 2) =>
     renderToStaticMarkup(
@@ -47,9 +48,13 @@ const render = (data = [account], lastPage = 2) =>
                 q: 'zah',
                 sort: 'email',
                 status: 'active',
+                role: null,
                 direction: 'desc',
             }}
             languageOptions={[]}
+            roleOptions={[
+                { code: 'platform_admin', name: 'Platform Administrator' },
+            ]}
         />,
     );
 

@@ -171,6 +171,17 @@ class Permission extends Model
     public const MANAGE_GENDERS = 'platform.genders.manage';
 
     public const VIEW_BRANCH_GENDERS = 'clinic.genders.view';
+    public const VIEW_CLINIC_DASHBOARD = 'clinic.dashboard.view';
+    public const VIEW_CLINIC_BRANCH_DASHBOARD = 'clinic.branch.dashboard.view';
+    public const VIEW_CLINIC_USERS_SCOPED = 'clinic.users.view';
+    public const CREATE_CLINIC_USERS_SCOPED = 'clinic.users.create';
+    public const UPDATE_CLINIC_USERS_SCOPED = 'clinic.users.update';
+    public const UPDATE_CLINIC_USER_STATUS_SCOPED = 'clinic.users.status';
+    public const VIEW_CLINIC_BRANCHES_SCOPED = 'clinic.branches.view';
+    public const VIEW_CLINIC_MEMBERSHIPS_SCOPED = 'clinic.memberships.view';
+    public const MANAGE_CLINIC_MEMBERSHIPS_SCOPED = 'clinic.memberships.manage';
+    public const VIEW_CLINIC_SETTINGS_SCOPED = 'clinic.settings.view';
+    public const UPDATE_CLINIC_SETTINGS_SCOPED = 'clinic.settings.update';
 
     public const VIEW_PATIENTS = 'clinic.patients.view';
 

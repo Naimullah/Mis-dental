@@ -50,6 +50,12 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTrans } from '@/lib/i18n';
 import { dashboard } from '@/routes';
+import { index as permissionsIndex } from '@/routes/platform/security/permissions';
+import { index as rolePermissionsIndex } from '@/routes/platform/security/role-permissions';
+import { index as rolesIndex } from '@/routes/platform/security/roles';
+import { index as userRolesIndex } from '@/routes/platform/security/user-roles';
+import { index as platformUsersIndex } from '@/routes/platform/security/users';
+import { index as clinicUsersIndex } from '@/routes/platform/tenants/clinic-users';
 import type { NavItem } from '@/types';
 
 const footerNavItems: NavItem[] = [
@@ -181,9 +187,50 @@ export function AppSidebar() {
         branchSupportedLocalesUrl,
         branchSettingsUrl,
         branchTranslationsUrl,
+        clinicContext,
         auth,
     } = usePage().props;
     const { t, isRtl } = useTrans();
+    const clinicManagementItems: NavItem[] = clinicContext
+        ? [
+              ...(can?.clinicDashboard
+                  ? [
+                        {
+                            title: t('Clinic dashboard'),
+                            href: `/clinic/${clinicContext.clinic_id}/dashboard`,
+                            icon: LayoutGrid,
+                        },
+                    ]
+                  : []),
+              ...(can?.clinicUsersView
+                  ? [
+                        {
+                            title: t('Clinic users'),
+                            href: `/clinic/${clinicContext.clinic_id}/users`,
+                            icon: UsersRound,
+                        },
+                    ]
+                  : []),
+              ...(can?.clinicBranchDashboard
+                  ? [
+                        {
+                            title: t('Branch dashboard'),
+                            href: `/clinic/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/dashboard`,
+                            icon: LayoutGrid,
+                        },
+                    ]
+                  : []),
+              ...(can?.clinicUsersView
+                  ? [
+                        {
+                            title: t('Assigned branch users'),
+                            href: `/clinic/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/users`,
+                            icon: UsersRound,
+                        },
+                    ]
+                  : []),
+          ]
+        : [];
 
     const mainNavItems: NavItem[] = [
         {
@@ -253,36 +300,54 @@ export function AppSidebar() {
           ]
         : [];
 
-    const securityItems: NavItem[] = can?.viewPermissionCatalog
-        ? [
-              {
-                  title: t('Permissions'),
-                  href: '/platform/security/permissions',
-                  icon: ShieldCheck,
-              },
-          ]
-        : [];
+    const securityItems: NavItem[] = [];
+    const userManagementItems: NavItem[] = [];
+    const rolesPermissionsItems: NavItem[] = [];
 
     if (can?.managePlatformUsers) {
-        securityItems.push({
-            title: t('Users'),
-            href: '/platform/security/users',
+        userManagementItems.push({
+            title: t('Platform users'),
+            href: platformUsersIndex.url(),
             icon: Users,
         });
     }
 
-    if (can?.viewRoles || can?.manageRoles) {
-        securityItems.push({
-            title: t('Roles'),
-            href: '/platform/security/roles',
-            icon: UserCog,
+    if (can?.viewClinicUsers) {
+        userManagementItems.push({
+            title: t('Clinic users'),
+            href: clinicUsersIndex.url(),
+            icon: UsersRound,
+        });
+    }
+
+    if (branchMembershipsUrl && can?.viewBranchMemberships) {
+        userManagementItems.push({
+            title: t('Branch memberships'),
+            href: branchMembershipsUrl,
+            icon: ListChecks,
         });
     }
 
     if (can?.manageUserRoles) {
-        securityItems.push({
+        userManagementItems.push({
             title: t('User roles'),
-            href: '/platform/security/user-roles',
+            href: userRolesIndex.url(),
+            icon: ShieldCheck,
+        });
+    }
+
+    if (can?.viewRoles || can?.manageRoles) {
+        rolesPermissionsItems.push({
+            title: t('Roles'),
+            href: rolesIndex.url(),
+            icon: UserCog,
+        });
+    }
+
+    if (can?.viewPermissionCatalog) {
+        rolesPermissionsItems.push({
+            title: t('Permissions'),
+            href: permissionsIndex.url(),
             icon: ShieldCheck,
         });
     }
@@ -297,9 +362,9 @@ export function AppSidebar() {
     }
 
     if (can?.manageRolePermissions) {
-        securityItems.push({
+        rolesPermissionsItems.push({
             title: t('Role permissions'),
-            href: '/platform/security/role-permissions',
+            href: rolePermissionsIndex.url(),
             icon: ShieldCheck,
             prefetch: false,
         });
@@ -320,14 +385,6 @@ export function AppSidebar() {
             title: t('Clinic subscriptions'),
             href: clinicSubscriptionsUrl,
             icon: Coins,
-        });
-    }
-
-    if (can?.viewClinicUsers) {
-        tenantItems.push({
-            title: t('Clinic users'),
-            href: '/platform/tenants/clinic-users',
-            icon: UsersRound,
         });
     }
 
@@ -470,13 +527,6 @@ export function AppSidebar() {
             icon: Languages,
         });
     }
-    if (can?.viewBranchMemberships && branchMembershipsUrl) {
-        tenantItems.push({
-            title: t('Branch memberships'),
-            href: branchMembershipsUrl,
-            icon: ListChecks,
-        });
-    }
     if (can?.viewBranchClosures && branchClosuresUrl) {
         tenantItems.push({
             title: t('Branch closures'),
@@ -608,14 +658,25 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                {clinicManagementItems.length > 0 && (
+                    <NavGroup
+                        id="clinic-management"
+                        label={t('Clinic Management')}
+                        items={clinicManagementItems}
+                    />
+                )}
                 {(masterDataItems.length > 0 ||
                     securityItems.length > 0 ||
+                    userManagementItems.length > 0 ||
+                    rolesPermissionsItems.length > 0 ||
                     tenantItems.length > 0) && (
                     <section aria-label={t('Platform Admin')}>
                         {(localeManagementUrl ||
                             can?.viewTeeth ||
                             can?.viewToothNumbering ||
                             securityItems.length > 0 ||
+                            userManagementItems.length > 0 ||
+                            rolesPermissionsItems.length > 0 ||
                             tenantItems.length > 0) && (
                             <p className="px-4 pt-2 text-sm font-medium group-data-[collapsible=icon]:hidden">
                                 {t('Platform Admin')}
@@ -640,6 +701,20 @@ export function AppSidebar() {
                                 id="security"
                                 label={t('Security')}
                                 items={securityItems}
+                            />
+                        )}
+                        {userManagementItems.length > 0 && (
+                            <NavGroup
+                                id="user-management"
+                                label={t('User Management')}
+                                items={userManagementItems}
+                            />
+                        )}
+                        {rolesPermissionsItems.length > 0 && (
+                            <NavGroup
+                                id="roles-permissions"
+                                label={t('Roles & Permissions')}
+                                items={rolesPermissionsItems}
                             />
                         )}
                     </section>

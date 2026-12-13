@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -41,9 +42,12 @@ export default function ClinicSettingsShow({
     canManage: boolean;
 }) {
     const { t, direction } = useTrans();
+    const [submitError, setSubmitError] = useState('');
     const form = useForm({
         online_booking_enabled: settings.online_booking_enabled,
         patient_portal_enabled: settings.patient_portal_enabled,
+        cross_branch_patient_access_enabled:
+            settings.cross_branch_patient_access_enabled,
         appointment_buffer_minutes: String(settings.appointment_buffer_minutes),
         default_dental_numbering_code: settings.default_dental_numbering_code,
         default_paper_size: settings.default_paper_size,
@@ -62,8 +66,39 @@ export default function ClinicSettingsShow({
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (canManage && !form.processing) {
+                        const enabled =
+                            form.data.cross_branch_patient_access_enabled;
+                        if (
+                            enabled !==
+                                settings.cross_branch_patient_access_enabled &&
+                            !window.confirm(
+                                t(
+                                    enabled
+                                        ? 'Enable cross-branch patient access?'
+                                        : 'Disable cross-branch patient access?',
+                                ),
+                            )
+                        )
+                            return;
                         form.put(`${url}/${clinic.id}`, {
                             preserveScroll: true,
+                            onStart: () => setSubmitError(''),
+                            onHttpException: (response) => {
+                                setSubmitError(
+                                    t(
+                                        response.status === 403
+                                            ? 'Access denied'
+                                            : 'Clinic settings could not be saved.',
+                                    ),
+                                );
+                                return false;
+                            },
+                            onNetworkError: () => {
+                                setSubmitError(
+                                    t('Clinic settings could not be saved.'),
+                                );
+                                return false;
+                            },
                         });
                     }
                 }}
@@ -78,6 +113,10 @@ export default function ClinicSettingsShow({
                                 <label className="flex items-center gap-2">
                                     <input
                                         type="checkbox"
+                                        disabled={!canManage || form.processing}
+                                        aria-disabled={
+                                            !canManage || form.processing
+                                        }
                                         checked={form.data[field]}
                                         onChange={(event) =>
                                             form.setData(
@@ -157,16 +196,48 @@ export default function ClinicSettingsShow({
                     <legend className="px-1 text-sm font-medium">
                         {t('Patient access safeguards')}
                     </legend>
-                    <label className="flex items-center gap-2">
-                        <input
-                            type="checkbox"
-                            disabled
-                            checked={
-                                settings.cross_branch_patient_access_enabled
-                            }
-                        />
-                        {t('Cross-branch patient access')}
-                    </label>
+                    {canManage ? (
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                disabled={form.processing}
+                                checked={
+                                    form.data
+                                        .cross_branch_patient_access_enabled
+                                }
+                                onChange={(event) =>
+                                    form.setData(
+                                        'cross_branch_patient_access_enabled',
+                                        event.currentTarget.checked,
+                                    )
+                                }
+                                aria-describedby="cross-branch-patient-explanation"
+                            />
+                            {t('Cross-branch patient access')}
+                        </label>
+                    ) : (
+                        <div className="flex items-center justify-between gap-2">
+                            <span>{t('Cross-branch patient access')}</span>
+                            <span>
+                                {t(
+                                    settings.cross_branch_patient_access_enabled
+                                        ? 'Enabled'
+                                        : 'Disabled',
+                                )}
+                            </span>
+                        </div>
+                    )}
+                    <p
+                        id="cross-branch-patient-explanation"
+                        className="text-sm text-muted-foreground"
+                    >
+                        {t(
+                            'Staff need branch membership, clinical permissions, and an active patient grant to access a patient from another branch.',
+                        )}
+                    </p>
+                    <InputError
+                        message={errors.cross_branch_patient_access_enabled}
+                    />
                     <label className="flex items-center gap-2">
                         <input
                             type="checkbox"
@@ -177,6 +248,11 @@ export default function ClinicSettingsShow({
                     </label>
                 </fieldset>
                 <InputError message={errors.status} />
+                {submitError && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {submitError}
+                    </p>
+                )}
                 {canManage && (
                     <Button type="submit" disabled={form.processing}>
                         {t('Save')}

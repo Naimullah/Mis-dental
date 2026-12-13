@@ -2,6 +2,11 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import ContactMethods from '@/components/patients/contact-methods';
+import type {
+    ContactFilters,
+    ContactPage,
+} from '@/components/patients/contact-methods';
 import { Button } from '@/components/ui/button';
 import { useTrans } from '@/lib/i18n';
 import {
@@ -18,7 +23,17 @@ export default function PatientProfile({
     canUpdate,
     canViewSensitive,
     patient,
-}: Context & { patient: Patient }) {
+    isHomeBranch = true,
+    branchAccessUrl,
+    contactMethods,
+    contactFilters = {},
+}: Context & {
+    patient: Patient;
+    isHomeBranch?: boolean;
+    branchAccessUrl?: string | null;
+    contactMethods?: ContactPage;
+    contactFilters?: ContactFilters;
+}) {
     const { t, direction } = useTrans();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -56,6 +71,13 @@ export default function PatientProfile({
                 {t('Back to patients')}
             </Link>
             <Heading title={t('Patient profile')} />
+            {branchAccessUrl && (
+                <Button asChild variant="outline">
+                    <Link href={branchAccessUrl}>
+                        {t('Patient branch access')}
+                    </Link>
+                </Button>
+            )}
             <dl className="grid gap-3 sm:grid-cols-2">
                 <div>
                     <dt>{t('Patient number')}</dt>
@@ -99,33 +121,44 @@ export default function PatientProfile({
                             </Link>
                         </Button>
                     )}
-                    {patient.status === 'active' ? (
+                    {isHomeBranch &&
+                        (patient.status === 'active' ? (
+                            <Button
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => transition('deactivate')}
+                            >
+                                {t('Deactivate')}
+                            </Button>
+                        ) : (
+                            <Button
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => transition('reactivate')}
+                            >
+                                {t('Reactivate')}
+                            </Button>
+                        ))}
+                    {isHomeBranch && (
                         <Button
-                            variant="outline"
+                            variant="destructive"
                             disabled={busy}
-                            onClick={() => transition('deactivate')}
+                            onClick={() => transition('mark-deceased')}
                         >
-                            {t('Deactivate')}
-                        </Button>
-                    ) : (
-                        <Button
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => transition('reactivate')}
-                        >
-                            {t('Reactivate')}
+                            {t('Mark deceased')}
                         </Button>
                     )}
-                    <Button
-                        variant="destructive"
-                        disabled={busy}
-                        onClick={() => transition('mark-deceased')}
-                    >
-                        {t('Mark deceased')}
-                    </Button>
                 </div>
             )}
             <InputError message={error} />
+            {canViewSensitive && contactMethods && (
+                <ContactMethods
+                    path={path}
+                    contacts={contactMethods}
+                    filters={contactFilters}
+                    editable={canUpdate && mutable}
+                />
+            )}
         </main>
     );
 }

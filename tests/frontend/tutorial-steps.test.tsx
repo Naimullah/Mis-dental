@@ -24,7 +24,10 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('@/lib/i18n', () => ({
     useTrans: () => ({
         t: (message: string, params: Record<string, string | number> = {}) =>
-            Object.entries(params).reduce((text, [key, value]) => text.replace(`:${key}`, String(value)), message),
+            Object.entries(params).reduce(
+                (text, [key, value]) => text.replace(`:${key}`, String(value)),
+                message,
+            ),
     }),
 }));
 
@@ -36,7 +39,11 @@ const welcome: TutorialStepRow = {
     title: 'Welcome',
     languages: [
         { locale_code: 'en', title: 'Welcome', description: 'Start here.' },
-        { locale_code: 'fa-AF', title: 'خوش آمدید', description: 'از اینجا شروع کنید.' },
+        {
+            locale_code: 'fa-AF',
+            title: 'خوش آمدید',
+            description: 'از اینجا شروع کنید.',
+        },
     ],
 };
 const adminTour: TutorialStepRow = {
@@ -45,7 +52,9 @@ const adminTour: TutorialStepRow = {
     applies_to_role: 'platform_admin',
     is_active: false,
     title: 'Admin tour',
-    languages: [{ locale_code: 'en', title: 'Admin tour', description: 'For admins.' }],
+    languages: [
+        { locale_code: 'en', title: 'Admin tour', description: 'For admins.' },
+    ],
 };
 
 function render(rows: TutorialStepRow[] = [welcome, adminTour]) {
@@ -62,12 +71,22 @@ function render(rows: TutorialStepRow[] = [welcome, adminTour]) {
                 prev_page_url: null,
                 next_page_url: null,
             }}
-            filters={{ q: '', locale: '', audience: 'all', status: 'all', sort: 'sort_order', dir: 'asc', per_page: 25 }}
+            filters={{
+                q: '',
+                locale: '',
+                audience: 'all',
+                status: 'all',
+                sort: 'sort_order',
+                dir: 'asc',
+                per_page: 25,
+            }}
             languageOptions={[
                 { code: 'en', name: 'English', direction: 'ltr' },
                 { code: 'fa-AF', name: 'دری', direction: 'rtl' },
             ]}
-            roleOptions={[{ code: 'platform_admin', name: 'Platform Administrator' }]}
+            roleOptions={[
+                { code: 'platform_admin', name: 'Platform Administrator' },
+            ]}
         />,
     );
 }

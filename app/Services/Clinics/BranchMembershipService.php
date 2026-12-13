@@ -108,9 +108,10 @@ class BranchMembershipService
 
         return DB::transaction(function () use ($clinic, $branch, $operation): mixed {
             $clinic = Clinic::query()->lockForUpdate()->findOrFail($clinic->id);
-            $branch = $clinic->branches()->lockForUpdate()->findOrFail($branch->id);
+            $resolvedBranch = $clinic->branches()->lockForUpdate()->findOrFail($branch->id);
+            abort_unless($resolvedBranch instanceof ClinicBranch, 404);
 
-            return $operation($clinic, $branch);
+            return $operation($clinic, $resolvedBranch);
         });
     }
 

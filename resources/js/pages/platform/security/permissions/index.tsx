@@ -392,7 +392,9 @@ export default function PermissionsIndex({
                                 >
                                     {t('Edit')}
                                 </Button>
-                                {deletablePermissionIds.includes(selected.id) && (
+                                {deletablePermissionIds.includes(
+                                    selected.id,
+                                ) && (
                                     <Button
                                         variant="ghost"
                                         onClick={() => {

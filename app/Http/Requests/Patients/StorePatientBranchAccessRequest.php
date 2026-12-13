@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Patients;
 
+use App\Models\ClinicBranch;
 use App\Models\PatientBranchAccess;
+use App\Policies\PatientBranchAccessPolicy;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Validation\Rule;
@@ -26,11 +28,14 @@ final class StorePatientBranchAccessRequest extends PatientBranchAccessRequest
         }
     }
 
+    /** @return array<string, list<mixed>> */
     public function rules(): array
     {
+        $scopedRoute = $this->routeIs('clinic.patient-branch-access.store');
+
         return [
-            'patient_id' => ['bail', 'required', 'integer', 'min:1', Rule::exists('patients', 'id')->where('clinic_id', $this->clinicId())],
-            'branch_id' => ['bail', 'required', 'integer', 'min:1', Rule::exists('clinic_branches', 'id')->where('clinic_id', $this->clinicId())],
+            'patient_id' => ['bail', 'required', 'integer', 'min:1', ...($scopedRoute ? [] : [Rule::exists('patients', 'id')->where('clinic_id', $this->clinicId())])],
+            'branch_id' => ['bail', 'required', 'integer', 'min:1', ...($scopedRoute ? [] : [Rule::exists('clinic_branches', 'id')->where('clinic_id', $this->clinicId())])],
             'grant_basis' => ['bail', 'required', 'string', 'max:40', Rule::in(array_keys(PatientBranchAccess::PURPOSES_BY_BASIS))],
             'purpose' => ['bail', 'required', 'string', 'max:40', Rule::in(['registration', 'care', 'follow_up', 'referral'])],
             'expires_at' => ['bail', 'nullable', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
@@ -44,6 +49,17 @@ final class StorePatientBranchAccessRequest extends PatientBranchAccessRequest
     protected function validateOperation(Validator $validator): void
     {
         $values = $validator->getData();
+        if ($this->routeIs('clinic.patient-branch-access.store')) {
+            $operating = $this->route('branch');
+            abort_unless($operating instanceof ClinicBranch, 403);
+            abort_unless((int) $values['patient_id'] === (int) $this->route('patient'), 403);
+            $destination = ClinicBranch::query()->where('clinic_id', $this->clinicId())->whereKey((int) $values['branch_id'])->first();
+            if ($destination === null || ! app(PatientBranchAccessPolicy::class)->create($this->user(), $operating, $destination, (int) $values['patient_id'])) {
+                $validator->errors()->add('branch_id', __('The selected branch is unavailable.'));
+
+                return;
+            }
+        }
         $registration = $values['grant_basis'] === 'registration';
         $now = CarbonImmutable::now('UTC')->startOfSecond();
 

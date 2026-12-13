@@ -1,5 +1,12 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Languages, Plus, Settings2 } from 'lucide-react';
+import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
+    Languages,
+    Plus,
+    Settings2,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import {
@@ -83,13 +90,23 @@ export default function TutorialStepsIndex({
 
     const sortHeader = (column: TutorialFilters['sort'], text: string) => {
         const active = filters.sort === column;
-        const Icon = !active ? ArrowUpDown : filters.dir === 'asc' ? ArrowUp : ArrowDown;
+        const Icon = !active
+            ? ArrowUpDown
+            : filters.dir === 'asc'
+              ? ArrowUp
+              : ArrowDown;
 
         return (
             <th
                 scope="col"
                 className="px-3 py-2 text-start font-medium"
-                aria-sort={active ? (filters.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                aria-sort={
+                    active
+                        ? filters.dir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                        : 'none'
+                }
             >
                 <button
                     type="button"
@@ -98,7 +115,10 @@ export default function TutorialStepsIndex({
                     onClick={() =>
                         visit({
                             sort: column,
-                            dir: active && filters.dir === 'asc' ? 'desc' : 'asc',
+                            dir:
+                                active && filters.dir === 'asc'
+                                    ? 'desc'
+                                    : 'asc',
                         })
                     }
                 >
@@ -140,27 +160,47 @@ export default function TutorialStepsIndex({
                     />
                     <Select
                         value={filters.locale === '' ? 'all' : filters.locale}
-                        onValueChange={(value) => visit({ locale: value === 'all' ? '' : value })}
+                        onValueChange={(value) =>
+                            visit({ locale: value === 'all' ? '' : value })
+                        }
                     >
-                        <SelectTrigger className="sm:w-44" aria-label={t('Language')}>
+                        <SelectTrigger
+                            className="sm:w-44"
+                            aria-label={t('Language')}
+                        >
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">{t('All languages')}</SelectItem>
+                            <SelectItem value="all">
+                                {t('All languages')}
+                            </SelectItem>
                             {languageOptions.map((language) => (
-                                <SelectItem key={language.code} value={language.code}>
+                                <SelectItem
+                                    key={language.code}
+                                    value={language.code}
+                                >
                                     {language.name}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                    <Select value={filters.audience} onValueChange={(value) => visit({ audience: value })}>
-                        <SelectTrigger className="sm:w-48" aria-label={t('Shown to')}>
+                    <Select
+                        value={filters.audience}
+                        onValueChange={(value) => visit({ audience: value })}
+                    >
+                        <SelectTrigger
+                            className="sm:w-48"
+                            aria-label={t('Shown to')}
+                        >
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">{t('All audiences')}</SelectItem>
-                            <SelectItem value="everyone">{t('Everyone')}</SelectItem>
+                            <SelectItem value="all">
+                                {t('All audiences')}
+                            </SelectItem>
+                            <SelectItem value="everyone">
+                                {t('Everyone')}
+                            </SelectItem>
                             {roleOptions.map((role) => (
                                 <SelectItem key={role.code} value={role.code}>
                                     {role.name}
@@ -170,15 +210,26 @@ export default function TutorialStepsIndex({
                     </Select>
                     <Select
                         value={filters.status}
-                        onValueChange={(value) => visit({ status: value as TutorialFilters['status'] })}
+                        onValueChange={(value) =>
+                            visit({
+                                status: value as TutorialFilters['status'],
+                            })
+                        }
                     >
-                        <SelectTrigger className="sm:w-36" aria-label={t('Status')}>
+                        <SelectTrigger
+                            className="sm:w-36"
+                            aria-label={t('Status')}
+                        >
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">{t('All')}</SelectItem>
-                            <SelectItem value="active">{t('Active')}</SelectItem>
-                            <SelectItem value="inactive">{t('Inactive')}</SelectItem>
+                            <SelectItem value="active">
+                                {t('Active')}
+                            </SelectItem>
+                            <SelectItem value="inactive">
+                                {t('Inactive')}
+                            </SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -194,41 +245,96 @@ export default function TutorialStepsIndex({
                                 <tr>
                                     {sortHeader('sort_order', t('Order'))}
                                     {sortHeader('step_code', t('Step code'))}
-                                    <th className="px-3 py-2 text-start font-medium">{t('Title')}</th>
-                                    <th className="px-3 py-2 text-start font-medium">{t('Shown to')}</th>
-                                    <th className="px-3 py-2 text-start font-medium">{t('Languages')}</th>
-                                    <th className="px-3 py-2 text-start font-medium">{t('Status')}</th>
-                                    <th className="px-3 py-2 text-start font-medium">{t('Actions')}</th>
+                                    <th className="px-3 py-2 text-start font-medium">
+                                        {t('Title')}
+                                    </th>
+                                    <th className="px-3 py-2 text-start font-medium">
+                                        {t('Shown to')}
+                                    </th>
+                                    <th className="px-3 py-2 text-start font-medium">
+                                        {t('Languages')}
+                                    </th>
+                                    <th className="px-3 py-2 text-start font-medium">
+                                        {t('Status')}
+                                    </th>
+                                    <th className="px-3 py-2 text-start font-medium">
+                                        {t('Actions')}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {steps.data.map((step) => (
-                                    <tr key={step.step_code} className="border-t align-top">
-                                        <td className="px-3 py-2" dir="ltr">{step.sort_order}</td>
-                                        <td className="px-3 py-2 font-mono" dir="ltr">{step.step_code}</td>
-                                        <td className="px-3 py-2"><bdi>{step.title}</bdi></td>
-                                        <td className="px-3 py-2">{audience(step.applies_to_role)}</td>
+                                    <tr
+                                        key={step.step_code}
+                                        className="border-t align-top"
+                                    >
+                                        <td className="px-3 py-2" dir="ltr">
+                                            {step.sort_order}
+                                        </td>
+                                        <td
+                                            className="px-3 py-2 font-mono"
+                                            dir="ltr"
+                                        >
+                                            {step.step_code}
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            <bdi>{step.title}</bdi>
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            {audience(step.applies_to_role)}
+                                        </td>
                                         <td className="px-3 py-2">
                                             <span className="flex flex-wrap gap-1">
-                                                {step.languages.map((language) => (
-                                                    <Badge key={language.locale_code} variant="outline">
-                                                        <bdi dir="ltr">{language.locale_code}</bdi>
-                                                    </Badge>
-                                                ))}
+                                                {step.languages.map(
+                                                    (language) => (
+                                                        <Badge
+                                                            key={
+                                                                language.locale_code
+                                                            }
+                                                            variant="outline"
+                                                        >
+                                                            <bdi dir="ltr">
+                                                                {
+                                                                    language.locale_code
+                                                                }
+                                                            </bdi>
+                                                        </Badge>
+                                                    ),
+                                                )}
                                             </span>
                                         </td>
                                         <td className="px-3 py-2">
-                                            <Badge variant={step.is_active ? 'default' : 'secondary'}>
-                                                {step.is_active ? t('Active') : t('Inactive')}
+                                            <Badge
+                                                variant={
+                                                    step.is_active
+                                                        ? 'default'
+                                                        : 'secondary'
+                                                }
+                                            >
+                                                {step.is_active
+                                                    ? t('Active')
+                                                    : t('Inactive')}
                                             </Badge>
                                         </td>
                                         <td className="px-3 py-2">
                                             <div className="flex flex-wrap gap-2">
-                                                <Button variant="outline" size="sm" onClick={() => setSettings(step)}>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setSettings(step)
+                                                    }
+                                                >
                                                     <Settings2 aria-hidden />
                                                     {t('Settings')}
                                                 </Button>
-                                                <Button variant="outline" size="sm" onClick={() => setLanguages(step)}>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setLanguages(step)
+                                                    }
+                                                >
                                                     <Languages aria-hidden />
                                                     {t('Languages')}
                                                 </Button>
@@ -250,25 +356,45 @@ export default function TutorialStepsIndex({
                                 total: steps.total,
                             })}
                     </p>
-                    <nav aria-label={t('Pagination')} className="flex flex-wrap items-center gap-2">
+                    <nav
+                        aria-label={t('Pagination')}
+                        className="flex flex-wrap items-center gap-2"
+                    >
                         <Select
                             value={String(filters.per_page)}
-                            onValueChange={(value) => visit({ per_page: Number(value) })}
+                            onValueChange={(value) =>
+                                visit({ per_page: Number(value) })
+                            }
                         >
-                            <SelectTrigger size="sm" className="w-20" aria-label={t('Rows per page')}>
+                            <SelectTrigger
+                                size="sm"
+                                className="w-20"
+                                aria-label={t('Rows per page')}
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                                 {PER_PAGE.map((size) => (
-                                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                                    <SelectItem key={size} value={String(size)}>
+                                        {size}
+                                    </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
-                        <PageLink href={steps.prev_page_url} label={t('Previous')} />
+                        <PageLink
+                            href={steps.prev_page_url}
+                            label={t('Previous')}
+                        />
                         <span className="text-muted-foreground">
-                            {t('Page :current of :last', { current: steps.current_page, last: steps.last_page })}
+                            {t('Page :current of :last', {
+                                current: steps.current_page,
+                                last: steps.last_page,
+                            })}
                         </span>
-                        <PageLink href={steps.next_page_url} label={t('Next')} />
+                        <PageLink
+                            href={steps.next_page_url}
+                            label={t('Next')}
+                        />
                     </nav>
                 </div>
             </div>

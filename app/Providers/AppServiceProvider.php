@@ -7,6 +7,8 @@ use App\Models\Permission;
 use App\Models\User;
 use App\Policies\PatientBranchAccessPolicy;
 use App\Services\Access\PlatformAccess;
+use App\Services\Access\BranchMembershipAccess;
+use App\Models\ClinicBranch;
 use App\Services\Audit\SecurityAuditEvents;
 use App\Services\PatientBranchAccessService;
 use Carbon\CarbonImmutable;
@@ -53,6 +55,37 @@ class AppServiceProvider extends ServiceProvider
         Gate::define(PatientBranchAccessService::VIEW, [PatientBranchAccessPolicy::class, 'viewAny']);
         Gate::define(PatientBranchAccessService::GRANT, [PatientBranchAccessPolicy::class, 'create']);
         Gate::define(PatientBranchAccessService::REVOKE, [PatientBranchAccessPolicy::class, 'revoke']);
+        foreach ([
+            Permission::VIEW_CLINIC_DASHBOARD,
+            Permission::VIEW_CLINIC_BRANCH_DASHBOARD,
+            Permission::VIEW_CLINIC_USERS_SCOPED,
+            Permission::CREATE_CLINIC_USERS_SCOPED,
+            Permission::UPDATE_CLINIC_USERS_SCOPED,
+            Permission::UPDATE_CLINIC_USER_STATUS_SCOPED,
+            Permission::VIEW_CLINIC_BRANCHES_SCOPED,
+            Permission::VIEW_CLINIC_MEMBERSHIPS_SCOPED,
+            Permission::MANAGE_CLINIC_MEMBERSHIPS_SCOPED,
+            Permission::VIEW_CLINIC_SETTINGS_SCOPED,
+            Permission::UPDATE_CLINIC_SETTINGS_SCOPED,
+        ] as $clinicPermission) {
+            Gate::define($clinicPermission, function (User $user) use ($clinicPermission): bool {
+                if (! $user->is_active || $user->scope !== 'clinic') {
+                    return false;
+                }
+                $branches = ClinicBranch::query()->whereHas('memberships', fn ($membership) => $membership
+                    ->where('user_id', $user->id)
+                    ->where('status', 'active')
+                    ->whereNull('ends_at'))
+                    ->get();
+                $access = app(BranchMembershipAccess::class);
+                foreach ($branches as $branch) {
+                    if (in_array($clinicPermission, $access->permissions($user, $branch), true)) {
+                        return true;
+                    }
+                }
+                return false;
+            });
+        }
         Gate::define(
             Permission::VIEW_AUDIT_LOGS,
             fn (User $user): bool => $user->can(Permission::MANAGE_USER_ROLES)

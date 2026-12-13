@@ -3,8 +3,11 @@
 use App\Http\Middleware\AuditAuthentication;
 use App\Http\Middleware\AuditRefusedClinicWrites;
 use App\Http\Middleware\AuditRefusedTranslationWrites;
+use App\Http\Middleware\EnsureLocalEmailVerification;
+use App\Http\Middleware\RecordRefusedPatientAccess;
 use App\Http\Middleware\BlockCountryMutationsAndExports;
 use App\Http\Middleware\EnsureActiveAccount;
+use App\Http\Middleware\EnsureClinicPermission;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
@@ -54,7 +57,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['branch.permission' => \App\Http\Middleware\EnsureBranchPermission::class]);
+        $middleware->alias([
+            'branch.permission' => \App\Http\Middleware\EnsureBranchPermission::class,
+            'clinic.permission' => EnsureClinicPermission::class,
+            'verified' => EnsureLocalEmailVerification::class,
+        ]);
 
         $middleware->prependToPriorityList(SubstituteBindings::class, BlockCountryMutationsAndExports::class);
 
@@ -68,6 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AuditAuthentication::class,
             AuditRefusedTranslationWrites::class,
             AuditRefusedClinicWrites::class,
+            RecordRefusedPatientAccess::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })

@@ -159,7 +159,10 @@ export default function ServiceCategories({
                         };
                         // The code is fixed once created, so it is not sent again.
                         if (editing) {
-                            form.transform(({ code: _, ...data }) => data);
+                            form.transform(({ code, ...data }) => {
+                                void code;
+                                return data;
+                            });
                             form.put(`${url}/${editing.id}`, options);
                         } else {
                             form.transform((data) => data);

@@ -83,7 +83,9 @@ export function RoleFormDialog({
                                     form.setData('scope', event.target.value)
                                 }
                             >
-                                <option value="platform">{t('Platform')}</option>
+                                <option value="platform">
+                                    {t('Platform')}
+                                </option>
                                 <option value="clinic">{t('Clinic')}</option>
                             </select>
                             {form.data.scope === 'clinic' && (
@@ -103,7 +105,10 @@ export function RoleFormDialog({
                                         {t('Choose a clinic')}
                                     </option>
                                     {clinicOptions.map((clinic) => (
-                                        <option key={clinic.id} value={clinic.id}>
+                                        <option
+                                            key={clinic.id}
+                                            value={clinic.id}
+                                        >
                                             {clinic.name}
                                         </option>
                                     ))}

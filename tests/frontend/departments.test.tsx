@@ -62,7 +62,9 @@ describe('departments', () => {
             />,
         );
         expect(html).toContain('North clinic');
-        expect(html).toContain('href="/platform/tenants/clinics/50/departments"');
+        expect(html).toContain(
+            'href="/platform/tenants/clinics/50/departments"',
+        );
         expect(html).not.toContain('>Add department<');
     });
 

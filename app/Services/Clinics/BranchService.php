@@ -137,18 +137,12 @@ class BranchService
                 ])]);
             }
 
-            if ($next === BranchStatus::Active && ! $this->isConfigured($branch)) {
-                throw ValidationException::withMessages(['status' => __("Set the branch's country, time zone, currency and language first.")]);
-            }
             if ($next === BranchStatus::Active) {
-                $this->supportedLocales->ensureDefaultAllowed($clinic, $branch, $branch->default_locale_code);
-            }
-            if ($next === BranchStatus::Active && ! $this->hasRegisteredLegalEntity($branch)) {
-                throw ValidationException::withMessages(['status' => __('Assign a registered legal entity from this clinic first.')]);
+                $this->ensureActivationPrerequisites($clinic, $branch);
             }
 
             if ($next !== BranchStatus::Active && $branch->is_main_branch && $clinic->status === ClinicStatus::Active) {
-                throw ValidationException::withMessages(['status' => __("Make another active branch the main branch first: an active clinic needs an active main branch.")]);
+                throw ValidationException::withMessages(['status' => __('Make another active branch the main branch first: an active clinic needs an active main branch.')]);
             }
 
             $branch->status = $next;
@@ -211,6 +205,17 @@ class BranchService
         return ClinicBranch::query()->where('clinic_id', $clinicId)->lockForUpdate()->findOrFail($branchId);
     }
 
+    public function ensureActivationPrerequisites(Clinic $clinic, ClinicBranch $branch): void
+    {
+        if (! $this->isConfigured($branch)) {
+            throw ValidationException::withMessages(['status' => __("Set the branch's country, time zone, currency and language first.")]);
+        }
+        $this->supportedLocales->ensureDefaultAllowed($clinic, $branch, $branch->default_locale_code);
+        if (! $this->hasRegisteredLegalEntity($branch)) {
+            throw ValidationException::withMessages(['status' => __('Assign a registered legal entity from this clinic first.')]);
+        }
+    }
+
     private function isConfigured(ClinicBranch $branch): bool
     {
         $configuration = $branch->only(['country_iso2', 'time_zone', 'currency_code', 'default_locale_code']);
@@ -228,6 +233,7 @@ class BranchService
     }
 
     /** Field names as the signed-in user's language shows them on the form. */
+    /** @return array<string, string> */
     private function attributeNames(): array
     {
         return array_map(fn (string $label): string => mb_strtolower(__($label)), [

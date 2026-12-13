@@ -35,9 +35,18 @@ function render(canManageDefinitions: boolean) {
                 prev_page_url: null,
                 next_page_url: '?page=2',
             }}
-            filters={{ q: '', sensitivity: 'all', sort: 'code', direction: 'asc', locale: '', per_page: 25 }}
+            filters={{
+                q: '',
+                sensitivity: 'all',
+                sort: 'code',
+                direction: 'asc',
+                locale: '',
+                per_page: 25,
+            }}
             languageOptions={[]}
-            localized={{ 1: { display_name: row.code, description: row.description } }}
+            localized={{
+                1: { display_name: row.code, description: row.description },
+            }}
             sensitivities={[{ value: 'low', label: 'Low' }]}
             canMaintainTranslations={false}
             canManageDefinitions={canManageDefinitions}

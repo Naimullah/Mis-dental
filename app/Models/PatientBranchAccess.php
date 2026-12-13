@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Relations\BelongsToClinicRecord;
+use Carbon\CarbonImmutable;
 use Database\Factories\PatientBranchAccessFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +12,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use LogicException;
 
+/**
+ * @property CarbonImmutable $granted_at
+ * @property CarbonImmutable|null $expires_at
+ * @property CarbonImmutable|null $revoked_at
+ */
 class PatientBranchAccess extends Model
 {
     /** @use HasFactory<PatientBranchAccessFactory> */
@@ -75,6 +81,16 @@ class PatientBranchAccess extends Model
         static::deleting(function (): void {
             throw new LogicException('Patient branch grant history is retained.');
         });
+    }
+
+    /** @param Builder<PatientBranchAccess> $query */
+    public function scopeEffective(Builder $query): void
+    {
+        $now = CarbonImmutable::now('UTC')->toDateTimeString();
+
+        $query->where('grant_status', 'active')->where('granted_at', '<=', $now)
+            ->whereNull('revoked_by')->whereNull('revoked_at')
+            ->where(fn (Builder $expiry) => $expiry->whereNull('expires_at')->orWhere('expires_at', '>', $now));
     }
 
     /** @return BelongsTo<Clinic, $this> */

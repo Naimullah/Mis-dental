@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -60,6 +61,8 @@ class PatientBranchAccessSchemaTest extends TestCase
         $this->assertSame(['clinic_id', 'patient_id', 'branch_id'], $this->indexColumns('patient_branch_access_active_unique'));
         $this->assertSame(['clinic_id', 'branch_id', 'grant_status', 'expires_at'], $this->indexColumns('patient_branch_access_branch_status_idx'));
         $this->assertSame(['clinic_id', 'patient_id', 'grant_status'], $this->indexColumns('patient_branch_access_patient_status_idx'));
+        $this->assertSame(['granted_by'], $this->indexColumns('patient_branch_access_granted_by_idx'));
+        $this->assertSame(['revoked_by'], $this->indexColumns('patient_branch_access_revoked_by_idx'));
         $indexes = collect(DB::select('PRAGMA index_list(patient_branch_access)'))->keyBy('name');
         $this->assertSame(1, $indexes['patient_branch_access_active_unique']->unique);
         $this->assertSame(1, $indexes['patient_branch_access_active_unique']->partial);
@@ -321,7 +324,7 @@ class PatientBranchAccessSchemaTest extends TestCase
     {
         $this->ensureClinic($clinicId);
         $branchId = DB::table('clinic_branches')->insertGetId(['clinic_id' => $clinicId, 'code' => 'PBA', 'name' => 'Fixture branch']);
-        $user = \App\Models\User::factory()->create(['scope' => 'clinic']);
+        $user = User::factory()->create(['scope' => 'clinic']);
         $patientId = DB::table('patients')->insertGetId([
             'clinic_id' => $clinicId, 'patient_no' => 'PT-000001', 'registered_at_branch_id' => $branchId,
             'first_name' => 'Fixture', 'last_name' => 'Patient', 'birth_date_precision' => 'unknown',

@@ -36,7 +36,10 @@ export default function Profile({
     status?: string;
     preferences: Record<PreferenceField, string | null>;
     preferenceOptions: Record<PreferenceField, string[]>;
-    presentationDefaults: { calendar: string | null; numberingSystem: string | null };
+    presentationDefaults: {
+        calendar: string | null;
+        numberingSystem: string | null;
+    };
 }) {
     const { auth } = usePage<PageProps>().props;
     const { t, locale } = useTrans();
@@ -44,8 +47,14 @@ export default function Profile({
     const previewOptions: Intl.DateTimeFormatOptions = {
         dateStyle: 'medium',
         timeStyle: 'short',
-        calendar: selection.preferred_calendar_code || presentationDefaults.calendar || undefined,
-        numberingSystem: selection.preferred_numbering_system_code || presentationDefaults.numberingSystem || undefined,
+        calendar:
+            selection.preferred_calendar_code ||
+            presentationDefaults.calendar ||
+            undefined,
+        numberingSystem:
+            selection.preferred_numbering_system_code ||
+            presentationDefaults.numberingSystem ||
+            undefined,
     };
     let formatter = new Intl.DateTimeFormat(locale, previewOptions);
     if (selection.preferred_time_zone) {
@@ -70,7 +79,9 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title={t('Profile')}
-                    description={t('Update your name, email address, and display preferences')}
+                    description={t(
+                        'Update your name, email address, and display preferences',
+                    )}
                 />
 
                 <Form
@@ -102,7 +113,9 @@ export default function Profile({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">{t('Email address')}</Label>
+                                <Label htmlFor="email">
+                                    {t('Email address')}
+                                </Label>
 
                                 <Input
                                     id="email"
@@ -125,47 +138,70 @@ export default function Profile({
                                 auth.user.email_verified_at === null && (
                                     <div>
                                         <p className="-mt-4 text-sm text-muted-foreground">
-                                            {t('Your email address is unverified.')}{' '}
+                                            {t(
+                                                'Your email address is unverified.',
+                                            )}{' '}
                                             <Link
                                                 href={send()}
                                                 as="button"
                                                 className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                                             >
-                                                {t('Click here to resend the verification email.')}
+                                                {t(
+                                                    'Click here to resend the verification email.',
+                                                )}
                                             </Link>
                                         </p>
 
                                         {status ===
                                             'verification-link-sent' && (
                                             <div className="mt-2 text-sm font-medium text-green-600">
-                                                {t('A new verification link has been sent to your email address.')}
+                                                {t(
+                                                    'A new verification link has been sent to your email address.',
+                                                )}
                                             </div>
                                         )}
                                     </div>
                                 )}
 
-                            {(Object.keys(preferenceFields) as PreferenceField[]).map((field) => (
+                            {(
+                                Object.keys(
+                                    preferenceFields,
+                                ) as PreferenceField[]
+                            ).map((field) => (
                                 <div key={field} className="grid gap-2">
-                                    <Label htmlFor={field}>{t(preferenceFields[field])}</Label>
+                                    <Label htmlFor={field}>
+                                        {t(preferenceFields[field])}
+                                    </Label>
                                     <select
                                         id={field}
                                         name={field}
                                         className="w-full rounded-md border bg-background p-2"
                                         value={selection[field] ?? ''}
-                                        onChange={(event) => setSelection({
-                                            ...selection,
-                                            [field]: event.target.value,
-                                        })}
+                                        onChange={(event) =>
+                                            setSelection({
+                                                ...selection,
+                                                [field]: event.target.value,
+                                            })
+                                        }
                                     >
-                                        <option value="">{t('Use default')}</option>
-                                        {preferenceOptions[field].map((code) => (
-                                            <option key={code} value={code}>{code}</option>
-                                        ))}
+                                        <option value="">
+                                            {t('Use default')}
+                                        </option>
+                                        {preferenceOptions[field].map(
+                                            (code) => (
+                                                <option key={code} value={code}>
+                                                    {code}
+                                                </option>
+                                            ),
+                                        )}
                                     </select>
                                     <InputError message={errors[field]} />
                                 </div>
                             ))}
-                            <p>{t('Date and time preview')}: <bdi>{preview}</bdi></p>
+                            <p>
+                                {t('Date and time preview')}:{' '}
+                                <bdi>{preview}</bdi>
+                            </p>
 
                             <div className="flex items-center gap-4">
                                 <Button

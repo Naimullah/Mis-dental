@@ -324,10 +324,13 @@ export default function Employees({
                         };
                         if (editing) {
                             // The number is fixed once hired, so it is not sent again.
-                            form.transform(({ employee_no: _, ...data }) => ({
-                                ...data,
-                                user_id: data.user_id || null,
-                            }));
+                            form.transform(({ employee_no, ...data }) => {
+                                void employee_no;
+                                return {
+                                    ...data,
+                                    user_id: data.user_id || null,
+                                };
+                            });
                             form.put(`${url}/${editing.id}`, options);
                         } else {
                             form.transform((data) => ({
@@ -428,7 +431,10 @@ export default function Employees({
                     </thead>
                     <tbody>
                         {employees.data.map((row) => (
-                            <tr key={row.id} className="border-b last:border-b-0">
+                            <tr
+                                key={row.id}
+                                className="border-b last:border-b-0"
+                            >
                                 <th scope="row" className="p-3 text-start">
                                     <bdi dir="ltr">{row.employee_no}</bdi>
                                 </th>

@@ -120,7 +120,9 @@ describe('clinic licenses page', () => {
     });
 
     it('hides all actions for a view-only user and shows the empty state', () => {
-        const html = render(false, false, [row(1, clinics[0], 'pending', null)]);
+        const html = render(false, false, [
+            row(1, clinics[0], 'pending', null),
+        ]);
 
         expect(html).not.toContain('Actions');
         expect(html).not.toMatch(/>(Edit|Verify|Reject)<\/button>/);

@@ -95,7 +95,9 @@ export default function BranchClosuresIndex({
                     ? t('Times are in the branch time zone: :zone.', {
                           zone: branch.time_zone ?? '',
                       })
-                    : t('Set the branch time zone before scheduling a closure.')}
+                    : t(
+                          'Set the branch time zone before scheduling a closure.',
+                      )}
             </p>
             <form
                 action={url}
@@ -388,7 +390,11 @@ function ClosureEditor({
                     {(['starts_at', 'ends_at'] as const).map((field) => (
                         <div key={field}>
                             <label className="grid gap-1">
-                                {t(field === 'starts_at' ? 'Starts at' : 'Ends at')}
+                                {t(
+                                    field === 'starts_at'
+                                        ? 'Starts at'
+                                        : 'Ends at',
+                                )}
                                 <Input
                                     required
                                     type="datetime-local"

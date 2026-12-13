@@ -36,9 +36,9 @@ class PlatformAccounts
     }
 
     /** @param array<string, mixed> $input */
-    public function save(User $actor, User $account, array $input): void
+    public function save(User $actor, User $account, array $input, bool $verifyNewEmail = true, ?string $permissionOverride = null): void
     {
-        Gate::forUser($actor)->authorize($this->permission());
+        Gate::forUser($actor)->authorize($permissionOverride ?? $this->permission());
         abort_if($account->exists && $account->scope !== $this->scope(), 404);
         $this->protectOwner($actor, $account);
         foreach (['username', 'email', 'name'] as $field) {
@@ -81,8 +81,8 @@ class PlatformAccounts
 
         $created = ! $account->exists;
         try {
-            $saved = DB::transaction(function () use ($account, $attributes, $actor, $created): bool {
-                $actor = $this->lockMaintainer($actor, $account);
+            $saved = DB::transaction(function () use ($account, $attributes, $actor, $created, $verifyNewEmail, $permissionOverride): bool {
+                $actor = $this->lockMaintainer($actor, $account, $permissionOverride);
                 $record = $created ? $account : $this->locked($account);
                 $before = UserChangeAudit::snapshot($record);
                 if (! $created && Str::lower($record->email) === $attributes['email']) {
@@ -93,7 +93,7 @@ class PlatformAccounts
                 $record->forceFill($attributes);
                 if ($created) {
                     // An address entered by a platform maintainer counts as verified (P03.03).
-                    $record->email_verified_at = now();
+                    $record->email_verified_at = $verifyNewEmail ? now() : null;
                 } elseif ($record->isDirty('email')) {
                     // A changed address must be verified again.
                     $record->email_verified_at = null;
@@ -154,16 +154,16 @@ class PlatformAccounts
         return array_values(array_unique(array_map('intval', $privileged)));
     }
 
-    public function setActive(User $actor, User $account, bool $active): void
+    public function setActive(User $actor, User $account, bool $active, ?string $permissionOverride = null): void
     {
-        Gate::forUser($actor)->authorize($this->permission());
+        Gate::forUser($actor)->authorize($permissionOverride ?? $this->permission());
         $this->protectOwner($actor, $account);
         if (! $active && $actor->is($account)) {
             throw ValidationException::withMessages(['is_active' => __('You cannot deactivate your own account.')]);
         }
 
-        DB::transaction(function () use ($actor, $account, $active): void {
-            $actor = $this->lockMaintainer($actor, $account);
+        DB::transaction(function () use ($actor, $account, $active, $permissionOverride): void {
+            $actor = $this->lockMaintainer($actor, $account, $permissionOverride);
             $record = $this->locked($account);
             if ($record->is_active === $active) {
                 return;
@@ -219,7 +219,7 @@ class PlatformAccounts
         abort_if($account->exists && $account->id === config('role-permissions.owner_user_id') && ! $actor->is($account), 403);
     }
 
-    private function lockMaintainer(User $actor, User $account): User
+    private function lockMaintainer(User $actor, User $account, ?string $permissionOverride = null): User
     {
         // Lock both accounts in ID order so maintenance between two maintainers cannot deadlock.
         $ids = $account->exists ? [$actor->id, $account->id] : [$actor->id];
@@ -227,7 +227,7 @@ class PlatformAccounts
         abort_unless($maintainer instanceof User, 403);
         // A grant remembered earlier in this request may have been revoked since.
         app(PlatformAccess::class)->forget($maintainer);
-        Gate::forUser($maintainer)->authorize($this->permission());
+        Gate::forUser($maintainer)->authorize($permissionOverride ?? $this->permission());
 
         return $maintainer;
     }

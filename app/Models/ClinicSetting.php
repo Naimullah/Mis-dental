@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'online_booking_enabled', 'patient_portal_enabled', 'appointment_buffer_minutes',
+    'cross_branch_patient_access_enabled',
     'default_dental_numbering_code', 'default_paper_size',
 ])]
 class ClinicSetting extends Model
@@ -35,11 +36,13 @@ class ClinicSetting extends Model
         ];
     }
 
+    /** @return BelongsTo<Clinic, $this> */
     public function clinic(): BelongsTo
     {
         return $this->belongsTo(Clinic::class);
     }
 
+    /** @return BelongsTo<ToothNumberingSystem, $this> */
     public function dentalNumberingSystem(): BelongsTo
     {
         return $this->belongsTo(ToothNumberingSystem::class, 'default_dental_numbering_code');

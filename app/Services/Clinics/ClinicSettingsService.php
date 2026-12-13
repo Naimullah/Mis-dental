@@ -21,6 +21,7 @@ class ClinicSettingsService
         private readonly ToothNumbering $numbering,
     ) {}
 
+    /** @param array<string, mixed> $settings */
     public function update(User $actor, Clinic $clinic, array $settings): void
     {
         Gate::forUser($actor)->authorize(Permission::MANAGE_CLINIC_SETTINGS);
@@ -32,15 +33,17 @@ class ClinicSettingsService
             }
 
             $code = $settings['default_dental_numbering_code'];
-            $system = ToothNumberingSystem::query()->lockForUpdate()->find($code);
-            if (! $system?->is_active || ! in_array($code, $this->numbering->completeSystemCodes(), true)) {
+            $system = ToothNumberingSystem::query()->lockForUpdate()->whereKey($code)->first();
+            if (! $system?->getAttribute('is_active') || ! in_array($code, $this->numbering->completeSystemCodes(), true)) {
                 throw ValidationException::withMessages([
                     'default_dental_numbering_code' => __('Choose an active dental numbering system with complete mappings.'),
                 ]);
             }
 
             $record = $clinic->settings()->firstOrNew();
+            $previousAccess = (bool) $record->getAttribute('cross_branch_patient_access_enabled');
             $record->fill($settings);
+            $currentAccess = (bool) $record->getAttribute('cross_branch_patient_access_enabled');
             if ($record->exists && ! $record->isDirty()) {
                 return;
             }
@@ -48,7 +51,15 @@ class ClinicSettingsService
             if (! $record->save()) {
                 throw new RuntimeException('The clinic settings write was cancelled.');
             }
-            $this->audit->record('clinic.settings_updated', 'clinic_settings', $record->id, $actor, clinicId: $clinic->id);
+            $event = $this->audit->record('clinic.settings_updated', 'clinic_settings', $record->getKey(), $actor, clinicId: $clinic->id);
+            if ($previousAccess !== $currentAccess) {
+                $this->audit->recordChanges($event, [
+                    'cross_branch_patient_access_enabled' => [
+                        $previousAccess ? 'true' : 'false',
+                        $currentAccess ? 'true' : 'false',
+                    ],
+                ]);
+            }
         });
     }
 }

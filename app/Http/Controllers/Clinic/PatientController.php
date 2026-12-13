@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Clinic;
 
+use App\Enums\PatientAccessAction;
+use App\Enums\PatientAccessResult;
 use App\Enums\PatientStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Patients\StorePatientRequest;
@@ -11,15 +13,23 @@ use App\Models\Gender;
 use App\Models\Locale;
 use App\Models\Patient;
 use App\Models\Permission;
+use App\Policies\PatientBranchAccessPolicy;
 use App\Services\Access\BranchMembershipAccess;
+use App\Services\Patients\PatientAccessJournal;
+use App\Services\Patients\PatientCommunicationMethodList;
 use App\Services\Patients\PatientService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\SQLiteConnection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 final class PatientController extends Controller
 {
@@ -32,7 +42,12 @@ final class PatientController extends Controller
         'birth_date_precision', 'occupation', 'blood_group', 'preferred_locale_code',
     ];
 
-    public function __construct(private readonly BranchMembershipAccess $access) {}
+    public function __construct(
+        private readonly BranchMembershipAccess $access,
+        private readonly PatientBranchAccessPolicy $grantPolicy,
+        private readonly PatientAccessJournal $journal,
+        private readonly PatientCommunicationMethodList $contacts,
+    ) {}
 
     public function branches(Request $request): Response|RedirectResponse
     {
@@ -74,7 +89,7 @@ final class PatientController extends Controller
             $term = '%'.strtr(PatientService::searchName($search), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $nameFunction = 'lower';
             $connection = $query->getConnection();
-            if ($context['canViewSensitive'] && $connection->getDriverName() === 'sqlite') {
+            if ($context['canViewSensitive'] && $connection instanceof SQLiteConnection) {
                 $connection->getReadPdo()->sqliteCreateFunction(
                     'patient_search_name',
                     fn (?string $value): ?string => $value === null ? null : PatientService::searchName($value),
@@ -105,15 +120,24 @@ final class PatientController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $clinic, ClinicBranch $branch, int $patient): Response
+    public function show(Request $request, string $clinic, ClinicBranch $branch, int $patient): Response|RedirectResponse
     {
         Inertia::encryptHistory();
         $context = $this->context($request, $branch);
         $columns = $context['canViewSensitive'] ? [...self::SUMMARY, ...self::DETAILS] : self::SUMMARY;
+        $record = $this->patients($branch)->findOrFail($patient, [...$columns, 'registered_at_branch_id']);
+        $home = (int) $record->getRawOriginal('registered_at_branch_id') === (int) $branch->id;
+        if (! $this->journalled($branch, $patient, PatientAccessAction::PatientViewed)) {
+            return $this->notRecorded($branch);
+        }
 
         return Inertia::render('clinic/patients/show', [
             ...$context,
-            'patient' => $this->project($this->patients($branch)->findOrFail($patient, $columns), $columns),
+            ...($context['canViewSensitive'] ? $this->contacts->page($request, $branch, $patient) : []),
+            'patient' => $this->project($record, $columns),
+            'isHomeBranch' => $home,
+            'branchAccessUrl' => $home && $this->grantPolicy->viewAny($request->user(), $branch)
+                ? route('clinic.patient-branch-access.index', [$clinic, $branch, $patient], false) : null,
         ]);
     }
 
@@ -122,10 +146,14 @@ final class PatientController extends Controller
         return $this->editor($request, $branch);
     }
 
-    public function edit(Request $request, string $clinic, ClinicBranch $branch, int $patient): Response
+    public function edit(Request $request, string $clinic, ClinicBranch $branch, int $patient): Response|RedirectResponse
     {
         $record = $this->patients($branch)->findOrFail($patient, [...self::SUMMARY, ...self::DETAILS]);
         abort_if(in_array($record->status, [PatientStatus::Deceased, PatientStatus::Merged], true), 403);
+
+        if (! $this->journalled($branch, $patient, PatientAccessAction::PatientEditorOpened)) {
+            return $this->notRecorded($branch);
+        }
 
         return $this->editor($request, $branch, $record);
     }
@@ -142,7 +170,13 @@ final class PatientController extends Controller
 
     public function update(UpdatePatientRequest $request, string $clinic, ClinicBranch $branch, int $patient, PatientService $patients): RedirectResponse
     {
-        $patients->update($request->user(), $branch, $patient, $request->validated());
+        // The change, its journal event and the signed record are committed together or not at all.
+        DB::transaction(function () use ($request, $branch, $patient, $patients): void {
+            $patients->update($request->user(), $branch, $patient, $request->validated());
+            if (! $this->journalled($branch, $patient, PatientAccessAction::PatientDemographicsUpdated)) {
+                throw ValidationException::withMessages(['request' => $this->notRecordedMessage()]);
+            }
+        }, 3);
 
         return $this->profile($branch, $patient);
     }
@@ -168,9 +202,40 @@ final class PatientController extends Controller
         return $this->profile($branch, $patient);
     }
 
+    /** False when an allowed access could not be recorded: the caller then discloses and changes nothing. */
+    private function journalled(ClinicBranch $branch, int $patient, PatientAccessAction $action): bool
+    {
+        try {
+            $this->journal->record((int) $branch->clinic_id, (int) $branch->id, $patient, $action, PatientAccessResult::Allowed);
+
+            return true;
+        } catch (Throwable $exception) {
+            Log::error('An allowed patient access could not be recorded.', [
+                'clinic_id' => (int) $branch->clinic_id,
+                'action' => $action->value,
+                'exception' => $exception::class,
+            ]);
+
+            return false;
+        }
+    }
+
+    /** Back to the registry, which is not journalled, so a lasting failure cannot loop. */
+    private function notRecorded(ClinicBranch $branch): RedirectResponse
+    {
+        return to_route('clinic.patients.index', [$branch->clinic_id, $branch->getKey()])
+            ->withErrors(['request' => $this->notRecordedMessage()]);
+    }
+
+    private function notRecordedMessage(): string
+    {
+        return __('Patient access could not be recorded, so the request was not completed. Try again.');
+    }
+
     private function editor(Request $request, ClinicBranch $branch, ?Patient $patient = null): Response
     {
         Inertia::encryptHistory();
+
         return Inertia::render('clinic/patients/editor', [
             ...$this->context($request, $branch),
             'patient' => $patient ? $this->project($patient, [...self::SUMMARY, ...self::DETAILS]) : null,
@@ -179,6 +244,7 @@ final class PatientController extends Controller
         ]);
     }
 
+    /** @return array{base: string, branchName: string, canCreate: bool, canUpdate: bool, canViewSensitive: bool} */
     private function context(Request $request, ClinicBranch $branch): array
     {
         $permissions = $this->access->permissions($request->user(), $branch);
@@ -195,9 +261,13 @@ final class PatientController extends Controller
     /** @return Builder<Patient> */
     private function patients(ClinicBranch $branch): Builder
     {
-        return Patient::query()->where('clinic_id', $branch->clinic_id)->where('registered_at_branch_id', $branch->getKey());
+        return $this->grantPolicy->clinicalPatients($branch);
     }
 
+    /**
+     * @param  list<string>  $columns
+     * @return array<string, mixed>
+     */
     private function project(Patient $patient, array $columns): array
     {
         return Arr::only($patient->makeVisible($columns)->attributesToArray(), $columns);

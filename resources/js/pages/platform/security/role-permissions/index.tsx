@@ -518,35 +518,75 @@ export default function RolePermissions({
             {role && (
                 <section className="space-y-2">
                     <h2 className="font-medium">{t('Change history')}</h2>
-                    <form action={url} method="get" className="flex flex-wrap items-end gap-2">
+                    <form
+                        action={url}
+                        method="get"
+                        className="flex flex-wrap items-end gap-2"
+                    >
                         <input type="hidden" name="role_id" value={role.id} />
                         <label className="grid gap-1">
                             {t('Permission code')}
-                            <Input name="history_q" defaultValue={filters.history_q} maxLength={100} dir="ltr" />
+                            <Input
+                                name="history_q"
+                                defaultValue={filters.history_q}
+                                maxLength={100}
+                                dir="ltr"
+                            />
                         </label>
                         <label className="grid gap-1">
                             {t('Status')}
-                            <select className={selectClass} name="history_status" defaultValue={filters.history_status ?? ''}>
+                            <select
+                                className={selectClass}
+                                name="history_status"
+                                defaultValue={filters.history_status ?? ''}
+                            >
                                 <option value="">{t('All')}</option>
                                 <option value="expired">{t('Expired')}</option>
-                                <option value="consumed">{t('consumed')}</option>
+                                <option value="consumed">
+                                    {t('consumed')}
+                                </option>
                             </select>
                         </label>
                         <Button type="submit">{t('Apply filters')}</Button>
                     </form>
-                    {history.data.length === 0 && <p>{t('No change history found.')}</p>}
+                    {history.data.length === 0 && (
+                        <p>{t('No change history found.')}</p>
+                    )}
                     <ul className="space-y-2 text-sm">
                         {history.data.map((entry) => (
-                            <li className="rounded-md border p-2" key={entry.id}>
-                                <Link className="underline" href={reviewLink(entry.id)} preserveScroll>#{entry.id}</Link>
-                                {' · '}{operation(entry.operation)} <bdi>{entry.code}</bdi>
-                                {' · '}{t(entry.expired ? 'Expired' : entry.status)}
+                            <li
+                                className="rounded-md border p-2"
+                                key={entry.id}
+                            >
+                                <Link
+                                    className="underline"
+                                    href={reviewLink(entry.id)}
+                                    preserveScroll
+                                >
+                                    #{entry.id}
+                                </Link>
+                                {' · '}
+                                {operation(entry.operation)}{' '}
+                                <bdi>{entry.code}</bdi>
+                                {' · '}
+                                {t(entry.expired ? 'Expired' : entry.status)}
                             </li>
                         ))}
                     </ul>
-                    <nav className="flex gap-4" aria-label={t('Change history')}>
-                        {history.prev_page_url && <Link href={history.prev_page_url} preserveScroll>{t('Previous')}</Link>}
-                        {history.next_page_url && <Link href={history.next_page_url} preserveScroll>{t('Next')}</Link>}
+                    <nav
+                        className="flex gap-4"
+                        aria-label={t('Change history')}
+                    >
+                        {history.prev_page_url && (
+                            <Link href={history.prev_page_url} preserveScroll>
+                                {t('Previous')}
+                            </Link>
+                        )}
+                        {history.next_page_url && (
+                            <Link href={history.next_page_url} preserveScroll>
+                                {t('Next')}
+                            </Link>
+                        )}
                     </nav>
                 </section>
             )}

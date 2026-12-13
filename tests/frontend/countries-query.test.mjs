@@ -6,7 +6,7 @@ import {
     nextCountrySort,
 } from '../../resources/js/lib/countries-query.ts';
 
-test('uses the server defaults and omits an empty search', () => {
+void test('uses the server defaults and omits an empty search', () => {
     assert.deepEqual(countryQuery(defaultCountryFilters), {
         status: 'all',
         sort: 'iso2',
@@ -20,7 +20,7 @@ test('uses the server defaults and omits an empty search', () => {
     );
 });
 
-test('trims search and preserves punctuation and Unicode for the server', () => {
+void test('trims search and preserves punctuation and Unicode for the server', () => {
     const query = countryQuery(defaultCountryFilters, {
         search: '  افغانستان %_!  ',
     });
@@ -28,7 +28,7 @@ test('trims search and preserves punctuation and Unicode for the server', () => 
     assert.equal(query.search, 'افغانستان %_!');
 });
 
-test('keeps the applied filters when moving through pages', () => {
+void test('keeps the applied filters when moving through pages', () => {
     const filters = {
         search: 'afg',
         status: 'active',
@@ -45,7 +45,7 @@ test('keeps the applied filters when moving through pages', () => {
     });
 });
 
-test('toggles the current sort direction and starts a different column ascending', () => {
+void test('toggles the current sort direction and starts a different column ascending', () => {
     assert.deepEqual(nextCountrySort(defaultCountryFilters, 'iso2'), {
         sort: 'iso2',
         direction: 'desc',
