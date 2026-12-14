@@ -10,6 +10,7 @@ use App\Services\AdministrativeAreas\AdministrativeAreaExporter;
 use App\Services\AdministrativeAreas\AdministrativeAreaQuery;
 use App\Services\AdministrativeAreas\AdministrativeAreaService;
 use App\Services\AdministrativeAreas\AdministrativeAreaTranslationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -135,8 +136,8 @@ class AdministrativeAreaController extends Controller
         return $exporter->pdf($this->exportQuery($request));
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<AdministrativeArea> */
-    private function exportQuery(Request $request): \Illuminate\Database\Eloquent\Builder
+    /** @return Builder<AdministrativeArea> */
+    private function exportQuery(Request $request): Builder
     {
         $filters = $this->query->filters($request);
         abort_unless($filters['country'] !== '' && Country::query()->whereKey($filters['country'])->exists(), 422, __('Choose a country first.'));

@@ -159,7 +159,10 @@ export default function ToothNumberMappingsIndex({
                         ))}
                         {mappings.data.length === 0 && (
                             <tr>
-                                <td colSpan={2 + systems.length} className="p-4">
+                                <td
+                                    colSpan={2 + systems.length}
+                                    className="p-4"
+                                >
                                     {t('No tooth mappings found.')}
                                 </td>
                             </tr>

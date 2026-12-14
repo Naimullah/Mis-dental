@@ -4,14 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\BranchAddress;
 use App\Models\User;
-use App\Services\Clinics\ClinicService;
 use App\Services\Clinics\BranchAddressService;
-use Illuminate\Validation\ValidationException;
+use App\Services\Clinics\ClinicService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use LogicException;
 use Tests\TestCase;
 
@@ -25,14 +26,19 @@ class BranchAddressTest extends TestCase
     use RefreshDatabase;
 
     private int $clinicId;
+
     private User $owner;
+
     private int $otherClinicId;
 
     private int $branchId;
+
     private int $secondBranchId;
+
     private int $otherBranchId;
 
     private int $afAreaId;
+
     private int $pkAreaId;
 
     protected function setUp(): void
@@ -157,12 +163,12 @@ class BranchAddressTest extends TestCase
             DB::table('branch_addresses')->insert($this->row(['city_or_locality' => sprintf('Place %02d', $row), 'is_primary' => false]));
         }
         $this->get($path.'?q=Garden&primary=yes&type=operating&area='.$this->afAreaId)
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('platform/tenants/clinics/branches/addresses/index')
                 ->has('addresses.data', 1)->where('addresses.data.0.id', $id)
                 ->where('branchAddressesUrl', $path));
         $this->get($path.'?q=Place&primary=no&sort=city_or_locality&dir=desc&per_page=10&page=2')
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('addresses.total', 11)->has('addresses.data', 1)
                 ->where('addresses.data.0.city_or_locality', 'Place 01')
                 ->where('addresses.prev_page_url', fn ($url) => str_contains($url, 'primary=no')));
@@ -627,8 +633,7 @@ class BranchAddressTest extends TestCase
     public function test_all_approved_address_types_are_accepted(): void
     {
         foreach (
-            ['operating', 'entrance', 'delivery']
-            as $type
+            ['operating', 'entrance', 'delivery'] as $type
         ) {
             DB::table('branch_addresses')->insert(
                 $this->row([

@@ -176,7 +176,9 @@ export default function SubscriptionPlanTranslations({
                         );
                     }}
                 >
-                    <h2 className="font-medium">{t('Add or edit a translation')}</h2>
+                    <h2 className="font-medium">
+                        {t('Add or edit a translation')}
+                    </h2>
                     <label className="grid gap-1">
                         {t('Language')}
                         <select

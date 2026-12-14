@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Permission;
 use App\Models\User;
 use App\Services\Permissions\PermissionCatalog;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -135,7 +136,7 @@ class PlatformRoleAccessTest extends TestCase
         try {
             DB::transaction($write);
             $this->fail('A mixed-scope assignment was stored.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->addToAssertionCount(1);
         }
     }

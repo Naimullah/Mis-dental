@@ -428,7 +428,10 @@ export default function Employees({
                     </thead>
                     <tbody>
                         {employees.data.map((row) => (
-                            <tr key={row.id} className="border-b last:border-b-0">
+                            <tr
+                                key={row.id}
+                                className="border-b last:border-b-0"
+                            >
                                 <th scope="row" className="p-3 text-start">
                                     <bdi dir="ltr">{row.employee_no}</bdi>
                                 </th>

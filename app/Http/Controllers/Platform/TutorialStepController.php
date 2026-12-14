@@ -144,7 +144,7 @@ class TutorialStepController extends Controller
 
     private function done(string $message): RedirectResponse
     {
-        \Inertia\Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return back();
     }

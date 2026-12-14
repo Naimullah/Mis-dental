@@ -1,0 +1,3337 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \#1 \$ids of method App\\Services\\Clinics\\MainBranchRemediation\:\:eligible\(\) expects list\<int\>, array\<int, int\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Console/Commands/RemediateClinicMainBranches.php
+
+		-
+			message: '#^Parameter \#2 \$ids of method App\\Services\\Clinics\\MainBranchRemediation\:\:apply\(\) expects list\<int\>, non\-empty\-array\<int, int\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Console/Commands/RemediateClinicMainBranches.php
+
+		-
+			message: '#^Parameter \#4 \$input of method App\\Services\\Clinics\\BranchClosureService\:\:create\(\) expects array\{starts_at\: string, ends_at\: string, reason\: string\}, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/BranchClosureController.php
+
+		-
+			message: '#^Parameter \#5 \$input of method App\\Services\\Clinics\\BranchClosureService\:\:update\(\) expects array\{starts_at\: string, ends_at\: string, reason\: string\}, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/BranchClosureController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicBranch\:\:\$localized_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/BranchController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicBranch\:\:\$public_description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/BranchController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$legal_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/BranchController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{code\: string, name\: string\}, Closure\(App\\Models\\Locale\)\: array\{code\: string, name\: string\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/BranchController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\ClinicBranch\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Platform/BranchController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\ClinicBranch\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/Platform/BranchController.php
+
+		-
+			message: '#^Parameter \#4 \$input of method App\\Services\\Clinics\\BranchMembershipService\:\:grant\(\) expects array\{user_id\: int\|string, starts_at\: string, ends_at\?\: string\|null, is_primary\: bool\|int\|string\}, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/BranchMembershipController.php
+
+		-
+			message: '#^Parameter \#5 \$input of method App\\Services\\Clinics\\BranchMembershipService\:\:update\(\) expects array\{ends_at\?\: string\|null, is_primary\: bool\|int\|string\}, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/BranchMembershipController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Platform/BranchRoleController.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments string, list\<null\> and true will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/Platform/BranchTranslationController.php
+
+		-
+			message: '#^Parameter \#5 \$data of method App\\Services\\Clinics\\BranchTranslations\:\:save\(\) expects array\{display_name\: string, public_description\?\: string\|null\}, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/BranchTranslationController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{weekday\: null, shift_no\: null, opens_at\: null, closes_at\: null\}, Closure\(App\\Models\\BranchWorkingHour\)\: array\{weekday\: null, shift_no\: null, opens_at\: null, closes_at\: null\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/BranchWorkingHoursController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Clinic\:\:\$localized_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ClinicController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Clinic\:\:\$public_description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ClinicController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\Clinic\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Platform/ClinicController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\Clinic\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/Platform/ClinicController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Locale\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Locale\>\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/CountryLocaleController.php
+
+		-
+			message: '#^Parameter \#2 \$locale of method App\\Services\\CountryLocales\\CountryLocaleService\:\:add\(\) expects App\\Models\\Locale, App\\Models\\Locale\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Locale\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/CountryLocaleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/DentistAssignmentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/DentistAssignmentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/DentistAssignmentController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Platform/DentistAssignmentController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/Platform/DentistAssignmentController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Platform\\DentistController\:\:input\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Controllers/Platform/DentistController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/EmployeeAssignmentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/EmployeeAssignmentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/EmployeeAssignmentController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Platform\\EmployeeAssignmentController\:\:changeRules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Controllers/Platform/EmployeeAssignmentController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Platform/EmployeeAssignmentController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/Platform/EmployeeAssignmentController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/Platform/HrNameTranslationController.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/HrNameTranslationController.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Http/Controllers/Platform/LocaleController.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Http/Controllers/Platform/LocaleController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/PlanEntitlementController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/SubscriptionEventController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$plan\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/SubscriptionEventController.php
+
+		-
+			message: '#^Parameter \#1 \$term of method App\\Services\\SubscriptionEventQuery\:\:paginate\(\) expects App\\Models\\ClinicSubscription, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/SubscriptionEventController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/SubscriptionPlanPriceController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/SubscriptionPlanTranslationController.php
+
+		-
+			message: '#^Parameter \#4 \$data of method App\\Services\\SubscriptionPlanTranslations\:\:save\(\) expects array\{display_name\: string, public_description\?\: string\|null\}, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/SubscriptionPlanTranslationController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Tooth\:\:\$dentition_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberMappingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Tooth\:\:\$tooth_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberMappingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Tooth\:\:\$tooth_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberMappingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ToothNumberingSystem\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberMappingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ToothNumberingSystem\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberMappingController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, App\\Models\\Tooth\>\:\:getCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberMappingController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, App\\Models\\Tooth\>\:\:through\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberMappingController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\ToothNumberingSystem\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberMappingController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\ToothNumberingSystem\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberMappingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ToothNumberingSystem\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Platform/ToothNumberingSystemController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ToothNumberingSystem\:\:\$localized_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberingSystemController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ToothNumberingSystem\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberingSystemController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\ToothNumberingSystem\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberingSystemController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\ToothNumberingSystem\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberingSystemController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/Platform/ToothNumberingSystemController.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\TutorialStep\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/TutorialStepController.php
+
+		-
+			message: '#^Parameter \#2 \$locales of method App\\Http\\Controllers\\Platform\\TutorialStepController\:\:filters\(\) expects list\<string\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/TutorialStepController.php
+
+		-
+			message: '#^Parameter \#3 \$roles of method App\\Http\\Controllers\\Platform\\TutorialStepController\:\:filters\(\) expects list\<string\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Platform/TutorialStepController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Platform/TutorialStepController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicBranch\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\ClinicBranch\>\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/EnsureBranchPermission.php
+
+		-
+			message: '#^Parameter \#2 \$branch of method App\\Services\\Access\\BranchMembershipAccess\:\:permissions\(\) expects App\\Models\\ClinicBranch, App\\Models\\ClinicBranch\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\ClinicBranch\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Middleware/EnsureBranchPermission.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\ChangeSubscriptionPlanStatusRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/ChangeSubscriptionPlanStatusRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\CloseLegalEntityTaxRegistrationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/CloseLegalEntityTaxRegistrationRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\CreateLegalEntityTaxRegistrationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/CreateLegalEntityTaxRegistrationRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\ListTeethRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/ListTeethRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\ListToothMappingsRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/ListToothMappingsRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\ReviewClinicUiTranslationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/ReviewClinicUiTranslationRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveBranchAddressRequest\:\:after\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveBranchAddressRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveBranchAddressRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveBranchAddressRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveBranchClosureRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveBranchClosureRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveBranchContactRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveBranchContactRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveBranchLicenseRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveBranchLicenseRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveBranchMembershipRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveBranchMembershipRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveBranchTranslationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveBranchTranslationRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveBranchWorkingHoursRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveBranchWorkingHoursRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveClinicAddressRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveClinicAddressRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveClinicContactRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveClinicContactRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveClinicLegalEntityRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveClinicLegalEntityRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveClinicLicenseRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveClinicLicenseRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveClinicTranslationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveClinicTranslationRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveClinicUiTranslationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveClinicUiTranslationRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveEmployeeRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveEmployeeRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SavePlanEntitlementRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SavePlanEntitlementRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SavePositionRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SavePositionRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveSubscriptionPlanPriceRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveSubscriptionPlanPriceRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveSubscriptionPlanRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveSubscriptionPlanRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SaveToothTranslationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SaveToothTranslationRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\StoreClinicSubscriptionRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/StoreClinicSubscriptionRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\SubmitCrossBorderApprovalRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/SubmitCrossBorderApprovalRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\UpdateBranchSettingsRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/UpdateBranchSettingsRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\UpdateBranchSupportedLocaleRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/UpdateBranchSupportedLocaleRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\UpdateClinicSettingsRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/UpdateClinicSettingsRequest.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\UpdateClinicSupportedLocaleRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Requests/UpdateClinicSupportedLocaleRequest.php
+
+		-
+			message: '#^Method App\\Models\\BranchContact\:\:branch\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BranchContact.php
+
+		-
+			message: '#^Method App\\Models\\BranchLicense\:\:branch\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BranchLicense.php
+
+		-
+			message: '#^Method App\\Models\\BranchLicense\:\:licenseType\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BranchLicense.php
+
+		-
+			message: '#^Method App\\Models\\BranchWorkingHour\:\:branch\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/BranchWorkingHour.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:addresses\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:branches\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:contacts\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:legalEntities\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:licenses\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:settings\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:subscriptions\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:supportedLocales\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:translations\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Method App\\Models\\Clinic\:\:uiTranslationOverrides\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Clinic.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicAddress\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ClinicAddress.php
+
+		-
+			message: '#^Method App\\Models\\ClinicAddress\:\:administrativeArea\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicAddress.php
+
+		-
+			message: '#^Method App\\Models\\ClinicAddress\:\:clinic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicAddress.php
+
+		-
+			message: '#^Method App\\Models\\ClinicBranch\:\:closures\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicBranch.php
+
+		-
+			message: '#^Method App\\Models\\ClinicBranch\:\:contacts\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicBranch.php
+
+		-
+			message: '#^Method App\\Models\\ClinicBranch\:\:legalEntity\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicBranch.php
+
+		-
+			message: '#^Method App\\Models\\ClinicBranch\:\:licenses\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicBranch.php
+
+		-
+			message: '#^Method App\\Models\\ClinicBranch\:\:locale\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicBranch.php
+
+		-
+			message: '#^Method App\\Models\\ClinicBranch\:\:settings\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicBranch.php
+
+		-
+			message: '#^Method App\\Models\\ClinicBranch\:\:supportedLocales\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicBranch.php
+
+		-
+			message: '#^Method App\\Models\\ClinicBranch\:\:translations\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicBranch.php
+
+		-
+			message: '#^Method App\\Models\\ClinicBranch\:\:workingHours\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicBranch.php
+
+		-
+			message: '#^Method App\\Models\\ClinicContact\:\:clinic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicContact.php
+
+		-
+			message: '#^Method App\\Models\\ClinicLegalEntity\:\:clinic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicLegalEntity.php
+
+		-
+			message: '#^Method App\\Models\\ClinicLegalEntity\:\:taxRegistrations\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicLegalEntity.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicLicense\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ClinicLicense.php
+
+		-
+			message: '#^Method App\\Models\\ClinicLicense\:\:clinic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicLicense.php
+
+		-
+			message: '#^Method App\\Models\\ClinicLicense\:\:legalEntity\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicLicense.php
+
+		-
+			message: '#^Method App\\Models\\ClinicLicense\:\:licenseType\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicLicense.php
+
+		-
+			message: '#^Method App\\Models\\ClinicSetting\:\:clinic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicSetting.php
+
+		-
+			message: '#^Method App\\Models\\ClinicSetting\:\:dentalNumberingSystem\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicSetting.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ClinicSubscription.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$grace_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ClinicSubscription.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ClinicSubscription.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ClinicSubscription.php
+
+		-
+			message: '#^Method App\\Models\\ClinicSubscription\:\:plan\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicSubscription.php
+
+		-
+			message: '#^Method App\\Models\\ClinicTranslation\:\:locale\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ClinicTranslation.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicUiTranslationOverride\:\:\$message_text\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ClinicUiTranslationOverride.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicUiTranslationOverride\:\:\$review_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ClinicUiTranslationOverride.php
+
+		-
+			message: '#^Method App\\Models\\Department\:\:positions\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Department.php
+
+		-
+			message: '#^Method App\\Models\\LegalEntityTaxRegistration\:\:legalEntity\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/LegalEntityTaxRegistration.php
+
+		-
+			message: '#^Method App\\Models\\PlanEntitlement\:\:plan\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/PlanEntitlement.php
+
+		-
+			message: '#^Method App\\Models\\Position\:\:department\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Position.php
+
+		-
+			message: '#^Method App\\Models\\SubscriptionPlan\:\:entitlements\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/SubscriptionPlan.php
+
+		-
+			message: '#^Method App\\Models\\Tooth\:\:translations\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Tooth.php
+
+		-
+			message: '#^Method App\\Models\\ToothNumberMapping\:\:numberingSystem\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ToothNumberMapping.php
+
+		-
+			message: '#^Method App\\Models\\ToothNumberMapping\:\:tooth\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ToothNumberMapping.php
+
+		-
+			message: '#^Method App\\Models\\ToothNumberingSystem\:\:scopeWithLocalizedName\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ToothNumberingSystem.php
+
+		-
+			message: '#^Method App\\Models\\ToothNumberingSystem\:\:scopeWithLocalizedName\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ToothNumberingSystem.php
+
+		-
+			message: '#^Method App\\Models\\ToothNumberingSystem\:\:translations\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ToothNumberingSystem.php
+
+		-
+			message: '#^Method App\\Services\\Access\\BranchMembershipAccess\:\:permissions\(\) should return list\<string\> but returns array\<mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Access/BranchMembershipAccess.php
+
+		-
+			message: '#^Method App\\Services\\AdministrativeAreas\\AdministrativeAreaExporter\:\:rows\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, array\{id\: int, country\: string, level\: string, code\: string\|null, canonical\: string, display\: string, path\: string, status\: \(array\|string\)\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/AdministrativeAreas/AdministrativeAreaExporter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/AdministrativeAreas/AdministrativeAreaExporter.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\AdministrativeArea\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/AdministrativeAreas/AdministrativeAreaQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$auto_renew\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$grace_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Method App\\Services\\ClinicSubscriptionQuery\:\:coverage\(\) should return App\\Models\\ClinicSubscription\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Method App\\Services\\ClinicSubscriptionQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Method App\\Services\\ClinicSubscriptionQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Method App\\Services\\ClinicSubscriptionQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Method App\\Services\\ClinicSubscriptionQuery\:\:row\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:through\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\ClinicSubscription\)\: array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicSubscriptionQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$auto_renew\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicSubscription\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\SubscriptionPlan\>\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\SubscriptionPlan\>\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$auto_renew\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$grace_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:stateAt\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Method App\\Services\\ClinicSubscriptions\:\:assign\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Parameter \#2 \$term of method App\\Services\\ClinicSubscriptions\:\:persist\(\) expects App\\Models\\ClinicSubscription, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Parameter \#2 \$term of method App\\Services\\ClinicSubscriptions\:\:persist\(\) expects App\\Models\\ClinicSubscription, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/ClinicSubscriptions.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchAddressQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchAddressQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchAddressQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/BranchAddressQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\AdministrativeArea\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\AdministrativeArea\>\:\:\$country_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchAddressService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\AdministrativeArea\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\AdministrativeArea\>\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchAddressService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BranchClosure\:\:\$creator_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Cannot call method setTimezone\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchClosureQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchClosureQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchClosureQuery\:\:paginate\(\) should return Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, array\<string, mixed\>\> but returns Illuminate\\Pagination\\LengthAwarePaginator\<int, non\-empty\-array\<string, mixed\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:through\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: non\-empty\-array\<string, mixed\>, Closure\(App\\Models\\BranchClosure\)\: non\-empty\-array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Parameter \#1 \$utc of static method App\\Services\\Clinics\\BranchClosureService\:\:local\(\) expects Carbon\\CarbonImmutable, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Pagination\\AbstractPaginator\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/BranchClosureQuery.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ends_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reason\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Anonymous function should return App\\Models\\BranchClosure but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 3
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchClosureService\:\:lockOpenBranch\(\) should return App\\Models\\ClinicBranch but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchClosureService\:\:period\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Parameter \#1 \$closure of method App\\Services\\Clinics\\BranchClosureService\:\:save\(\) expects App\\Models\\BranchClosure, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Clinics/BranchClosureService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchLicenseQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchLicenseQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchLicenseQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/BranchLicenseQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BranchLicense\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BranchLicense\:\:\$expires_on\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BranchLicense\:\:\$verification_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\LicenseType\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\LicenseType\>\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$license_type_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$verification_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchLicenseService\:\:lockBranch\(\) should return App\\Models\\ClinicBranch but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchLicenseService\:\:pendingLicense\(\) should return App\\Models\\BranchLicense but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchLicenseService\:\:save\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Parameter \#2 \$license of method App\\Services\\Clinics\\BranchLicenseService\:\:write\(\) expects App\\Models\\BranchLicense, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/BranchLicenseService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$ends_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$is_primary\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$user_is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$user_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchMembershipQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchMembershipQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchMembershipQuery\:\:paginate\(\) should return Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, array\<string, mixed\>\> but returns Illuminate\\Pagination\\LengthAwarePaginator\<int, array\{id\: int, user_name\: mixed, username\: mixed, user_is_active\: bool, starts_at\: mixed, ends_at\: mixed, status\: mixed, is_primary\: mixed, \.\.\.\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\UserBranchMembership\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\UserBranchMembership\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/BranchMembershipQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$branch_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/BranchMembershipService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Services/Clinics/BranchMembershipService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$ends_at\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Services/Clinics/BranchMembershipService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$is_primary\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/BranchMembershipService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/BranchMembershipService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Services/Clinics/BranchMembershipService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Services/Clinics/BranchMembershipService.php
+
+		-
+			message: '#^Parameter \#2 of callable callable\(App\\Models\\Clinic, App\\Models\\ClinicBranch\)\: T expects App\\Models\\ClinicBranch, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/BranchMembershipService.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\ClinicBranch\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/BranchQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UserBranchMembership\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchRoleAssignments.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:memberships\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Clinics/BranchRoleAssignments.php
+
+		-
+			message: '#^Parameter \#2 of callable callable\(App\\Models\\Clinic, App\\Models\\ClinicBranch, App\\Models\\UserBranchMembership\)\: void expects App\\Models\\ClinicBranch, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/BranchRoleAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$assigned_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$assigned_by_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchRoleQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchRoleQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchRoleQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<\(int\|string\),mixed\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Pagination\\AbstractPaginator\<\(int\|string\),mixed\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Services/Clinics/BranchRoleQuery.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$appointment_buffer_minutes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$default_calendar_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$online_booking_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$print_template_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchSettingsService\:\:createTemplate\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchSettingsService\:\:inherited\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchSettingsService\:\:lockOpenBranch\(\) should return App\\Models\\ClinicBranch but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchSettingsService\:\:update\(\) has parameter \$overrides with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>appointment_buffer_minutes" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>default_calendar_code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>online_booking_enabled" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/BranchSettingsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$default_locale_code\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/Clinics/BranchSupportedLocales.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchSupportedLocales.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchSupportedLocales.php
+
+		-
+			message: '#^Parameter \#2 \$branch of method App\\Services\\Clinics\\BranchSupportedLocales\:\:ensureDefaultAllowed\(\) expects App\\Models\\ClinicBranch, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/BranchSupportedLocales.php
+
+		-
+			message: '#^Parameter \#2 \$branch of method App\\Services\\Clinics\\BranchSupportedLocales\:\:recordDefault\(\) expects App\\Models\\ClinicBranch, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/BranchSupportedLocales.php
+
+		-
+			message: '#^Parameter \#3 \$branch of method App\\Services\\Clinics\\BranchSupportedLocales\:\:record\(\) expects App\\Models\\ClinicBranch, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Clinics/BranchSupportedLocales.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchTranslations.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchTranslations\:\:lockForChange\(\) should return App\\Models\\ClinicBranch but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/BranchTranslations.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchWorkingHoursService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/BranchWorkingHoursService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:workingHours\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Services/Clinics/BranchWorkingHoursService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\BranchWorkingHoursService\:\:normalize\(\) has parameter \$shifts with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/BranchWorkingHoursService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicAddressQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicAddressQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicAddressQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicAddressQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicAddressQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/ClinicAddressQuery.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/ClinicAddressQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\AdministrativeArea\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\AdministrativeArea\>\:\:\$country_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicAddressService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\AdministrativeArea\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\AdministrativeArea\>\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicAddressService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/ClinicAddressService.php
+
+		-
+			message: '#^Anonymous function should return App\\Models\\ClinicAddress but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 2
+			path: app/Services/Clinics/ClinicAddressService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicAddressService\:\:save\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicAddressService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicContactQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicContactQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicContactQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicContactQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicContactQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/ClinicContactQuery.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/ClinicContactQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicContact\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$contact_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$contact_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_primary\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_public\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$normalized_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicContactService\:\:lockOwner\(\) should return App\\Models\\Clinic\|App\\Models\\ClinicBranch but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicContactService\:\:save\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Parameter \#1 \$contact of method App\\Services\\Clinics\\ClinicContactService\:\:persist\(\) expects App\\Models\\ClinicContact, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Parameter \#1 \$string of function substr expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Parameter \#2 \$contact of method App\\Services\\Clinics\\ClinicContactService\:\:record\(\) expects App\\Models\\ClinicContact, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 5
+			path: app/Services/Clinics/ClinicContactService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicExporter\:\:rows\(\) should return Illuminate\\Support\\Collection\<int, array\<string, string\>\> but returns Illuminate\\Support\\Collection\<int, array\{code\: string, name\: string, short_name\: string, facility_type\: string, ownership_type\: string, status\: string, default_locale_code\: string, created_at\: string\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/ClinicExporter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/ClinicExporter.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicLegalEntityQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicLegalEntityQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicLegalEntityQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityQuery.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicLegalEntity\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicLegalEntity\:\:\$registered_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicLegalEntity\:\:\$registration_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicLegalEntity\:\:\$registration_status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/ClinicLegalEntityService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tax_identifier_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicLegalEntityService\:\:lockEntity\(\) should return App\\Models\\ClinicLegalEntity but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicLegalEntityService\:\:save\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityService.php
+
+		-
+			message: '#^Parameter \#1 \$entity of method App\\Services\\Clinics\\ClinicLegalEntityService\:\:requireStatus\(\) expects App\\Models\\ClinicLegalEntity, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityService.php
+
+		-
+			message: '#^Parameter \#2 \$entity of method App\\Services\\Clinics\\ClinicLegalEntityService\:\:write\(\) expects App\\Models\\ClinicLegalEntity, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/ClinicLegalEntityService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicLicenseQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicLicenseQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicLicenseQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseQuery.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicLicense\:\:\$verification_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\LicenseType\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\LicenseType\>\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$country_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$registration_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$expires_on\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$legal_entity_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$license_type_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$verification_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Anonymous function should return App\\Models\\ClinicLicense but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 3
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicLicenseService\:\:save\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Parameter \#1 \$license of method App\\Services\\Clinics\\ClinicLicenseService\:\:requirePending\(\) expects App\\Models\\ClinicLicense, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Parameter \#1 \$license of method App\\Services\\Clinics\\ClinicLicenseService\:\:write\(\) expects App\\Models\\ClinicLicense, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Clinics/ClinicLicenseService.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\Clinic\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/ClinicQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ToothNumberingSystem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\ToothNumberingSystem\>\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicSettingsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicSettingsService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicSettingsService\:\:update\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicSettingsService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$clinic_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$effective_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$english_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$is_default\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$is_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$native_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$override_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicSupportedLocaleQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicSupportedLocaleQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicSupportedLocaleQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<\(int\|string\),mixed\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Pagination\\AbstractPaginator\<\(int\|string\),mixed\>\:\:through\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 2
+			path: app/Services/Clinics/ClinicSupportedLocaleQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicTranslations\:\:save\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicTranslations.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicUiTranslationOverride\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$locale_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$message_text\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$review_status\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reviewed_by_user_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$translation_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:reviewVersion\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicUiTranslationOverrides\:\:placeholders\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicUiTranslationOverrides\:\:save\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Parameter \#1 \$entry of method App\\Services\\Clinics\\ClinicUiTranslationOverrides\:\:persist\(\) expects App\\Models\\ClinicUiTranslationOverride, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Clinics/ClinicUiTranslationOverrides.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicUiTranslationQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicUiTranslationQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\ClinicUiTranslationQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:through\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int, locale_code\: null, translation_key\: null, message_text\: null, review_status\: null, updated_at\: null, version\: string\}, Closure\(App\\Models\\ClinicUiTranslationOverride\)\: array\{id\: int, locale_code\: null, translation_key\: null, message_text\: null, review_status\: null, updated_at\: null, version\: string\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Clinics/ClinicUiTranslationQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovalQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$requested_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovalQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$valid_from\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovalQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$valid_to\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/CrossBorderApprovalQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\CrossBorderApprovalQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovalQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\CrossBorderApprovalQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovalQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\CrossBorderApprovalQuery\:\:paginate\(\) should return Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, array\<string, mixed\>\> but returns Illuminate\\Pagination\\LengthAwarePaginator\<int, array\{id\: int, source_country_code\: null, destination_country_code\: null, purpose\: null, legal_basis_ref\: null, approval_status\: null, requester_name\: null, approver_name\: null, \.\.\.\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovalQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$approval_status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$approved_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$destination_country_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$legal_basis_ref\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$purpose\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$requested_by\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$source_country_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$valid_from\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CrossBorderAccessApproval\:\:\$valid_to\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/CrossBorderApprovals.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$branch_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$employee_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$ends_on\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$license_valid_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$professional_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$starts_on\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\DentistAssignments\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\DentistAssignments\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\DentistAssignments\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/DentistAssignments.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Employee\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Dentists.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$license_valid_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Dentists.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Dentists\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/Dentists.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Dentists\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/Dentists.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Dentists\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/Dentists.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Department\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/Departments.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Department\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/Departments.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Department\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/Departments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Departments\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/Departments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Departments\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/Departments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Departments\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/Departments.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Employee\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$branch_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$employee_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$is_primary\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$position_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$starts_on\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\EmployeeAssignments\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\EmployeeAssignments\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\EmployeeAssignments\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\EmployeeAssignments\:\:update\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/EmployeeAssignments.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Employee\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Employee\:\:\$department_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Employee\:\:\$employee_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Employee\:\:\$position_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Employee\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Employee\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\User\>\:\:\$scope\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Employees\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Employees\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Employees\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/Employees.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\HrNameTranslations\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/HrNameTranslations.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\HrNameTranslations\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/HrNameTranslations.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\HrNameTranslations\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/HrNameTranslations.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\LegalEntityTaxRegistrationQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\LegalEntityTaxRegistrationQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationQuery.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\LegalEntityTaxRegistrationQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\LegalEntityTaxRegistration\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$registration_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tax_number_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tax_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$valid_from\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$valid_until\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\LegalEntityTaxRegistrationService\:\:create\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\LegalEntityTaxRegistrationService\:\:lockEligibleEntity\(\) should return App\\Models\\ClinicLegalEntity but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Parameter \#2 \$record of method App\\Services\\Clinics\\LegalEntityTaxRegistrationService\:\:write\(\) expects App\\Models\\LegalEntityTaxRegistration, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Clinics/LegalEntityTaxRegistrationService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Department\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Department\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Position\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$department_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Positions\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Positions\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Method App\\Services\\Clinics\\Positions\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Parameter \#2 \$position of method App\\Services\\Clinics\\Positions\:\:persist\(\) expects App\\Models\\Position, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Clinics/Positions.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Countries/CountryExporter.php
+
+		-
+			message: '#^Method App\\Services\\Currencies\\CurrencyExporter\:\:pdf\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Currencies/CurrencyExporter.php
+
+		-
+			message: '#^Method App\\Services\\Currencies\\CurrencyExporter\:\:rows\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Currencies/CurrencyExporter.php
+
+		-
+			message: '#^Method App\\Services\\Currencies\\CurrencyExporter\:\:rows\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\Currency\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Currencies/CurrencyExporter.php
+
+		-
+			message: '#^Method App\\Services\\Currencies\\CurrencyExporter\:\:xlsx\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Currencies/CurrencyExporter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Currencies/CurrencyExporter.php
+
+		-
+			message: '#^Method App\\Services\\IdentityDocumentTypes\\IdentityDocumentTypeExporter\:\:rows\(\) should return Illuminate\\Support\\Collection\<int, array\<string, string\>\> but returns Illuminate\\Support\\Collection\<int, array\{country\: string, code\: string, name\: string, pattern\: string, status\: \(array\|string\)\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/IdentityDocumentTypes/IdentityDocumentTypeExporter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/IdentityDocumentTypes/IdentityDocumentTypeExporter.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\IdentityDocumentType\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/IdentityDocumentTypes/IdentityDocumentTypeQuery.php
+
+		-
+			message: '#^Method App\\Services\\LicenseTypes\\LicenseTypeExporter\:\:rows\(\) should return Illuminate\\Support\\Collection\<int, array\<string, string\>\> but returns Illuminate\\Support\\Collection\<int, array\{country\: string, code\: string, name\: string, applies_to\: string, status\: \(array\|string\)\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/LicenseTypes/LicenseTypeExporter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/LicenseTypes/LicenseTypeExporter.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\LicenseType\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/LicenseTypes/LicenseTypeQuery.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Locales/LocaleExporter.php
+
+		-
+			message: '#^Offset ''status'' on array\{q\: string, direction\: string, sort\: string, dir\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Locales/LocaleQuery.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''all'' and ''all'' will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: app/Services/Locales/LocaleQuery.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between \*NEVER\* and ''active'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/Locales/LocaleQuery.php
+
+		-
+			message: '#^Method App\\Services\\PlanEntitlementQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/PlanEntitlementQuery.php
+
+		-
+			message: '#^Method App\\Services\\PlanEntitlementQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/PlanEntitlementQuery.php
+
+		-
+			message: '#^Method App\\Services\\PlanEntitlementQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/PlanEntitlementQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PlanEntitlements.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PlanEntitlements.php
+
+		-
+			message: '#^Method App\\Services\\Roles\\RoleCatalog\:\:sync\(\) should return array\{add\: list\<string\>, update\: list\<string\>, unlisted\: list\<string\>\} but returns array\{add\: list, update\: list, unlisted\: array\<int, \(int\|string\)\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Roles/RoleCatalog.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$occurred_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionEventQuery.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionEventQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionEventQuery.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionEventQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionEventQuery.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionEventQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/SubscriptionEventQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPriceQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$currency_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPriceQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$effective_from\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPriceQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$effective_to\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPriceQuery.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanPriceQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionPlanPriceQuery.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanPriceQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionPlanPriceQuery.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanPriceQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/SubscriptionPlanPriceQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$billing_period_months\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$country_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$currency_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$effective_from\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$effective_to\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlanPrice\:\:\$plan_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanPrices\:\:fill\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanPrices\:\:update\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionPlanPrices.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanQuery\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionPlanQuery.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionPlanQuery.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/SubscriptionPlanQuery.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanTranslations.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlanTranslations.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanTranslations\:\:filters\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionPlanTranslations.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanTranslations\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/SubscriptionPlanTranslations.php
+
+		-
+			message: '#^Method App\\Services\\SubscriptionPlanTranslations\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/SubscriptionPlanTranslations.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SubscriptionPlans.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/SubscriptionPlans.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SubscriptionPlan\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/SubscriptionPlans.php
+
+		-
+			message: '#^Method App\\Services\\TaxCodes\\TaxCodeExporter\:\:rows\(\) should return Illuminate\\Support\\Collection\<int, array\<string, string\>\> but returns Illuminate\\Support\\Collection\<int, array\{country\: string, code\: string, description\: string, translated\: string, rate_percent\: float, effective_from\: string, effective_to\: \(array\|string\), status\: string\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/TaxCodes/TaxCodeExporter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/TaxCodes/TaxCodeExporter.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\TaxCode\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/TaxCodes/TaxCodeQuery.php
+
+		-
+			message: '#^Property App\\Models\\TaxCode\:\:\$rate_percent \(float\) does not accept string\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/TaxCodes/TaxCodeService.php
+
+		-
+			message: '#^Parameter \#2 \$uniqueBy of method Illuminate\\Database\\Query\\Builder\:\:upsert\(\) expects non\-empty\-array\<int, non\-empty\-string\>\|non\-empty\-string, non\-empty\-list\<string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Teeth/DentalCatalogTranslations.php
+
+		-
+			message: '#^Parameter \#2 \$direction of method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\Tooth\>\:\:orderBy\(\) expects ''asc''\|''desc''\|SortDirection, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Teeth/ToothMappingQuery.php
+
+		-
+			message: '#^Method App\\Services\\Teeth\\ToothNumbering\:\:completeSystemCodes\(\) should return list\<string\> but returns array\<mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Teeth/ToothNumbering.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ToothNumberingSystem\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Teeth/ToothNumberingSystemService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ToothNumberingSystem\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Teeth/ToothNumberingSystemService.php
+
+		-
+			message: '#^Method App\\Services\\Teeth\\ToothQuery\:\:paginate\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Teeth/ToothQuery.php
+
+		-
+			message: '#^Method App\\Services\\Teeth\\ToothQuery\:\:paginate\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Teeth/ToothQuery.php
+
+		-
+			message: '#^Method App\\Services\\Tutorials\\TutorialGuide\:\:roleCodes\(\) should return list\<string\> but returns array\<string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Tutorials/TutorialGuide.php
+
+		-
+			message: '#^Called ''find'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Services/Users/PlatformAccounts.php
+
+		-
+			message: '#^Property App\\Models\\User\:\:\$email_verified_at \(Illuminate\\Support\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/Users/PlatformAccounts.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Support/InterfaceLocales.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Support/InterfaceLocales.php
+
+		-
+			message: '#^Method App\\Support\\SafeDocumentPattern\:\:checkStructure\(\) should return string\|null but returns array\|string\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Support/SafeDocumentPattern.php
+
+		-
+			message: '#^Offset ''quantified'' might not exist on array\{quantified\?\: bool, unbounded\?\: bool, alternation\?\: bool\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: app/Support/SafeDocumentPattern.php
+
+		-
+			message: '#^Offset ''unbounded'' might not exist on array\{quantified\: bool, unbounded\?\: bool, alternation\?\: bool\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Support/SafeDocumentPattern.php
+
+		-
+			message: '#^Offset ''unbounded'' might not exist on array\{quantified\: true, unbounded\?\: bool, alternation\?\: bool\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Support/SafeDocumentPattern.php
+
+		-
+			message: '#^Offset ''unbounded'' might not exist on array\{quantified\?\: bool, unbounded\?\: bool, alternation\?\: bool\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Support/SafeDocumentPattern.php
+
+		-
+			message: '#^Offset int\<0, max\>\|null might not exist on list\<array\{quantified\?\: bool, unbounded\?\: bool, alternation\?\: bool\}\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Support/SafeDocumentPattern.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between numeric\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Support/SafeDocumentPattern.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/migrations/2026_11_29_040000_create_clinic_legal_entities_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/migrations/2026_11_29_060000_create_legal_entity_tax_registrations_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/migrations/2026_11_29_080000_create_clinic_licenses_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/migrations/2026_11_29_100000_link_clinic_branches_to_legal_entities.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/migrations/2026_11_29_100000_link_clinic_branches_to_legal_entities.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/migrations/2026_11_29_100500_create_branch_licenses_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/migrations/2026_11_29_110000_create_branch_working_hours_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/migrations/2026_11_29_120000_create_branch_translations_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/migrations/2026_11_30_090000_create_user_branch_memberships_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/migrations/2026_11_30_100000_create_user_branch_roles_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/migrations/2026_11_30_110000_create_cross_border_access_approvals_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/migrations/2026_11_30_130000_create_subscription_plan_prices_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/migrations/2026_11_30_160000_create_subscription_plan_translations_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: database/migrations/2026_11_30_180000_limit_clinic_accounts_and_allow_builtin_roles.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/migrations/2026_11_30_210000_guard_platform_user_role_scopes.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/migrations/2026_11_30_220000_create_employees_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/migrations/2026_11_30_230000_create_employee_branch_assignments_table.php
+
+		-
+			message: '#^Parameter \#1 \$query of static method Illuminate\\Database\\Connection\:\:unprepared\(\) expects literal\-string, non\-falsy\-string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/migrations/2026_12_01_000000_create_dentists_tables.php

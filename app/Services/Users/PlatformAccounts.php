@@ -3,8 +3,8 @@
 namespace App\Services\Users;
 
 use App\Concerns\PasswordValidationRules;
-use App\Models\User;
 use App\Models\Permission;
+use App\Models\User;
 use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;

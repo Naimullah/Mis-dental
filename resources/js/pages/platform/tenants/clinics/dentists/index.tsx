@@ -450,7 +450,10 @@ export default function Dentists({
                     </thead>
                     <tbody>
                         {dentists.data.map((row) => (
-                            <tr key={row.id} className="border-b last:border-b-0">
+                            <tr
+                                key={row.id}
+                                className="border-b last:border-b-0"
+                            >
                                 <th scope="row" className="p-3 text-start">
                                     <bdi>
                                         {row.first_name} {row.last_name}

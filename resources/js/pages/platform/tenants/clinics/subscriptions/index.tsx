@@ -88,7 +88,9 @@ export default function ClinicSubscriptions({
         setChangeError('');
         router.patch(
             url + '/' + term.id + '/' + action,
-            action === 'renewal' ? { auto_renew: !term.auto_renew } : { reason },
+            action === 'renewal'
+                ? { auto_renew: !term.auto_renew }
+                : { reason },
             {
                 preserveScroll: true,
                 onError: (errors) =>
@@ -367,15 +369,22 @@ export default function ClinicSubscriptions({
                                                         className="flex flex-wrap gap-2"
                                                         onSubmit={(event) => {
                                                             event.preventDefault();
-                                                            update(row, 'cancel');
+                                                            update(
+                                                                row,
+                                                                'cancel',
+                                                            );
                                                         }}
                                                     >
                                                         <Input
                                                             required
                                                             dir="auto"
                                                             maxLength={500}
-                                                            aria-label={t('Reason')}
-                                                            placeholder={t('Reason')}
+                                                            aria-label={t(
+                                                                'Reason',
+                                                            )}
+                                                            placeholder={t(
+                                                                'Reason',
+                                                            )}
                                                             value={reason}
                                                             onChange={(event) =>
                                                                 setReason(
@@ -399,7 +408,9 @@ export default function ClinicSubscriptions({
                                                         size="sm"
                                                         onClick={() => {
                                                             setReason('');
-                                                            setCancelling(row.id);
+                                                            setCancelling(
+                                                                row.id,
+                                                            );
                                                         }}
                                                     >
                                                         {t('Cancel term')}

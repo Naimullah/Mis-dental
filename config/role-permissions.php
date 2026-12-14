@@ -5,8 +5,7 @@ $ownerId = trim(
 );
 
 return [
-    'owner_user_id' =>
-        preg_match('/\A[1-9][0-9]*\z/', $ownerId) === 1
+    'owner_user_id' => preg_match('/\A[1-9][0-9]*\z/', $ownerId) === 1
             ? (int) $ownerId
             : null,
 

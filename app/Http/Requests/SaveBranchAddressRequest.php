@@ -1,11 +1,12 @@
 <?php
+
 namespace App\Http\Requests;
 
+use App\Models\Permission;
+use App\Support\SafeText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
-use App\Support\SafeText;
-use App\Models\Permission;
 
 class SaveBranchAddressRequest extends FormRequest
 {

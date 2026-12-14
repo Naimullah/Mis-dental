@@ -88,9 +88,7 @@ export default function BranchMembershipsIndex({
     function changeStatus(row: Membership, status: Membership['status']) {
         if (
             status === 'revoked' &&
-            !window.confirm(
-                t('Revoking is permanent. Revoke this membership?'),
-            )
+            !window.confirm(t('Revoking is permanent. Revoke this membership?'))
         ) {
             return;
         }
@@ -263,9 +261,7 @@ export default function BranchMembershipsIndex({
                                     {statusLabel(row.status)}
                                 </td>
                                 <td className="p-3">
-                                    <bdi dir="ltr">
-                                        {row.created_at ?? '—'}
-                                    </bdi>
+                                    <bdi dir="ltr">{row.created_at ?? '—'}</bdi>
                                 </td>
                                 <td className="p-3">
                                     {t(row.is_primary ? 'Yes' : 'No')}

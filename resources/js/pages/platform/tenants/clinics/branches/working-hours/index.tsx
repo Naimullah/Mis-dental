@@ -6,7 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTrans } from '@/lib/i18n';
 
-type Shift = { weekday: number; shift_no?: number; opens_at: string; closes_at: string };
+type Shift = {
+    weekday: number;
+    shift_no?: number;
+    opens_at: string;
+    closes_at: string;
+};
 type Weekday = { value: number; label: string };
 
 export default function BranchWorkingHoursIndex({
@@ -42,7 +47,11 @@ export default function BranchWorkingHoursIndex({
             .map((row, index) => ({ row, index }))
             .filter(({ row }) => row.weekday === day);
 
-    function change(index: number, field: 'opens_at' | 'closes_at', value: string) {
+    function change(
+        index: number,
+        field: 'opens_at' | 'closes_at',
+        value: string,
+    ) {
         setRows((current) =>
             current.map((row, position) =>
                 position === index ? { ...row, [field]: value } : row,
@@ -76,10 +85,14 @@ export default function BranchWorkingHoursIndex({
                     ? t('Times are local to the branch time zone: :zone.', {
                           zone: branch.time_zone,
                       })
-                    : t('This branch has no time zone yet. Set one so these times have a meaning.')}
+                    : t(
+                          'This branch has no time zone yet. Set one so these times have a meaning.',
+                      )}
             </p>
             <p className="text-sm text-muted-foreground">
-                {t('A shift must close later the same day. Record time after midnight as a shift on the next day.')}
+                {t(
+                    'A shift must close later the same day. Record time after midnight as a shift on the next day.',
+                )}
             </p>
             <div className="divide-y rounded-md border">
                 {weekdays.map((day) => {
@@ -110,7 +123,12 @@ export default function BranchWorkingHoursIndex({
                                                 className="w-32"
                                                 value={row.opens_at}
                                                 onChange={(event) =>
-                                                    change(index, 'opens_at', event.currentTarget.value)
+                                                    change(
+                                                        index,
+                                                        'opens_at',
+                                                        event.currentTarget
+                                                            .value,
+                                                    )
                                                 }
                                             />
                                             <span>–</span>
@@ -121,7 +139,12 @@ export default function BranchWorkingHoursIndex({
                                                 className="w-32"
                                                 value={row.closes_at}
                                                 onChange={(event) =>
-                                                    change(index, 'closes_at', event.currentTarget.value)
+                                                    change(
+                                                        index,
+                                                        'closes_at',
+                                                        event.currentTarget
+                                                            .value,
+                                                    )
                                                 }
                                             />
                                             <Button
@@ -130,7 +153,11 @@ export default function BranchWorkingHoursIndex({
                                                 size="sm"
                                                 onClick={() =>
                                                     setRows((current) =>
-                                                        current.filter((_, position) => position !== index),
+                                                        current.filter(
+                                                            (_, position) =>
+                                                                position !==
+                                                                index,
+                                                        ),
                                                     )
                                                 }
                                             >
@@ -152,7 +179,11 @@ export default function BranchWorkingHoursIndex({
                                             onClick={() =>
                                                 setRows((current) => [
                                                     ...current,
-                                                    { weekday: day.value, opens_at: '08:00', closes_at: '16:00' },
+                                                    {
+                                                        weekday: day.value,
+                                                        opens_at: '08:00',
+                                                        closes_at: '16:00',
+                                                    },
                                                 ])
                                             }
                                         >

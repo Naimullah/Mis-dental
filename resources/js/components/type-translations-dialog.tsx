@@ -184,7 +184,9 @@ export function TypeTranslationsDialog({
                                         />
                                     </label>
                                     <label className="block space-y-1 text-sm">
-                                        <span>{helpLabel ?? t('Help text')}</span>
+                                        <span>
+                                            {helpLabel ?? t('Help text')}
+                                        </span>
                                         <textarea
                                             className="w-full rounded-md border border-input bg-background px-3 py-2"
                                             dir={dir}

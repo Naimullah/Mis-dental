@@ -108,7 +108,9 @@ describe('branch closures page', () => {
                 branch={{ ...base.branch, time_zone: null }}
             />,
         );
-        expect(html).toContain('Set the branch time zone before scheduling a closure.');
+        expect(html).toContain(
+            'Set the branch time zone before scheduling a closure.',
+        );
         expect(html).not.toContain('Add closure');
         expect(html).not.toContain('>Edit<');
     });
@@ -117,7 +119,13 @@ describe('branch closures page', () => {
         const html = renderToStaticMarkup(
             <BranchClosuresIndex
                 {...base}
-                closures={{ ...base.closures, data: [], total: 0, last_page: 1, next_page_url: null }}
+                closures={{
+                    ...base.closures,
+                    data: [],
+                    total: 0,
+                    last_page: 1,
+                    next_page_url: null,
+                }}
             />,
         );
         expect(html).toContain('No branch closures found.');

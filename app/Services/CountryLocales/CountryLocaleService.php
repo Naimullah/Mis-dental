@@ -4,6 +4,7 @@ namespace App\Services\CountryLocales;
 
 use App\Models\Country;
 use App\Models\Locale;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -126,7 +127,7 @@ class CountryLocaleService
         });
     }
 
-    private function link(Country $country, Locale $locale): \Illuminate\Database\Query\Builder
+    private function link(Country $country, Locale $locale): Builder
     {
         return DB::table('country_locales')
             ->where('country_code', $country->iso2)

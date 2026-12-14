@@ -141,7 +141,10 @@ export function AddStepDialog({
                                 form.setData('locale_code', value)
                             }
                         >
-                            <SelectTrigger id="step-language" className="w-full">
+                            <SelectTrigger
+                                id="step-language"
+                                className="w-full"
+                            >
                                 <SelectValue
                                     placeholder={t('Choose a language')}
                                 />
@@ -323,7 +326,11 @@ export function StepSettingsDialog({
                         }
                     />
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={onClose}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onClose}
+                        >
                             {t('Cancel')}
                         </Button>
                         <Button type="submit" disabled={form.processing}>
@@ -373,7 +380,9 @@ export function StepLanguagesDialog({
                                 key={item.code}
                                 type="button"
                                 size="sm"
-                                variant={item.code === code ? 'default' : 'outline'}
+                                variant={
+                                    item.code === code ? 'default' : 'outline'
+                                }
                                 aria-pressed={item.code === code}
                                 onClick={() => setCode(item.code)}
                             >
@@ -424,7 +433,9 @@ function LanguageForm({
 
     return (
         <form onSubmit={submit} className="flex flex-col gap-4">
-            <InputError message={(form.errors as Record<string, string>).locale_code} />
+            <InputError
+                message={(form.errors as Record<string, string>).locale_code}
+            />
             <div className="grid gap-2">
                 <Label htmlFor="language-title">{t('Title')}</Label>
                 <Input
@@ -432,7 +443,9 @@ function LanguageForm({
                     dir={language.direction}
                     lang={language.code}
                     value={form.data.title}
-                    onChange={(event) => form.setData('title', event.target.value)}
+                    onChange={(event) =>
+                        form.setData('title', event.target.value)
+                    }
                     maxLength={160}
                     required
                 />
@@ -456,7 +469,10 @@ function LanguageForm({
                 <InputError message={form.errors.description} />
             </div>
             <DialogFooter>
-                <Button type="submit" disabled={form.processing || !form.isDirty}>
+                <Button
+                    type="submit"
+                    disabled={form.processing || !form.isDirty}
+                >
                     {t('Save')}
                 </Button>
             </DialogFooter>

@@ -402,10 +402,7 @@ export default function TaxCodesIndex({
                                             >
                                                 {row.rate_percent}
                                             </td>
-                                            <td
-                                                className="px-3 py-2"
-                                                dir="ltr"
-                                            >
+                                            <td className="px-3 py-2" dir="ltr">
                                                 {row.effective_from}
                                             </td>
                                             <td className="px-3 py-2">
@@ -433,7 +430,10 @@ export default function TaxCodesIndex({
 
                         <ul className="flex flex-col gap-3 md:hidden">
                             {taxCodes.data.map((row) => (
-                                <li key={row.id} className="rounded-lg border p-3">
+                                <li
+                                    key={row.id}
+                                    className="rounded-lg border p-3"
+                                >
                                     <div className="flex items-center justify-between gap-2">
                                         <span
                                             className="font-mono font-medium"
@@ -453,7 +453,10 @@ export default function TaxCodesIndex({
                                             }
                                         />
                                     </p>
-                                    <p className="mt-1 font-mono text-sm" dir="ltr">
+                                    <p
+                                        className="mt-1 font-mono text-sm"
+                                        dir="ltr"
+                                    >
                                         {row.rate_percent} %
                                     </p>
                                     <p className="mt-1 text-sm text-muted-foreground">
@@ -587,7 +590,10 @@ function CloseVersionDialog({
     };
 
     return (
-        <Dialog open={taxCode !== null} onOpenChange={(open) => !open && onClose()}>
+        <Dialog
+            open={taxCode !== null}
+            onOpenChange={(open) => !open && onClose()}
+        >
             <DialogContent>
                 <form onSubmit={submit} className="flex flex-col gap-4">
                     <DialogHeader>
@@ -618,7 +624,11 @@ function CloseVersionDialog({
                         <InputError message={form.errors.effective_to} />
                     </div>
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={onClose}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onClose}
+                        >
                             {t('Cancel')}
                         </Button>
                         <Button type="submit" disabled={form.processing}>
