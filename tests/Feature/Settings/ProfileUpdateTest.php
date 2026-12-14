@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ProfileUpdateTest extends TestCase
@@ -120,6 +121,26 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull($user->fresh());
+    }
+
+    public function test_account_kept_by_other_records_is_not_deleted()
+    {
+        $user = User::factory()->create();
+        DB::table('tutorial_progress')->insert(['clinic_id' => null, 'user_id' => $user->id, 'step_code' => 'welcome', 'completed_at' => now()]);
+
+        $response = $this
+            ->actingAs($user)
+            ->from(route('profile.edit'))
+            ->delete(route('profile.destroy'), [
+                'password' => 'password',
+            ]);
+
+        $response
+            ->assertSessionHasErrors(['password' => 'This account appears in records that must be kept and cannot be deleted.'])
+            ->assertRedirect(route('profile.edit'));
+
+        $this->assertNotNull($user->fresh());
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_correct_password_must_be_provided_to_delete_account()

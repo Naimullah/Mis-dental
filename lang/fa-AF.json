@@ -1080,5 +1080,6 @@
     "Position translations": "ترجمه‌های بست",
     "Back to departments": "بازگشت به بخش‌ها",
     "Back to positions": "بازگشت به بست‌ها",
-    "Without a translation, the original name is shown.": "بدون ترجمه، نام اصلی نشان داده می‌شود."
+    "Without a translation, the original name is shown.": "بدون ترجمه، نام اصلی نشان داده می‌شود.",
+    "This account appears in records that must be kept and cannot be deleted.": "این حساب در سوابقی ثبت است که باید نگهداری شوند و حذف شده نمی‌تواند."
 }
