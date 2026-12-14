@@ -33,7 +33,7 @@ class LicenseTypeServiceTest extends TestCase
 
     public function test_creates_with_normalised_name_and_default_active_status(): void
     {
-        $type = $this->make('AF', 'DENTIST_LIC', 'practitioner', "  Dental practitioner  ")->refresh();
+        $type = $this->make('AF', 'DENTIST_LIC', 'practitioner', '  Dental practitioner  ')->refresh();
 
         $this->assertSame('AF', $type->country_code);
         $this->assertSame('DENTIST_LIC', $type->code);

@@ -1,12 +1,12 @@
 <?php
 
-use App\Http\Controllers\Platform\BranchController;
 use App\Http\Controllers\Platform\BranchAddressController;
+use App\Http\Controllers\Platform\BranchClosureController;
 use App\Http\Controllers\Platform\BranchContactController;
+use App\Http\Controllers\Platform\BranchController;
 use App\Http\Controllers\Platform\BranchLicenseController;
 use App\Http\Controllers\Platform\BranchMembershipController;
 use App\Http\Controllers\Platform\BranchRoleController;
-use App\Http\Controllers\Platform\BranchClosureController;
 use App\Http\Controllers\Platform\BranchSettingsController;
 use App\Http\Controllers\Platform\BranchSupportedLocaleController;
 use App\Http\Controllers\Platform\BranchTranslationController;
@@ -14,13 +14,14 @@ use App\Http\Controllers\Platform\BranchWorkingHoursController;
 use App\Http\Controllers\Platform\ClinicAddressController;
 use App\Http\Controllers\Platform\ClinicContactController;
 use App\Http\Controllers\Platform\ClinicController;
-use App\Http\Controllers\Platform\ClinicLicenseController;
 use App\Http\Controllers\Platform\ClinicLegalEntityController;
+use App\Http\Controllers\Platform\ClinicLicenseController;
 use App\Http\Controllers\Platform\ClinicSettingsController;
 use App\Http\Controllers\Platform\ClinicSubscriptionController;
-use App\Http\Controllers\Platform\SubscriptionEventController;
 use App\Http\Controllers\Platform\ClinicSupportedLocaleController;
+use App\Http\Controllers\Platform\ClinicTranslationController;
 use App\Http\Controllers\Platform\ClinicUiTranslationController;
+use App\Http\Controllers\Platform\ClinicUserController;
 use App\Http\Controllers\Platform\CrossBorderApprovalController;
 use App\Http\Controllers\Platform\DentistAssignmentController;
 use App\Http\Controllers\Platform\DentistController;
@@ -28,10 +29,9 @@ use App\Http\Controllers\Platform\DepartmentController;
 use App\Http\Controllers\Platform\EmployeeAssignmentController;
 use App\Http\Controllers\Platform\EmployeeController;
 use App\Http\Controllers\Platform\HrNameTranslationController;
-use App\Http\Controllers\Platform\PositionController;
-use App\Http\Controllers\Platform\ClinicTranslationController;
-use App\Http\Controllers\Platform\ClinicUserController;
 use App\Http\Controllers\Platform\LegalEntityTaxRegistrationController;
+use App\Http\Controllers\Platform\PositionController;
+use App\Http\Controllers\Platform\SubscriptionEventController;
 use App\Models\Permission;
 use Illuminate\Support\Facades\Route;
 

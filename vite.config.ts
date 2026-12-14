@@ -58,6 +58,10 @@ export default defineConfig({
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
         ],
+        rules: {
+            // Allow leaving out a field with `{ field: _, ...rest }`.
+            'no-unused-vars': ['warn', { ignoreRestSiblings: true }],
+        },
         options: {
             denyWarnings: true,
             typeAware: true,

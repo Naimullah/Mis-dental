@@ -9,6 +9,7 @@ use App\Support\SafeText;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -132,8 +133,8 @@ class TutorialStepService
         });
     }
 
-    /** @return \Illuminate\Support\Collection<int, TutorialStep> */
-    private function lockStep(string $stepCode): \Illuminate\Support\Collection
+    /** @return Collection<int, TutorialStep> */
+    private function lockStep(string $stepCode): Collection
     {
         $rows = TutorialStep::query()->where('step_code', $stepCode)->orderBy('locale_code')->lockForUpdate()->get();
         abort_if($rows->isEmpty(), 404);

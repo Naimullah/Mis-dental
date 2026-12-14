@@ -110,16 +110,17 @@ class Clinic extends Model
     {
         return $this->hasMany(ClinicTranslation::class);
     }
+
     /**
- * Physical addresses across this clinic's branches.
- *
- * @return HasMany<BranchAddress, $this>
- */
-public function branchAddresses(): HasMany
-{
-    return $this->hasMany(
-        BranchAddress::class,
-        'clinic_id'
-    );
-}
+     * Physical addresses across this clinic's branches.
+     *
+     * @return HasMany<BranchAddress, $this>
+     */
+    public function branchAddresses(): HasMany
+    {
+        return $this->hasMany(
+            BranchAddress::class,
+            'clinic_id'
+        );
+    }
 }

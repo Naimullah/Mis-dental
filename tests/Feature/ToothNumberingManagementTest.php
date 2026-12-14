@@ -7,6 +7,7 @@ use App\Models\ToothNumberingSystem;
 use App\Models\User;
 use App\Services\Permissions\PermissionCatalog;
 use App\Services\Teeth\ToothNumberingSystemService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -90,7 +91,7 @@ class ToothNumberingManagementTest extends TestCase
         try {
             $this->service()->rename($this->owner, 'unknown', 'Unknown');
             $this->fail('Renamed a missing system.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->addToAssertionCount(1);
         }
 

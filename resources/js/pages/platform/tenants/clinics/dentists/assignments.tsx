@@ -296,7 +296,10 @@ export default function DentistAssignments({
                     </thead>
                     <tbody>
                         {assignments.data.map((row) => (
-                            <tr key={row.id} className="border-b last:border-b-0">
+                            <tr
+                                key={row.id}
+                                className="border-b last:border-b-0"
+                            >
                                 {dentist === null && (
                                     <>
                                         <td className="p-3">

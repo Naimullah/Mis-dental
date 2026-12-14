@@ -12,7 +12,10 @@ const typeLabels = {
     cancelled: 'Cancelled',
     renewal_changed: 'Renewal changed',
 } as const;
-const statusLabels = { confirmed: 'Confirmed', cancelled: 'Cancelled' } as const;
+const statusLabels = {
+    confirmed: 'Confirmed',
+    cancelled: 'Cancelled',
+} as const;
 
 type Status = keyof typeof statusLabels;
 type SubscriptionEvent = {
@@ -170,7 +173,10 @@ export default function SubscriptionEvents({
                     </thead>
                     <tbody>
                         {events.data.map((row) => (
-                            <tr key={row.id} className="border-b last:border-b-0">
+                            <tr
+                                key={row.id}
+                                className="border-b last:border-b-0"
+                            >
                                 <td className="p-3">
                                     <bdi dir="ltr">{row.occurred_at}</bdi>
                                 </td>

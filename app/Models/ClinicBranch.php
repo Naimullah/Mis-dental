@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
@@ -26,7 +27,7 @@ use LogicException;
  * @property string|null $default_locale_code
  * @property BranchStatus $status
  * @property bool $is_main_branch
- * @property \Illuminate\Support\Carbon|null $opened_on
+ * @property Carbon|null $opened_on
  */
 #[Fillable(['name', 'country_iso2', 'time_zone', 'currency_code', 'default_locale_code', 'opened_on', 'legal_entity_id'])]
 class ClinicBranch extends Model
@@ -104,18 +105,19 @@ class ClinicBranch extends Model
     {
         return $this->hasMany(BranchClosure::class, 'branch_id');
     }
+
     /**
- * Physical addresses belonging to this branch.
- *
- * @return HasMany<BranchAddress, $this>
- */
-public function addresses(): HasMany
-{
-    return $this->hasMany(
-        BranchAddress::class,
-        'branch_id'
-    );
-}
+     * Physical addresses belonging to this branch.
+     *
+     * @return HasMany<BranchAddress, $this>
+     */
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(
+            BranchAddress::class,
+            'branch_id'
+        );
+    }
 
     /** @return HasMany<UserBranchMembership, $this> */
     public function memberships(): HasMany

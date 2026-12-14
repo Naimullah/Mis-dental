@@ -4,6 +4,7 @@ namespace App\Services\Tutorials;
 
 use App\Models\TutorialStep;
 use App\Models\User;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -88,7 +89,7 @@ class TutorialGuide
             ->where('user_id', $user->getKey())
             ->whereNull('clinic_id')
             ->pluck('completed_at', 'step_code')
-            ->map(fn ($at): string => \Illuminate\Support\Facades\Date::parse($at)->toIso8601String())
+            ->map(fn ($at): string => Date::parse($at)->toIso8601String())
             ->all();
     }
 }

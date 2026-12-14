@@ -148,7 +148,7 @@ class BranchService
             }
 
             if ($next !== BranchStatus::Active && $branch->is_main_branch && $clinic->status === ClinicStatus::Active) {
-                throw ValidationException::withMessages(['status' => __("Make another active branch the main branch first: an active clinic needs an active main branch.")]);
+                throw ValidationException::withMessages(['status' => __('Make another active branch the main branch first: an active clinic needs an active main branch.')]);
             }
 
             $branch->status = $next;

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuditAuthentication;
 use App\Http\Middleware\BlockCountryMutationsAndExports;
+use App\Http\Middleware\EnsureBranchPermission;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
@@ -44,7 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['branch.permission' => \App\Http\Middleware\EnsureBranchPermission::class]);
+        $middleware->alias(['branch.permission' => EnsureBranchPermission::class]);
 
         $middleware->prependToPriorityList(SubstituteBindings::class, BlockCountryMutationsAndExports::class);
 

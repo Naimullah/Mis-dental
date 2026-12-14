@@ -264,7 +264,10 @@ export default function ClinicUsers({
                     </thead>
                     <tbody>
                         {accounts.data.map((row) => (
-                            <tr key={row.id} className="border-b last:border-b-0">
+                            <tr
+                                key={row.id}
+                                className="border-b last:border-b-0"
+                            >
                                 <th scope="row" className="p-3 text-start">
                                     <bdi>{row.name}</bdi>
                                 </th>

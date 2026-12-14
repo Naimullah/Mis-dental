@@ -7,6 +7,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mpdf\Mpdf;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Tests\TestCase;
 
@@ -312,12 +314,12 @@ class CurrencyHttpTest extends TestCase
 
         $path = tempnam(sys_get_temp_dir(), 'xlsx');
         file_put_contents($path, $response->streamedContent());
-        $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path)->getActiveSheet();
+        $sheet = IOFactory::load($path)->getActiveSheet();
         unlink($path);
 
         $this->assertSame(['Code', 'English name', 'Symbol', 'Minor units', 'Status'], $sheet->rangeToArray('A1:E1')[0]);
         $this->assertSame('EUR', $sheet->getCell('A2')->getValue());
-        $this->assertSame(\PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING, $sheet->getCell('A2')->getDataType());
+        $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('A2')->getDataType());
         $this->assertNull($sheet->getCell('A3')->getValue());
     }
 

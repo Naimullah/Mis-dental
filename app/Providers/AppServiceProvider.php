@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Providers;
 
 use App\Auth\ActiveUserProvider;
@@ -32,11 +33,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Auth::provider(
             'active-eloquent',
-            fn ($app, array $config) =>
-                new ActiveUserProvider(
-                    $app['hash'],
-                    $config['model']
-                )
+            fn ($app, array $config) => new ActiveUserProvider(
+                $app['hash'],
+                $config['model']
+            )
         );
 
         Event::subscribe(SecurityAuditEvents::class);
@@ -121,8 +121,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define(
             Permission::MANAGE_USER_ROLES,
-            fn (User $user): bool =>
-                $user->exists
+            fn (User $user): bool => $user->exists
                 && $user->is_active
                 && $user->scope === 'platform'
                 && $user->id === config(
@@ -680,8 +679,7 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Password::defaults(
-            fn (): ?Password =>
-                app()->isProduction()
+            fn (): ?Password => app()->isProduction()
                     ? Password::min(12)
                         ->mixedCase()
                         ->letters()
@@ -714,8 +712,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define(
             Permission::MANAGE_MASTER_DATA,
-            fn (User $user): bool =>
-                $user->can('manage-master-data')
+            fn (User $user): bool => $user->can('manage-master-data')
         );
     }
 }

@@ -228,11 +228,7 @@ export default function EmployeeAssignments({
                         };
                         if (editing) {
                             form.transform(
-                                ({
-                                    position_id,
-                                    ends_on,
-                                    is_primary,
-                                }) => ({
+                                ({ position_id, ends_on, is_primary }) => ({
                                     position_id,
                                     ends_on: ends_on || null,
                                     is_primary,
@@ -375,7 +371,10 @@ export default function EmployeeAssignments({
                     </thead>
                     <tbody>
                         {assignments.data.map((row) => (
-                            <tr key={row.id} className="border-b last:border-b-0">
+                            <tr
+                                key={row.id}
+                                className="border-b last:border-b-0"
+                            >
                                 {employee === null && (
                                     <>
                                         <td className="p-3">

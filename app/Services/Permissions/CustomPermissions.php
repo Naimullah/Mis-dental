@@ -5,6 +5,7 @@ namespace App\Services\Permissions;
 use App\Enums\PermissionSensitivity;
 use App\Models\Permission;
 use App\Models\User;
+use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -81,7 +82,7 @@ class CustomPermissions
     {
         $maintainer = User::query()->lockForUpdate()->find($actor->id);
         abort_unless($maintainer instanceof User, 403);
-        app(\App\Services\Access\PlatformAccess::class)->forget($maintainer);
+        app(PlatformAccess::class)->forget($maintainer);
         Gate::forUser($maintainer)->authorize(Permission::MANAGE_DEFINITIONS);
 
         return $maintainer;

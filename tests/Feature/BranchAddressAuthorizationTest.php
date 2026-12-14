@@ -7,6 +7,7 @@ use App\Models\Permission;
 use App\Models\User;
 use App\Services\Clinics\BranchAddressService;
 use App\Services\Permissions\PermissionCatalog;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -72,7 +73,7 @@ class BranchAddressAuthorizationTest extends TestCase
             try {
                 DB::transaction($assign);
                 $this->fail('A mixed-scope assignment was stored.');
-            } catch (\Illuminate\Database\QueryException) {
+            } catch (QueryException) {
                 $this->addToAssertionCount(1);
             }
         }
