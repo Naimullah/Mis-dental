@@ -4,7 +4,7 @@ This project is based on the [official Laravel React starter kit](https://github
 
 ## Included
 
-- Laravel 13 (PHP 8.3+)
+- Laravel 13 (PHP 8.4+)
 - React 19 and TypeScript
 - Inertia.js 3
 - Tailwind CSS 4 and shadcn/ui
@@ -14,7 +14,7 @@ This project is based on the [official Laravel React starter kit](https://github
 
 ## 1. Requirements
 
-Install **PHP 8.3 or newer**, **Composer 2**, and **Node.js 24**. Verify in PowerShell:
+Install **PHP 8.4 or newer**, **Composer 2**, and **Node.js 24**. Verify in PowerShell:
 
 ```powershell
 php -v

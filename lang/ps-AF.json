@@ -1080,5 +1080,6 @@
     "Position translations": "د بست ژباړې",
     "Back to departments": "ډیپارټمنټونو ته ستنېدل",
     "Back to positions": "بستونو ته ستنېدل",
-    "Without a translation, the original name is shown.": "له ژباړې پرته اصلي نوم ښودل کېږي."
+    "Without a translation, the original name is shown.": "له ژباړې پرته اصلي نوم ښودل کېږي.",
+    "This account appears in records that must be kept and cannot be deleted.": "دا حساب په هغو ریکارډونو کې ثبت دی چې باید وساتل شي او نه شي ړنګېدای."
 }

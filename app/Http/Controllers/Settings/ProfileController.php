@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserBranchMembership;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -82,10 +83,32 @@ class ProfileController extends Controller
         if (DB::table('subscription_events')->where('actor_user_id', $user->id)->exists()) {
             throw ValidationException::withMessages(['password' => __('This account appears in subscription history and cannot be deleted.')]);
         }
-        DB::transaction(function () use ($user): void {
-            $user->deleteOrFail();
-            app(AuditTrail::class)->record('user.deleted', 'user', $user->id, $user);
-        });
+        // Other history tables also keep pointing at the account and refuse its deletion.
+        $kept = [
+            'role_permission_change_requests' => ['requested_by', 'approved_by'],
+            'role_permission_change_audits' => ['performed_by'],
+            'branch_closures' => ['created_by'],
+            'clinic_ui_translation_overrides' => ['reviewed_by_user_id'],
+            'tutorial_progress' => ['user_id'],
+        ];
+        foreach ($kept as $table => $columns) {
+            if (DB::table($table)->whereAny($columns, $user->id)->exists()) {
+                throw $this->keptRecords();
+            }
+        }
+        try {
+            DB::transaction(function () use ($user): void {
+                $user->deleteOrFail();
+                app(AuditTrail::class)->record('user.deleted', 'user', $user->id, $user);
+            });
+        } catch (QueryException $exception) {
+            // A reference added later than these checks must still end in a message, not a server error.
+            if (! str_starts_with((string) $exception->getCode(), '23')) {
+                throw $exception;
+            }
+
+            throw $this->keptRecords();
+        }
         Auth::logoutCurrentDevice();
 
         $request->session()->invalidate();
@@ -93,5 +116,10 @@ class ProfileController extends Controller
         Inertia::clearHistory();
 
         return redirect('/');
+    }
+
+    private function keptRecords(): ValidationException
+    {
+        return ValidationException::withMessages(['password' => __('This account appears in records that must be kept and cannot be deleted.')]);
     }
 }
