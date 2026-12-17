@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\SubscriptionPlan;
+use App\Models\Subscriptions\SubscriptionPlan;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

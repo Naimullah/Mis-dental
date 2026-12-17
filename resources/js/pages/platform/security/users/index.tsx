@@ -273,9 +273,13 @@ export default function PlatformUsers({
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            onClick={() => setSelected(account)}
+                                            asChild
                                         >
-                                            {t('View')}
+                                            <Link
+                                                href={`/platform/security/users/${account.id}/details`}
+                                            >
+                                                {t('View')}
+                                            </Link>
                                         </Button>
                                         <Button
                                             size="sm"

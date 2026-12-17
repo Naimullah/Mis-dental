@@ -3,11 +3,11 @@
 namespace App\Services\Clinics;
 
 use App\Enums\ClinicStatus;
-use App\Models\Clinic;
-use App\Models\CrossBorderAccessApproval;
-use App\Models\Permission;
-use App\Models\User;
-use App\Models\UserBranchMembership;
+use App\Models\Clinics\Clinic;
+use App\Models\CrossBorderAccess\CrossBorderAccessApproval;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
+use App\Models\Users\UserBranchMembership;
 use App\Services\Audit\AuditTrail;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;

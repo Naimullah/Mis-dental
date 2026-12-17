@@ -2,7 +2,7 @@
 
 namespace App\Services\Currencies;
 
-use App\Models\Currency;
+use App\Models\Currencies\Currency;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 

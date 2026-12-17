@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Services\RolePermissions\RolePermissionApprovalService;
 use App\Services\RolePermissions\RolePermissionAssignmentService;

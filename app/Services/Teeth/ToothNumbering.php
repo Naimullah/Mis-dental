@@ -2,8 +2,8 @@
 
 namespace App\Services\Teeth;
 
-use App\Models\ToothNumberMapping;
-use App\Models\ToothNumberingSystem;
+use App\Models\Teeth\ToothNumberingSystem;
+use App\Models\Teeth\ToothNumberMapping;
 use Illuminate\Database\Eloquent\Collection;
 
 class ToothNumbering

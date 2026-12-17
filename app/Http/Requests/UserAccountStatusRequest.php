@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\User;
+use App\Models\Users\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UserAccountStatusRequest extends FormRequest

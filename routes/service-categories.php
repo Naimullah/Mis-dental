@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\Platform\ServiceCategoryController;
-use App\Http\Controllers\Platform\ServiceCategoryTranslationController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Services\ServiceCategoryController;
+use App\Http\Controllers\Platform\Services\ServiceCategoryTranslationController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 // Table 41 service categories. No delete route.

@@ -3,7 +3,7 @@
 namespace App\Services\Clinics;
 
 use App\Enums\BranchStatus;
-use App\Models\ClinicBranch;
+use App\Models\Branches\ClinicBranch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;

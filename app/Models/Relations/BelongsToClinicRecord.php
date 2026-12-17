@@ -20,7 +20,7 @@ final class BelongsToClinicRecord extends BelongsTo
     {
         parent::addConstraints();
 
-        if (static::$constraints) {
+        if (self::$constraints) {
             $this->query->where($this->related->qualifyColumn('clinic_id'), $this->child->clinic_id);
         }
     }

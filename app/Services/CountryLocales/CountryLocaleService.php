@@ -2,8 +2,8 @@
 
 namespace App\Services\CountryLocales;
 
-use App\Models\Country;
-use App\Models\Locale;
+use App\Models\Countries\Country;
+use App\Models\Localization\Locale;
 use App\Services\Audit\MasterDataAudit;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;

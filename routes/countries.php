@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Platform\CatalogTranslationController;
-use App\Http\Controllers\Platform\CountryController;
+use App\Http\Controllers\Platform\Countries\CountryController;
+use App\Http\Controllers\Platform\Localization\CatalogTranslationController;
 use App\Http\Middleware\BlockCountryExports;
 use Illuminate\Support\Facades\Route;
 

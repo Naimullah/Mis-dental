@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\Platform\ToothController;
-use App\Http\Controllers\Platform\ToothTranslationController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Teeth\ToothController;
+use App\Http\Controllers\Platform\Teeth\ToothTranslationController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/platform/master-data/teeth', [ToothController::class, 'index'])

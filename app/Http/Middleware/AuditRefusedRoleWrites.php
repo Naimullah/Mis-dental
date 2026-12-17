@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
 use App\Services\Roles\RoleWriteAudit;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\Users\User;
 use App\Services\Locales\LocaleService;
 use Database\Seeders\LocaleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

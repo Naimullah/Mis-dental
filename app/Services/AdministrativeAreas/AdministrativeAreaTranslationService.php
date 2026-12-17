@@ -2,7 +2,7 @@
 
 namespace App\Services\AdministrativeAreas;
 
-use App\Models\AdministrativeArea;
+use App\Models\AdministrativeAreas\AdministrativeArea;
 use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
 use Illuminate\Support\Facades\DB;

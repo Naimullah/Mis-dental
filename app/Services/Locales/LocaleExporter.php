@@ -2,7 +2,7 @@
 
 namespace App\Services\Locales;
 
-use App\Models\Locale;
+use App\Models\Localization\Locale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;

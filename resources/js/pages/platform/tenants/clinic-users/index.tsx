@@ -134,12 +134,8 @@ export default function ClinicUsers({
         ['username', 'Username', 'text'],
         ['name', 'Name', 'text'],
         ['email', 'Email address', 'email'],
-        ...(editing
-            ? []
-            : [
-                  ['password', 'Password', 'password'],
-                  ['password_confirmation', 'Confirm password', 'password'],
-              ]),
+        ['password', 'Password', 'password'],
+        ['password_confirmation', 'Confirm password', 'password'],
     ] as [keyof typeof blank, string, string][];
 
     return (
@@ -347,11 +343,21 @@ export default function ClinicUsers({
                         };
                         if (editing) {
                             form.transform(
-                                ({ username, name, email, locale_code }) => ({
+                                ({
+                                    username,
+                                    name,
+                                    email,
+                                    locale_code,
+                                    password,
+                                    password_confirmation,
+                                }) => ({
                                     username,
                                     name,
                                     email,
                                     locale_code: locale_code || null,
+                                    ...(password
+                                        ? { password, password_confirmation }
+                                        : {}),
                                 }),
                             );
                             form.put(`${url}/${editing.id}`, options);
@@ -371,7 +377,11 @@ export default function ClinicUsers({
                         <label key={field} className="grid gap-1">
                             {t(label)}
                             <Input
-                                required
+                                required={
+                                    !editing ||
+                                    (field !== 'password' &&
+                                        field !== 'password_confirmation')
+                                }
                                 type={type}
                                 dir={field === 'name' ? 'auto' : 'ltr'}
                                 autoComplete={
@@ -612,6 +622,17 @@ export default function ClinicUsers({
                                         </Button>
                                         {canManage && (
                                             <>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    asChild
+                                                >
+                                                    <Link
+                                                        href={`/platform/tenants/clinic-users/${row.id}/details`}
+                                                    >
+                                                        {t('View')}
+                                                    </Link>
+                                                </Button>
                                                 <Button
                                                     variant="outline"
                                                     size="sm"

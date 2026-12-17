@@ -2,8 +2,8 @@
 
 namespace App\Services\Clinics;
 
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;

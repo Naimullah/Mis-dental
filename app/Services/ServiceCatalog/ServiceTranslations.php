@@ -2,10 +2,10 @@
 
 namespace App\Services\ServiceCatalog;
 
-use App\Models\Locale;
-use App\Models\Permission;
-use App\Models\Service;
-use App\Models\User;
+use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
+use App\Models\Services\Service;
+use App\Models\Users\User;
 use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;

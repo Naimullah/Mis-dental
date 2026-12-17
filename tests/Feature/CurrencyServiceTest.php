@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Currency;
+use App\Models\Currencies\Currency;
 use App\Services\Currencies\CurrencyService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;

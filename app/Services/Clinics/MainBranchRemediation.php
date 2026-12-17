@@ -4,9 +4,9 @@ namespace App\Services\Clinics;
 
 use App\Enums\BranchStatus;
 use App\Enums\ClinicStatus;
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
-use App\Models\User;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;

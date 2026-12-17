@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Clinic;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Clinics\BranchService;
 use App\Services\Locales\LocaleService;
 use App\Services\Permissions\PermissionCatalog;

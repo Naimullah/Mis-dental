@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permission;
+use App\Models\Permissions\Permission;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

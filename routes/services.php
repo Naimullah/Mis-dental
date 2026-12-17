@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\Platform\ServiceController;
-use App\Http\Controllers\Platform\ServiceTranslationController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Services\ServiceController;
+use App\Http\Controllers\Platform\Services\ServiceTranslationController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 // Table 43 services. No delete route.

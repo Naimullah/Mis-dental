@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\PatientCommunicationType;
-use App\Models\Patient;
-use App\Models\PatientCommunicationMethod;
+use App\Models\Patients\Patient;
+use App\Models\Patients\PatientCommunicationMethod;
 use Database\Seeders\SyntheticPatientSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

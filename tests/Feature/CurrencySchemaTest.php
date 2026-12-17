@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Currency;
+use App\Models\Currencies\Currency;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;

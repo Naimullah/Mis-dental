@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Clinic;
+use App\Models\Clinics\Clinic;
 use App\Services\Clinics\ClinicService;
 use Illuminate\Foundation\Http\FormRequest;
 

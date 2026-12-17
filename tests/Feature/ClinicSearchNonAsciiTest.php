@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Department;
+use App\Models\Departments\Department;
 use App\Services\Clinics\Departments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

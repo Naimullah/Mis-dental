@@ -1,8 +1,8 @@
 <?php
 
 // Run only after BranchAddressTest on a dedicated, disposable PostgreSQL instance.
-use App\Models\Clinic;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Users\User;
 use App\Services\Clinics\BranchAddressService;
 use App\Services\Clinics\BranchService;
 use App\Services\Clinics\ClinicService;

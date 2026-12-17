@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
-use App\Models\Locale;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Localization\Locale;
+use App\Models\Users\User;
 use App\Services\Clinics\BranchTranslations;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -4,10 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\PatientAccessAction;
 use App\Enums\PatientAccessResult;
-use App\Models\AuditLog;
-use App\Models\ClinicBranch;
-use App\Models\Patient;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\Patient;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Services\Patients\PatientAccessJournal;
 use Illuminate\Foundation\Testing\RefreshDatabase;

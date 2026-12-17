@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Permissions\PermissionCatalog;
 use Database\Seeders\LocaleSeeder;
 use Illuminate\Database\QueryException;

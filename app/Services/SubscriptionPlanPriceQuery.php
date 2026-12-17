@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\SubscriptionPlan;
-use App\Models\SubscriptionPlanPrice;
+use App\Models\Subscriptions\SubscriptionPlan;
+use App\Models\Subscriptions\SubscriptionPlanPrice;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

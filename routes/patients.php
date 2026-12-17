@@ -1,9 +1,12 @@
 <?php
 
-use App\Http\Controllers\Clinic\PatientBranchAccessController;
-use App\Http\Controllers\Clinic\PatientCommunicationMethodController;
-use App\Http\Controllers\Clinic\PatientController;
-use App\Models\Permission;
+use App\Http\Controllers\Clinic\Patients\PatientAllergyController;
+use App\Http\Controllers\Clinic\Patients\PatientBranchAccessController;
+use App\Http\Controllers\Clinic\Patients\PatientCommunicationMethodController;
+use App\Http\Controllers\Clinic\Patients\PatientContactController;
+use App\Http\Controllers\Clinic\Patients\PatientMedicationController;
+use App\Http\Controllers\Clinic\Patients\PatientController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 Route::get('patient-registry', [PatientController::class, 'branches'])
@@ -12,7 +15,7 @@ Route::get('patient-registry', [PatientController::class, 'branches'])
 
 Route::prefix('clinics/{clinic}/branches/{branch}/patients')
     ->name('clinic.patients.')
-    ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'patient' => '[0-9]+', 'method' => '[0-9]+'])
+    ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'patient' => '[0-9]+', 'method' => '[0-9]+', 'contact' => '[0-9]+', 'allergy' => '[0-9]+', 'medication' => '[0-9]+'])
     ->middleware(['auth', 'branch.permission:'.Permission::VIEW_PATIENTS, 'cache.headers:private;no_store'])
     ->group(function (): void {
         Route::get('/', [PatientController::class, 'index'])->name('index');
@@ -21,6 +24,29 @@ Route::prefix('clinics/{clinic}/branches/{branch}/patients')
             Route::get('/register', [PatientController::class, 'create'])->name('create');
             Route::post('/', [PatientController::class, 'store'])->name('store');
         });
+        Route::middleware('branch.permission:'.Permission::VIEW_PATIENT_ALLERGIES)->controller(PatientAllergyController::class)
+            ->prefix('/{patient}/allergies')->name('patient-allergies.')->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->middleware('branch.permission:'.Permission::CREATE_PATIENT_ALLERGIES)->name('store');
+                Route::middleware('branch.permission:'.Permission::UPDATE_PATIENT_ALLERGIES)->group(function (): void {
+                    Route::put('/{allergy}', 'update')->name('update');
+                    Route::patch('/{allergy}/activate', 'activate')->name('activate');
+                    Route::patch('/{allergy}/deactivate', 'deactivate')->name('deactivate');
+                    Route::patch('/{allergy}/mark-entered-in-error', 'markEnteredInError')->name('mark-entered-in-error');
+                    Route::patch('/{allergy}/review', 'review')->name('review');
+                });
+            });
+        Route::middleware(['branch.permission:'.Permission::VIEW_SENSITIVE_PATIENT_DATA, 'branch.permission:'.Permission::VIEW_PATIENT_MEDICATIONS])
+            ->controller(PatientMedicationController::class)->prefix('/{patient}/medications')->name('patient-medications.')->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->middleware('branch.permission:'.Permission::CREATE_PATIENT_MEDICATIONS)->name('store');
+                Route::middleware('branch.permission:'.Permission::UPDATE_PATIENT_MEDICATIONS)->group(function (): void {
+                    Route::put('/{medication}', 'update')->name('update');
+                    Route::patch('/{medication}/stop', 'stop')->name('stop');
+                    Route::patch('/{medication}/resume', 'resume')->name('resume');
+                    Route::patch('/{medication}/mark-entered-in-error', 'markEnteredInError')->name('mark-entered-in-error');
+                });
+            });
         Route::middleware('branch.permission:'.Permission::UPDATE_PATIENTS)->group(function (): void {
             Route::middleware('branch.permission:'.Permission::VIEW_SENSITIVE_PATIENT_DATA)->group(function (): void {
                 Route::get('/{patient}/edit', [PatientController::class, 'edit'])->name('edit');
@@ -30,6 +56,12 @@ Route::prefix('clinics/{clinic}/branches/{branch}/patients')
                     Route::put('/{method}', 'update')->name('update');
                     Route::delete('/{method}', 'destroy')->name('destroy');
                     Route::patch('/{method}/restore', 'restore')->name('restore');
+                });
+                Route::controller(PatientContactController::class)->prefix('/{patient}/contacts')->name('patient-contacts.')->group(function (): void {
+                    Route::post('/', 'store')->name('store');
+                    Route::put('/{contact}', 'update')->name('update');
+                    Route::delete('/{contact}', 'destroy')->name('destroy');
+                    Route::patch('/{contact}/restore', 'restore')->name('restore');
                 });
             });
             Route::patch('/{patient}/deactivate', [PatientController::class, 'deactivate'])->name('deactivate');

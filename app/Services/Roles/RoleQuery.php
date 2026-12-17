@@ -2,9 +2,10 @@
 
 namespace App\Services\Roles;
 
-use App\Models\Role;
+use App\Models\Roles\Role;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** Roles list for platform administrators: platform roles, clinic templates and clinics' own roles. */
 class RoleQuery
@@ -40,7 +41,11 @@ class RoleQuery
     public function build(array $filters, string $locale = '', array $activeLocales = []): Builder
     {
         // Clinic custom roles are listed too: they are created and renamed from this page.
-        $query = Role::query();
+        $query = Role::query()
+            ->select('roles.*')
+            ->selectSub(DB::table('role_permissions')->whereColumn('role_permissions.role_id', 'roles.id')->selectRaw('COUNT(*)'), 'permission_count')
+            ->selectSub(DB::table('user_roles')->whereColumn('user_roles.role_id', 'roles.id')->selectRaw('COUNT(*)'), 'platform_user_count')
+            ->selectSub(DB::table('user_branch_roles')->whereColumn('user_branch_roles.role_id', 'roles.id')->selectRaw('COUNT(*)'), 'branch_assignment_count');
 
         if ($locale !== '') {
             $query->whereHas('translations', fn (Builder $translations) => $translations->where('locale_code', $locale));

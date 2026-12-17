@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\ClinicSetting;
+use App\Models\Clinics\ClinicSetting;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

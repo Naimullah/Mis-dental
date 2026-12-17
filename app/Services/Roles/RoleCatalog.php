@@ -3,7 +3,7 @@
 namespace App\Services\Roles;
 
 use App\Concerns\RoleValidationRules;
-use App\Models\Role;
+use App\Models\Roles\Role;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;

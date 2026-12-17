@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Clinic;
+use App\Models\Clinics\Clinic;
 use App\Services\Patients\PatientNumberAllocator;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

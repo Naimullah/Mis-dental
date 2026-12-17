@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 
 /** Account maintenance. Platform and clinic accounts have separate permissions; default is deny. */
 class UserPolicy

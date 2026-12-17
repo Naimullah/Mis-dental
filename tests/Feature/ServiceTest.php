@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
-use App\Models\Permission;
-use App\Models\Service;
-use App\Models\ServiceCategory;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Permissions\Permission;
+use App\Models\Services\Service;
+use App\Models\Services\ServiceCategory;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Services\Permissions\PermissionCatalog;
 use Illuminate\Database\QueryException;

@@ -3,10 +3,10 @@
 namespace App\Services\Announcements;
 
 use App\Enums\ClinicStatus;
-use App\Models\AnnouncementPost;
-use App\Models\Clinic;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Announcements\AnnouncementPost;
+use App\Models\Clinics\Clinic;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Closure;

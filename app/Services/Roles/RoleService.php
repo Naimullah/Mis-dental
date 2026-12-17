@@ -3,9 +3,9 @@
 namespace App\Services\Roles;
 
 use App\Concerns\RoleValidationRules;
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
 use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use Closure;

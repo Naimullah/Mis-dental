@@ -3,7 +3,7 @@
 namespace App\Services\Currencies;
 
 use App\Concerns\CurrencyValidationRules;
-use App\Models\Currency;
+use App\Models\Currencies\Currency;
 use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;

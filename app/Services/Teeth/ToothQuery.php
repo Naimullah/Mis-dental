@@ -2,9 +2,9 @@
 
 namespace App\Services\Teeth;
 
-use App\Models\Tooth;
-use App\Models\ToothNumberMapping;
-use App\Models\ToothTranslation;
+use App\Models\Teeth\Tooth;
+use App\Models\Teeth\ToothNumberMapping;
+use App\Models\Teeth\ToothTranslation;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class ToothQuery

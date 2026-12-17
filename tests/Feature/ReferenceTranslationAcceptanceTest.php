@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
-use App\Models\Country;
-use App\Models\Currency;
-use App\Models\IdentityDocumentType;
-use App\Models\LicenseType;
-use App\Models\TaxCode;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Countries\Country;
+use App\Models\Currencies\Currency;
+use App\Models\IdentityDocumentTypes\IdentityDocumentType;
+use App\Models\LicenseTypes\LicenseType;
+use App\Models\TaxCodes\TaxCode;
+use App\Models\Users\User;
 use App\Services\CatalogTranslations\CatalogTranslations;
 use App\Services\CatalogTranslations\TypeTranslations;
 use Illuminate\Auth\Access\AuthorizationException;

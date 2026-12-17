@@ -2,7 +2,7 @@
 
 namespace App\Services\TaxCodes;
 
-use App\Models\TaxCode;
+use App\Models\TaxCodes\TaxCode;
 use App\Services\CatalogTranslations\TypeTranslations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;

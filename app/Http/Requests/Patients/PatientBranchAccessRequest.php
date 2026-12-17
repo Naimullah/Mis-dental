@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Patients;
 
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
-use App\Models\PatientBranchAccess;
-use App\Models\User;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
+use App\Models\Patients\PatientBranchAccess;
+use App\Models\Users\User;
 use App\Services\Access\BranchMembershipAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;

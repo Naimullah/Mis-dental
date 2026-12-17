@@ -2,7 +2,7 @@
 
 namespace App\Services\Users;
 
-use App\Models\User;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\Schema;
 

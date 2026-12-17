@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Locale;
+use App\Models\Localization\Locale;
 use Database\Seeders\LocaleSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -5,9 +5,9 @@ namespace App\Services\Access;
 use App\Enums\BranchStatus;
 use App\Enums\ClinicStatus;
 use App\Enums\MembershipStatus;
-use App\Models\ClinicBranch;
-use App\Models\User;
-use App\Models\UserBranchMembership;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Users\User;
+use App\Models\Users\UserBranchMembership;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,7 +50,7 @@ class BranchMembershipAccess
      *
      * @return list<string>
      */
-        public function permissions(User $user, ClinicBranch $branch): array
+    public function permissions(User $user, ClinicBranch $branch): array
     {
         $membershipId = $this->effectiveMembershipId($user, $branch);
 

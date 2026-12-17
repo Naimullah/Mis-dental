@@ -1,5 +1,9 @@
-import { Head } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { useTrans } from '@/lib/i18n';
 
 export default function ClinicUserShow({
@@ -7,6 +11,7 @@ export default function ClinicUserShow({
     memberships,
     effectivePermissions,
     auditHistory,
+    canManage,
 }: {
     account: {
         id: number;
@@ -15,6 +20,7 @@ export default function ClinicUserShow({
         email: string;
         scope: 'clinic';
         is_active: boolean;
+        password_change_required: boolean;
         locale_code: string | null;
         last_login_at: string | null;
         email_verified_at: string | null;
@@ -46,8 +52,10 @@ export default function ClinicUserShow({
         source: string;
         clinic_id: number | null;
     }[];
+    canManage: boolean;
 }) {
     const { t } = useTrans();
+    const resetForm = useForm({ password: '', password_confirmation: '' });
     const date = (value: string | null) =>
         value
             ? new Intl.DateTimeFormat(undefined, {
@@ -77,10 +85,87 @@ export default function ClinicUserShow({
                     <dd>{t(account.is_active ? 'Active' : 'Inactive')}</dd>
                 </div>
                 <div>
+                    <dt className="font-medium">{t('Password')}</dt>
+                    <dd>
+                        {t(
+                            account.password_change_required
+                                ? 'Change required at next sign-in'
+                                : 'No password change required',
+                        )}
+                    </dd>
+                </div>
+                <div>
                     <dt className="font-medium">{t('Last login')}</dt>
                     <dd>{date(account.last_login_at)}</dd>
                 </div>
             </dl>
+            {canManage && (
+                <section className="space-y-4 rounded-md border p-4">
+                    <div>
+                        <h2 className="font-medium">
+                            {t('Set temporary password')}
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            {t(
+                                'Share this password with the user through a secure channel. It will not be displayed again.',
+                            )}
+                        </p>
+                    </div>
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            resetForm.post(
+                                `/platform/tenants/clinic-users/${account.id}/temporary-password`,
+                                {
+                                    preserveScroll: true,
+                                    onSuccess: () => resetForm.reset(),
+                                },
+                            );
+                        }}
+                        className="space-y-4"
+                    >
+                        <div className="grid gap-2">
+                            <Label htmlFor="temporary_password">
+                                {t('Temporary password')}
+                            </Label>
+                            <PasswordInput
+                                id="temporary_password"
+                                value={resetForm.data.password}
+                                onChange={(event) =>
+                                    resetForm.setData(
+                                        'password',
+                                        event.target.value,
+                                    )
+                                }
+                                autoComplete="new-password"
+                            />
+                            <InputError message={resetForm.errors.password} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="temporary_password_confirmation">
+                                {t('Confirm temporary password')}
+                            </Label>
+                            <PasswordInput
+                                id="temporary_password_confirmation"
+                                value={resetForm.data.password_confirmation}
+                                onChange={(event) =>
+                                    resetForm.setData(
+                                        'password_confirmation',
+                                        event.target.value,
+                                    )
+                                }
+                                autoComplete="new-password"
+                            />
+                            <InputError
+                                message={resetForm.errors.password_confirmation}
+                            />
+                        </div>
+                        <Button disabled={resetForm.processing}>
+                            {t('Set temporary password')}
+                        </Button>
+                    </form>
+                </section>
+            )}
             <section className="rounded-md border p-4">
                 <h2 className="font-medium">{t('Branch memberships')}</h2>
                 {memberships.length === 0 ? (

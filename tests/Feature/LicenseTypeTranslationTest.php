@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\LicenseType;
-use App\Models\User;
+use App\Models\LicenseTypes\LicenseType;
+use App\Models\Users\User;
 use App\Services\CatalogTranslations\TypeTranslations;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

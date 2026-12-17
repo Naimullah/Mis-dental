@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
-use App\Models\Country;
-use App\Models\Currency;
-use App\Models\Locale;
-use App\Models\Permission;
-use App\Models\PublicHoliday;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Countries\Country;
+use App\Models\Currencies\Currency;
+use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
+use App\Models\PublicHolidays\PublicHoliday;
+use App\Models\Users\User;
 use App\Services\AdministrativeAreas\AdministrativeAreaService;
 use App\Services\AdministrativeAreas\AdministrativeAreaTranslationService;
 use App\Services\Audit\AuditTrail;

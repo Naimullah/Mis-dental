@@ -2,7 +2,7 @@
 
 namespace App\Services\IdentityDocumentTypes;
 
-use App\Models\IdentityDocumentType;
+use App\Models\IdentityDocumentTypes\IdentityDocumentType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 

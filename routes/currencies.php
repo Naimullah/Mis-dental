@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Platform\CatalogTranslationController;
-use App\Http\Controllers\Platform\CurrencyController;
+use App\Http\Controllers\Platform\Currencies\CurrencyController;
+use App\Http\Controllers\Platform\Localization\CatalogTranslationController;
 use Illuminate\Support\Facades\Route;
 
 // P01.02 Currencies. Access is gated by the temporary master-data switch until RBAC exists.

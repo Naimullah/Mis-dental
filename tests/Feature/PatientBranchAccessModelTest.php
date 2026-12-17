@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\ClinicBranch;
-use App\Models\Patient;
-use App\Models\PatientBranchAccess;
-use App\Models\User;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\Patient;
+use App\Models\Patients\PatientBranchAccess;
+use App\Models\Users\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

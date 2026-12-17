@@ -1,10 +1,10 @@
 <?php
 
-use App\Http\Controllers\Platform\PlanEntitlementController;
-use App\Http\Controllers\Platform\SubscriptionPlanController;
-use App\Http\Controllers\Platform\SubscriptionPlanPriceController;
-use App\Http\Controllers\Platform\SubscriptionPlanTranslationController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Subscriptions\PlanEntitlementController;
+use App\Http\Controllers\Platform\Subscriptions\SubscriptionPlanController;
+use App\Http\Controllers\Platform\Subscriptions\SubscriptionPlanPriceController;
+use App\Http\Controllers\Platform\Subscriptions\SubscriptionPlanTranslationController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('platform/subscription-plans')

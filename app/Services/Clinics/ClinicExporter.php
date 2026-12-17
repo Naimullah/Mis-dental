@@ -4,7 +4,7 @@ namespace App\Services\Clinics;
 
 use App\Enums\ClinicFacilityType;
 use App\Enums\ClinicOwnershipType;
-use App\Models\Clinic;
+use App\Models\Clinics\Clinic;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;

@@ -4,10 +4,10 @@ namespace Database\Seeders;
 
 use App\Enums\BirthDatePrecision;
 use App\Enums\PatientStatus;
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
-use App\Models\Patient;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\Patient;
+use App\Models\Users\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;

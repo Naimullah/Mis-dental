@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Patients;
 
-use App\Models\ClinicBranch;
-use App\Models\PatientBranchAccess;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\PatientBranchAccess;
 use App\Policies\PatientBranchAccessPolicy;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;

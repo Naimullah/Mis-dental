@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Platform\AdministratorBaselineController;
-use App\Http\Controllers\Platform\RolePermissionController;
+use App\Http\Controllers\Platform\Permissions\AdministratorBaselineController;
+use App\Http\Controllers\Platform\Permissions\RolePermissionController;
 use App\Http\Middleware\AuditRefusedRolePermissionWrites;
 use Illuminate\Support\Facades\Route;
 

@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Locale;
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Localization\Locale;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
 use App\Services\Roles\RoleCatalog;
 use Database\Seeders\LocaleSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;

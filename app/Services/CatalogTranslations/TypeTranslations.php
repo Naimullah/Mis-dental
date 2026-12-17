@@ -2,10 +2,10 @@
 
 namespace App\Services\CatalogTranslations;
 
-use App\Models\IdentityDocumentType;
-use App\Models\LicenseType;
-use App\Models\Locale;
-use App\Models\TaxCode;
+use App\Models\IdentityDocumentTypes\IdentityDocumentType;
+use App\Models\LicenseTypes\LicenseType;
+use App\Models\Localization\Locale;
+use App\Models\TaxCodes\TaxCode;
 use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
 use Closure;

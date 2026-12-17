@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permission;
-use App\Models\PermissionTranslation;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Permissions\PermissionTranslation;
+use App\Models\Users\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;

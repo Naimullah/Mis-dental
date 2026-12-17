@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Permissions\CustomPermissions;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;

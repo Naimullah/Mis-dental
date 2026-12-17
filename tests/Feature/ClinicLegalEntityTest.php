@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\ClinicLegalEntity;
-use App\Models\User;
+use App\Models\LegalEntities\ClinicLegalEntity;
+use App\Models\Users\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;

@@ -5,7 +5,7 @@ namespace App\Services\Clinics;
 use App\Enums\ClinicFacilityType;
 use App\Enums\ClinicOwnershipType;
 use App\Enums\ClinicStatus;
-use App\Models\Clinic;
+use App\Models\Clinics\Clinic;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;

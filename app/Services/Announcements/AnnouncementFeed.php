@@ -2,10 +2,10 @@
 
 namespace App\Services\Announcements;
 
-use App\Models\AnnouncementPost;
-use App\Models\ClinicBranch;
-use App\Models\User;
-use App\Models\UserBranchMembership;
+use App\Models\Announcements\AnnouncementPost;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Users\User;
+use App\Models\Users\UserBranchMembership;
 use App\Services\Access\BranchMembershipAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Date;

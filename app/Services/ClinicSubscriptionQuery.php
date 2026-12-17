@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Clinic;
-use App\Models\ClinicSubscription;
+use App\Models\Clinics\Clinic;
+use App\Models\Subscriptions\ClinicSubscription;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;

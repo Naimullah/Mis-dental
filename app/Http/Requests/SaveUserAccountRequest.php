@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\User;
+use App\Models\Users\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -24,6 +24,9 @@ class SaveUserAccountRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return array_fill_keys(['username', 'email', 'name', 'scope', 'locale_code'], ['sometimes', 'nullable', 'string']);
+        return array_fill_keys([
+            'username', 'email', 'name', 'scope', 'locale_code',
+            'password', 'password_confirmation',
+        ], ['sometimes', 'nullable', 'string']);
     }
 }

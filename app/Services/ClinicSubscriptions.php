@@ -4,11 +4,11 @@ namespace App\Services;
 
 use App\Enums\ClinicStatus;
 use App\Enums\SubscriptionPlanStatus;
-use App\Models\Clinic;
-use App\Models\ClinicSubscription;
-use App\Models\Permission;
-use App\Models\SubscriptionPlan;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Permissions\Permission;
+use App\Models\Subscriptions\ClinicSubscription;
+use App\Models\Subscriptions\SubscriptionPlan;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;

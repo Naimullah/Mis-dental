@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Concerns\IdentityDocumentTypeValidationRules;
-use App\Models\IdentityDocumentType;
+use App\Models\IdentityDocumentTypes\IdentityDocumentType;
 use Illuminate\Foundation\Http\FormRequest;
 
 class IdentityDocumentTypeRequest extends FormRequest

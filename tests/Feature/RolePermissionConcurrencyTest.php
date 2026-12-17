@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\Users\User;
 use App\Services\RolePermissions\RolePermissionApprovalService;
 use App\Services\RolePermissions\RolePermissionRequestService;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +68,7 @@ class RolePermissionConcurrencyTest extends TestCase
                     require 'vendor/autoload.php';
                     $app = require 'bootstrap/app.php';
                     $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-                    $owner = App\Models\User::query()->findOrFail((int) getenv('ROLE_PERMISSION_OWNER_ID'));
+                    $owner = App\Models\Users\User::query()->findOrFail((int) getenv('ROLE_PERMISSION_OWNER_ID'));
                     auth()->guard('web')->setUser($owner);
                     touch(getenv('RP_READY'));
                     for ($i = 0; $i < 400 && ! is_file(getenv('RP_BARRIER')); $i++) {

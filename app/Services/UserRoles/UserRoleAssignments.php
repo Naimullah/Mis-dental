@@ -2,9 +2,10 @@
 
 namespace App\Services\UserRoles;
 
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
+use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -56,11 +57,16 @@ final class UserRoleAssignments
                     ? __('Choose an active platform user.')
                     : __('Choose a platform user.')]);
             }
-            abort_if($grant && $user->is($currentActor), 403);
+            abort_if($user->is($currentActor) || $userId === config('role-permissions.owner_user_id'), 403);
 
             $role = Role::query()->where('scope', 'platform')->whereNull('clinic_id')->find($roleId);
             if (! $role instanceof Role) {
                 throw ValidationException::withMessages(['role_id' => __('Choose a platform role.')]);
+            }
+
+            if ($grant && $role->code === 'local_super_admin') {
+                abort_unless($role->is_system && $userId === PlatformAccess::localAdminId()
+                    && $currentActor->id === config('role-permissions.owner_user_id'), 403);
             }
 
             $now = now();

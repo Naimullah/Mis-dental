@@ -3,7 +3,7 @@
 namespace App\Services\IdentityDocumentTypes;
 
 use App\Concerns\IdentityDocumentTypeValidationRules;
-use App\Models\IdentityDocumentType;
+use App\Models\IdentityDocumentTypes\IdentityDocumentType;
 use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;

@@ -3,8 +3,8 @@
 namespace App\Services\Permissions;
 
 use App\Enums\PermissionSensitivity;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\LicenseAppliesTo;
-use App\Models\LicenseType;
+use App\Models\LicenseTypes\LicenseType;
 use App\Services\LicenseTypes\LicenseTypeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

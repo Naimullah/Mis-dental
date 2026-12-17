@@ -3,7 +3,7 @@
 namespace App\Services\Permissions;
 
 use App\Enums\PermissionSensitivity;
-use App\Models\Permission;
+use App\Models\Permissions\Permission;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Support\Facades\DB;

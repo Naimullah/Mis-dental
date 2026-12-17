@@ -2,7 +2,7 @@
 
 namespace App\Concerns;
 
-use App\Models\User;
+use App\Models\Users\User;
 use App\Support\SafeText;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;

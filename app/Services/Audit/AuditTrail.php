@@ -2,8 +2,8 @@
 
 namespace App\Services\Audit;
 
-use App\Models\AuditLog;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;

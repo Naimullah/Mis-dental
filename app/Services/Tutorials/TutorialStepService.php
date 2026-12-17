@@ -2,9 +2,9 @@
 
 namespace App\Services\Tutorials;
 
-use App\Models\Permission;
-use App\Models\TutorialStep;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Tutorials\TutorialStep;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Closure;

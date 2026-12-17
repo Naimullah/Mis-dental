@@ -2,7 +2,7 @@
 
 namespace App\Services\Countries;
 
-use App\Models\Country;
+use App\Models\Countries\Country;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Validator;

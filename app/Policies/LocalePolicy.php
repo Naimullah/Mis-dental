@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Models\User;
+use App\Models\Users\User;
 
 /**
  * Temporary: Locales management follows the master-data access switch (closed by

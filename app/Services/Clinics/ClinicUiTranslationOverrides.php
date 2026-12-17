@@ -3,10 +3,10 @@
 namespace App\Services\Clinics;
 
 use App\Enums\ClinicStatus;
-use App\Models\Clinic;
-use App\Models\ClinicUiTranslationOverride;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Clinics\ClinicUiTranslationOverride;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Support\Facades\DB;

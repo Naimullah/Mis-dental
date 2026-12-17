@@ -3,7 +3,7 @@
 namespace App\Services\Clinics;
 
 use App\Enums\ClinicLicenseStatus;
-use App\Models\ClinicLicense;
+use App\Models\Clinics\ClinicLicense;
 use App\Services\CatalogTranslations\TypeTranslations;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;

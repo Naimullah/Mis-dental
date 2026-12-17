@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Concerns\LicenseTypeValidationRules;
-use App\Models\LicenseType;
+use App\Models\LicenseTypes\LicenseType;
 use Illuminate\Foundation\Http\FormRequest;
 
 class LicenseTypeRequest extends FormRequest

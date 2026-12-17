@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Platform\ToothNumberMappingController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Teeth\ToothNumberMappingController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 // S03.04 Tooth number mappings. Read-only: no write routes exist because the rows are

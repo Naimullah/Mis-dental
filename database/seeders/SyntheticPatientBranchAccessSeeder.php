@@ -2,12 +2,12 @@
 
 namespace Database\Seeders;
 
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
-use App\Models\Patient;
-use App\Models\PatientBranchAccess;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\Patient;
+use App\Models\Patients\PatientBranchAccess;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Permissions\PermissionCatalog;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;

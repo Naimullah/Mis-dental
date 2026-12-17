@@ -3,7 +3,7 @@
 namespace App\Services\Locales;
 
 use App\Concerns\LocaleValidationRules;
-use App\Models\Locale;
+use App\Models\Localization\Locale;
 use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;

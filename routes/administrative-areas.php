@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Platform\AdministrativeAreaController;
+use App\Http\Controllers\Platform\AdministrativeAreas\AdministrativeAreaController;
 use Illuminate\Support\Facades\Route;
 
 // P01.05/P01.06. Access is gated by the temporary master-data switch until RBAC exists.

@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Tooth;
-use App\Models\ToothNumberMapping;
-use App\Models\User;
+use App\Models\Teeth\Tooth;
+use App\Models\Teeth\ToothNumberMapping;
+use App\Models\Users\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

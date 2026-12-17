@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Controllers\Platform\CustomPermissionController;
-use App\Http\Controllers\Platform\PermissionController;
-use App\Http\Controllers\Platform\PermissionTranslationController;
-use App\Http\Middleware\AuditRefusedPermissionWrites;
+use App\Http\Controllers\Platform\Permissions\CustomPermissionController;
+use App\Http\Controllers\Platform\Permissions\PermissionController;
+use App\Http\Controllers\Platform\Permissions\PermissionTranslationController;
 use App\Http\Middleware\AuditRefusedPermissionTranslationWrites;
-use App\Models\Permission;
+use App\Http\Middleware\AuditRefusedPermissionWrites;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/platform/security/permissions', [PermissionController::class, 'index'])

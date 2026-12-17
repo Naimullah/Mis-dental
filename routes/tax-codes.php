@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Platform\TaxCodeController;
+use App\Http\Controllers\Platform\TaxCodes\TaxCodeController;
 use Illuminate\Support\Facades\Route;
 
 // P01.10 Tax codes. Access is gated by the temporary master-data switch until RBAC exists.

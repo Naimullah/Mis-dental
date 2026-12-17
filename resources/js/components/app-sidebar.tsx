@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link, usePage } from "@inertiajs/react";
+import { useState } from "react";
 import {
     ArrowRightLeft,
     BadgeCheck,
@@ -24,17 +24,13 @@ import {
     UserCog,
     Users,
     UsersRound,
-} from 'lucide-react';
-import AppLogo from '@/components/app-logo';
-import { LocaleSwitcher } from '@/components/locale-switcher';
-import { NavFooter } from '@/components/nav-footer';
-import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
-import {
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+} from "lucide-react";
+import AppLogo from "@/components/app-logo";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { NavFooter } from "@/components/nav-footer";
+import { NavMain } from "@/components/nav-main";
+import { NavUser } from "@/components/nav-user";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
     Sidebar,
     SidebarContent,
@@ -46,39 +42,38 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
     useSidebar,
-} from '@/components/ui/sidebar';
-import { useCurrentUrl } from '@/hooks/use-current-url';
-import { useTrans } from '@/lib/i18n';
-import { dashboard } from '@/routes';
-import { index as permissionsIndex } from '@/routes/platform/security/permissions';
-import { index as rolePermissionsIndex } from '@/routes/platform/security/role-permissions';
-import { index as rolesIndex } from '@/routes/platform/security/roles';
-import { index as userRolesIndex } from '@/routes/platform/security/user-roles';
-import { index as platformUsersIndex } from '@/routes/platform/security/users';
-import { index as clinicUsersIndex } from '@/routes/platform/tenants/clinic-users';
-import type { NavItem } from '@/types';
+} from "@/components/ui/sidebar";
+import { useCurrentUrl } from "@/hooks/use-current-url";
+import { toUrl } from "@/lib/utils";
+import { useTrans } from "@/lib/i18n";
+import { dashboard } from "@/routes";
+import { index as permissionsIndex } from "@/routes/platform/security/permissions";
+import { index as rolePermissionsIndex } from "@/routes/platform/security/role-permissions";
+import { index as rolesIndex } from "@/routes/platform/security/roles";
+import { index as userRolesIndex } from "@/routes/platform/security/user-roles";
+import { index as platformUsersIndex } from "@/routes/platform/security/users";
+import { index as clinicUsersIndex } from "@/routes/platform/tenants/clinic-users";
+import type { NavItem } from "@/types";
 
 const footerNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
+        title: "Repository",
+        href: "https://github.com/laravel/react-starter-kit",
         icon: FolderGit2,
     },
     {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
+        title: "Documentation",
+        href: "https://laravel.com/docs/starter-kits#react",
         icon: BookOpen,
     },
 ];
 
-const GROUP_STORAGE_PREFIX = 'sidebar-group:';
+const GROUP_STORAGE_PREFIX = "sidebar-group:";
 
 /** Remembered open/closed state of a sidebar group in this browser; open by default. */
 function storedGroupOpen(id: string): boolean {
     try {
-        return (
-            window.localStorage.getItem(GROUP_STORAGE_PREFIX + id) !== 'closed'
-        );
+        return window.localStorage.getItem(GROUP_STORAGE_PREFIX + id) !== "closed";
     } catch {
         return true;
     }
@@ -86,10 +81,7 @@ function storedGroupOpen(id: string): boolean {
 
 function rememberGroupOpen(id: string, open: boolean): void {
     try {
-        window.localStorage.setItem(
-            GROUP_STORAGE_PREFIX + id,
-            open ? 'open' : 'closed',
-        );
+        window.localStorage.setItem(GROUP_STORAGE_PREFIX + id, open ? "open" : "closed");
     } catch {
         // Storage can be unavailable (private mode); the group still works for this visit.
     }
@@ -104,20 +96,17 @@ function NavGroup({
     id,
     label,
     items,
+    active,
 }: {
     id: string;
     label: string;
     items: NavItem[];
+    active?: NavItem;
 }) {
-    const { isCurrentUrl } = useCurrentUrl();
     const { state, isMobile } = useSidebar();
-    const hasActiveItem = items.some((item) =>
-        isCurrentUrl(item.href, undefined, true),
-    );
-    const [open, setOpen] = useState(
-        () => hasActiveItem || storedGroupOpen(id),
-    );
-    const iconsOnly = state === 'collapsed' && !isMobile;
+    const hasActiveItem = Boolean(active);
+    const [open, setOpen] = useState(() => hasActiveItem || storedGroupOpen(id));
+    const iconsOnly = state === "collapsed" && !isMobile;
 
     const toggle = (next: boolean) => {
         setOpen(next);
@@ -125,11 +114,7 @@ function NavGroup({
     };
 
     return (
-        <Collapsible
-            open={open || iconsOnly}
-            onOpenChange={toggle}
-            className="group/collapsible"
-        >
+        <Collapsible open={open || iconsOnly} onOpenChange={toggle} className="group/collapsible">
             <SidebarGroup className="px-2 py-0">
                 <SidebarGroupLabel asChild>
                     <CollapsibleTrigger className="w-full text-start hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
@@ -146,14 +131,11 @@ function NavGroup({
                             <SidebarMenuItem key={item.title}>
                                 <SidebarMenuButton
                                     asChild
-                                    isActive={isCurrentUrl(
-                                        item.href,
-                                        undefined,
-                                        true,
-                                    )}
+                                    isActive={item === active}
                                     tooltip={{ children: item.title }}
                                 >
                                     <Link
+                                        aria-current={item === active ? "page" : undefined}
                                         href={item.href}
                                         prefetch={item.prefetch ?? true}
                                     >
@@ -196,25 +178,16 @@ export function AppSidebar() {
               ...(can?.clinicDashboard
                   ? [
                         {
-                            title: t('Clinic dashboard'),
+                            title: t("Clinic dashboard"),
                             href: `/clinic/${clinicContext.clinic_id}/dashboard`,
                             icon: LayoutGrid,
-                        },
-                    ]
-                  : []),
-              ...(can?.clinicUsersView
-                  ? [
-                        {
-                            title: t('Clinic users'),
-                            href: `/clinic/${clinicContext.clinic_id}/users`,
-                            icon: UsersRound,
                         },
                     ]
                   : []),
               ...(can?.clinicBranchDashboard
                   ? [
                         {
-                            title: t('Branch dashboard'),
+                            title: t("Branch dashboard"),
                             href: `/clinic/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/dashboard`,
                             icon: LayoutGrid,
                         },
@@ -223,38 +196,125 @@ export function AppSidebar() {
               ...(can?.clinicUsersView
                   ? [
                         {
-                            title: t('Assigned branch users'),
+                            title: t("Clinic users"),
+                            href: `/clinic/${clinicContext.clinic_id}/users`,
+                            icon: UsersRound,
+                        },
+                    ]
+                  : []),
+              ...(can?.clinicUsersView
+                  ? [
+                        {
+                            title: t("Assigned branch users"),
                             href: `/clinic/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/users`,
                             icon: UsersRound,
                         },
                     ]
                   : []),
+              ...(can?.documentNumberingPoliciesView
+                  ? [
+                        {
+                            title: t("Document numbering"),
+                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/document-numbering-policies`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
           ]
         : [];
+    const schedulingItems: NavItem[] = clinicContext
+        ? [
+              ...(can?.clinicRoomsView
+                  ? [
+                        {
+                            title: t("Rooms"),
+                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/rooms`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
+              ...(can?.dentistSchedulesView
+                  ? [
+                        {
+                            title: t("Dentist schedules"),
+                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/dentist-schedules`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
+              ...(can?.appointmentsView
+                  ? [
+                        {
+                            title: t("Appointments"),
+                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/appointments`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
+              ...(can?.appointmentEventsView
+                  ? [
+                        {
+                            title: t("Appointment history"),
+                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/appointment-events`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
+          ]
+        : [];
+    const careItems: NavItem[] = clinicContext
+        ? [
+              ...(clinicContext.consentTemplates
+                  ? [
+                        {
+                            title: t("Consent templates"),
+                            href: `/clinic/${clinicContext.clinic_id}/consent-templates`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
+              ...(clinicContext.medicalConditions
+                  ? [
+                        {
+                            title: t("Medical conditions"),
+                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/medical-conditions`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
+              ...(can?.clinicGendersView
+                  ? [
+                        {
+                            title: t("Genders"),
+                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/genders`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
+          ]
+        : [];
+    if (auth?.user?.scope === "clinic" && can?.clinicPatientsView) {
+        careItems.unshift({ title: t("Patients"), href: "/patient-registry", icon: Users });
+    }
 
     const mainNavItems: NavItem[] = [
         {
-            title: t('Dashboard'),
+            title: t("Dashboard"),
             href: dashboard(),
             icon: LayoutGrid,
         },
         {
-            title: t('Getting started'),
-            href: '/getting-started',
+            title: t("Getting started"),
+            href: "/getting-started",
             icon: GraduationCap,
         },
         // Internal notices are read by clinic users; platform staff manage them per clinic.
-        ...(auth?.user?.scope === 'clinic'
+        ...(auth?.user?.scope === "clinic"
             ? [
                   {
-                      title: t('Announcements'),
-                      href: '/announcements',
+                      title: t("Announcements"),
+                      href: "/announcements",
                       icon: Megaphone,
-                  },
-                  {
-                      title: t('Patients'),
-                      href: '/patient-registry',
-                      icon: Users,
                   },
               ]
             : []),
@@ -263,50 +323,55 @@ export function AppSidebar() {
     const masterDataItems: NavItem[] = can?.manageMasterData
         ? [
               {
-                  title: t('Countries'),
-                  href: '/platform/master-data/countries',
+                  title: t("Countries"),
+                  href: "/platform/master-data/countries",
                   icon: Globe,
               },
               {
-                  title: t('Currencies'),
-                  href: '/platform/master-data/currencies',
+                  title: t("Currencies"),
+                  href: "/platform/master-data/currencies",
                   icon: Coins,
               },
               {
-                  title: t('Administrative areas'),
-                  href: '/platform/master-data/administrative-areas',
+                  title: t("Administrative areas"),
+                  href: "/platform/master-data/administrative-areas",
                   icon: MapPinned,
               },
               {
-                  title: t('Public holidays'),
-                  href: '/platform/master-data/public-holidays',
+                  title: t("Public holidays"),
+                  href: "/platform/master-data/public-holidays",
                   icon: CalendarDays,
               },
               {
-                  title: t('License types'),
-                  href: '/platform/master-data/license-types',
+                  title: t("License types"),
+                  href: "/platform/master-data/license-types",
                   icon: BadgeCheck,
               },
               {
-                  title: t('Identity document types'),
-                  href: '/platform/master-data/identity-document-types',
+                  title: t("Identity document types"),
+                  href: "/platform/master-data/identity-document-types",
                   icon: IdCard,
               },
               {
-                  title: t('Tax codes'),
-                  href: '/platform/master-data/tax-codes',
+                  title: t("Tax codes"),
+                  href: "/platform/master-data/tax-codes",
                   icon: Percent,
               },
           ]
         : [];
 
+    const staffItems: NavItem[] = [];
+    const branchItems: NavItem[] = [];
+    const languageItems: NavItem[] = [];
+    const subscriptionItems: NavItem[] = [];
+    const clinicalItems: NavItem[] = [];
     const securityItems: NavItem[] = [];
     const userManagementItems: NavItem[] = [];
     const rolesPermissionsItems: NavItem[] = [];
 
     if (can?.managePlatformUsers) {
         userManagementItems.push({
-            title: t('Platform users'),
+            title: t("Platform users"),
             href: platformUsersIndex.url(),
             icon: Users,
         });
@@ -314,7 +379,7 @@ export function AppSidebar() {
 
     if (can?.viewClinicUsers) {
         userManagementItems.push({
-            title: t('Clinic users'),
+            title: t("Clinic users"),
             href: clinicUsersIndex.url(),
             icon: UsersRound,
         });
@@ -322,7 +387,7 @@ export function AppSidebar() {
 
     if (branchMembershipsUrl && can?.viewBranchMemberships) {
         userManagementItems.push({
-            title: t('Branch memberships'),
+            title: t("Branch memberships"),
             href: branchMembershipsUrl,
             icon: ListChecks,
         });
@@ -330,7 +395,7 @@ export function AppSidebar() {
 
     if (can?.manageUserRoles) {
         userManagementItems.push({
-            title: t('User roles'),
+            title: t("User roles"),
             href: userRolesIndex.url(),
             icon: ShieldCheck,
         });
@@ -338,7 +403,7 @@ export function AppSidebar() {
 
     if (can?.viewRoles || can?.manageRoles) {
         rolesPermissionsItems.push({
-            title: t('Roles'),
+            title: t("Roles"),
             href: rolesIndex.url(),
             icon: UserCog,
         });
@@ -346,7 +411,7 @@ export function AppSidebar() {
 
     if (can?.viewPermissionCatalog) {
         rolesPermissionsItems.push({
-            title: t('Permissions'),
+            title: t("Permissions"),
             href: permissionsIndex.url(),
             icon: ShieldCheck,
         });
@@ -354,8 +419,8 @@ export function AppSidebar() {
 
     if (can?.viewAuditLogs) {
         securityItems.push({
-            title: t('Audit logs'),
-            href: '/platform/security/audit-logs',
+            title: t("Audit logs"),
+            href: "/platform/security/audit-logs",
             icon: ShieldCheck,
             prefetch: false,
         });
@@ -363,14 +428,14 @@ export function AppSidebar() {
 
     if (can?.manageRolePermissions) {
         rolesPermissionsItems.push({
-            title: t('Role permissions'),
+            title: t("Role permissions"),
             href: rolePermissionsIndex.url(),
             icon: ShieldCheck,
             prefetch: false,
         });
         rolesPermissionsItems.push({
-            title: t('Administrator Baseline'),
-            href: '/platform/security/administrator-baseline',
+            title: t("Administrator Baseline"),
+            href: "/platform/security/administrator-baseline",
             icon: ShieldCheck,
             prefetch: false,
         });
@@ -379,170 +444,170 @@ export function AppSidebar() {
     const tenantItems: NavItem[] = can?.viewClinics
         ? [
               {
-                  title: t('Clinics'),
-                  href: '/platform/tenants/clinics',
+                  title: t("Clinics"),
+                  href: "/platform/tenants/clinics",
                   icon: Building2,
               },
           ]
         : [];
 
     if (can?.viewClinicSubscriptions && clinicSubscriptionsUrl) {
-        tenantItems.push({
-            title: t('Clinic subscriptions'),
+        subscriptionItems.push({
+            title: t("Clinic subscriptions"),
             href: clinicSubscriptionsUrl,
             icon: Coins,
         });
     }
 
     if (can?.viewPositions && positionsUrl) {
-        tenantItems.push({
-            title: t('Positions'),
+        staffItems.push({
+            title: t("Positions"),
             href: positionsUrl,
             icon: ListChecks,
         });
     }
 
     if (can?.viewEmployees) {
-        tenantItems.push({
-            title: t('Employees'),
-            href: '/platform/tenants/employees',
+        staffItems.push({
+            title: t("Employees"),
+            href: "/platform/tenants/employees",
             icon: UsersRound,
         });
     }
 
     if (can?.viewEmployeeAssignments) {
-        tenantItems.push({
-            title: t('Branch assignments'),
-            href: '/platform/tenants/employee-assignments',
+        staffItems.push({
+            title: t("Branch assignments"),
+            href: "/platform/tenants/employee-assignments",
             icon: ListChecks,
         });
     }
 
     if (can?.viewDentists) {
-        tenantItems.push({
-            title: t('Dentists'),
-            href: '/platform/tenants/dentists',
+        staffItems.push({
+            title: t("Dentists"),
+            href: "/platform/tenants/dentists",
             icon: UsersRound,
         });
     }
 
     if (can?.viewDentistAssignments) {
-        tenantItems.push({
-            title: t('Dentist assignments'),
-            href: '/platform/tenants/dentist-assignments',
+        staffItems.push({
+            title: t("Dentist assignments"),
+            href: "/platform/tenants/dentist-assignments",
             icon: ListChecks,
         });
     }
 
     if (can?.viewDepartments) {
-        tenantItems.push({
-            title: t('Departments'),
-            href: '/platform/tenants/departments',
+        staffItems.push({
+            title: t("Departments"),
+            href: "/platform/tenants/departments",
             icon: Building2,
         });
     }
 
     if (can?.viewClinicServices) {
-        tenantItems.push({
-            title: t('Clinic services'),
-            href: '/platform/tenants/clinic-services',
+        clinicalItems.push({
+            title: t("Clinic services"),
+            href: "/platform/tenants/clinic-services",
             icon: ListChecks,
         });
     }
 
     if (can?.viewSubscriptionPlans) {
-        tenantItems.push({
-            title: t('Subscription plans'),
-            href: '/platform/subscription-plans',
+        subscriptionItems.push({
+            title: t("Subscription plans"),
+            href: "/platform/subscription-plans",
             icon: Coins,
         });
     }
 
     if (can?.viewClinicSettings) {
         tenantItems.push({
-            title: t('Clinic settings'),
-            href: '/platform/tenants/clinic-settings',
+            title: t("Clinic settings"),
+            href: "/platform/tenants/clinic-settings",
             icon: ListChecks,
         });
     }
 
     if (can?.viewClinicAddresses) {
         tenantItems.push({
-            title: t('Clinic addresses'),
-            href: '/platform/tenants/clinic-addresses',
+            title: t("Clinic addresses"),
+            href: "/platform/tenants/clinic-addresses",
             icon: MapPinned,
         });
     }
     if (can?.viewBranchAddresses && branchAddressesUrl) {
-        tenantItems.push({
-            title: t('Branch addresses'),
+        branchItems.push({
+            title: t("Branch addresses"),
             href: branchAddressesUrl,
             icon: ListChecks,
         });
     }
     if (can?.viewBranchContacts && branchContactsUrl) {
-        tenantItems.push({
-            title: t('Branch contacts'),
+        branchItems.push({
+            title: t("Branch contacts"),
             href: branchContactsUrl,
             icon: ListChecks,
         });
     }
     if (can?.viewBranchWorkingHours && branchWorkingHoursUrl) {
-        tenantItems.push({
-            title: t('Branch working hours'),
+        branchItems.push({
+            title: t("Branch working hours"),
             href: branchWorkingHoursUrl,
             icon: CalendarDays,
         });
     }
     if (can?.viewBranchSupportedLocales && branchSupportedLocalesUrl) {
-        tenantItems.push({
-            title: t('Branch languages'),
+        languageItems.push({
+            title: t("Branch languages"),
             href: branchSupportedLocalesUrl,
             icon: Languages,
         });
     }
 
     if (can?.viewClinicUiTranslations && clinicUiTranslationsUrl) {
-        tenantItems.push({
-            title: t('Interface translations'),
+        languageItems.push({
+            title: t("Interface translations"),
             href: clinicUiTranslationsUrl,
             icon: Languages,
         });
     }
 
     if (can?.viewClinicSupportedLocales && clinicSupportedLocalesUrl) {
-        tenantItems.push({
-            title: t('Supported languages'),
+        languageItems.push({
+            title: t("Supported languages"),
             href: clinicSupportedLocalesUrl,
             icon: Languages,
         });
     }
 
     if (can?.viewBranchSettings && branchSettingsUrl) {
-        tenantItems.push({
-            title: t('Branch settings'),
+        branchItems.push({
+            title: t("Branch settings"),
             href: branchSettingsUrl,
             icon: ListChecks,
         });
     }
 
     if (can?.viewBranchTranslations && branchTranslationsUrl) {
-        tenantItems.push({
-            title: t('Branch translations'),
+        languageItems.push({
+            title: t("Branch translations"),
             href: branchTranslationsUrl,
             icon: Languages,
         });
     }
     if (can?.viewBranchClosures && branchClosuresUrl) {
-        tenantItems.push({
-            title: t('Branch closures'),
+        branchItems.push({
+            title: t("Branch closures"),
             href: branchClosuresUrl,
             icon: CalendarX,
         });
     }
     if (can?.viewBranchLicenses && branchLicensesUrl) {
-        tenantItems.push({
-            title: t('Branch licenses'),
+        branchItems.push({
+            title: t("Branch licenses"),
             href: branchLicensesUrl,
             icon: BadgeCheck,
         });
@@ -550,106 +615,147 @@ export function AppSidebar() {
 
     if (can?.viewClinicContacts) {
         tenantItems.push({
-            title: t('Clinic contacts'),
-            href: '/platform/tenants/clinic-contacts',
+            title: t("Clinic contacts"),
+            href: "/platform/tenants/clinic-contacts",
             icon: ListChecks,
         });
     }
 
     if (can?.viewClinicLicenses) {
         tenantItems.push({
-            title: t('Clinic licenses'),
-            href: '/platform/tenants/clinic-licenses',
+            title: t("Clinic licenses"),
+            href: "/platform/tenants/clinic-licenses",
             icon: BadgeCheck,
         });
     }
 
     if (can?.viewClinicLegalEntities) {
         tenantItems.push({
-            title: t('Clinic legal entities'),
-            href: '/platform/tenants/clinic-legal-entities',
+            title: t("Clinic legal entities"),
+            href: "/platform/tenants/clinic-legal-entities",
             icon: Building2,
         });
     }
 
     if (can?.viewLegalEntityTaxRegistrations) {
         tenantItems.push({
-            title: t('Legal entity tax registrations'),
-            href: '/platform/tenants/legal-entity-tax-registrations',
+            title: t("Legal entity tax registrations"),
+            href: "/platform/tenants/legal-entity-tax-registrations",
             icon: ListChecks,
         });
     }
 
     if (can?.manageTutorials) {
         tenantItems.push({
-            title: t('Tutorial steps'),
-            href: '/platform/tenants/tutorial-steps',
+            title: t("Tutorial steps"),
+            href: "/platform/tenants/tutorial-steps",
             icon: ListChecks,
         });
     }
 
     if (localeManagementUrl) {
         masterDataItems.push({
-            title: t('Locales'),
+            title: t("Locales"),
             href: localeManagementUrl,
             icon: Languages,
         });
     }
 
+    if (can?.viewMedicalConditions) {
+        clinicalItems.push({
+            title: t("Medical conditions"),
+            href: "/platform/master-data/medical-conditions",
+            icon: ListChecks,
+        });
+    }
+
     if (can?.viewGenders) {
-        masterDataItems.push({
-            title: t('Genders'),
-            href: '/platform/master-data/genders',
+        clinicalItems.push({
+            title: t("Genders"),
+            href: "/platform/master-data/genders",
             icon: ListChecks,
         });
     }
 
     if (can?.viewServiceCategories) {
-        masterDataItems.push({
-            title: t('Service categories'),
-            href: '/platform/master-data/service-categories',
+        clinicalItems.push({
+            title: t("Service categories"),
+            href: "/platform/master-data/service-categories",
             icon: ListChecks,
         });
     }
 
     if (can?.viewServices) {
-        masterDataItems.push({
-            title: t('Services'),
-            href: '/platform/master-data/services',
+        clinicalItems.push({
+            title: t("Services"),
+            href: "/platform/master-data/services",
             icon: ListChecks,
         });
     }
 
     if (can?.viewTeeth) {
-        masterDataItems.push({
-            title: t('Teeth'),
-            href: '/platform/master-data/teeth',
+        clinicalItems.push({
+            title: t("Teeth"),
+            href: "/platform/master-data/teeth",
             icon: ListChecks,
         });
     }
 
     if (can?.viewTeeth) {
-        masterDataItems.push({
-            title: t('Tooth number mapping'),
-            href: '/platform/master-data/tooth-number-mappings',
+        clinicalItems.push({
+            title: t("Tooth number mapping"),
+            href: "/platform/master-data/tooth-number-mappings",
             icon: ArrowRightLeft,
         });
     }
 
     if (can?.viewToothNumbering) {
-        masterDataItems.push({
-            title: t('Tooth numbering systems'),
-            href: '/platform/master-data/tooth-numbering-systems',
+        clinicalItems.push({
+            title: t("Tooth numbering systems"),
+            href: "/platform/master-data/tooth-numbering-systems",
             icon: Hash,
         });
     }
 
+    const clinicGroups = [
+        { id: "clinic-management", label: t("Clinic Management"), items: clinicManagementItems },
+        { id: "patient-care", label: t("Patient care"), items: careItems },
+        { id: "scheduling", label: t("Scheduling"), items: schedulingItems },
+    ];
+    const platformGroups = [
+        { id: "tenants", label: t("Tenants"), items: tenantItems },
+        { id: "branches", label: t("Branches"), items: branchItems },
+        { id: "staff", label: t("Staff management"), items: staffItems },
+        { id: "subscriptions", label: t("Subscriptions"), items: subscriptionItems },
+        { id: "languages", label: t("Languages"), items: languageItems },
+        { id: "clinical", label: t("Clinical catalog"), items: clinicalItems },
+        { id: "master-data", label: t("Master Data"), items: masterDataItems },
+        { id: "security", label: t("Security"), items: securityItems },
+        { id: "user-management", label: t("User Management"), items: userManagementItems },
+        { id: "roles-permissions", label: t("Roles & Permissions"), items: rolesPermissionsItems },
+    ].filter((group) => group.items.length);
+    const { currentUrl } = useCurrentUrl();
+    const activeItem = [...clinicGroups, ...platformGroups]
+        .flatMap((group) => group.items)
+        .map((item) => ({
+            item,
+            path: new URL(toUrl(item.href), "http://localhost").pathname.replace(/\/$/, ""),
+        }))
+        .filter(({ path }) => currentUrl === path || currentUrl.startsWith(path + "/"))
+        .sort((a, b) => b.path.length - a.path.length)[0]?.item;
+    function renderGroup(group: (typeof clinicGroups)[number]) {
+        if (!group.items.length) return null;
+        const active = group.items.find((item) => item === activeItem);
+        return (
+            <NavGroup
+                key={group.id + ":" + (active ? toUrl(active.href) : "")}
+                {...group}
+                active={active}
+            />
+        );
+    }
     return (
-        <Sidebar
-            collapsible="icon"
-            variant="inset"
-            side={isRtl ? 'right' : 'left'}
-        >
+        <Sidebar collapsible="icon" variant="inset" side={isRtl ? "right" : "left"}>
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -664,65 +770,13 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
-                {clinicManagementItems.length > 0 && (
-                    <NavGroup
-                        id="clinic-management"
-                        label={t('Clinic Management')}
-                        items={clinicManagementItems}
-                    />
-                )}
-                {(masterDataItems.length > 0 ||
-                    securityItems.length > 0 ||
-                    userManagementItems.length > 0 ||
-                    rolesPermissionsItems.length > 0 ||
-                    tenantItems.length > 0) && (
-                    <section aria-label={t('Platform Admin')}>
-                        {(localeManagementUrl ||
-                            can?.viewTeeth ||
-                            can?.viewToothNumbering ||
-                            securityItems.length > 0 ||
-                            userManagementItems.length > 0 ||
-                            rolesPermissionsItems.length > 0 ||
-                            tenantItems.length > 0) && (
-                            <p className="px-4 pt-2 text-sm font-medium group-data-[collapsible=icon]:hidden">
-                                {t('Platform Admin')}
-                            </p>
-                        )}
-                        {tenantItems.length > 0 && (
-                            <NavGroup
-                                id="tenants"
-                                label={t('Tenants')}
-                                items={tenantItems}
-                            />
-                        )}
-                        {masterDataItems.length > 0 && (
-                            <NavGroup
-                                id="master-data"
-                                label={t('Master Data')}
-                                items={masterDataItems}
-                            />
-                        )}
-                        {securityItems.length > 0 && (
-                            <NavGroup
-                                id="security"
-                                label={t('Security')}
-                                items={securityItems}
-                            />
-                        )}
-                        {userManagementItems.length > 0 && (
-                            <NavGroup
-                                id="user-management"
-                                label={t('User Management')}
-                                items={userManagementItems}
-                            />
-                        )}
-                        {rolesPermissionsItems.length > 0 && (
-                            <NavGroup
-                                id="roles-permissions"
-                                label={t('Roles & Permissions')}
-                                items={rolesPermissionsItems}
-                            />
-                        )}
+                {clinicGroups.map(renderGroup)}
+                {platformGroups.length > 0 && (
+                    <section aria-label={t("Platform Admin")}>
+                        <p className="px-4 pt-2 text-sm font-medium group-data-[collapsible=icon]:hidden">
+                            {t("Platform Admin")}
+                        </p>
+                        {platformGroups.map(renderGroup)}
                     </section>
                 )}
             </SidebarContent>

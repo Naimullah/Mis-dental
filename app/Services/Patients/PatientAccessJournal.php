@@ -4,11 +4,11 @@ namespace App\Services\Patients;
 
 use App\Enums\PatientAccessAction;
 use App\Enums\PatientAccessResult;
-use App\Models\ClinicBranch;
-use App\Models\Patient;
-use App\Models\PatientAccessEvent;
-use App\Models\User;
-use App\Models\UserBranchMembership;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\Patient;
+use App\Models\Patients\PatientAccessEvent;
+use App\Models\Users\User;
+use App\Models\Users\UserBranchMembership;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Audit\AuditTrail;
 use Carbon\CarbonImmutable;

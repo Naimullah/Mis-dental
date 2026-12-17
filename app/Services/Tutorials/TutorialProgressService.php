@@ -2,8 +2,8 @@
 
 namespace App\Services\Tutorials;
 
-use App\Models\TutorialProgress;
-use App\Models\User;
+use App\Models\Tutorials\TutorialProgress;
+use App\Models\Users\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 

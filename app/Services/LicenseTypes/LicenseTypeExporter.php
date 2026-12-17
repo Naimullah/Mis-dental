@@ -3,7 +3,7 @@
 namespace App\Services\LicenseTypes;
 
 use App\Enums\LicenseAppliesTo;
-use App\Models\LicenseType;
+use App\Models\LicenseTypes\LicenseType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;

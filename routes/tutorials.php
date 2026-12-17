@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\GettingStartedController;
-use App\Http\Controllers\Platform\TutorialStepController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Tutorials\TutorialStepController;
+use App\Http\Controllers\Tutorials\GettingStartedController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 // P05.02 Tutorial step management. No delete routes: steps are deactivated instead.

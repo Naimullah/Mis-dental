@@ -2,9 +2,9 @@
 
 namespace App\Services\Genders;
 
-use App\Models\Gender;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Genders\Gender;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;

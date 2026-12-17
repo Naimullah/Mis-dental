@@ -4,8 +4,8 @@ namespace App\Services\Clinics;
 
 use App\Enums\BranchStatus;
 use App\Enums\ClinicLegalEntityStatus;
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
 
 /** Activation rule: a clinic can only be activated once it has an active main branch. */
 class MainBranchCheck

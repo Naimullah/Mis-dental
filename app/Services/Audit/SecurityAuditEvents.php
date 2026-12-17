@@ -2,7 +2,7 @@
 
 namespace App\Services\Audit;
 
-use App\Models\User;
+use App\Models\Users\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;

@@ -2,8 +2,8 @@
 
 namespace App\Services\Users;
 
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 
 /** Clinic user accounts follow the platform account rules; only the scope and permission differ. */
 class ClinicAccounts extends PlatformAccounts

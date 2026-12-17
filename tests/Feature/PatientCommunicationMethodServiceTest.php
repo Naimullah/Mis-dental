@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Http\Requests\Patients\PatientCommunicationMethodRequest;
-use App\Models\AuditLog;
-use App\Models\ClinicBranch;
-use App\Models\PatientCommunicationMethod;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\PatientCommunicationMethod;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Services\Patients\PatientCommunicationMethodService;
 use App\Services\Patients\PatientService;

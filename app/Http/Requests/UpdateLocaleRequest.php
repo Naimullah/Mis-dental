@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Locale;
+use App\Models\Localization\Locale;
 
 class UpdateLocaleRequest extends LocaleRequest
 {

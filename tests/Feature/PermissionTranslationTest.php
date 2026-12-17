@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Locale;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Permissions\PermissionTranslations;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
@@ -82,7 +82,7 @@ class PermissionTranslationTest extends TestCase
         $this->put($url, ['display_name' => 'Updated', 'description' => 'Optional'])->assertRedirect();
         $this->assertDatabaseCount('permission_translations', 1);
         $this->assertDatabaseHas('permission_translations', $identity + ['display_name' => 'Updated']);
-        $updates = \App\Models\AuditLog::query()->where('entity_id', $this->id.':fa-AF')->orderBy('id')->get();
+        $updates = \App\Models\Audit\AuditLog::query()->where('entity_id', $this->id.':fa-AF')->orderBy('id')->get();
         $this->assertSame(['permission.translation_refused', 'permission.translation_saved', 'permission.translation_saved'], $updates->pluck('action')->all());
         $this->assertDatabaseHas('audit_log_changes', ['audit_log_id' => $updates->first()->id, 'field' => 'reason', 'new_value' => 'protected_parent']);
         $this->assertDatabaseHas('audit_log_changes', ['audit_log_id' => $updates->last()->id, 'field' => 'display_name', 'old_value' => str_repeat('د', 120), 'new_value' => 'Updated']);
@@ -108,7 +108,7 @@ class PermissionTranslationTest extends TestCase
         $this->put($url.'fa-AF', ['display_name' => 'Updated'])->assertRedirect();
         $this->assertDatabaseCount('permission_translations', 2);
         $this->delete($url.'fa-AF')->assertRedirect();
-        $removed = \App\Models\AuditLog::query()->where([
+        $removed = \App\Models\Audit\AuditLog::query()->where([
             'action' => 'permission.translation_removed', 'entity_id' => $this->id.':fa-AF',
         ])->sole();
         $this->assertTrue(app(\App\Services\Audit\AuditTrail::class)->verify($removed));

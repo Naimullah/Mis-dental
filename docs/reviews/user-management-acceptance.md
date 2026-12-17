@@ -35,3 +35,12 @@
 ## Remaining acceptance
 
 Persistent administrator role-permission grants remain 0 / 0 / 0. Human owner approval and persistent browser sessions are required for full administrator acceptance.
+
+## Scoped details and account status
+
+- Platform details: `GET /platform/security/users/{account}/details`
+- Global clinic details: `GET /platform/tenants/clinic-users/{account}/details`
+- Clinic-scoped details: `GET /clinic/{clinic}/users/{account}`
+- Branch-scoped details: `GET /clinic/{clinic}/branches/{branch}/users/{account}`
+
+Clinic and branch details verify active clinic/branch ownership and deny cross-clinic or unassigned-account access. Profile photos and direct user-permission assignments are not approved because no supported schema or contract exists.

@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Services\Permissions\PermissionCatalog;
+use App\Models\Users\User;
 use App\Services\Roles\RoleCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +44,7 @@ class UserRoleTest extends TestCase
             ->where('can.manageUserRoles', true)
             ->where('assignments.total', 1)
             ->where('assignments.data.0.assigned_by_name', $owner->name));
-        $this->get(self::URL.'?scope=clinic')->assertInertia(fn (Assert $page) => $page->where('assignments.total', 0));
+        $this->get(self::URL.'?scope=clinic')->assertInertia(fn (Assert $page) => $page->where('assignments.total', 1));
         $this->get(self::URL.'?role_id=99999')->assertInertia(fn (Assert $page) => $page->where('assignments.total', 0));
 
         $user->forceFill(['is_active' => false])->saveOrFail();
@@ -103,6 +105,68 @@ class UserRoleTest extends TestCase
         $this->actingAs($clinic)->postJson(self::URL, $pair)->assertForbidden();
         $this->assertDatabaseCount('user_roles', 0);
         $this->assertDatabaseCount('user_role_events', 0);
+    }
+
+    public function test_admin_needs_explicit_grant_and_can_only_manage_other_non_owner_accounts(): void
+    {
+        $this->withoutVite();
+        $owner = $this->owner();
+        $admin = User::factory()->unverified()->create();
+        $target = User::factory()->unverified()->create();
+        $role = $this->role('platform_admin');
+        $admin->roles()->attach($role->id, ['assigned_at' => now(), 'assigned_by' => $owner->id]);
+        $this->actingAs($admin)->get(self::URL)->assertForbidden();
+
+        app(PermissionCatalog::class)->sync(true);
+        $permission = Permission::where('code', Permission::MANAGE_USER_ROLES)->sole();
+        $role->permissions()->attach($permission->id);
+        $this->get(self::URL)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('assignments.data.0.can_revoke', false)
+            ->has('userOptions', 1)->where('userOptions.0.id', $target->id));
+        $this->assertFalse($admin->can('platform.role-permissions.manage'));
+        foreach ([$admin, $owner] as $protected) {
+            $input = ['user_id' => $protected->id, 'role_id' => $role->id];
+            $this->post(self::URL, $input)->assertForbidden();
+            $this->delete(self::URL, $input)->assertForbidden();
+        }
+        $pair = ['user_id' => $target->id, 'role_id' => $role->id];
+        $this->post(self::URL, $pair)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('user_roles', [...$pair, 'assigned_by' => $admin->id]);
+        $this->delete(self::URL, $pair)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('user_roles', $pair);
+        $this->assertDatabaseHas('user_role_events', [...$pair, 'actor_id' => $admin->id, 'action' => 'revoked']);
+        $role->permissions()->detach($permission->id);
+        $this->post(self::URL, $pair)->assertForbidden();
+    }
+
+    public function test_local_super_admin_is_scoped_repeatable_and_cannot_delegate_the_role(): void
+    {
+        $this->withoutVite();
+        $owner = $this->owner();
+        $other = User::factory()->create();
+        config([
+            'accounts.maintainer_ids' => [(string) $owner->id],
+            'admin-seeders.local_admin_password' => 'local-test-password',
+            'roles.local_super_admin_id' => 3,
+            'roles.definitions' => [...config('roles.definitions'),
+                ['code' => 'local_super_admin', 'name' => 'Local Super Administrator', 'scope' => 'platform']],
+        ]);
+        app(PermissionCatalog::class)->sync(true);
+        $this->seed(\Database\Seeders\LocalAdminSeeder::class);
+        $this->seed(\Database\Seeders\LocalAdminSeeder::class);
+        $admin = User::where('email', 'admin@admin.com')->sole();
+        $role = $this->role('local_super_admin');
+        $codes = Permission::where('code', 'like', 'platform.%')->pluck('code')->all();
+        $this->assertEqualsCanonicalizing($codes, $role->permissions()->pluck('permissions.code')->all());
+        $this->assertTrue($admin->can($codes));
+        $this->assertFalse($admin->can('platform.role-permissions.manage'));
+        $this->actingAs($admin)->get(self::URL)->assertOk();
+        $this->post(self::URL, ['user_id' => $other->id, 'role_id' => $role->id])->assertForbidden();
+        $this->assertFalse($other->can(Permission::MANAGE_USER_ROLES));
+        config(['roles.local_super_admin_id' => 0]);
+        app(\App\Services\Access\PlatformAccess::class)->forget($admin);
+        $this->assertFalse($admin->can(Permission::MANAGE_USER_ROLES));
+        $this->assertFalse($admin->can(Permission::VIEW_AUDIT_LOGS));
     }
 
     private function owner(): User

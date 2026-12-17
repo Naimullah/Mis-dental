@@ -3,7 +3,7 @@
 namespace App\Services\Clinics;
 
 use App\Enums\ClinicLegalEntityStatus as Status;
-use App\Models\ClinicLegalEntity;
+use App\Models\LegalEntities\ClinicLegalEntity;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;

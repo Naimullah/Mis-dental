@@ -3,8 +3,8 @@
 namespace App\Services\RolePermissions;
 
 use App\Enums\PermissionSensitivity;
-use App\Models\Permission;
-use App\Models\Role;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 

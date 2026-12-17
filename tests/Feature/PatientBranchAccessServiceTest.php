@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
-use App\Models\ClinicBranch;
-use App\Models\Patient;
-use App\Models\PatientBranchAccess;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\Patient;
+use App\Models\Patients\PatientBranchAccess;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Services\PatientBranchAccessService;
 use Illuminate\Auth\Access\AuthorizationException;

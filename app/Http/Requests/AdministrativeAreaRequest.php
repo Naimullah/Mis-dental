@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Concerns\AdministrativeAreaValidationRules;
-use App\Models\AdministrativeArea;
+use App\Models\AdministrativeAreas\AdministrativeArea;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AdministrativeAreaRequest extends FormRequest

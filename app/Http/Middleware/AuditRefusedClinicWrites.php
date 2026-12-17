@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Clinic;
+use App\Models\Clinics\Clinic;
 use App\Services\Audit\AuditTrail;
 use Closure;
 use Illuminate\Http\Request;

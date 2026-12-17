@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\AnnouncementPost;
-use App\Models\AuditLog;
-use App\Models\Clinic;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Announcements\AnnouncementPost;
+use App\Models\Audit\AuditLog;
+use App\Models\Clinics\Clinic;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Announcements\Announcements;
 use App\Services\Permissions\PermissionCatalog;
 use Illuminate\Auth\Access\AuthorizationException;

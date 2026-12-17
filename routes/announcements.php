@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\AnnouncementFeedController;
-use App\Http\Controllers\Platform\AnnouncementController;
-use App\Models\Permission;
+use App\Http\Controllers\Announcements\AnnouncementFeedController;
+use App\Http\Controllers\Platform\Announcements\AnnouncementController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 // P05.04/P05.05 internal announcements. Not public website posts. No delete: posts are archived.

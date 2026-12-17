@@ -3,8 +3,8 @@
 namespace App\Services\Clinics;
 
 use App\Enums\ClosurePhase;
-use App\Models\BranchClosure;
-use App\Models\ClinicBranch;
+use App\Models\Branches\BranchClosure;
+use App\Models\Branches\ClinicBranch;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;

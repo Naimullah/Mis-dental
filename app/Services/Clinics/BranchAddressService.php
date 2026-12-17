@@ -5,12 +5,12 @@ namespace App\Services\Clinics;
 use App\Enums\BranchStatus;
 use App\Enums\ClinicStatus;
 use App\Http\Requests\SaveBranchAddressRequest;
-use App\Models\AdministrativeArea;
-use App\Models\BranchAddress;
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\AdministrativeAreas\AdministrativeArea;
+use App\Models\Branches\BranchAddress;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -39,7 +39,7 @@ final class BranchAddressService
     /**
      * Create an address for a clinic branch.
      *
-     * @param array<string, mixed> $input
+     * @param  array<string, mixed>  $input
      */
     public function create(
         User $actor,
@@ -59,7 +59,7 @@ final class BranchAddressService
     /**
      * Update an existing branch address.
      *
-     * @param array<string, mixed> $input
+     * @param  array<string, mixed>  $input
      */
     public function update(
         User $actor,
@@ -80,7 +80,7 @@ final class BranchAddressService
     /**
      * Shared transactional create/update workflow.
      *
-     * @param array<string, mixed> $input
+     * @param  array<string, mixed>  $input
      */
     private function save(
         User $actor,
@@ -307,7 +307,7 @@ final class BranchAddressService
      *
      * Empty optional text becomes NULL.
      *
-     * @param array<string, mixed> $input
+     * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
     private function normalize(array $input): array

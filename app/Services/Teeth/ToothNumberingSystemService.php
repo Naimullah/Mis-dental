@@ -2,9 +2,9 @@
 
 namespace App\Services\Teeth;
 
-use App\Models\ClinicSetting;
-use App\Models\ToothNumberingSystem;
-use App\Models\User;
+use App\Models\Clinics\ClinicSetting;
+use App\Models\Teeth\ToothNumberingSystem;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Support\Facades\DB;

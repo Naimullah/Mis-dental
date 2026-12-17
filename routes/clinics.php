@@ -1,42 +1,42 @@
 <?php
 
-use App\Http\Controllers\Platform\BranchAddressController;
-use App\Http\Controllers\Platform\BranchClosureController;
-use App\Http\Controllers\Platform\BranchContactController;
-use App\Http\Controllers\Platform\BranchController;
-use App\Http\Controllers\Platform\BranchLicenseController;
-use App\Http\Controllers\Platform\BranchMembershipController;
-use App\Http\Controllers\Platform\BranchRoleController;
-use App\Http\Controllers\Platform\BranchSettingsController;
-use App\Http\Controllers\Platform\BranchSupportedLocaleController;
-use App\Http\Controllers\Platform\BranchTranslationController;
-use App\Http\Controllers\Platform\BranchWorkingHoursController;
-use App\Http\Controllers\Platform\ClinicAddressController;
-use App\Http\Controllers\Platform\ClinicContactController;
-use App\Http\Controllers\Platform\ClinicController;
-use App\Http\Controllers\Platform\ClinicLegalEntityController;
-use App\Http\Controllers\Platform\ClinicLicenseController;
-use App\Http\Controllers\Platform\ClinicServiceController;
-use App\Http\Controllers\Platform\ClinicServicePriceController;
-use App\Http\Controllers\Platform\ClinicServiceTranslationController;
-use App\Http\Controllers\Platform\ClinicSettingsController;
-use App\Http\Controllers\Platform\ClinicSubscriptionController;
-use App\Http\Controllers\Platform\ClinicSupportedLocaleController;
-use App\Http\Controllers\Platform\ClinicTranslationController;
-use App\Http\Controllers\Platform\ClinicUiTranslationController;
-use App\Http\Controllers\Platform\ClinicUserController;
-use App\Http\Controllers\Platform\CrossBorderApprovalController;
-use App\Http\Controllers\Platform\DentistAssignmentController;
-use App\Http\Controllers\Platform\DentistController;
-use App\Http\Controllers\Platform\DepartmentController;
-use App\Http\Controllers\Platform\EmployeeAssignmentController;
-use App\Http\Controllers\Platform\EmployeeController;
-use App\Http\Controllers\Platform\HrNameTranslationController;
-use App\Http\Controllers\Platform\LegalEntityTaxRegistrationController;
-use App\Http\Controllers\Platform\PositionController;
-use App\Http\Controllers\Platform\SubscriptionEventController;
-use App\Http\Controllers\Clinic\ClinicDashboardController;
-use App\Models\Permission;
+use App\Http\Controllers\Clinic\Dashboard\ClinicDashboardController;
+use App\Http\Controllers\Platform\Branches\BranchAddressController;
+use App\Http\Controllers\Platform\Branches\BranchClosureController;
+use App\Http\Controllers\Platform\Branches\BranchContactController;
+use App\Http\Controllers\Platform\Branches\BranchController;
+use App\Http\Controllers\Platform\Branches\BranchLicenseController;
+use App\Http\Controllers\Platform\Branches\BranchSettingsController;
+use App\Http\Controllers\Platform\Branches\BranchSupportedLocaleController;
+use App\Http\Controllers\Platform\Branches\BranchTranslationController;
+use App\Http\Controllers\Platform\Branches\BranchWorkingHoursController;
+use App\Http\Controllers\Platform\Clinics\ClinicAddressController;
+use App\Http\Controllers\Platform\Clinics\ClinicContactController;
+use App\Http\Controllers\Platform\Clinics\ClinicController;
+use App\Http\Controllers\Platform\Clinics\ClinicLicenseController;
+use App\Http\Controllers\Platform\Clinics\ClinicSettingsController;
+use App\Http\Controllers\Platform\Clinics\ClinicSupportedLocaleController;
+use App\Http\Controllers\Platform\Clinics\ClinicTranslationController;
+use App\Http\Controllers\Platform\Clinics\ClinicUiTranslationController;
+use App\Http\Controllers\Platform\ClinicServices\ClinicServiceController;
+use App\Http\Controllers\Platform\ClinicServices\ClinicServicePriceController;
+use App\Http\Controllers\Platform\ClinicServices\ClinicServiceTranslationController;
+use App\Http\Controllers\Platform\CrossBorderAccess\CrossBorderApprovalController;
+use App\Http\Controllers\Platform\Dentists\DentistAssignmentController;
+use App\Http\Controllers\Platform\Dentists\DentistController;
+use App\Http\Controllers\Platform\Departments\DepartmentController;
+use App\Http\Controllers\Platform\Employees\EmployeeAssignmentController;
+use App\Http\Controllers\Platform\Employees\EmployeeController;
+use App\Http\Controllers\Platform\Employees\HrNameTranslationController;
+use App\Http\Controllers\Platform\LegalEntities\ClinicLegalEntityController;
+use App\Http\Controllers\Platform\LegalEntities\LegalEntityTaxRegistrationController;
+use App\Http\Controllers\Platform\Positions\PositionController;
+use App\Http\Controllers\Platform\Roles\BranchRoleController;
+use App\Http\Controllers\Platform\Subscriptions\ClinicSubscriptionController;
+use App\Http\Controllers\Platform\Subscriptions\SubscriptionEventController;
+use App\Http\Controllers\Platform\Users\BranchMembershipController;
+use App\Http\Controllers\Platform\Users\ClinicUserController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('clinic')
@@ -50,6 +50,10 @@ Route::prefix('clinic')
         Route::get('/{clinic}/users', [ClinicUserController::class, 'clinicIndex'])
             ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_USERS_SCOPED)
             ->name('users.index');
+        Route::get('/{clinic}/users/{account}', [ClinicUserController::class, 'clinicShow'])
+            ->whereNumber('account')
+            ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_USERS_SCOPED)
+            ->name('users.show');
         Route::post('/{clinic}/users', [ClinicUserController::class, 'clinicStore'])
             ->middleware('clinic.permission:'.Permission::CREATE_CLINIC_USERS_SCOPED)
             ->name('users.store');
@@ -67,6 +71,10 @@ Route::prefix('clinic')
         Route::get('/{clinic}/branches/{branch}/users', [ClinicUserController::class, 'branchIndex'])
             ->middleware('branch.permission:'.Permission::VIEW_CLINIC_USERS_SCOPED)
             ->name('branches.users.index');
+        Route::get('/{clinic}/branches/{branch}/users/{account}', [ClinicUserController::class, 'branchShow'])
+            ->whereNumber('account')
+            ->middleware('branch.permission:'.Permission::VIEW_CLINIC_USERS_SCOPED)
+            ->name('branches.users.show');
     });
 
 Route::prefix('platform/tenants/clinic-contacts')
@@ -174,6 +182,7 @@ Route::prefix('platform/tenants/clinic-users')
             Route::post('/', [ClinicUserController::class, 'store'])->name('store');
             Route::put('/{account}', [ClinicUserController::class, 'update'])->name('update');
             Route::patch('/{account}/status', [ClinicUserController::class, 'status'])->name('status');
+            Route::post('/{account}/temporary-password', [ClinicUserController::class, 'temporaryPassword'])->name('temporary-password');
         });
     });
 

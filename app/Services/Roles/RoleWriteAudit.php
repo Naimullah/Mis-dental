@@ -2,7 +2,7 @@
 
 namespace App\Services\Roles;
 
-use App\Models\User;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;

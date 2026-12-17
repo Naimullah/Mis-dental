@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\ClinicBranch;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Patients\PatientService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

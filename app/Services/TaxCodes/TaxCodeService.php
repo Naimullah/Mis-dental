@@ -3,8 +3,8 @@
 namespace App\Services\TaxCodes;
 
 use App\Concerns\TaxCodeValidationRules;
-use App\Models\Country;
-use App\Models\TaxCode;
+use App\Models\Countries\Country;
+use App\Models\TaxCodes\TaxCode;
 use App\Services\Audit\MasterDataAudit;
 use Carbon\CarbonImmutable;
 use Closure;

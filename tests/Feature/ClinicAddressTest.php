@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Clinic;
-use App\Models\ClinicAddress;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Clinics\ClinicAddress;
+use App\Models\Users\User;
 use App\Services\Clinics\ClinicAddressService;
 use App\Services\Clinics\ClinicService;
 use Illuminate\Database\QueryException;

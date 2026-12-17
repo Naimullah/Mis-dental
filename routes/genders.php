@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Platform\GenderController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Genders\GenderController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('platform/master-data/genders')->name('platform.master-data.genders.')

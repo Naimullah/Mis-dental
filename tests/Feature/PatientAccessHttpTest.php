@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\PatientStatus;
-use App\Models\AuditLog;
-use App\Models\ClinicBranch;
-use App\Models\Patient;
-use App\Models\PatientAccessEvent;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\Patient;
+use App\Models\Patients\PatientAccessEvent;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\BranchAddress;
-use App\Models\User;
+use App\Models\Branches\BranchAddress;
+use App\Models\Users\User;
 use App\Services\Clinics\ClinicService;
 use App\Services\Clinics\BranchAddressService;
 use Illuminate\Validation\ValidationException;

@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
-use App\Models\Gender;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Genders\Gender;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Database\Seeders\GenderSeeder;
 use Illuminate\Database\QueryException;

@@ -1,14 +1,25 @@
 <?php
+
 namespace App\Providers;
 
 use App\Auth\ActiveUserProvider;
-use App\Models\PatientBranchAccess;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Branches\ClinicBranch;
+use App\Models\ConsentTemplates\ConsentTemplate;
+use App\Models\ConsentTemplates\ConsentTemplateVersion;
+use App\Models\MedicalConditions\MedicalCondition;
+use App\Models\MedicalConditions\MedicalConditionTranslation;
+use App\Models\Patients\PatientBranchAccess;
+use App\Models\Patients\PatientConsent;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
+use App\Policies\ConsentTemplates\ConsentTemplatePolicy;
+use App\Policies\ConsentTemplates\ConsentTemplateVersionPolicy;
+use App\Policies\MedicalConditions\MedicalConditionPolicy;
+use App\Policies\MedicalConditions\MedicalConditionTranslationPolicy;
 use App\Policies\PatientBranchAccessPolicy;
-use App\Services\Access\PlatformAccess;
+use App\Policies\Patients\PatientConsentPolicy;
 use App\Services\Access\BranchMembershipAccess;
-use App\Models\ClinicBranch;
+use App\Services\Access\PlatformAccess;
 use App\Services\Audit\SecurityAuditEvents;
 use App\Services\PatientBranchAccessService;
 use Carbon\CarbonImmutable;
@@ -36,6 +47,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            // Laravel scans each migration path one directory deep.
+            foreach ($this->app['files']->directories(database_path('migrations')) as $path) {
+                $this->loadMigrationsFrom($path);
+            }
+        }
+
         // Revoking an account's sessions relies on them being rows that can be deleted.
         if (! $this->app->environment('testing') && config('session.driver') !== 'database') {
             throw new RuntimeException('SESSION_DRIVER must be "database".');
@@ -43,14 +61,31 @@ class AppServiceProvider extends ServiceProvider
 
         Auth::provider(
             'active-eloquent',
-            fn ($app, array $config) =>
-                new ActiveUserProvider(
-                    $app['hash'],
-                    $config['model']
-                )
+            fn ($app, array $config) => new ActiveUserProvider(
+                $app['hash'],
+                $config['model']
+            )
         );
 
         Event::subscribe(SecurityAuditEvents::class);
+        Gate::policy(PatientConsent::class, PatientConsentPolicy::class);
+        Gate::policy(ConsentTemplate::class, ConsentTemplatePolicy::class);
+        Gate::policy(ConsentTemplateVersion::class, ConsentTemplateVersionPolicy::class);
+        Gate::policy(MedicalCondition::class, MedicalConditionPolicy::class);
+        Gate::policy(MedicalConditionTranslation::class, MedicalConditionTranslationPolicy::class);
+        foreach ([
+            Permission::VIEW_MEDICAL_CONDITIONS,
+            Permission::CREATE_MEDICAL_CONDITIONS,
+            Permission::UPDATE_MEDICAL_CONDITIONS,
+            Permission::DELETE_MEDICAL_CONDITIONS,
+            Permission::RESTORE_MEDICAL_CONDITIONS,
+            Permission::VIEW_MEDICAL_CONDITION_TRANSLATIONS,
+            Permission::CREATE_MEDICAL_CONDITION_TRANSLATIONS,
+            Permission::UPDATE_MEDICAL_CONDITION_TRANSLATIONS,
+        ] as $permission) {
+            Gate::define($permission, fn (User $user): bool => $this->grantedByRole($user, $permission));
+        }
+
         Gate::policy(PatientBranchAccess::class, PatientBranchAccessPolicy::class);
         Gate::define(PatientBranchAccessService::VIEW, [PatientBranchAccessPolicy::class, 'viewAny']);
         Gate::define(PatientBranchAccessService::GRANT, [PatientBranchAccessPolicy::class, 'create']);
@@ -83,12 +118,13 @@ class AppServiceProvider extends ServiceProvider
                         return true;
                     }
                 }
+
                 return false;
             });
         }
         Gate::define(
             Permission::VIEW_AUDIT_LOGS,
-            fn (User $user): bool => $user->can(Permission::MANAGE_USER_ROLES)
+            fn (User $user): bool => $this->isPlatformOwner($user)
                 || $this->grantedByRole($user, Permission::VIEW_AUDIT_LOGS)
         );
 
@@ -172,20 +208,21 @@ class AppServiceProvider extends ServiceProvider
         | User-Role Assignments
         |--------------------------------------------------------------------------
         |
-        | Existing owner-only authorization.
-        | Preserved without modification.
+        | The system administrator role must itself carry the assignment grant.
         |
         */
 
         Gate::define(
             Permission::MANAGE_USER_ROLES,
-            fn (User $user): bool =>
-                $user->exists
-                && $user->is_active
-                && $user->scope === 'platform'
-                && $user->id === config(
-                    'role-permissions.owner_user_id'
-                )
+            fn (User $user): bool => $this->isPlatformOwner($user)
+                || ($user->exists && $user->is_active && $user->scope === 'platform'
+                    && $user->roles()->system()->where('roles.scope', 'platform')
+                        ->whereNull('roles.clinic_id')
+                        ->whereIn('roles.code', $user->id === PlatformAccess::localAdminId()
+                            ? ['platform_admin', 'local_super_admin'] : ['platform_admin'])
+                        ->whereHas('permissions', fn ($query) => $query
+                            ->where('permissions.code', Permission::MANAGE_USER_ROLES))
+                        ->exists())
         );
 
         /*
@@ -771,8 +808,7 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Role-based access (P03): the permission is granted through one of the user's platform
-     * roles. User-role assignment and role-permission changes are deliberately NOT role-based
-     * (they stay owner-only), so no role holder can promote themselves.
+     * roles. Role-permission changes remain owner-only.
      */
     private function grantedByRole(User $user, string $permission): bool
     {
@@ -841,8 +877,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define(
             Permission::MANAGE_MASTER_DATA,
-            fn (User $user): bool =>
-                $user->can('manage-master-data')
+            fn (User $user): bool => $user->can('manage-master-data')
         );
     }
 }

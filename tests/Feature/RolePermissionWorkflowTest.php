@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
 use App\Services\RolePermissions\RolePermissionApprovalService;
 use App\Services\RolePermissions\RolePermissionAssignmentService;
 use App\Services\RolePermissions\RolePermissionChangeReviewService;
@@ -271,7 +271,7 @@ class RolePermissionWorkflowTest extends TestCase
         ]);
         $this->postJson(self::URL."/{$id}/execute", ['operation' => 'assign'])->assertUnprocessable();
         foreach (['permission.approval_refused', 'permission.execution_refused'] as $action) {
-            $log = \App\Models\AuditLog::query()->where([
+            $log = \App\Models\Audit\AuditLog::query()->where([
                 'action' => $action, 'actor_id' => $this->owner->id, 'entity_id' => (string) $id, 'result' => 'failure',
             ])->sole();
             $this->assertTrue(app(\App\Services\Audit\AuditTrail::class)->verify($log));

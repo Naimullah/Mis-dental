@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Platform\PublicHolidayController;
+use App\Http\Controllers\Platform\PublicHolidays\PublicHolidayController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('platform/master-data/public-holidays')

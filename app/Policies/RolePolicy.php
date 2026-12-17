@@ -2,9 +2,9 @@
 
 namespace App\Policies;
 
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
 
 /** P03.04 role administration is platform-only; default is deny. */
 class RolePolicy

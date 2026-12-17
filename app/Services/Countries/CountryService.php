@@ -3,7 +3,7 @@
 namespace App\Services\Countries;
 
 use App\Concerns\CountryValidationRules;
-use App\Models\Country;
+use App\Models\Countries\Country;
 use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;

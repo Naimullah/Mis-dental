@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
+use App\Services\Access\BranchMembershipAccess;
 use App\Services\Permissions\PermissionCatalog;
 use App\Services\Roles\RoleCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,6 +70,21 @@ class ClinicScopedUserManagementTest extends TestCase
         ]);
     }
 
+    public function test_clinic_super_admin_is_listed_in_clinic_users(): void
+    {
+        $super = User::query()->findOrFail(5);
+        $branch = ClinicBranch::query()->findOrFail(1);
+        $permissions = app(BranchMembershipAccess::class)->permissions($super, $branch);
+        $this->assertContains(Permission::VIEW_CLINIC_USERS_SCOPED, $permissions);
+
+        $this->actingAs($super)
+            ->get('/clinic/1/users')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('platform/tenants/clinic-users/index')
+                ->has('accounts.data', 2));
+    }
+
     public function test_clinic_super_and_sub_admin_have_their_scoped_routes(): void
     {
         $this->actingAs(User::query()->findOrFail(5))
@@ -88,6 +105,10 @@ class ClinicScopedUserManagementTest extends TestCase
             ->get('/clinic/1/users')->assertForbidden();
         $this->actingAs(User::query()->findOrFail(5))
             ->get('/clinic/999/users')->assertStatus(404);
+        $this->actingAs(User::query()->findOrFail(5))
+            ->get('/clinic/1/users/6')->assertOk();
+        $this->actingAs(User::query()->findOrFail(6))
+            ->get('/clinic/1/branches/1/users/5')->assertOk();
     }
 
     /** @param list<string> $permissions */

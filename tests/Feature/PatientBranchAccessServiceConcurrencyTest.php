@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\ClinicBranch;
-use App\Models\Patient;
-use App\Models\User;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\Patient;
+use App\Models\Users\User;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -61,7 +61,7 @@ class PatientBranchAccessServiceConcurrencyTest extends TestCase
                         $db->getDriverName() !== 'sqlite' || $db->getDatabaseName() !== $path ||
                         realpath($db->selectOne('PRAGMA database_list')->file) !== realpath($path) ||
                         (int) $db->selectOne('PRAGMA foreign_keys')->foreign_keys !== 1) exit(2);
-                    $actor = App\Models\User::findOrFail((int) getenv('GRANT_TEST_ACTOR'));
+                    $actor = App\Models\Users\User::findOrFail((int) getenv('GRANT_TEST_ACTOR'));
                     Illuminate\Support\Facades\Auth::setUser($actor);
                     Illuminate\Support\Facades\Gate::define(App\Services\PatientBranchAccessService::GRANT, function ($user) use ($actor, $path) {
                         touch($path.'.ready-'.getenv('GRANT_TEST_NUMBER'));
@@ -90,7 +90,7 @@ class PatientBranchAccessServiceConcurrencyTest extends TestCase
             }
             $this->assertEqualsCanonicalizing(['committed', 'refused'], array_map(fn (Process $worker) => trim($worker->getOutput()), $workers));
             $this->assertDatabaseCount('patient_branch_access', 1);
-            $event = \App\Models\AuditLog::query()->where('entity_type', 'patient_branch_access')->sole();
+            $event = \App\Models\Audit\AuditLog::query()->where('entity_type', 'patient_branch_access')->sole();
             $this->assertTrue(app(\App\Services\Audit\AuditTrail::class)->verify($event));
             $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
         } finally {

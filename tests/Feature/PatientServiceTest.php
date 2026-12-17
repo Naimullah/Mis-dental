@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\PatientStatus;
-use App\Models\AuditLog;
-use App\Models\ClinicBranch;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Services\Patients\PatientService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;

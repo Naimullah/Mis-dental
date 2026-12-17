@@ -2,7 +2,7 @@
 
 namespace App\Services\Clinics;
 
-use App\Models\LegalEntityTaxRegistration;
+use App\Models\LegalEntities\LegalEntityTaxRegistration;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;

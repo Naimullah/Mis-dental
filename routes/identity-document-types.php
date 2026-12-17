@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Platform\IdentityDocumentTypeController;
+use App\Http\Controllers\Platform\IdentityDocumentTypes\IdentityDocumentTypeController;
 use Illuminate\Support\Facades\Route;
 
 // P01.08 Identity document types. Access is gated by the temporary master-data switch until RBAC exists.

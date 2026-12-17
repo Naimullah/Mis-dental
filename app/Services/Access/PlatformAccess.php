@@ -2,7 +2,7 @@
 
 namespace App\Services\Access;
 
-use App\Models\User;
+use App\Models\Users\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,6 +18,11 @@ use Illuminate\Support\Facades\DB;
 class PlatformAccess
 {
     private const CACHE_PREFIX = 'platform_access.';
+
+    public static function localAdminId(): int
+    {
+        return app()->environment(['local', 'testing']) ? (int) config('roles.local_super_admin_id', 0) : 0;
+    }
 
     public function allows(User $user, string $permission): bool
     {
@@ -50,24 +55,45 @@ class PlatformAccess
             return $attributes->get($key);
         }
 
-        $codes = [];
+        $codes = array_fill_keys($this->permissionCodesForUsers([$user->getKey()])[$user->getKey()] ?? [], true);
+        $attributes->set($key, $codes);
+
+        return $codes;
+    }
+
+    /**
+     * @param  list<int>  $userIds
+     * @return array<int, list<string>>
+     */
+    public function permissionCodesForUsers(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
         $rows = DB::table('user_roles')
             ->join('roles', 'roles.id', '=', 'user_roles.role_id')
             ->join('role_permissions', 'role_permissions.role_id', '=', 'roles.id')
             ->join('permissions', 'permissions.id', '=', 'role_permissions.permission_id')
-            ->where('user_roles.user_id', $user->getKey())
+            ->join('users', 'users.id', '=', 'user_roles.user_id')
+            ->whereIn('user_roles.user_id', $userIds)
+            ->where('users.is_active', true)
+            ->where('users.scope', 'platform')
             ->where('roles.scope', 'platform')
             ->whereNull('roles.clinic_id')
+            ->where(fn ($query) => $query->where('roles.code', '!=', 'local_super_admin')
+                ->orWhere(fn ($local) => $local->where('roles.is_system', true)
+                    ->where('users.id', self::localAdminId())))
+            ->whereNull('permissions.deleted_at')
             ->where('permissions.code', 'like', 'platform.%')
             ->distinct()
-            ->pluck('permissions.code');
+            ->get(['user_roles.user_id', 'permissions.code']);
 
-        foreach ($rows as $code) {
-            $codes[(string) $code] = true;
+        $result = [];
+        foreach ($rows as $row) {
+            $result[(int) $row->user_id][] = (string) $row->code;
         }
 
-        $attributes->set($key, $codes);
-
-        return $codes;
+        return $result;
     }
 }

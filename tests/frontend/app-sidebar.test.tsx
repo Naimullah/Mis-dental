@@ -15,8 +15,8 @@ const page = vi.hoisted(() => ({
 
 vi.mock('@inertiajs/react', () => ({
     // A plain link; drops Inertia-only props such as prefetch.
-    Link: ({ children, href }: { children?: ReactNode; href?: unknown }) => (
-        <a href={typeof href === 'string' ? href : '#'}>{children}</a>
+    Link: ({ children, href, 'aria-current': current }: { children?: ReactNode; href?: unknown; 'aria-current'?: 'page' }) => (
+        <a href={typeof href === 'string' ? href : '#'} aria-current={current}>{children}</a>
     ),
     usePage: () => page,
 }));
@@ -50,6 +50,14 @@ function render(can: Record<string, boolean>) {
 }
 
 describe('Platform Admin sidebar', () => {
+    it('separates staff and clinical links and hides empty sections', () => {
+        const html = render({ viewEmployees: true, viewTeeth: true });
+        expect(html).toContain('Staff management');
+        expect(html).toContain('Clinical catalog');
+        expect(html).not.toContain('Subscriptions');
+        expect(html).not.toContain('Scheduling');
+    });
+
     it('renders Master Data and User Management as collapsible groups', () => {
         const screen = render({
             manageMasterData: true,
@@ -119,5 +127,47 @@ describe('Platform Admin sidebar', () => {
             expect(allowed).toContain(link);
             expect(denied).not.toContain(link);
         }
+    });
+});
+
+describe('Clinic sidebar', () => {
+    const asClinicUser = (can: Record<string, boolean>) => {
+        const props = page.props as Record<string, unknown>;
+        props.auth = { user: { scope: 'clinic' } };
+        props.clinicContext = { clinic_id: 1, branch_id: 2 };
+        const screen = render(can);
+        delete props.auth;
+        delete props.clinicContext;
+
+        return screen;
+    };
+
+    it('keeps Rooms active in the translation editor and filters scheduling links', () => {
+        const original = page.url;
+        try {
+            page.url = '/clinics/1/branches/2/rooms/7/edit?tab=names';
+            const html = asClinicUser({ clinicRoomsView: true, appointmentsView: true });
+            expect(html).toContain('Scheduling');
+            expect(html).toContain('href="/clinics/1/branches/2/rooms" aria-current="page"');
+            expect(html).toContain('href="/clinics/1/branches/2/appointments"');
+            expect(html).not.toContain('Dentist schedules');
+            expect(html).not.toContain('Appointment history');
+            expect(asClinicUser({})).not.toContain('Scheduling');
+        } finally {
+            page.url = original;
+        }
+    });
+
+    it('lists Patients and Genders only for clinic users who may open them', () => {
+        const allowed = asClinicUser({
+            clinicPatientsView: true,
+            clinicGendersView: true,
+        });
+        const denied = asClinicUser({});
+
+        expect(allowed).toContain('href="/patient-registry"');
+        expect(allowed).toContain('href="/clinics/1/branches/2/genders"');
+        expect(denied).not.toContain('href="/patient-registry"');
+        expect(denied).not.toContain('/genders"');
     });
 });

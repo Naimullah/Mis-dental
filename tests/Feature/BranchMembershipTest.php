@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\ClinicBranch;
-use App\Models\Permission;
-use App\Models\User;
-use App\Models\UserBranchMembership;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
+use App\Models\Users\UserBranchMembership;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Permissions\PermissionCatalog;
 use Illuminate\Database\QueryException;

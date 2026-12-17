@@ -3,7 +3,7 @@
 namespace App\Services\Clinics;
 
 use App\Enums\ClinicAddressType;
-use App\Models\ClinicAddress;
+use App\Models\Clinics\ClinicAddress;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;

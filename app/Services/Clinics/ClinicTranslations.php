@@ -3,10 +3,10 @@
 namespace App\Services\Clinics;
 
 use App\Enums\ClinicStatus;
-use App\Models\Clinic;
-use App\Models\Locale;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;

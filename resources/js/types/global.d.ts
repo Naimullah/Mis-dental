@@ -1,19 +1,19 @@
-import type { Auth } from '@/types/auth';
+import type { Auth } from "@/types/auth";
 
-declare module 'react' {
+declare module "react" {
     interface InputHTMLAttributes<T> {
         passwordrules?: string;
     }
 }
 
-declare module '@inertiajs/core' {
+declare module "@inertiajs/core" {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
             locale: string;
-            direction: 'ltr' | 'rtl';
+            direction: "ltr" | "rtl";
             locales: { code: string; name: string }[];
             translations: Record<string, string>;
             can: {
@@ -28,6 +28,7 @@ declare module '@inertiajs/core' {
                 viewServiceCategories?: boolean;
                 viewServices?: boolean;
                 viewClinicServices?: boolean;
+                viewMedicalConditions?: boolean;
                 viewGenders?: boolean;
                 viewDepartments?: boolean;
                 viewClinicUsers?: boolean;
@@ -66,11 +67,20 @@ declare module '@inertiajs/core' {
                 clinicBranchDashboard?: boolean;
                 clinicUsersView?: boolean;
                 clinicUsersCreate?: boolean;
+                clinicPatientsView?: boolean;
+                clinicGendersView?: boolean;
+                clinicRoomsView?: boolean;
+                dentistSchedulesView?: boolean;
+                appointmentsView?: boolean;
+                appointmentEventsView?: boolean;
+                documentNumberingPoliciesView?: boolean;
                 clinicBranchesView?: boolean;
                 clinicMembershipsView?: boolean;
                 clinicSettingsView?: boolean;
             };
             clinicContext?: {
+                consentTemplates?: boolean;
+                medicalConditions?: boolean;
                 clinic_id: number;
                 clinic_code: string;
                 clinic_name: string;

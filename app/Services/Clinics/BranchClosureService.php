@@ -4,11 +4,11 @@ namespace App\Services\Clinics;
 
 use App\Enums\BranchStatus;
 use App\Enums\ClinicStatus;
-use App\Models\BranchClosure;
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Branches\BranchClosure;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;

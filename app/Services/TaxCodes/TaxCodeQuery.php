@@ -2,7 +2,7 @@
 
 namespace App\Services\TaxCodes;
 
-use App\Models\TaxCode;
+use App\Models\TaxCodes\TaxCode;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;

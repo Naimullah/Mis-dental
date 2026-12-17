@@ -5,7 +5,10 @@ $userIds = static fn (string $value): array => array_values(array_filter(
     static fn (string $id): bool => preg_match('/\A[1-9][0-9]*\z/', $id) === 1,
 ));
 
+$localAdminId = env('APP_ENV') === 'local' ? (int) env('LOCAL_SUPER_ADMIN_ID', 0) : 0;
+
 return [
+    'local_super_admin_id' => $localAdminId,
     // Temporary until role assignments exist: platform users allowed to manage roles (comma-separated IDs).
     'maintainer_ids' => $userIds((string) env('ROLE_MAINTAINER_IDS', '')),
 
@@ -15,6 +18,9 @@ return [
     | scope never change. Clinic system roles are templates shared by every clinic.
     */
     'definitions' => [
+        ...($localAdminId > 0 ? [
+            ['code' => 'local_super_admin', 'name' => 'Local Super Administrator', 'scope' => 'platform'],
+        ] : []),
         ['code' => 'platform_admin', 'name' => 'Platform Administrator', 'scope' => 'platform'],
         ['code' => 'clinic_admin', 'name' => 'Clinic Super Administrator', 'scope' => 'clinic'],
         ['code' => 'clinic_sub_admin', 'name' => 'Clinic Sub Administrator', 'scope' => 'clinic'],

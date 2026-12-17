@@ -2,7 +2,7 @@
 
 namespace App\Services\Clinics;
 
-use App\Models\ClinicBranch;
+use App\Models\Branches\ClinicBranch;
 use App\Services\CatalogTranslations\TypeTranslations;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 

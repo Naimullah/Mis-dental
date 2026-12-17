@@ -2,7 +2,7 @@
 
 namespace App\Services\RolePermissions;
 
-use App\Models\User;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;

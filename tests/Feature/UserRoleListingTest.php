@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\Users\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -40,7 +40,13 @@ class UserRoleListingTest extends TestCase
             ->where('assignments.total', 3)
             ->where('assignments.data.0.username', 'bashir')
             ->where('assignments.data.2.username', 'zahra')
-            ->where('filters', ['scope' => '', 'role_id' => '', 'q' => '', 'sort' => 'assigned_at', 'dir' => 'desc', 'per_page' => 25]));
+            ->where('filters', ['role_id' => '', 'q' => '', 'sort' => 'assigned_at', 'dir' => 'desc', 'per_page' => 25]));
+    }
+
+    public function test_legacy_scope_filter_does_not_hide_platform_assignments(): void
+    {
+        $this->get(self::URL.'?scope=clinic')->assertInertia(fn (Assert $page) => $page
+            ->where('assignments.total', 3)->missing('filters.scope'));
     }
 
     public function test_search_matches_user_and_role_and_treats_wildcards_literally(): void

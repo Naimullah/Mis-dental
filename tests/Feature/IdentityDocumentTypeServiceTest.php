@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IdentityDocumentType;
+use App\Models\IdentityDocumentTypes\IdentityDocumentType;
 use App\Services\IdentityDocumentTypes\IdentityDocumentTypeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

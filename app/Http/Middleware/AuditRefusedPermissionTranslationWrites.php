@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Locale;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Permissions\PermissionTranslations;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;

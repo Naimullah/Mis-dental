@@ -2,7 +2,7 @@
 
 namespace App\Concerns;
 
-use App\Models\Country;
+use App\Models\Countries\Country;
 use App\Support\SafeText;
 use Closure;
 use Illuminate\Validation\Rule;

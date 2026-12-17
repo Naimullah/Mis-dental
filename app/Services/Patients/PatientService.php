@@ -3,10 +3,10 @@
 namespace App\Services\Patients;
 
 use App\Enums\PatientStatus;
-use App\Models\ClinicBranch;
-use App\Models\Patient;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\Patient;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Policies\PatientBranchAccessPolicy;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Audit\AuditTrail;

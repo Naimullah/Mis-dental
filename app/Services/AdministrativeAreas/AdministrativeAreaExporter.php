@@ -2,7 +2,7 @@
 
 namespace App\Services\AdministrativeAreas;
 
-use App\Models\AdministrativeArea;
+use App\Models\AdministrativeAreas\AdministrativeArea;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;

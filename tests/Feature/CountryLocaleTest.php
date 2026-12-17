@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Country;
-use App\Models\Locale;
-use App\Models\User;
+use App\Models\Countries\Country;
+use App\Models\Localization\Locale;
+use App\Models\Users\User;
 use App\Services\CountryLocales\CountryLocaleService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

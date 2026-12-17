@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Clinic;
+use App\Models\Clinics\Clinic;
 use Illuminate\Console\Command;
 
 class DiagnoseClinicBranches extends Command

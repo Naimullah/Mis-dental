@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Platform\CountryLocaleController;
+use App\Http\Controllers\Platform\Localization\CountryLocaleController;
 use Illuminate\Support\Facades\Route;
 
 // P01.04 Country languages. Access is gated by the temporary master-data switch until RBAC exists.

@@ -3,13 +3,15 @@
 use App\Http\Middleware\AuditAuthentication;
 use App\Http\Middleware\AuditRefusedClinicWrites;
 use App\Http\Middleware\AuditRefusedTranslationWrites;
-use App\Http\Middleware\EnsureLocalEmailVerification;
-use App\Http\Middleware\RecordRefusedPatientAccess;
 use App\Http\Middleware\BlockCountryMutationsAndExports;
 use App\Http\Middleware\EnsureActiveAccount;
+use App\Http\Middleware\EnsureBranchPermission;
 use App\Http\Middleware\EnsureClinicPermission;
+use App\Http\Middleware\EnsureLocalEmailVerification;
+use App\Http\Middleware\RequirePasswordChange;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RecordRefusedPatientAccess;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +19,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -44,6 +47,15 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/service-categories.php',
             __DIR__.'/../routes/services.php',
             __DIR__.'/../routes/genders.php',
+            __DIR__.'/../routes/medical-conditions.php',
+            __DIR__.'/../routes/consent-templates.php',
+            __DIR__.'/../routes/patient-consents.php',
+            __DIR__.'/../routes/consent-template-versions.php',
+            __DIR__.'/../routes/clinic-rooms.php',
+            __DIR__.'/../routes/dentist-schedules.php',
+            __DIR__.'/../routes/appointments.php',
+            __DIR__.'/../routes/appointment-events.php',
+            __DIR__.'/../routes/document-numbering-policies.php',
             __DIR__.'/../routes/patients.php',
             __DIR__.'/../routes/tooth-numbering-systems.php',
             __DIR__.'/../routes/tooth-number-mappings.php',
@@ -58,7 +70,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'branch.permission' => \App\Http\Middleware\EnsureBranchPermission::class,
+            'branch.permission' => EnsureBranchPermission::class,
             'clinic.permission' => EnsureClinicPermission::class,
             'verified' => EnsureLocalEmailVerification::class,
         ]);
@@ -69,6 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             EnsureActiveAccount::class,
+            RequirePasswordChange::class,
             HandleAppearance::class,
             SetLocale::class,
             HandleInertiaRequests::class,
@@ -80,9 +93,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['tax_identifier', 'tax_number']);
-        $exceptions->render(function (\Illuminate\Validation\ValidationException $exception, Request $request) {
-            if ($request->routeIs('clinic.patients.*') && (! $request->expectsJson() || $request->inertia())) {
+        $exceptions->dontFlash(['tax_identifier', 'tax_number', 'evidence_storage_key']);
+        $exceptions->render(function (ValidationException $exception, Request $request) {
+            if ($request->routeIs('clinic.patients.*', 'portal.patient-consents.*') && (! $request->expectsJson() || $request->inertia())) {
                 return redirect($exception->redirectTo ?? url()->previous())
                     ->withErrors($exception->errors(), $exception->errorBag);
             }
@@ -92,9 +105,16 @@ return Application::configure(basePath: dirname(__DIR__))
         );
         // The permissions, user account and clinic screens show a translated access-denied page; the status stays 403.
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
-            if ($response->getStatusCode() !== 403 || ! $request->isMethod('GET') || ! $request->hasSession()
+            if ($response->getStatusCode() === 403 && $request->routeIs('portal.patient-consents.*')
+                && $request->user() && ($request->inertia() || ! $request->expectsJson())) {
+                return Inertia::render('portal/forbidden')->toResponse($request)->setStatusCode(403);
+            }
+
+            // Replace the open screen if access is revoked during an Inertia write.
+            $protectedWrite = $request->inertia() && $request->routeIs('clinic.consent-templates.*', 'clinic.rooms.*', 'clinic.patients.patient-contacts.*', 'clinic.patients.patient-allergies.*', 'clinic.patients.patient-medications.*', 'platform.master-data.medical-conditions.*', 'platform.master-data.medical-condition-translations.*');
+            if ($response->getStatusCode() !== 403 || (! $request->isMethod('GET') && ! $protectedWrite) || ! $request->hasSession()
                 || ! $request->user() || $request->expectsJson() && ! $request->inertia()
-                || ! $request->is('platform/security/permissions', 'platform/security/users', 'platform/tenants/clinic-users', 'platform/tenants/clinics', 'platform/security/roles', 'platform/master-data/service-categories', 'platform/master-data/services', 'platform/tenants/clinic-services', 'platform/tenants/clinics/*/services', 'platform/tenants/clinics/*/services/*/prices', 'platform/master-data/genders', 'platform/master-data/genders/*', 'clinics/*/branches/*/genders', 'clinics/*/branches/*/genders/*', 'patient-registry', 'clinics/*/branches/*/patients', 'clinics/*/branches/*/patients/*')) {
+                || ! $request->is('clinic/*/consent-templates', 'clinic/*/consent-templates/*', 'platform/master-data/medical-conditions', 'platform/master-data/medical-conditions/*', 'clinics/*/branches/*/medical-conditions', 'clinics/*/branches/*/rooms', 'clinics/*/branches/*/rooms/*', 'platform/security/permissions', 'platform/security/users', 'platform/tenants/clinic-users', 'platform/tenants/clinics', 'platform/security/roles', 'platform/master-data/service-categories', 'platform/master-data/services', 'platform/tenants/clinic-services', 'platform/tenants/clinics/*/services', 'platform/tenants/clinics/*/services/*/prices', 'platform/master-data/genders', 'platform/master-data/genders/*', 'clinics/*/branches/*/genders', 'clinics/*/branches/*/genders/*', 'patient-registry', 'clinics/*/branches/*/patients', 'clinics/*/branches/*/patients/*')) {
                 return $response;
             }
 

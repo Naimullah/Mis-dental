@@ -2,7 +2,7 @@
 
 namespace App\Services\PublicHolidays;
 
-use App\Models\PublicHoliday;
+use App\Models\PublicHolidays\PublicHoliday;
 use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
 use Illuminate\Database\Query\Builder;

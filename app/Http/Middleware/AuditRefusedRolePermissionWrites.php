@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Services\RolePermissions\ExpiredRolePermissionRequest;
 use Closure;

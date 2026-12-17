@@ -2,10 +2,10 @@
 
 namespace App\Services\RolePermissions;
 
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\User;
-use App\Models\UserBranchMembership;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
+use App\Models\Users\UserBranchMembership;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -18,6 +18,7 @@ use SensitiveParameter;
 final class AdministratorBaseline
 {
     private const PREFIX = 'Local administrator baseline v2 ';
+
     private const LOCAL_PASSWORD_PREFIX = 'Local administrator baseline local password v1 ';
 
     private const CLINIC_MEMBERSHIPS = [
@@ -107,7 +108,7 @@ final class AdministratorBaseline
             $batch = is_string($reason) ? substr($reason, $prefixLength, 36) : null;
 
             return [
-                'matrix' => self::MATRIX, 'current' => $this->current($targets), ...$this->impact($targets),
+                'matrix' => $this->matrix(), 'current' => $this->current($targets), ...$this->impact($targets),
                 'active_batch' => is_string($batch) && Str::isUuid($batch) ? $batch : null,
             ];
         });
@@ -126,7 +127,7 @@ final class AdministratorBaseline
             }
             $targets = $this->targets();
             $current = $this->current($targets);
-            if ($current === array_map(fn (array $codes): array => collect($codes)->sort()->values()->all(), self::MATRIX)) {
+            if ($current === array_map(fn (array $codes): array => collect($codes)->sort()->values()->all(), $this->matrix())) {
                 return null;
             }
             $snapshot = $this->reviewedSnapshot($targets);
@@ -270,6 +271,31 @@ final class AdministratorBaseline
         }, 3);
     }
 
+    /** @return list<int> */
+    private function fullAdminIds(): array
+    {
+        $ids = app()->environment(['local', 'testing'])
+            ? config('role-permissions.local_full_platform_admin_ids', [])
+            : [];
+        sort($ids, SORT_NUMERIC);
+
+        return $ids;
+    }
+
+    /** @return array<string, list<string>> */
+    private function matrix(): array
+    {
+        if ($this->fullAdminIds() === []) {
+            return self::MATRIX;
+        }
+
+        $codes = array_column(config('permissions.definitions'), 'code');
+
+        return ['platform_admin' => array_values(array_filter($codes,
+            static fn (string $code): bool => str_starts_with($code, 'platform.')
+        ))];
+    }
+
     private function actor(): User
     {
         abort_unless(app()->environment(['local', 'testing']), 404);
@@ -291,7 +317,7 @@ final class AdministratorBaseline
     private function targets(): array
     {
         $targets = [];
-        foreach (self::MATRIX as $roleCode => $codes) {
+        foreach ($this->matrix() as $roleCode => $codes) {
             $scope = $roleCode === 'platform_admin' ? 'platform' : 'clinic';
             $role = Role::query()->system()->whereNull('clinic_id')->where(['code' => $roleCode, 'scope' => $scope])->lockForUpdate()->sole();
             foreach ($codes as $code) {
@@ -336,7 +362,7 @@ final class AdministratorBaseline
             ->join('users', 'users.id', '=', 'memberships.user_id')
             ->join('clinics', 'clinics.id', '=', 'memberships.clinic_id')
             ->join('clinic_branches as branches', 'branches.id', '=', 'memberships.branch_id')
-            ->whereIn('assignments.role_id', [$roles['clinic_admin'], $roles['clinic_sub_admin']])
+            ->whereIn('assignments.role_id', $roles->only(['clinic_admin', 'clinic_sub_admin'])->values()->all())
             ->orderBy('memberships.id')->orderBy('roles.code')->lockForUpdate()
             ->get(['memberships.id', 'memberships.user_id', 'memberships.clinic_id', 'memberships.branch_id',
                 'memberships.status', 'memberships.is_primary', 'memberships.starts_at', 'memberships.ends_at',
@@ -369,9 +395,10 @@ final class AdministratorBaseline
     {
         $impact = $this->impact($targets);
         $current = $this->current($targets);
-        $expected = array_map(fn (array $membership): array => $membership + ['eligible' => true], self::CLINIC_MEMBERSHIPS);
+        $adminIds = $this->fullAdminIds();
+        $expected = $adminIds !== [] ? [] : array_map(fn (array $membership): array => $membership + ['eligible' => true], self::CLINIC_MEMBERSHIPS);
         $identities = array_map(fn (array $membership): array => array_diff_key($membership, ['starts_at' => true, 'ends_at' => true]), $impact['clinic_memberships']);
-        if ($impact['platform_users'] !== [2, 4] || $impact['inactive_platform_users'] !== []
+        if ($impact['platform_users'] !== ($adminIds ?: [2, 4]) || $impact['inactive_platform_users'] !== []
             || $identities !== $expected || array_filter($current) !== []) {
             $this->reject('Existing grants or affected accounts differ from the approved rollout.');
         }

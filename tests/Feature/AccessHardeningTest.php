@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
 use App\Services\Access\PlatformAccess;
 use App\Services\Permissions\PermissionCatalog;
 use App\Services\Users\PlatformAccounts;

@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\ClinicSubscription;
+use App\Models\Subscriptions\ClinicSubscription;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;

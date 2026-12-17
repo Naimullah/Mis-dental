@@ -2,11 +2,12 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Locale;
-use App\Models\Permission;
-use App\Support\InterfaceLocales;
-use App\Models\ClinicBranch;
+use App\Models\Branches\ClinicBranch;
+use App\Models\ConsentTemplates\ConsentTemplate;
+use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
 use App\Services\Access\BranchMembershipAccess;
+use App\Support\InterfaceLocales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
@@ -65,6 +66,7 @@ class HandleInertiaRequests extends Middleware
                 'viewServiceCategories' => fn (): bool => $request->user()?->can(Permission::VIEW_SERVICE_CATEGORIES) ?? false,
                 'viewServices' => fn (): bool => $request->user()?->can(Permission::VIEW_SERVICES) ?? false,
                 'viewClinicServices' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_SERVICES) ?? false,
+                'viewMedicalConditions' => fn (): bool => $request->user()?->can(Permission::VIEW_MEDICAL_CONDITIONS) ?? false,
                 'viewGenders' => fn (): bool => $request->user()?->can(Permission::VIEW_GENDERS) ?? false,
                 'viewDepartments' => fn (): bool => $request->user()?->can(Permission::VIEW_DEPARTMENTS) ?? false,
                 'viewClinicUsers' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_USERS) ?? false,
@@ -105,6 +107,13 @@ class HandleInertiaRequests extends Middleware
                 'clinicUsersCreate' => fn (): bool => $this->hasClinicPermission($request, Permission::CREATE_CLINIC_USERS_SCOPED),
                 'clinicBranchesView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_BRANCHES_SCOPED),
                 'clinicMembershipsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_MEMBERSHIPS_SCOPED),
+                'clinicPatientsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_PATIENTS),
+                'clinicRoomsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_ROOMS),
+                'dentistSchedulesView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_DENTIST_SCHEDULES),
+                'appointmentsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_APPOINTMENTS),
+                'documentNumberingPoliciesView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_DOCUMENT_NUMBERING_POLICIES),
+                'appointmentEventsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_APPOINTMENT_EVENTS),
+                'clinicGendersView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_BRANCH_GENDERS),
                 'clinicSettingsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_SETTINGS_SCOPED),
             ],
             'clinicContext' => function () use ($request): ?array {
@@ -124,7 +133,10 @@ class HandleInertiaRequests extends Middleware
                     return null;
                 }
                 $clinic = $branch->clinic;
+
                 return ['clinic_id' => $clinic->id, 'clinic_code' => $clinic->code, 'clinic_name' => $clinic->name,
+                    'consentTemplates' => $user->can('viewAny', [ConsentTemplate::class, $clinic->id]),
+                    'medicalConditions' => in_array(Permission::VIEW_BRANCH_MEDICAL_CONDITIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
                     'branch_id' => $branch->id, 'branch_code' => $branch->code];
             },
             'localeManagementUrl' => fn (): ?string => $this->localeManagementUrl($request),
@@ -147,6 +159,7 @@ class HandleInertiaRequests extends Middleware
                 return true;
             }
         }
+
         return false;
     }
 

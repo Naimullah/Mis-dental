@@ -3,8 +3,8 @@
 namespace App\Services\Clinics;
 
 use App\Enums\ClinicContactType;
-use App\Models\ClinicBranch;
-use App\Models\ClinicContact;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\ClinicContact;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;

@@ -2,8 +2,8 @@
 
 namespace App\Services\Clinics;
 
-use App\Models\BranchAddress;
-use App\Models\ClinicBranch;
+use App\Models\Branches\BranchAddress;
+use App\Models\Branches\ClinicBranch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;

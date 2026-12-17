@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Clinic;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Clinics\MainBranchRemediation;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Gate;

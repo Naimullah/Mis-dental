@@ -3,10 +3,10 @@
 namespace App\Services\Clinics;
 
 use App\Enums\ClinicStatus;
-use App\Models\Clinic;
-use App\Models\Department;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Departments\Department;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;

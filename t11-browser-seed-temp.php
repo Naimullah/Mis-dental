@@ -13,7 +13,7 @@ if ($app->configurationIsCached() || !$app->environment('testing') ||
 echo json_encode($db->select('PRAGMA database_list')).PHP_EOL;
 if (in_array('--seed', $argv, true)) {
     (new Database\Seeders\LocaleSeeder)->run();
-    App\Models\User::factory()->create(['name' => 'Preference Tester', 'username' => 't11-tester', 'email' => 't11-tester@example.test', 'password' => 'Temporary-T11-Test!']);
-    $other = App\Models\User::factory()->create(['name' => 'Isolation Tester', 'username' => 't11-other', 'email' => 't11-other@example.test', 'password' => 'Temporary-T11-Test!']);
+    App\Models\Users\User::factory()->create(['name' => 'Preference Tester', 'username' => 't11-tester', 'email' => 't11-tester@example.test', 'password' => 'Temporary-T11-Test!']);
+    $other = App\Models\Users\User::factory()->create(['name' => 'Isolation Tester', 'username' => 't11-other', 'email' => 't11-other@example.test', 'password' => 'Temporary-T11-Test!']);
     $other->forceFill(['preferred_calendar_code' => 'gregory', 'preferred_time_zone' => 'UTC'])->saveOrFail();
 }

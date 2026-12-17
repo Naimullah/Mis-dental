@@ -2,8 +2,9 @@
 
 namespace App\Services\Genders;
 
-use App\Models\Gender;
+use App\Models\Genders\Gender;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 
 class GenderQuery
@@ -19,7 +20,7 @@ class GenderQuery
         ]) + ['q' => '', 'sort' => 'code', 'direction' => 'asc', 'state' => 'all', 'per_page' => 25];
     }
 
-    public function paginate(array $filters): \Illuminate\Pagination\LengthAwarePaginator
+    public function paginate(array $filters): LengthAwarePaginator
     {
         $query = Gender::query()->select(['code', 'english_name', 'is_active']);
         if (($search = trim((string) $filters['q'])) !== '') {

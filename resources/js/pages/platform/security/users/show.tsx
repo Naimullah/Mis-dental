@@ -21,6 +21,7 @@ export default function PlatformUserShow({
     roles,
     effectivePermissions,
     auditHistory,
+    roleAssignmentHistory = [],
 }: {
     account: Account;
     roles: { id: number; code: string; name: string }[];
@@ -32,6 +33,12 @@ export default function PlatformUserShow({
         result: string;
         scope: string;
         source: string;
+    }[];
+    roleAssignmentHistory?: {
+        role_code: string;
+        action: string;
+        occurred_at: string;
+        actor_name: string | null;
     }[];
 }) {
     const { t } = useTrans();
@@ -98,6 +105,31 @@ export default function PlatformUserShow({
                     </ul>
                 </section>
             </div>
+            <section className="rounded-md border p-4">
+                <h2 className="font-medium">{t('Role assignment history')}</h2>
+                {roleAssignmentHistory.length === 0 ? (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                        {t('No role assignment history.')}
+                    </p>
+                ) : (
+                    <ul className="mt-2 space-y-2">
+                        {roleAssignmentHistory.map((item) => (
+                            <li
+                                key={`${item.role_code}-${item.action}-${item.occurred_at}`}
+                            >
+                                <code>{item.role_code}</code> —{' '}
+                                {t(
+                                    item.action === 'granted'
+                                        ? 'Granted'
+                                        : 'Revoked',
+                                )}{' '}
+                                — {item.occurred_at}
+                                {item.actor_name ? ` — ${item.actor_name}` : ''}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
             <section className="rounded-md border p-4">
                 <h2 className="font-medium">{t('Audit history')}</h2>
                 <ul className="mt-2 space-y-2">

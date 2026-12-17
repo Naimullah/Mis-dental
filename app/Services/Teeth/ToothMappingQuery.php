@@ -2,8 +2,8 @@
 
 namespace App\Services\Teeth;
 
-use App\Models\Tooth;
-use App\Models\ToothNumberMapping;
+use App\Models\Teeth\Tooth;
+use App\Models\Teeth\ToothNumberMapping;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /** Read-only list of teeth for the mapping page; search also matches any system's display code. */

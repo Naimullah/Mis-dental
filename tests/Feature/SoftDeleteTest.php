@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Models\Clinic;
-use App\Models\ClinicContact;
-use App\Models\ClinicService;
-use App\Models\ClinicServicePrice;
-use App\Models\Locale;
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\Service;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Clinics\ClinicContact;
+use App\Models\ClinicServices\ClinicService;
+use App\Models\ClinicServices\ClinicServicePrice;
+use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Services\Service;
+use App\Models\Users\User;
 use App\Services\Clinics\ClinicContactService;
 use App\Services\Clinics\ClinicTranslations;
 use App\Services\Permissions\CustomPermissions;

@@ -2,14 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Permissions\PermissionCatalog;
 use App\Services\Roles\RoleCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -40,12 +41,20 @@ class ClinicUserTest extends TestCase
 
         $this->put(self::URL."/{$account->id}", ['username' => 'zahra', 'name' => 'Zahra N', 'email' => 'zahra@example.test'])
             ->assertSessionHasNoErrors();
+        $this->put(self::URL."/{$account->id}", [
+            'username' => 'zahra',
+            'name' => 'Zahra N',
+            'email' => 'zahra@example.test',
+            'password' => 'New-Str0ng-Passw0rd!',
+            'password_confirmation' => 'New-Str0ng-Passw0rd!',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('New-Str0ng-Passw0rd!', $account->fresh()->password));
         $this->get(self::URL.'?q=zahra&status=active')->assertInertia(fn (Assert $page) => $page
             ->has('accounts.data', 1)->where('accounts.data.0.name', 'Zahra N')->where('accounts.data.0.clinic_name', null)
             ->missing('accounts.data.0.password'));
         $this->patch(self::URL."/{$account->id}/status", ['is_active' => false])->assertSessionHasNoErrors();
         $this->assertFalse($account->fresh()->is_active);
-        foreach (['created', 'updated', 'deactivated'] as $event) {
+        foreach (['created', 'updated', 'password_changed', 'deactivated'] as $event) {
             $this->assertDatabaseHas('audit_logs', ['action' => 'user.'.$event, 'entity_id' => (string) $account->id]);
         }
     }
@@ -70,6 +79,55 @@ class ClinicUserTest extends TestCase
 
         $this->actingAs($viewer)->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('canManage', false));
         $this->post(self::URL, $this->payload())->assertForbidden();
+
+        $target = User::factory()->create(['scope' => 'clinic']);
+        $this->post(self::URL."/{$target->id}/temporary-password", [
+            'password' => 'Temp-Password1!',
+            'password_confirmation' => 'Temp-Password1!',
+        ])->assertForbidden();
+        $this->assertFalse($target->fresh()->password_change_required);
+    }
+
+    public function test_temporary_password_forces_change_and_revokes_sessions_and_reset_tokens(): void
+    {
+        $target = User::factory()->create(['scope' => 'clinic']);
+        $temporaryPassword = 'Temp-Password1!';
+        config(['session.driver' => 'database']);
+        DB::table('sessions')->insert([
+            'id' => 'clinic-user-session',
+            'user_id' => $target->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'test',
+            'payload' => '',
+            'last_activity' => time(),
+        ]);
+        $resetToken = Password::broker()->createToken($target);
+
+        $this->actingAs($this->owner)->post(self::URL."/{$target->id}/temporary-password", [
+            'password' => $temporaryPassword,
+            'password_confirmation' => $temporaryPassword,
+        ])->assertSessionHasNoErrors();
+
+        $target->refresh();
+        $this->assertTrue(Hash::check($temporaryPassword, $target->password));
+        $this->assertTrue($target->password_change_required);
+        $this->assertDatabaseMissing('sessions', ['id' => 'clinic-user-session']);
+        $this->assertFalse(Password::broker()->tokenExists($target, $resetToken));
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'user.temporary_password_set',
+            'entity_id' => (string) $target->id,
+        ]);
+        $this->assertStringNotContainsString($temporaryPassword, DB::table('audit_logs')->get()->toJson());
+
+        $this->actingAs($target)->get(self::URL)->assertRedirect(route('security.edit'));
+        $newPassword = 'Fresh-Password2!';
+        $this->put(route('user-password.update'), [
+            'current_password' => $temporaryPassword,
+            'password' => $newPassword,
+            'password_confirmation' => $newPassword,
+        ])->assertSessionHasNoErrors();
+        $this->assertFalse($target->fresh()->password_change_required);
+        $this->assertTrue(Hash::check($newPassword, $target->fresh()->password));
     }
 
     /** The open-access switch is on, as in the local .env, and must still not open anything to clinic users. */

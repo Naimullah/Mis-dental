@@ -2,7 +2,7 @@
 
 namespace App\Services\Clinics;
 
-use App\Models\Clinic;
+use App\Models\Clinics\Clinic;
 use InvalidArgumentException;
 
 // Resolves allowlisted clinic copy: approved clinic override, then system text in the language, then English.

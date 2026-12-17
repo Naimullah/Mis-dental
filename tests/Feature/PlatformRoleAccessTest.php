@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Permissions\PermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 /**
  * P03 role-based access: permissions granted to a user's platform roles open the matching
- * pages, while assignment and grant management stay owner-only and clinic scope never yields
+ * pages, while grant management stays owner-only and clinic scope never yields
  * platform authority.
  */
 class PlatformRoleAccessTest extends TestCase
@@ -74,7 +74,7 @@ class PlatformRoleAccessTest extends TestCase
         }
     }
 
-    public function test_assignment_and_grant_management_never_come_from_a_role(): void
+    public function test_a_custom_role_cannot_manage_assignments_or_grants(): void
     {
         $user = User::factory()->create();
         $this->grant($this->roleId, Permission::MANAGE_USER_ROLES);

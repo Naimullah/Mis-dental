@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Http\Requests\CountryRequest;
 use App\Http\Requests\StoreCountryRequest;
 use App\Http\Requests\UpdateCountryRequest;
-use App\Models\Country;
+use App\Models\Countries\Country;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\Factory;
 use Illuminate\Database\QueryException;

@@ -29,11 +29,13 @@ const assignment = {
     scope: 'platform' as const,
     assigned_by_name: null,
     assigned_at: '2026-11-01T08:00:00+00:00',
+    effective_permissions: ['platform.users.manage'],
 };
 
-function render(sort: 'assigned_at' | 'user' | 'role', dir: 'asc' | 'desc') {
+function render(sort: 'assigned_at' | 'user' | 'role', dir: 'asc' | 'desc', canViewBranchRoles = false) {
     return renderToStaticMarkup(
         <UserRoles
+            canViewBranchRoles={canViewBranchRoles}
             assignments={{
                 data: [assignment],
                 current_page: 1,
@@ -51,7 +53,6 @@ function render(sort: 'assigned_at' | 'user' | 'role', dir: 'asc' | 'desc') {
             userOptions={[{ id: 7, name: 'Zahra Ahmadi', username: 'zahra' }]}
             filters={{
                 role_id: '',
-                scope: '',
                 q: '',
                 sort,
                 dir,
@@ -63,21 +64,26 @@ function render(sort: 'assigned_at' | 'user' | 'role', dir: 'asc' | 'desc') {
 
 describe('User roles screen', () => {
     it('lists assignments with search, page size and sortable columns', () => {
-        const screen = render('assigned_at', 'desc');
+        const screen = render('assigned_at', 'desc', true);
 
         expect(screen).toContain('Zahra Ahmadi');
         expect(screen).toContain('Support desk');
+        expect(screen).not.toContain('All scopes');
+        expect(screen).toContain('/platform/tenants/clinics');
         expect(screen).toContain('Deleted user');
         expect(screen).toContain('Search by user or role');
         expect(screen).toContain('aria-label="Rows per page"');
         expect(screen).toContain('Showing :from–:to of :total');
         expect(screen.match(/title="Sort by :column"/g)?.length).toBe(3);
         expect(screen).toContain('aria-sort="descending"');
+        expect(screen).toContain('Effective permissions');
+        expect(screen).toContain('platform.users.manage');
     });
 
     it('marks the sorted column and direction', () => {
         const screen = render('user', 'asc');
 
+        expect(screen).not.toContain('/platform/tenants/clinics');
         expect(screen.match(/aria-sort="ascending"/g)?.length).toBe(1);
         expect(screen).not.toContain('aria-sort="descending"');
     });

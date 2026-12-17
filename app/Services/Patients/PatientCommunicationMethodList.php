@@ -3,8 +3,8 @@
 namespace App\Services\Patients;
 
 use App\Enums\PatientCommunicationType;
-use App\Models\ClinicBranch;
-use App\Models\PatientCommunicationMethod;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Patients\PatientCommunicationMethod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Platform\ToothNumberingSystemController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Teeth\ToothNumberingSystemController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 // S03.03 Tooth numbering systems. No create or delete routes: the catalog is fixed by the

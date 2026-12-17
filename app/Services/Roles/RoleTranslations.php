@@ -2,11 +2,11 @@
 
 namespace App\Services\Roles;
 
-use App\Models\Locale;
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\RoleTranslation;
-use App\Models\User;
+use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Roles\RoleTranslation;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Support\InterfaceLocales;
 use App\Support\SafeText;

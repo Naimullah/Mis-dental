@@ -3,8 +3,8 @@
 namespace App\Services\AdministrativeAreas;
 
 use App\Concerns\AdministrativeAreaValidationRules;
-use App\Models\AdministrativeArea;
-use App\Models\Country;
+use App\Models\AdministrativeAreas\AdministrativeArea;
+use App\Models\Countries\Country;
 use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;

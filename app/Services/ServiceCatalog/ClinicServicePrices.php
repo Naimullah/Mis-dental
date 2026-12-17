@@ -3,11 +3,11 @@
 namespace App\Services\ServiceCatalog;
 
 use App\Enums\ClinicStatus;
-use App\Models\Clinic;
-use App\Models\ClinicService;
-use App\Models\ClinicServicePrice;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\ClinicServices\ClinicService;
+use App\Models\ClinicServices\ClinicServicePrice;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;

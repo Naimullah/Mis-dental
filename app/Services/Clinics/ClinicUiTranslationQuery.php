@@ -2,8 +2,8 @@
 
 namespace App\Services\Clinics;
 
-use App\Models\Clinic;
-use App\Models\ClinicUiTranslationOverride;
+use App\Models\Clinics\Clinic;
+use App\Models\Clinics\ClinicUiTranslationOverride;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

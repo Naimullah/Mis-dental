@@ -152,6 +152,22 @@ export default function BranchRolesIndex({
                 <input type="hidden" name="sort" value={filters.sort} />
                 <input type="hidden" name="dir" value={filters.dir} />
                 <Button type="submit">{t('Apply filters')}</Button>
+                {filters.q && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() =>
+                            router.get(url, {
+                                q: '',
+                                sort: 'name',
+                                dir: 'asc',
+                                per_page: filters.per_page,
+                            })
+                        }
+                    >
+                        {t('Clear filters')}
+                    </Button>
+                )}
             </form>
             <div className="overflow-x-auto rounded-md border">
                 <table className="w-full text-sm">

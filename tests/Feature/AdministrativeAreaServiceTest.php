@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\AdministrativeArea;
+use App\Models\AdministrativeAreas\AdministrativeArea;
 use App\Services\AdministrativeAreas\AdministrativeAreaService;
 use App\Services\AdministrativeAreas\AdministrativeAreaTranslationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;

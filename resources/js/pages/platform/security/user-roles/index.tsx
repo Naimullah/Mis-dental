@@ -13,6 +13,7 @@ const selectClass =
     'h-9 max-w-full rounded-md border bg-background px-2 text-sm';
 
 type Assignment = {
+    can_revoke: boolean;
     user_id: number;
     role_id: number;
     user_name: string;
@@ -21,12 +22,12 @@ type Assignment = {
     scope: 'platform';
     assigned_by_name: string | null;
     assigned_at: string;
+    effective_permissions: string[];
 };
 
 type Sort = 'assigned_at' | 'user' | 'role';
 type Filters = {
     role_id: string;
-    scope: string;
     q: string;
     sort: Sort;
     dir: 'asc' | 'desc';
@@ -39,11 +40,13 @@ export default function UserRoles({
     assignments,
     roleOptions,
     userOptions,
+    canViewBranchRoles,
     filters,
 }: {
     assignments: Paginated<Assignment>;
     roleOptions: { id: number; name: string; code: string }[];
     userOptions: { id: number; name: string; username: string }[];
+    canViewBranchRoles?: boolean;
     filters: Filters;
 }) {
     const { t, locale } = useTrans();
@@ -198,20 +201,29 @@ export default function UserRoles({
                         ))}
                     </select>
                 </label>
-                <label className="grid gap-1 text-sm">
-                    {t('Scope')}
-                    <select
-                        className={selectClass}
-                        value={filters.scope}
-                        onChange={(event) =>
-                            filter({ scope: event.target.value })
+                {canViewBranchRoles && (
+                    <Link className="text-sm underline" href="/platform/tenants/clinics">
+                        {t('Clinics')} / {t('Branches')} / {t('Branch memberships')} / {t('Roles')}
+                    </Link>
+                )}
+                {(filters.q ||
+                    filters.role_id ||
+                    filters.sort !== 'assigned_at') && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() =>
+                            filter({
+                                q: '',
+                                role_id: '',
+                                sort: 'assigned_at',
+                                dir: 'desc',
+                            })
                         }
                     >
-                        <option value="">{t('All scopes')}</option>
-                        <option value="platform">{t('Platform')}</option>
-                        <option value="clinic">{t('Clinic')}</option>
-                    </select>
-                </label>
+                        {t('Clear filters')}
+                    </Button>
+                )}
             </div>
             <InputError message={revokeError} />
             <div className="overflow-x-auto rounded-md border">
@@ -222,6 +234,7 @@ export default function UserRoles({
                                 'User',
                                 'Role',
                                 'Scope',
+                                'Effective permissions',
                                 'Assigned by',
                                 'Assigned at',
                                 'Actions',
@@ -285,6 +298,14 @@ export default function UserRoles({
                                 <td className="p-3">{assignment.role_name}</td>
                                 <td className="p-3">{t('Platform')}</td>
                                 <td className="p-3">
+                                    {assignment.effective_permissions.length ===
+                                    0
+                                        ? t('None')
+                                        : assignment.effective_permissions.join(
+                                              ', ',
+                                          )}
+                                </td>
+                                <td className="p-3">
                                     {assignment.assigned_by_name ??
                                         t('Deleted user')}
                                 </td>
@@ -298,7 +319,7 @@ export default function UserRoles({
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        disabled={revoking || grant.processing}
+                                        disabled={assignment.can_revoke === false || revoking || grant.processing}
                                         onClick={() => revoke(assignment)}
                                     >
                                         {t('Revoke')}
@@ -309,7 +330,7 @@ export default function UserRoles({
                         {assignments.data.length === 0 && (
                             <tr>
                                 <td
-                                    colSpan={6}
+                                    colSpan={7}
                                     className="p-5 text-center text-muted-foreground"
                                 >
                                     {t('No role assignments found.')}

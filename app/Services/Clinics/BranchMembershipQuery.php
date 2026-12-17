@@ -3,8 +3,8 @@
 namespace App\Services\Clinics;
 
 use App\Enums\MembershipStatus;
-use App\Models\ClinicBranch;
-use App\Models\UserBranchMembership;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Users\UserBranchMembership;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 

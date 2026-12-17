@@ -2,8 +2,8 @@
 
 namespace App\Services\RolePermissions;
 
-use App\Models\Permission;
-use App\Models\Role;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
 use Illuminate\Validation\ValidationException;
 
 final class RolePermissionScopeGuard

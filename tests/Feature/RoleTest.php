@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
-use App\Models\User;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
 use App\Services\Roles\RoleCatalog;
 use App\Services\Roles\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,6 +27,28 @@ class RoleTest extends TestCase
 
         $this->assertTrue(app()->environment('testing'));
         $this->assertSame(':memory:', DB::connection()->getConfig('database'));
+    }
+
+    public function test_role_details_include_permission_and_assignment_counts(): void
+    {
+        app(RoleCatalog::class)->sync(apply: true);
+        app(\App\Services\Permissions\PermissionCatalog::class)->sync(true);
+        $actor = $this->platformUser(canManage: true);
+        config(['roles.maintainer_ids' => [(string) $actor->id]]);
+        $role = Role::query()->where('code', 'platform_admin')->sole();
+
+        $this->actingAs($actor)->get(self::URL.'/'.$role->id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('platform/security/roles/show')
+                ->where('role.code', 'platform_admin')
+                ->has('permissions')
+                ->has('platformUsers')
+                ->has('branchAssignments')
+                ->has('translations')
+                ->has('auditHistory'));
+        $this->actingAs(User::factory()->create(['scope' => 'clinic']))
+            ->get(self::URL.'/'.$role->id)->assertForbidden();
     }
 
     public function test_catalog_previews_then_applies_the_eight_system_roles(): void
@@ -199,7 +221,16 @@ class RoleTest extends TestCase
         $this->get(self::URL.'?scope=platform')->assertInertia(fn (Assert $page) => $page->where('roles.total', 2));
         $this->get(self::URL.'?kind=custom')->assertInertia(fn (Assert $page) => $page
             ->where('roles.total', 2)
-            ->where('roles.data.1', ['id' => (int) Role::query()->where('code', 'support_desk')->value('id'), 'code' => 'support_desk', 'name' => 'Support desk', 'scope' => 'platform', 'is_system' => false]));
+            ->where('roles.data.1', [
+                'id' => (int) Role::query()->where('code', 'support_desk')->value('id'),
+                'code' => 'support_desk',
+                'name' => 'Support desk',
+                'scope' => 'platform',
+                'is_system' => false,
+                'permission_count' => 0,
+                'platform_user_count' => 0,
+                'branch_assignment_count' => 0,
+            ]));
         $this->get(self::URL.'?kind=system&scope=clinic')->assertInertia(fn (Assert $page) => $page->where('roles.total', 7));
         $this->get(self::URL.'?q=ADMIN')->assertInertia(fn (Assert $page) => $page->where('roles.total', 3));
         $this->get(self::URL.'?q=%25')->assertInertia(fn (Assert $page) => $page->where('roles.total', 0));

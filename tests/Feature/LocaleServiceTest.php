@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Locale;
+use App\Models\Localization\Locale;
 use App\Services\Locales\LocaleService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Schema\Blueprint;

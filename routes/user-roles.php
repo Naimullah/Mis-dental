@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Platform\UserRoleController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Roles\UserRoleController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('platform/security/user-roles')

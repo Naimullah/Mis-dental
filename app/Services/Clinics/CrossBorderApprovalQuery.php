@@ -2,9 +2,9 @@
 
 namespace App\Services\Clinics;
 
-use App\Models\Clinic;
-use App\Models\CrossBorderAccessApproval;
-use App\Models\UserBranchMembership;
+use App\Models\Clinics\Clinic;
+use App\Models\CrossBorderAccess\CrossBorderAccessApproval;
+use App\Models\Users\UserBranchMembership;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 

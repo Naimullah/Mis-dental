@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Platform\LicenseTypeController;
+use App\Http\Controllers\Platform\LicenseTypes\LicenseTypeController;
 use Illuminate\Support\Facades\Route;
 
 // P01.07 License types. Access is gated by the temporary master-data switch until RBAC exists.

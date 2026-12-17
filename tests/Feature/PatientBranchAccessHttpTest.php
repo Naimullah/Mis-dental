@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
-use App\Models\Clinic;
-use App\Models\Patient;
-use App\Models\PatientBranchAccess;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Audit\AuditLog;
+use App\Models\Clinics\Clinic;
+use App\Models\Patients\Patient;
+use App\Models\Patients\PatientBranchAccess;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Database\Seeders\SyntheticPatientBranchAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

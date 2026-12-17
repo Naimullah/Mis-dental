@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Country;
+use App\Models\Countries\Country;
 use App\Services\Countries\CountryService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;

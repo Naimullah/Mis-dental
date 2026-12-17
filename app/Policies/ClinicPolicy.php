@@ -2,9 +2,9 @@
 
 namespace App\Policies;
 
-use App\Models\Clinic;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 
 /** P05.01 clinic onboarding is platform administration; default is deny. */
 class ClinicPolicy

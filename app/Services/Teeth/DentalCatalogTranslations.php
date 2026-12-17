@@ -2,11 +2,12 @@
 
 namespace App\Services\Teeth;
 
-use App\Models\Locale;
-use App\Models\Permission;
-use App\Models\Tooth;
-use App\Models\ToothNumberingSystem;
-use App\Models\User;
+use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
+use App\Models\Teeth\Tooth;
+use App\Models\Teeth\ToothNumberingSystem;
+use App\Models\Users\User;
+use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -72,7 +73,7 @@ class DentalCatalogTranslations
     {
         $current = User::query()->lockForUpdate()->find($actor->id);
         abort_unless($current instanceof User, 403);
-        app(\App\Services\Access\PlatformAccess::class)->forget($current);
+        app(PlatformAccess::class)->forget($current);
         Gate::forUser($current)->authorize($permission);
 
         return $current;

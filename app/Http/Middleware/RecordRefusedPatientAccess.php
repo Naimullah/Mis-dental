@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\PatientAccessAction;
 use App\Enums\PatientAccessResult;
-use App\Models\ClinicBranch;
+use App\Models\Branches\ClinicBranch;
 use App\Services\Patients\PatientAccessJournal;
 use Closure;
 use Illuminate\Http\Request;

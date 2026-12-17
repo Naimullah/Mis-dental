@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
-use App\Models\ClinicBranch;
-use App\Models\Permission;
-use App\Models\Role;
-use App\Models\User;
-use App\Models\UserBranchMembership;
+use App\Models\Audit\AuditLog;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Permissions\Permission;
+use App\Models\Roles\Role;
+use App\Models\Users\User;
+use App\Models\Users\UserBranchMembership;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
@@ -227,6 +227,25 @@ class AdministratorBaselineTest extends TestCase
         $this->addClinicAssignee(7, 3, 'clinic_admin');
         $this->post(self::URL.'/'.$batch.'/execute')->assertSessionHasErrors('baseline');
         $this->assertDatabaseCount('role_permissions', 0);
+    }
+
+    public function test_full_platform_grants_require_owner_approval_and_leave_clinic_roles_unchanged(): void
+    {
+        config(['auth.local_development.admin_baseline_auth_mode' => 'password',
+            'role-permissions.local_full_platform_admin_ids' => [2]]);
+        $this->post(self::URL)->assertSessionHasErrors('baseline');
+        config(['role-permissions.local_full_platform_admin_ids' => [2, 4]]);
+        $baseline = app(AdministratorBaseline::class);
+        $batch = $baseline->request();
+        $this->assertNotNull($batch);
+        $this->assertDatabaseCount('role_permissions', 0);
+        $baseline->approveWithLocalPassword($batch, 'password');
+        $this->post(self::URL.'/'.$batch.'/execute')->assertSessionHasNoErrors();
+        $codes = DB::table('permissions')->where('code', 'like', 'platform.%')->pluck('code')->all();
+        $this->assertDatabaseCount('role_permissions', count($codes));
+        foreach ([2, 4] as $id) {
+            $this->assertEqualsCanonicalizing($codes, app(PlatformAccess::class)->permissionCodes(User::findOrFail($id)));
+        }
     }
 
     public function test_explicit_local_password_mode_applies_without_email_or_mfa(): void

@@ -523,6 +523,17 @@ Optional MFA and passkey settings are retained unchanged. T01 (integrity sign-of
 
 ### P03.04 roles
 
+#### Implementation refresh — 13 December 2026
+
+- Role listing now includes backend-calculated permission, platform-user, and branch-membership assignment counts.
+- A read-only role details route exists at `/platform/security/roles/{role}` and displays permissions, platform users or clinic branch assignments, role translations, and signed audit history.
+- System roles remain protected and uneditable; custom platform/clinic role create and rename behavior is unchanged.
+- Role activation/deactivation storage is absent from the actual schema, so no active-status lifecycle was invented.
+- Permanent role deletion and role duplication remain unavailable and protected.
+- Role export is not approved; no role CSV, Excel, PDF, or print route was added.
+- Persistent role-permission grants remain zero until the separate protected administrator baseline is applied.
+- Focused verification: 23 RoleTest/RoleTranslationTest/RoleAccessTest tests passed with 436 assertions; 31 combined role/user-role/branch-role tests passed with 638 assertions; 11 focused React role tests passed. Scoped PHPStan, TypeScript, production build, Pint, formatting and lint passed.
+
 #### R1.1 steps 1 and 2: findings and approval request (5 December 2026)
 
 **Step 1 done. Step 2 sent, awaiting written approval. No code, schema or data changed.** This supersedes older counts below.

@@ -2,9 +2,9 @@
 
 namespace App\Services\CatalogTranslations;
 
-use App\Models\Country;
-use App\Models\Currency;
-use App\Models\Locale;
+use App\Models\Countries\Country;
+use App\Models\Currencies\Currency;
+use App\Models\Localization\Locale;
 use App\Services\Audit\MasterDataAudit;
 use App\Support\SafeText;
 use Illuminate\Auth\Access\AuthorizationException;

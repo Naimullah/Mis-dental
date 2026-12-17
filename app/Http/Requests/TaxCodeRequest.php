@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Concerns\TaxCodeValidationRules;
-use App\Models\TaxCode;
+use App\Models\TaxCodes\TaxCode;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** Create a tax code (first version) or edit a version's description. */

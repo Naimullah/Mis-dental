@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Platform\AuditLogController;
-use App\Models\Permission;
+use App\Http\Controllers\Platform\Audit\AuditLogController;
+use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/platform/security/audit-logs', [AuditLogController::class, 'index'])

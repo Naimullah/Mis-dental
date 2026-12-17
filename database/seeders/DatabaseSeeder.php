@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Models\Users\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -16,11 +16,17 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Administrator bootstrap is opt-in. Run the individual seeders after catalog sync and clinic onboarding.
-        // User::factory(10)->create();
+        $username = 'testuser';
+        $email = 'test@example.com';
+
+        if (User::query()->where('username', $username)->orWhere('email', $email)->exists()) {
+            return;
+        }
 
         User::factory()->create([
             'name' => 'Test User',
-            'email' => 'test@example.com',
+            'username' => $username,
+            'email' => $email,
         ]);
     }
 }

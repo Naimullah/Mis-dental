@@ -4,11 +4,11 @@ namespace App\Services\Clinics;
 
 use App\Enums\ClinicLegalEntityStatus;
 use App\Enums\ClinicStatus;
-use App\Models\Clinic;
-use App\Models\ClinicLegalEntity;
-use App\Models\LegalEntityTaxRegistration;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\LegalEntities\ClinicLegalEntity;
+use App\Models\LegalEntities\LegalEntityTaxRegistration;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;

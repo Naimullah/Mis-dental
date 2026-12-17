@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\BirthDatePrecision;
 use App\Enums\PatientStatus;
-use App\Models\Patient;
-use App\Models\User;
+use App\Models\Patients\Patient;
+use App\Models\Users\User;
 use Database\Seeders\SyntheticPatientSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

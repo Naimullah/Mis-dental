@@ -2,7 +2,7 @@
 
 namespace App\Services\PublicHolidays;
 
-use App\Models\PublicHoliday;
+use App\Models\PublicHolidays\PublicHoliday;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\File;
 use Mpdf\Mpdf;

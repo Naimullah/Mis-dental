@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\TaxCode;
+use App\Models\TaxCodes\TaxCode;
 use App\Services\TaxCodes\TaxCodeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

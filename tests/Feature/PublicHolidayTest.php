@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\PublicHoliday;
-use App\Models\User;
+use App\Models\PublicHolidays\PublicHoliday;
+use App\Models\Users\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;

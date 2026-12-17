@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\Users\User;
 use App\Services\Patients\PatientNumberAllocator;
 use Illuminate\Support\Facades\DB;
 use LogicException;

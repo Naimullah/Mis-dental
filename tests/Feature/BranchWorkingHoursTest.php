@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\Weekday;
-use App\Models\Clinic;
-use App\Models\ClinicBranch;
-use App\Models\User;
+use App\Models\Clinics\Clinic;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Users\User;
 use App\Services\Clinics\BranchWorkingHoursService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

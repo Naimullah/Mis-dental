@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Enums\SubscriptionPlanStatus;
-use App\Models\Permission;
-use App\Models\SubscriptionPlan;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Subscriptions\SubscriptionPlan;
+use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;

@@ -4,8 +4,8 @@ namespace App\Services\Users;
 
 use App\Concerns\AccountFieldMessages;
 use App\Concerns\PasswordValidationRules;
-use App\Models\Permission;
-use App\Models\User;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
 use App\Services\Access\PlatformAccess;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 
 class PlatformAccounts
@@ -67,21 +68,27 @@ class PlatformAccounts
             'scope' => ['required', Rule::in([$this->scope()])],
             'locale_code' => ['nullable', 'string', 'max:20', Rule::exists('locales', 'code')
                 ->where(fn (Builder $query) => $query->where('is_active', true))],
-            'password' => $account->exists ? ['prohibited'] : $this->passwordRules(),
+            'password' => $account->exists
+                ? ['sometimes', 'nullable', 'string', PasswordRule::default(), $this->hashableLength(), 'confirmed']
+                : $this->passwordRules(),
         ], $this->accountMessages() + array_fill_keys(
             ['locale_code.string', 'locale_code.max', 'locale_code.exists'],
             __('Choose an enabled language.'),
         ), $this->accountAttributes())->validate();
         unset($attributes['scope']);
         if ($account->exists) {
-            unset($attributes['password']);
+            unset($attributes['password_confirmation']);
+            if (($attributes['password'] ?? null) === null || $attributes['password'] === '') {
+                unset($attributes['password']);
+            }
         } else {
             $attributes['scope'] = $this->scope();
         }
+        $passwordChanging = $account->exists && array_key_exists('password', $attributes);
 
         $created = ! $account->exists;
         try {
-            $saved = DB::transaction(function () use ($account, $attributes, $actor, $created, $verifyNewEmail, $permissionOverride): bool {
+            $saved = DB::transaction(function () use ($account, $attributes, $actor, $created, $passwordChanging, $verifyNewEmail, $permissionOverride): bool {
                 $actor = $this->lockMaintainer($actor, $account, $permissionOverride);
                 $record = $created ? $account : $this->locked($account);
                 $before = UserChangeAudit::snapshot($record);
@@ -91,6 +98,9 @@ class PlatformAccounts
                     return false;
                 }
                 $record->forceFill($attributes);
+                if ($passwordChanging) {
+                    $record->password_change_required = false;
+                }
                 if ($created) {
                     // An address entered by a platform maintainer counts as verified (P03.03).
                     $record->email_verified_at = $verifyNewEmail ? now() : null;
@@ -100,6 +110,11 @@ class PlatformAccounts
                 }
                 $record->saveOrFail();
                 UserChangeAudit::record($this->audit($actor, $record, $created ? 'created' : 'updated'), $before, $record);
+                if ($passwordChanging) {
+                    $record->forceFill(['remember_token' => Str::random(60)])->saveOrFail();
+                    app(SessionRevocation::class)->purge($record);
+                    app(AuditTrail::class)->record('user.password_changed', 'user', $record->id, $actor);
+                }
 
                 return true;
             });
@@ -178,6 +193,26 @@ class PlatformAccounts
                 Password::broker()->deleteToken($record);
             }
             UserChangeAudit::record($this->audit($actor, $record, $active ? 'activated' : 'deactivated'), $before, $record);
+        });
+    }
+
+    public function setTemporaryPassword(User $actor, User $account, string $password): void
+    {
+        Gate::forUser($actor)->authorize($this->permission());
+        abort_unless($account->scope === $this->scope(), 404);
+        $this->protectOwner($actor, $account);
+
+        DB::transaction(function () use ($actor, $account, $password): void {
+            $actor = $this->lockMaintainer($actor, $account);
+            $record = $this->locked($account);
+            $record->forceFill([
+                'password' => $password,
+                'password_change_required' => true,
+                'remember_token' => Str::random(60),
+            ])->saveOrFail();
+            app(SessionRevocation::class)->purge($record);
+            Password::broker()->deleteToken($record);
+            app(AuditTrail::class)->record('user.temporary_password_set', 'user', $record->id, $actor);
         });
     }
 

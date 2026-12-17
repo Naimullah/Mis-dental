@@ -2,8 +2,8 @@
 
 namespace App\Services\Tutorials;
 
-use App\Models\TutorialStep;
-use App\Models\User;
+use App\Models\Tutorials\TutorialStep;
+use App\Models\Users\User;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

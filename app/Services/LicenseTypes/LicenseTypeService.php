@@ -3,7 +3,7 @@
 namespace App\Services\LicenseTypes;
 
 use App\Concerns\LicenseTypeValidationRules;
-use App\Models\LicenseType;
+use App\Models\LicenseTypes\LicenseType;
 use App\Services\Audit\MasterDataAudit;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;

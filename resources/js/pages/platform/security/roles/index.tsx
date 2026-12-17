@@ -1,5 +1,12 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Plus } from 'lucide-react';
+import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
+    Eye,
+    Pencil,
+    Plus,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import { ROLES_URL, RoleFormDialog } from '@/components/roles/role-form-dialog';
@@ -160,6 +167,12 @@ export default function RolesIndex({
 
     const actions = (role: RoleRow) => (
         <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" asChild>
+                <Link href={`/platform/security/roles/${role.id}`}>
+                    <Eye aria-hidden />
+                    {t('View')}
+                </Link>
+            </Button>
             {abilities.update &&
                 !role.is_system &&
                 !closedClinicRoles.includes(role.id) && (
@@ -337,6 +350,15 @@ export default function RolesIndex({
                                             {t('Type')}
                                         </th>
                                         <th className="px-3 py-2 text-start font-medium">
+                                            {t('Permissions')}
+                                        </th>
+                                        <th className="px-3 py-2 text-start font-medium">
+                                            {t('Users')}
+                                        </th>
+                                        <th className="px-3 py-2 text-start font-medium">
+                                            {t('Branch assignments')}
+                                        </th>
+                                        <th className="px-3 py-2 text-start font-medium">
                                             {t('Actions')}
                                         </th>
                                     </tr>
@@ -358,6 +380,21 @@ export default function RolesIndex({
                                             </td>
                                             <td className="px-3 py-2">
                                                 {kindBadge(role)}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {role.permission_count ?? 0}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {role.scope === 'platform'
+                                                    ? (role.platform_user_count ??
+                                                      0)
+                                                    : '—'}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {role.scope === 'clinic'
+                                                    ? (role.branch_assignment_count ??
+                                                      0)
+                                                    : '—'}
                                             </td>
                                             <td className="px-3 py-2">
                                                 {actions(role)}
@@ -388,6 +425,14 @@ export default function RolesIndex({
                                     </p>
                                     <p className="mt-1 text-sm text-muted-foreground">
                                         {scopeLabel(role.scope)}
+                                    </p>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {t('Permissions')}:{' '}
+                                        {role.permission_count ?? 0}
+                                        {' · '}
+                                        {role.scope === 'platform'
+                                            ? `${t('Users')}: ${role.platform_user_count ?? 0}`
+                                            : `${t('Branch assignments')}: ${role.branch_assignment_count ?? 0}`}
                                     </p>
                                     <div className="mt-3">{actions(role)}</div>
                                 </li>
