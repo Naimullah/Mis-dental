@@ -1,5 +1,36 @@
 # P02 global and localized reference translations review
 
+## Current review · 21 December 2026
+
+This update supersedes the earlier data counts and dialog coverage below. The earlier review remains as historical evidence.
+
+| Catalog | Parents | Active translations | Locales per parent |
+| --- | ---: | ---: | ---: |
+| Countries | 249 | 747 | 3 |
+| Currencies | 155 | 465 | 3 |
+| License types | 3 | 9 | 3 |
+| Identity document types | 3 | 9 | 3 |
+| Tax codes | 2 | 6 | 3 |
+
+The workspace SQLite database has 1,236 active translations across en, fa-AF and ps-AF. All five tables passed foreign key checks. Each has a nullable deleted_at column in addition to the 18 requested fields across the five tables. The composite key remains in place when a translation is archived.
+
+### Catalog content
+
+CurrencyCatalogSeeder now runs CurrencyFallbackSeeder. Existing installations can run the targeted repair with `php artisan db:seed --class="Database\Seeders\Reference\CurrencyFallbackSeeder"`. It updates active English placeholders for LSL in Pashto and SVC and ZWG in both Dari and Pashto. Custom values and archived records are preserved. The workspace repair was applied and verified. All 824 non-English names contain Arabic-script text. Native-language review remains open. Optional help and explanation fields were empty and remain optional.
+
+### Verification
+
+- 80 focused PHPUnit tests passed with 1,052 assertions on in-memory SQLite, including migration discovery, repair idempotence, authorization, auditing and fallback.
+- 10 React tests passed. The interaction tests exercise the real form with a simulated router for changed-only submissions, clear-to-remove, failed saves, retained edits, focus and successful close.
+- Headless Edge passed five variants at 360 × 568 RTL and 1280 × 800 LTR. The isolated fixture used simulated validation errors and checked field directions, sizing, retained values, Tab containment and Escape. It did not exercise a live authenticated server.
+- TypeScript reported no errors. The five create migrations and the name check migration were verified against their original Git blobs before staging the moves to database/migrations/reference-data. Include the existing migration directory registration and related moves when integrating the wider project changes.
+
+### Remaining acceptance
+
+A PostgreSQL connection to localhost timed out. PostgreSQL execution remains unverified. Native-language approval and final owner sign-off remain open.
+
+## Historical review
+
 **Platform / System Admin · 1 December 2026**
 
 Reviewed the working tree at `bb9a66b`, including existing local changes. Findings and test results apply to this checkout. `country_locales` is a separate P01 country/language configuration table and is outside this review.

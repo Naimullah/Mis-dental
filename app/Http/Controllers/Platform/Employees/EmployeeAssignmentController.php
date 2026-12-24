@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Platform\Employees;
 use App\Enums\BranchStatus;
 use App\Enums\ClinicStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveEmployeeAssignmentRequest;
 use App\Models\Clinics\Clinic;
 use App\Models\Employees\Employee;
 use App\Models\Permissions\Permission;
@@ -32,6 +33,7 @@ class EmployeeAssignmentController extends Controller
             'branches' => [],
             'positions' => [],
             'canManage' => false,
+            'today' => now()->toDateString(),
         ]);
     }
 
@@ -52,33 +54,27 @@ class EmployeeAssignmentController extends Controller
                 ->map(fn ($branch): array => ['id' => $branch->id, 'name' => $branch->name, 'closed' => $branch->status === BranchStatus::Closed]),
             'positions' => DB::table('positions')->where('clinic_id', $clinic->id)->orderBy('title')->get(['id', 'title', 'is_active']),
             'canManage' => $clinic->status !== ClinicStatus::Closed && $request->user()->can(Permission::MANAGE_EMPLOYEE_ASSIGNMENTS),
+            'today' => now()->toDateString(),
         ]);
     }
 
-    public function store(Request $request, Clinic $clinic, int $employee, EmployeeAssignments $assignments): RedirectResponse
+    public function store(SaveEmployeeAssignmentRequest $request, Clinic $clinic, int $employee, EmployeeAssignments $assignments): RedirectResponse
     {
-        $input = $request->validate([
-            'branch_id' => ['required', 'integer'],
-            'starts_on' => ['required', 'date_format:Y-m-d'],
-            ...$this->changeRules(),
-        ], [], $this->labels());
-        $assignments->create($request->user(), $clinic, $employee, $input);
+        $assignments->create($request->user(), $clinic, $employee, $request->validated());
 
         return back();
     }
 
-    public function update(Request $request, Clinic $clinic, int $employee, int $assignment, EmployeeAssignments $assignments): RedirectResponse
+    public function update(SaveEmployeeAssignmentRequest $request, Clinic $clinic, int $employee, int $assignment, EmployeeAssignments $assignments): RedirectResponse
     {
-        $input = $request->validate(['branch_id' => ['missing'], 'starts_on' => ['missing'], ...$this->changeRules()], [], $this->labels());
-        $assignments->update($request->user(), $clinic, $employee, $assignment, $input);
+        $assignments->update($request->user(), $clinic, $employee, $assignment, $request->validated());
 
         return back();
     }
 
-    public function end(Request $request, Clinic $clinic, int $employee, int $assignment, EmployeeAssignments $assignments): RedirectResponse
+    public function end(SaveEmployeeAssignmentRequest $request, Clinic $clinic, int $employee, int $assignment, EmployeeAssignments $assignments): RedirectResponse
     {
-        $input = $request->validate(['ends_on' => ['required', 'date_format:Y-m-d']], [], $this->labels());
-        $assignments->end($request->user(), $clinic, $employee, $assignment, $input['ends_on']);
+        $assignments->end($request->user(), $clinic, $employee, $assignment, $request->validated('ends_on'));
 
         return back();
     }
@@ -88,23 +84,5 @@ class EmployeeAssignmentController extends Controller
         $assignments->cancel($request->user(), $clinic, $employee, $assignment);
 
         return back();
-    }
-
-    private function changeRules(): array
-    {
-        return [
-            'position_id' => ['required', 'integer'],
-            'ends_on' => ['nullable', 'date_format:Y-m-d'],
-            'is_primary' => ['required', 'boolean'],
-            'status' => ['missing'],
-            'clinic_id' => ['missing'],
-            'employee_id' => ['missing'],
-        ];
-    }
-
-    /** Field names as the forms label them, for validation messages. */
-    private function labels(): array
-    {
-        return ['branch_id' => mb_strtolower(__('Branch')), 'position_id' => mb_strtolower(__('Position')), 'starts_on' => mb_strtolower(__('Starts on')), 'ends_on' => mb_strtolower(__('Ends on')), 'is_primary' => mb_strtolower(__('Primary assignment'))];
     }
 }

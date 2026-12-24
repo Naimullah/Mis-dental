@@ -12,6 +12,7 @@ class ClinicAddressQuery
 {
     public const SORTS = ['created_at', 'address_type', 'country_code', 'locality_name'];
 
+    /** @return array{q: string, type: string, country: string, clinic: int|string, sort: string, dir: 'asc'|'desc', per_page: int} */
     public function filters(Request $request): array
     {
         $search = $request->query('q');
@@ -22,7 +23,7 @@ class ClinicAddressQuery
 
         return [
             'q' => is_string($search) ? mb_substr(trim($search), 0, 120) : '',
-            'type' => is_string($type) ? ClinicAddressType::tryFrom($type)?->value ?? '' : '',
+            'type' => is_string($type) && ($parsedType = ClinicAddressType::tryFrom($type)) !== null ? $parsedType->value : '',
             'country' => is_string($country) && preg_match('/\A[A-Z]{2}\z/', $country) ? $country : '',
             'clinic' => filter_var($request->query('clinic'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: '',
             'sort' => in_array($sort, self::SORTS, true) ? $sort : 'locality_name',
@@ -31,6 +32,10 @@ class ClinicAddressQuery
         ];
     }
 
+    /**
+     * @param  array{q: string, type: string, country: string, clinic: int|string, sort: string, dir: 'asc'|'desc', per_page: int}  $filters
+     * @return LengthAwarePaginator<int, ClinicAddress>
+     */
     public function paginate(array $filters): LengthAwarePaginator
     {
         $query = ClinicAddress::query()->with(['clinic:id,name,status', 'administrativeArea:id,canonical_name']);

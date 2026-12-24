@@ -16,6 +16,7 @@ export type PatientAllergy = {
     severity: Severity;
     status: Status;
     reviewed_at: string | null;
+    needs_review?: boolean;
 };
 
 export type PatientAllergyPage = {
@@ -261,6 +262,7 @@ export default function PatientAllergies({
                                                 <>
                                                     {t("Reviewed")}:{" "}
                                                     <bdi>{row.reviewed_at}</bdi>
+                                                    {row.needs_review && <strong className="ms-2 text-amber-700 dark:text-amber-300">{t("Details need review")}</strong>}
                                                 </>
                                             ) : (
                                                 t("Not reviewed")

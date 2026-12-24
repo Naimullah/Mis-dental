@@ -1,3 +1,4 @@
+import ModuleTable from "@/components/module-table";
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -64,10 +65,7 @@ type Props = {
     options: Options;
     base: string;
     eventsUrl?: string | null;
-    abilities: Record<
-        "create" | "update" | "cancel" | "archive" | "restore" | "reason",
-        boolean
-    >;
+    abilities: Record<"create" | "update" | "cancel" | "archive" | "restore" | "reason", boolean>;
 };
 
 type Editor = { mode: "create" } | { mode: "edit"; appointment: Appointment };
@@ -138,9 +136,7 @@ export default function Appointments({
     const archived = filters.status === "archived";
     const edit = editor?.mode === "edit" ? editor.appointment : null;
     const walkIn = editor?.mode === "create" && form.data.source === "walk_in";
-    const locked =
-        edit !== null &&
-        (edit.status === "arrived" || edit.status === "in_treatment");
+    const locked = edit !== null && (edit.status === "arrived" || edit.status === "in_treatment");
 
     function visit(query: Record<string, string | number | undefined>) {
         router.get(base, query, {
@@ -153,22 +149,18 @@ export default function Appointments({
 
     function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const values = Object.fromEntries(
-            new FormData(event.currentTarget).entries(),
-        ) as Record<string, string>;
-        visit(
-            Object.fromEntries(
-                Object.entries(values).filter(([, value]) => value !== ""),
-            ),
-        );
+        const values = Object.fromEntries(new FormData(event.currentTarget).entries()) as Record<
+            string,
+            string
+        >;
+        visit(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== "")));
     }
 
     async function findPatients(term: string) {
         try {
-            const response = await fetch(
-                `${base}/options?q=${encodeURIComponent(term)}`,
-                { headers: { Accept: "application/json" } },
-            );
+            const response = await fetch(`${base}/options?q=${encodeURIComponent(term)}`, {
+                headers: { Accept: "application/json" },
+            });
             if (response.ok) {
                 setPatients(((await response.json()) as Options).patients);
             }
@@ -189,9 +181,7 @@ export default function Appointments({
                 clinic_service_id: String(a.clinic_service_id),
                 room_id: a.room_id === null ? "" : String(a.room_id),
                 starts_at_local: a.starts_at_local.replace(" ", "T"),
-                duration_minutes: String(
-                    minutesBetween(a.starts_at, a.ends_at),
-                ),
+                duration_minutes: String(minutesBetween(a.starts_at, a.ends_at)),
                 reason: a.reason ?? "",
             });
         } else {
@@ -229,17 +219,12 @@ export default function Appointments({
                     ? {}
                     : {
                           status: data.status,
-                          starts_at_local: data.starts_at_local.replace(
-                              "T",
-                              " ",
-                          ),
+                          starts_at_local: data.starts_at_local.replace("T", " "),
                           ...(data.status === "pending"
                               ? { hold_minutes: data.hold_minutes || null }
                               : {}),
                       }),
-                ...(abilities.reason && data.reason
-                    ? { reason: data.reason }
-                    : {}),
+                ...(abilities.reason && data.reason ? { reason: data.reason } : {}),
             }));
             form.post(base, settings);
         }
@@ -247,23 +232,19 @@ export default function Appointments({
 
     function act(appointment: Appointment, action: Action, note?: string) {
         setError("");
-        router.patch(
-            `${base}/${appointment.id}/${action}`,
-            note ? { note } : {},
-            {
-                preserveScroll: true,
-                onStart: () => setLoading(true),
-                onError: (errors) => setError(Object.values(errors).join(" ")),
-                onHttpException: (response) => {
-                    if (response.status === 403) {
-                        setError(t("You do not have access to this action."));
+        router.patch(`${base}/${appointment.id}/${action}`, note ? { note } : {}, {
+            preserveScroll: true,
+            onStart: () => setLoading(true),
+            onError: (errors) => setError(Object.values(errors).join(" ")),
+            onHttpException: (response) => {
+                if (response.status === 403) {
+                    setError(t("You do not have access to this action."));
 
-                        return false;
-                    }
-                },
-                onFinish: () => setLoading(false),
+                    return false;
+                }
             },
-        );
+            onFinish: () => setLoading(false),
+        });
     }
 
     const field = (name: keyof typeof blank | "starts_at_local") => (
@@ -286,13 +267,8 @@ export default function Appointments({
                 }
                 // Cancel and no-show may carry a private note for the history, only for users who may use the reason.
                 const note =
-                    abilities.reason &&
-                    (action === "cancel" || action === "no-show")
-                        ? (
-                              window.prompt(
-                                  t("Note for the history (optional)"),
-                              ) ?? ""
-                          ).trim()
+                    abilities.reason && (action === "cancel" || action === "no-show")
+                        ? (window.prompt(t("Note for the history (optional)")) ?? "").trim()
                         : "";
                 act(appointment, action, note || undefined);
             }}
@@ -303,16 +279,11 @@ export default function Appointments({
 
     function actions(a: Appointment) {
         if (a.deleted_at) {
-            return abilities.restore
-                ? [button(a, "restore", t("Restore"))]
-                : [];
+            return abilities.restore ? [button(a, "restore", t("Restore"))] : [];
         }
         const list = [];
         const update = abilities.update;
-        if (
-            update &&
-            !["completed", "cancelled", "no_show", "expired"].includes(a.status)
-        ) {
+        if (update && !["completed", "cancelled", "no_show", "expired"].includes(a.status)) {
             list.push(
                 <Button
                     key="edit"
@@ -340,10 +311,7 @@ export default function Appointments({
         if (update && a.status === "in_treatment") {
             list.push(button(a, "complete", t("Complete")));
         }
-        if (
-            abilities.cancel &&
-            ["pending", "confirmed", "arrived"].includes(a.status)
-        ) {
+        if (abilities.cancel && ["pending", "confirmed", "arrived"].includes(a.status)) {
             list.push(
                 button(
                     a,
@@ -353,18 +321,13 @@ export default function Appointments({
                 ),
             );
         }
-        if (
-            abilities.archive &&
-            ["cancelled", "no_show", "expired"].includes(a.status)
-        ) {
+        if (abilities.archive && ["cancelled", "no_show", "expired"].includes(a.status)) {
             list.push(
                 button(
                     a,
                     "archive",
                     t("Archive"),
-                    t(
-                        "Archive this appointment? It can be restored later in the same state.",
-                    ),
+                    t("Archive this appointment? It can be restored later in the same state."),
                 ),
             );
         }
@@ -373,13 +336,9 @@ export default function Appointments({
     }
 
     return (
-        <main
-            className="space-y-5 p-4 md:p-6"
-            dir={direction}
-            aria-busy={loading}
-        >
+        <main className="module-index" dir={direction} aria-busy={loading}>
             <Head title={t("Appointments")} />
-            <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-3">
                 <Heading
                     title={t("Appointments")}
                     description={`${branch.name} · ${branch.time_zone}`}
@@ -420,9 +379,7 @@ export default function Appointments({
                                     dir="auto"
                                     maxLength={80}
                                     placeholder={t("Name or patient number")}
-                                    onChange={(event) =>
-                                        void findPatients(event.target.value)
-                                    }
+                                    onChange={(event) => void findPatients(event.target.value)}
                                 />
                             </label>
                             <label className="grid gap-1">
@@ -431,20 +388,12 @@ export default function Appointments({
                                     className={select}
                                     value={form.data.patient_id}
                                     onChange={(event) =>
-                                        form.setData(
-                                            "patient_id",
-                                            event.target.value,
-                                        )
+                                        form.setData("patient_id", event.target.value)
                                     }
                                 >
-                                    <option value="">
-                                        {t("Select a patient")}
-                                    </option>
+                                    <option value="">{t("Select a patient")}</option>
                                     {patients.map((patient) => (
-                                        <option
-                                            key={patient.id}
-                                            value={patient.id}
-                                        >
+                                        <option key={patient.id} value={patient.id}>
                                             {patient.patient_no} {patient.name}
                                         </option>
                                     ))}
@@ -458,18 +407,11 @@ export default function Appointments({
                                         className={select}
                                         value={form.data.source}
                                         onChange={(event) =>
-                                            form.setData(
-                                                "source",
-                                                event.target.value,
-                                            )
+                                            form.setData("source", event.target.value)
                                         }
                                     >
-                                        <option value="staff">
-                                            {t("Scheduled")}
-                                        </option>
-                                        <option value="walk_in">
-                                            {t("Walk-in (starts now)")}
-                                        </option>
+                                        <option value="staff">{t("Scheduled")}</option>
+                                        <option value="walk_in">{t("Walk-in (starts now)")}</option>
                                     </select>
                                     {field("source")}
                                 </label>
@@ -480,18 +422,11 @@ export default function Appointments({
                                             className={select}
                                             value={form.data.status}
                                             onChange={(event) =>
-                                                form.setData(
-                                                    "status",
-                                                    event.target.value,
-                                                )
+                                                form.setData("status", event.target.value)
                                             }
                                         >
-                                            <option value="confirmed">
-                                                {t("Confirmed")}
-                                            </option>
-                                            <option value="pending">
-                                                {t("Pending hold")}
-                                            </option>
+                                            <option value="confirmed">{t("Confirmed")}</option>
+                                            <option value="pending">{t("Pending hold")}</option>
                                         </select>
                                         {field("status")}
                                     </label>
@@ -506,10 +441,7 @@ export default function Appointments({
                                             max={1440}
                                             value={form.data.hold_minutes}
                                             onChange={(event) =>
-                                                form.setData(
-                                                    "hold_minutes",
-                                                    event.target.value,
-                                                )
+                                                form.setData("hold_minutes", event.target.value)
                                             }
                                         />
                                         {field("hold_minutes")}
@@ -524,9 +456,7 @@ export default function Appointments({
                             className={select}
                             disabled={locked}
                             value={form.data.dentist_id}
-                            onChange={(event) =>
-                                form.setData("dentist_id", event.target.value)
-                            }
+                            onChange={(event) => form.setData("dentist_id", event.target.value)}
                         >
                             <option value="">{t("Select a dentist")}</option>
                             {options.dentists.map((dentist) => (
@@ -544,10 +474,7 @@ export default function Appointments({
                             disabled={locked}
                             value={form.data.clinic_service_id}
                             onChange={(event) =>
-                                form.setData(
-                                    "clinic_service_id",
-                                    event.target.value,
-                                )
+                                form.setData("clinic_service_id", event.target.value)
                             }
                         >
                             <option value="">{t("Select a service")}</option>
@@ -564,9 +491,7 @@ export default function Appointments({
                         <select
                             className={select}
                             value={form.data.room_id}
-                            onChange={(event) =>
-                                form.setData("room_id", event.target.value)
-                            }
+                            onChange={(event) => form.setData("room_id", event.target.value)}
                         >
                             <option value="">{t("No room")}</option>
                             {options.rooms.map((room) => (
@@ -587,10 +512,7 @@ export default function Appointments({
                                     disabled={locked}
                                     value={form.data.starts_at_local}
                                     onChange={(event) =>
-                                        form.setData(
-                                            "starts_at_local",
-                                            event.target.value,
-                                        )
+                                        form.setData("starts_at_local", event.target.value)
                                     }
                                 />
                                 {field("starts_at_local")}
@@ -606,10 +528,7 @@ export default function Appointments({
                                     disabled={locked}
                                     value={form.data.duration_minutes}
                                     onChange={(event) =>
-                                        form.setData(
-                                            "duration_minutes",
-                                            event.target.value,
-                                        )
+                                        form.setData("duration_minutes", event.target.value)
                                     }
                                 />
                                 {field("duration_minutes")}
@@ -625,29 +544,19 @@ export default function Appointments({
                                 maxLength={2000}
                                 rows={3}
                                 value={form.data.reason}
-                                onChange={(event) =>
-                                    form.setData("reason", event.target.value)
-                                }
+                                onChange={(event) => form.setData("reason", event.target.value)}
                             />
                             {field("reason")}
                         </label>
                     )}
                     <InputError
-                        message={
-                            formErrors.request ??
-                            formErrors.status ??
-                            formErrors.branch
-                        }
+                        message={formErrors.request ?? formErrors.status ?? formErrors.branch}
                     />
                     <div className="flex gap-2">
                         <Button type="submit" disabled={form.processing}>
                             {edit ? t("Update") : t("Save")}
                         </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setEditor(null)}
-                        >
+                        <Button type="button" variant="outline" onClick={() => setEditor(null)}>
                             {t("Cancel")}
                         </Button>
                     </div>
@@ -662,19 +571,12 @@ export default function Appointments({
                         dir="auto"
                         maxLength={180}
                         defaultValue={filters.q ?? ""}
-                        placeholder={t(
-                            "Search by patient, dentist or appointment number",
-                        )}
+                        placeholder={t("Search by patient, dentist or appointment number")}
                     />
                 </label>
                 <label className="grid gap-1">
                     {t("Date")}
-                    <Input
-                        name="date"
-                        type="date"
-                        dir="ltr"
-                        defaultValue={filters.date ?? ""}
-                    />
+                    <Input name="date" type="date" dir="ltr" defaultValue={filters.date ?? ""} />
                 </label>
                 <label className="grid gap-1">
                     {t("Dentist")}
@@ -693,19 +595,13 @@ export default function Appointments({
                 </label>
                 <label className="grid gap-1">
                     {t("Status")}
-                    <select
-                        className={select}
-                        name="status"
-                        defaultValue={filters.status ?? "all"}
-                    >
+                    <select className={select} name="status" defaultValue={filters.status ?? "all"}>
                         <option value="all">{t("All unarchived")}</option>
-                        {(Object.keys(STATUS_LABEL) as Status[]).map(
-                            (status) => (
-                                <option key={status} value={status}>
-                                    {t(STATUS_LABEL[status])}
-                                </option>
-                            ),
-                        )}
+                        {(Object.keys(STATUS_LABEL) as Status[]).map((status) => (
+                            <option key={status} value={status}>
+                                {t(STATUS_LABEL[status])}
+                            </option>
+                        ))}
                         <option value="archived">{t("Archived")}</option>
                     </select>
                 </label>
@@ -725,22 +621,14 @@ export default function Appointments({
                 </label>
                 <label className="grid gap-1">
                     {t("Order")}
-                    <select
-                        className={select}
-                        name="dir"
-                        defaultValue={filters.dir ?? "asc"}
-                    >
+                    <select className={select} name="dir" defaultValue={filters.dir ?? "asc"}>
                         <option value="asc">{t("Ascending")}</option>
                         <option value="desc">{t("Descending")}</option>
                     </select>
                 </label>
                 <label className="grid gap-1">
                     {t("Rows per page")}
-                    <select
-                        className={select}
-                        name="per_page"
-                        defaultValue={appointments.per_page}
-                    >
+                    <select className={select} name="per_page" defaultValue={appointments.per_page}>
                         {[10, 25, 50, 100].map((n) => (
                             <option key={n}>{n}</option>
                         ))}
@@ -767,23 +655,21 @@ export default function Appointments({
                     {t("No appointments found.")}
                 </p>
             ) : (
-                <ul className="divide-y rounded-xl border" aria-live="polite">
+                <ModuleTable headings={[t("Patient"), t("Appointment"), t("Status"), t("Actions")]}>
                     {appointments.data.map((a) => (
-                        <li
-                            key={a.id}
-                            className="flex flex-wrap items-center justify-between gap-3 p-4"
-                        >
-                            <span className="space-y-1">
+                        <tr key={a.id}>
+                            <td>
                                 <b className="block" dir="auto">
                                     <bdi>{a.patient_name}</bdi>{" "}
                                     <bdi dir="ltr">({a.patient_no})</bdi>
                                 </b>
+                            </td>
+                            <td>
                                 <span className="block text-sm">
                                     <bdi dir="ltr">
                                         {a.starts_at_local}–{a.ends_at_local}
                                     </bdi>{" "}
-                                    · <bdi>{a.dentist_name}</bdi> ·{" "}
-                                    <bdi>{a.service_name}</bdi>
+                                    · <bdi>{a.dentist_name}</bdi> · <bdi>{a.service_name}</bdi>
                                     {a.room_code && (
                                         <>
                                             {" "}
@@ -791,13 +677,14 @@ export default function Appointments({
                                         </>
                                     )}
                                 </span>
+                            </td>
+                            <td>
                                 <span className="block text-sm text-muted-foreground">
                                     <bdi dir="ltr">{a.appointment_no}</bdi> ·{" "}
                                     {a.deleted_at
                                         ? `${t("Archived")} (${t(STATUS_LABEL[a.status])})`
                                         : t(STATUS_LABEL[a.status])}
-                                    {a.source === "walk_in" &&
-                                        ` · ${t("Walk-in")}`}
+                                    {a.source === "walk_in" && ` · ${t("Walk-in")}`}
                                     {a.status === "pending" && a.lapsed && (
                                         <> · {t("The hold has lapsed")}</>
                                     )}
@@ -807,21 +694,23 @@ export default function Appointments({
                                         {t("Reason")}: {a.reason}
                                     </span>
                                 )}
-                            </span>
-                            <span className="flex flex-wrap gap-2">
-                                {actions(a)}
-                                {eventsUrl && (
-                                    <Link
-                                        href={`${eventsUrl}?appointment_id=${a.id}`}
-                                        className="self-center text-sm underline underline-offset-4"
-                                    >
-                                        {t("History")}
-                                    </Link>
-                                )}
-                            </span>
-                        </li>
+                            </td>
+                            <td>
+                                <span className="flex flex-wrap gap-2">
+                                    {actions(a)}
+                                    {eventsUrl && (
+                                        <Link
+                                            href={`${eventsUrl}?appointment_id=${a.id}`}
+                                            className="self-center text-sm underline underline-offset-4"
+                                        >
+                                            {t("History")}
+                                        </Link>
+                                    )}
+                                </span>
+                            </td>
+                        </tr>
                     ))}
-                </ul>
+                </ModuleTable>
             )}
             {archived && appointments.data.length > 0 && (
                 <p className="text-sm text-muted-foreground">
@@ -829,9 +718,10 @@ export default function Appointments({
                 </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-4">
                 <Button
-                    variant="outline"
+                    variant="link"
+                    className="px-0 text-base font-normal"
                     disabled={loading || appointments.current_page <= 1}
                     onClick={() =>
                         visit({
@@ -849,11 +739,9 @@ export default function Appointments({
                     })}
                 </span>
                 <Button
-                    variant="outline"
-                    disabled={
-                        loading ||
-                        appointments.current_page >= appointments.last_page
-                    }
+                    variant="link"
+                    className="px-0 text-base font-normal"
+                    disabled={loading || appointments.current_page >= appointments.last_page}
                     onClick={() =>
                         visit({
                             ...filters,

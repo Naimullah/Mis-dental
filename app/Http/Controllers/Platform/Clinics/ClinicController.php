@@ -81,7 +81,6 @@ class ClinicController extends Controller
             'canViewAnnouncements' => $request->user()->can(Permission::VIEW_ANNOUNCEMENTS),
             'canViewCrossBorderApprovals' => $request->user()->can(Permission::VIEW_CROSS_BORDER_APPROVALS),
             'canViewSubscriptions' => $request->user()->can(Permission::VIEW_CLINIC_SUBSCRIPTIONS),
-            'canViewUiTranslations' => $request->user()->can(Permission::VIEW_CLINIC_UI_TRANSLATIONS),
             'canViewSupportedLocales' => $request->user()->can(Permission::VIEW_CLINIC_SUPPORTED_LOCALES),
             'canTranslate' => $canTranslate,
             'translationLocales' => $canTranslate

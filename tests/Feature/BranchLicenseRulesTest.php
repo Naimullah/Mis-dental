@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Branches\BranchLicense;
-use App\Models\Clinics\Clinic;
 use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
 use App\Models\Users\User;
 use App\Services\Clinics\BranchLicenseService;
 use App\Services\Clinics\BranchService;
@@ -108,6 +108,7 @@ class BranchLicenseRulesTest extends TestCase
             'license_type_id' => $this->type, 'license_number' => 'X', 'issuing_authority' => 'A', 'issued_on' => '2025-01-01',
         ])->assertUnprocessable()->assertJsonValidationErrors('license_type_id');
         $this->get("/platform/tenants/clinics/50/branches/{$bare}/licenses")->assertOk()->assertInertia(fn (Assert $page) => $page->has('types', 0));
-        $this->delete("{$this->url}/1")->assertStatus(405);
+        $this->delete("{$this->url}/1")->assertRedirect();
+        $this->assertSoftDeleted('branch_licenses', ['id' => 1]);
     }
 }

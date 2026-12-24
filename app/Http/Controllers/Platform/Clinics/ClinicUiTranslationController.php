@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Platform\Clinics;
 
-use App\Enums\ClinicStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ClinicUiTranslationLifecycleRequest;
 use App\Http\Requests\ReviewClinicUiTranslationRequest;
 use App\Http\Requests\SaveClinicUiTranslationRequest;
 use App\Models\Clinics\Clinic;
-use App\Models\Permissions\Permission;
+use App\Policies\ClinicUiTranslationOverridePolicy;
 use App\Services\Clinics\ClinicUiTranslationOverrides;
 use App\Services\Clinics\ClinicUiTranslationQuery;
 use Illuminate\Http\RedirectResponse;
@@ -17,27 +17,47 @@ use Inertia\Response;
 
 class ClinicUiTranslationController extends Controller
 {
+    public function __construct(private readonly ClinicUiTranslationOverridePolicy $policy) {}
+
     public function index(Request $request, Clinic $clinic, ClinicUiTranslationQuery $query): Response
     {
+        $can = $this->policy->abilities($request->user(), $clinic);
+        abort_unless($can['view'], 403);
         $filters = $query->filters($request);
-        $open = $clinic->status !== ClinicStatus::Closed;
 
         return Inertia::render('platform/tenants/clinics/ui-translations/index', [
             'clinic' => $clinic->only(['id', 'name']),
-            'clinicUiTranslationsUrl' => route('platform.tenants.clinics.ui-translations.index', $clinic, false),
+            'clinicUiTranslationsUrl' => route('clinic.ui-translations.index', $clinic, false),
             'filters' => $filters,
-            'overrides' => $query->paginate($clinic, $filters),
+            'overrides' => $query->paginate($request->user(), $clinic, $filters),
             'catalog' => config('clinic_ui_translations'),
             'eligibleLocales' => $clinic->supportedLocales()->wherePivot('is_enabled', true)
                 ->where('locales.is_active', true)->orderBy('locales.code')->pluck('locales.code'),
-            'canEdit' => $open && $request->user()->can(Permission::EDIT_CLINIC_UI_TRANSLATIONS),
-            'canReview' => $open && $request->user()->can(Permission::REVIEW_CLINIC_UI_TRANSLATIONS),
+            'canCreate' => $can['create'],
+            'canEdit' => $can['update'],
+            'canReview' => $can['review'],
+            'canDelete' => $can['delete'],
+            'canRestore' => $can['restore'],
         ]);
     }
 
-    public function update(SaveClinicUiTranslationRequest $request, Clinic $clinic, ClinicUiTranslationOverrides $service): RedirectResponse
+    public function save(SaveClinicUiTranslationRequest $request, Clinic $clinic, ClinicUiTranslationOverrides $service, ?int $override = null): RedirectResponse
     {
-        $service->save($request->user(), $clinic, $request->validated());
+        $service->save($request->user(), $clinic, $request->validated(), $override, $request->routeIs('platform.tenants.clinics.ui-translations.update'));
+
+        return back();
+    }
+
+    public function destroy(ClinicUiTranslationLifecycleRequest $request, Clinic $clinic, int $override, ClinicUiTranslationOverrides $service): RedirectResponse
+    {
+        $service->archive($request->user(), $clinic, $override, $request->validated('version'));
+
+        return back();
+    }
+
+    public function restore(ClinicUiTranslationLifecycleRequest $request, Clinic $clinic, int $override, ClinicUiTranslationOverrides $service): RedirectResponse
+    {
+        $service->restore($request->user(), $clinic, $override, $request->validated('version'));
 
         return back();
     }

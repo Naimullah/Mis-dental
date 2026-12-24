@@ -104,7 +104,7 @@ class PublicHolidayExporter
                 'date' => $holiday->holiday_date->format('Y-m-d'),
                 'name' => $holiday->name,
                 'area' => $holiday->administrativeArea->canonical_name ?? (string) __('Nationwide'),
-                'status' => (string) ($holiday->status === 'active' ? __('Active') : __('Inactive')),
+                'status' => $holiday->status->label(),
             ];
         }
 

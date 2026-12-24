@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Branches\BranchSetting;
+use App\Models\Documents\DocumentTemplate;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Permissions\PermissionCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -130,26 +132,79 @@ class BranchSettingsTest extends TestCase
 
     public function test_existing_template_reference_survives_catalog_upgrade(): void
     {
-        $migration = require database_path('migrations/2026_11_29_140000_harden_branch_settings_and_document_templates.php');
+        $migration = require database_path('migrations/clinics/2026_11_29_140000_harden_branch_settings_and_document_templates.php');
+        // Later migrations add columns and triggers on top, so they are rolled back first, as a real rollback would.
+        $later = array_map(fn (string $name) => require database_path('migrations/clinics/'.$name.'.php'), [
+            '2026_12_23_200000_restrict_branch_print_templates', '2026_12_23_190000_extend_document_templates',
+        ]);
+        foreach ($later as $newer) {
+            $newer->down();
+        }
         $migration->down();
         $id = DB::table('document_templates')->insertGetId(['clinic_id' => 50, 'name' => 'Existing template']);
         DB::table('branch_settings')->insert(['clinic_id' => 50, 'branch_id' => $this->branch, 'print_template_id' => $id]);
         $migration->up();
+        foreach (array_reverse($later) as $newer) {
+            $newer->up();
+        }
 
         $this->assertDatabaseHas('document_templates', ['id' => $id, 'code' => 'legacy-'.$id, 'is_active' => true]);
         $this->assertDatabaseHas('branch_settings', ['branch_id' => $this->branch, 'print_template_id' => $id]);
     }
 
-    private function rejects(callable $operation): void
+    public function test_valid_create_and_update_are_audited_with_the_changed_settings(): void
+    {
+        $this->actingAs($this->owner)->put($this->url, $this->overrides(['booking_buffer_minutes' => 10]))->assertSessionHasNoErrors();
+        $this->put($this->url, $this->overrides(['booking_buffer_minutes' => 15, 'online_booking_enabled' => false]))->assertSessionHasNoErrors();
+
+        $logs = DB::table('audit_logs')->where('action', 'branch.settings_updated')->where('clinic_id', 50)->orderBy('id')->pluck('id');
+        $this->assertCount(2, $logs);
+        $changes = DB::table('audit_log_changes')->where('audit_log_id', $logs->last())->orderBy('field')
+            ->get(['field', 'old_value', 'new_value'])->map(fn ($row): array => array_values((array) $row))->all();
+        $this->assertSame([['booking_buffer_minutes', '10', '15'], ['online_booking_enabled', null, 'false']], $changes);
+    }
+
+    public function test_a_branch_cannot_use_another_branchs_template(): void
+    {
+        $other = DB::table('clinic_branches')->insertGetId(['clinic_id' => 50, 'code' => 'SECOND', 'name' => 'Second']);
+        $theirs = DocumentTemplate::factory()->create(['clinic_id' => 50, 'branch_id' => $other, 'title' => 'Theirs'])->id;
+        $mine = DocumentTemplate::factory()->create(['clinic_id' => 50, 'branch_id' => $this->branch, 'title' => 'Mine'])->id;
+        $shared = DocumentTemplate::factory()->create(['clinic_id' => 50, 'title' => 'Shared'])->id;
+        $this->actingAs($this->owner)->get($this->url)->assertInertia(fn (Assert $page) => $page
+            ->where('templates', fn (Collection $templates) => $templates->pluck('id')->sort()->values()->all() === [$mine, $shared]));
+        $this->put($this->url, $this->overrides(['print_template_id' => $theirs]))->assertSessionHasErrors('print_template_id');
+        $this->rejects(fn () => DB::table('branch_settings')->insert(['clinic_id' => 50, 'branch_id' => $this->branch, 'print_template_id' => $theirs]));
+        $this->put($this->url, $this->overrides(['print_template_id' => $mine]))->assertSessionHasNoErrors();
+        $this->rejects(fn () => DB::table('branch_settings')->where('branch_id', $this->branch)->update(['print_template_id' => $theirs]));
+        $this->assertDatabaseHas('branch_settings', ['branch_id' => $this->branch, 'print_template_id' => $mine]);
+    }
+
+    public function test_another_clinic_and_an_unauthorised_user_cannot_read_or_change_a_row(): void
+    {
+        BranchSetting::factory()->create(['clinic_id' => 50, 'branch_id' => $this->branch, 'invoice_due_days' => 7]);
+        $wrongClinic = str_replace('clinics/50', 'clinics/51', $this->url);
+        $this->actingAs($this->owner)->get($wrongClinic)->assertNotFound();
+        $this->put($wrongClinic, $this->overrides())->assertNotFound();
+        $this->actingAs(User::factory()->create(['scope' => 'clinic']))->get($this->url)->assertForbidden();
+        $this->put($this->url, $this->overrides())->assertForbidden();
+        $this->assertDatabaseHas('branch_settings', ['branch_id' => $this->branch, 'invoice_due_days' => 7]);
+    }
+
+    /** @param \Closure(): mixed $operation */
+    private function rejects(\Closure $operation): void
     {
         try {
             DB::transaction($operation);
             $this->fail('The database accepted an invalid branch setting.');
         } catch (QueryException) {
-            $this->assertTrue(true);
+            $this->addToAssertionCount(1);
         }
     }
 
+    /**
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
     private function overrides(array $changes = []): array
     {
         return array_replace(array_fill_keys(BranchSetting::OVERRIDES, null), $changes);

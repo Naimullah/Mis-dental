@@ -13,17 +13,11 @@ final class ClinicDashboardController extends Controller
 {
     public function clinic(Request $request, Clinic $clinic): Response
     {
-        return Inertia::render('dashboard', [
-            'clinicContext' => $clinic->only(['id', 'code', 'name']),
-            'branchContext' => null,
-        ]);
+        return Inertia::render('dashboard');
     }
 
     public function branch(Request $request, Clinic $clinic, ClinicBranch $branch): Response
     {
-        return Inertia::render('dashboard', [
-            'clinicContext' => $clinic->only(['id', 'code', 'name']),
-            'branchContext' => $branch->only(['id', 'code', 'name']),
-        ]);
+        return Inertia::render('dashboard');
     }
 }

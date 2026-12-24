@@ -28,8 +28,14 @@ class AuditRefusedTranslationWrites
         $response = $next($request);
 
         $entity = self::ENTITIES[$request->route()?->getName() ?? ''] ?? null;
+        $embedded = $request->has('translations') && $request->routeIs(
+            'platform.master-data.identity-document-types.store', 'platform.master-data.identity-document-types.update',
+        );
+        if ($embedded) {
+            $entity = 'identity_document_type_translation';
+        }
         if ($entity !== null && $response->getStatusCode() === 403 && $request->user() !== null) {
-            $parent = array_values($request->route()->parameters())[0] ?? null;
+            $parent = array_values($request->route()->parameters())[0] ?? ($embedded ? 'new' : null);
             $id = $parent instanceof Model ? $parent->getKey() : $parent;
             if (is_scalar($id) && (string) $id !== '') {
                 app(MasterDataAudit::class)->refused($entity, (string) $id);

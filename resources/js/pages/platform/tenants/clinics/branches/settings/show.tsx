@@ -1,10 +1,10 @@
-import { Head, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { useTrans } from '@/lib/i18n';
+import { Head, useForm } from "@inertiajs/react";
+import type { FormEvent } from "react";
+import Heading from "@/components/heading";
+import InputError from "@/components/input-error";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useTrans } from "@/lib/i18n";
 
 type Settings = {
     booking_buffer_minutes: number | null;
@@ -15,7 +15,7 @@ type Settings = {
     print_template_id: number | null;
 };
 
-const controlClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
+const controlClass = "h-9 w-full rounded-md border bg-background px-3 text-sm";
 
 export default function BranchSettings({
     clinic,
@@ -39,12 +39,12 @@ export default function BranchSettings({
     const { t, direction } = useTrans();
     const form = useForm<Settings & { status?: never }>(overrides);
 
-    const templateForm = useForm({ name: '', code: '' });
+    const templateForm = useForm({ name: "", code: "" });
 
     function createTemplate(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        templateForm.post(branchSettingsUrl + '/templates', {
-            errorBag: 'template',
+        templateForm.post(branchSettingsUrl + "/templates", {
+            errorBag: "template",
             preserveScroll: true,
             onSuccess: () => templateForm.reset(),
         });
@@ -59,9 +59,9 @@ export default function BranchSettings({
     }
 
     function format(value: Settings[keyof Settings]) {
-        if (value === null) return t('No default configured');
-        if (typeof value === 'boolean')
-            return value ? t('Enabled') : t('Disabled');
+        if (value === null) return t("No default configured");
+        if (typeof value === "boolean")
+            return value ? t("Enabled") : t("Disabled");
         return String(value);
     }
 
@@ -77,10 +77,10 @@ export default function BranchSettings({
                 </label>
                 {control}
                 <p
-                    id={name + '-default'}
+                    id={name + "-default"}
                     className="text-sm text-muted-foreground"
                 >
-                    {t('Inherited value')} <bdi>{format(inherited[name])}</bdi>
+                    {t("Inherited value")} <bdi>{format(inherited[name])}</bdi>
                 </p>
                 <InputError message={form.errors[name]} />
             </div>
@@ -88,7 +88,7 @@ export default function BranchSettings({
     }
 
     function numeric(
-        name: 'booking_buffer_minutes' | 'invoice_due_days',
+        name: "booking_buffer_minutes" | "invoice_due_days",
         label: string,
         max: number,
     ) {
@@ -100,13 +100,13 @@ export default function BranchSettings({
                 type="number"
                 min={0}
                 max={max}
-                placeholder={t('Inherit')}
-                aria-describedby={name + '-default'}
-                value={form.data[name] ?? ''}
+                placeholder={t("Inherit")}
+                aria-describedby={name + "-default"}
+                value={form.data[name] ?? ""}
                 onChange={(event) =>
                     form.setData(
                         name,
-                        event.target.value === ''
+                        event.target.value === ""
                             ? null
                             : Number(event.target.value),
                     )
@@ -116,7 +116,7 @@ export default function BranchSettings({
     }
 
     function toggle(
-        name: 'online_booking_enabled' | 'room_conflict_checks',
+        name: "online_booking_enabled" | "room_conflict_checks",
         label: string,
     ) {
         const value = form.data[name];
@@ -126,59 +126,64 @@ export default function BranchSettings({
             <select
                 id={name}
                 className={controlClass}
-                aria-describedby={name + '-default'}
-                value={value === null ? '' : String(value)}
+                aria-describedby={name + "-default"}
+                value={value === null ? "" : String(value)}
                 onChange={(event) =>
                     form.setData(
                         name,
-                        event.target.value === ''
+                        event.target.value === ""
                             ? null
-                            : event.target.value === 'true',
+                            : event.target.value === "true",
                     )
                 }
             >
-                <option value="">{t('Inherit')}</option>
-                <option value="true">{t('Enabled')}</option>
-                <option value="false">{t('Disabled')}</option>
+                <option value="">{t("Inherit")}</option>
+                <option value="true">{t("Enabled")}</option>
+                <option value="false">{t("Disabled")}</option>
             </select>,
         );
     }
 
     return (
         <section dir={direction} className="space-y-5 p-4 md:p-6">
-            <Head title={t('Branch settings')} />
+            <Head title={t("Branch settings")} />
             <Heading
-                title={t('Branch settings')}
-                description={clinic.name + ' / ' + branch.name}
+                title={t("Branch settings")}
+                description={clinic.name + " / " + branch.name}
             />
+            {!canManage && (
+                <p role="note" className="text-sm text-muted-foreground">
+                    {t("You can view these settings but cannot change them.")}
+                </p>
+            )}
             <form onSubmit={submit} className="max-w-xl space-y-4">
                 <fieldset
                     disabled={!canManage || form.processing}
                     className="space-y-4"
                 >
                     {numeric(
-                        'booking_buffer_minutes',
-                        'Booking buffer (minutes)',
+                        "booking_buffer_minutes",
+                        "Booking buffer (minutes)",
                         120,
                     )}
-                    {toggle('online_booking_enabled', 'Online booking')}
-                    {toggle('room_conflict_checks', 'Room conflict checks')}
+                    {toggle("online_booking_enabled", "Online booking")}
+                    {toggle("room_conflict_checks", "Room conflict checks")}
                     {field(
-                        'local_calendar_code',
-                        'Local calendar',
+                        "local_calendar_code",
+                        "Local calendar",
                         <select
                             id="local_calendar_code"
                             className={controlClass}
                             aria-describedby="local_calendar_code-default"
-                            value={form.data.local_calendar_code ?? ''}
+                            value={form.data.local_calendar_code ?? ""}
                             onChange={(event) =>
                                 form.setData(
-                                    'local_calendar_code',
+                                    "local_calendar_code",
                                     event.target.value || null,
                                 )
                             }
                         >
-                            <option value="">{t('Inherit')}</option>
+                            <option value="">{t("Inherit")}</option>
                             {calendars.map((code) => (
                                 <option key={code} value={code}>
                                     {code}
@@ -186,30 +191,30 @@ export default function BranchSettings({
                             ))}
                         </select>,
                     )}
-                    {numeric('invoice_due_days', 'Invoice due days', 365)}
+                    {numeric("invoice_due_days", "Invoice due days", 365)}
                     {field(
-                        'print_template_id',
-                        'Print template',
+                        "print_template_id",
+                        "Print template",
                         <select
                             id="print_template_id"
                             className={controlClass}
                             aria-describedby="print_template_id-default"
-                            value={form.data.print_template_id ?? ''}
+                            value={form.data.print_template_id ?? ""}
                             onChange={(event) =>
                                 form.setData(
-                                    'print_template_id',
+                                    "print_template_id",
                                     event.target.value
                                         ? Number(event.target.value)
                                         : null,
                                 )
                             }
                         >
-                            <option value="">{t('Inherit')}</option>
+                            <option value="">{t("Inherit")}</option>
                             {templates.map((template) => (
                                 <option key={template.id} value={template.id}>
                                     {template.name} ({template.code})
                                     {!template.is_active &&
-                                        ' · ' + t('Disabled')}
+                                        " · " + t("Disabled")}
                                 </option>
                             ))}
                         </select>,
@@ -218,20 +223,20 @@ export default function BranchSettings({
                 <InputError message={form.errors.status} />
                 {canManage && (
                     <Button disabled={form.processing || !form.isDirty}>
-                        {t('Save')}
+                        {t("Save")}
                     </Button>
                 )}
-                {form.recentlySuccessful && <p role="status">{t('Saved.')}</p>}
+                {form.recentlySuccessful && <p role="status">{t("Saved.")}</p>}
             </form>
             {canManage && (
                 <details className="max-w-xl rounded-md border p-4">
                     <summary className="cursor-pointer font-medium">
-                        {t('Add print template')}
+                        {t("Add print template")}
                     </summary>
                     <form onSubmit={createTemplate} className="mt-4 space-y-3">
                         <div>
                             <label htmlFor="template-name">
-                                {t('Template name')}
+                                {t("Template name")}
                             </label>
                             <Input
                                 id="template-name"
@@ -240,7 +245,7 @@ export default function BranchSettings({
                                 value={templateForm.data.name}
                                 onChange={(event) =>
                                     templateForm.setData(
-                                        'name',
+                                        "name",
                                         event.target.value,
                                     )
                                 }
@@ -249,7 +254,7 @@ export default function BranchSettings({
                         </div>
                         <div>
                             <label htmlFor="template-code">
-                                {t('Template code')}
+                                {t("Template code")}
                             </label>
                             <Input
                                 id="template-code"
@@ -261,7 +266,7 @@ export default function BranchSettings({
                                 value={templateForm.data.code}
                                 onChange={(event) =>
                                     templateForm.setData(
-                                        'code',
+                                        "code",
                                         event.target.value,
                                     )
                                 }
@@ -271,16 +276,16 @@ export default function BranchSettings({
                                 className="text-sm text-muted-foreground"
                             >
                                 {t(
-                                    'Use lowercase letters, digits, and hyphens.',
+                                    "Use lowercase letters, digits, and hyphens.",
                                 )}
                             </p>
                             <InputError message={templateForm.errors.code} />
                         </div>
                         <Button disabled={templateForm.processing}>
-                            {t('Add print template')}
+                            {t("Add print template")}
                         </Button>
                         {templateForm.recentlySuccessful && (
-                            <p role="status">{t('Saved.')}</p>
+                            <p role="status">{t("Saved.")}</p>
                         )}
                     </form>
                 </details>

@@ -1,3 +1,4 @@
+import ModuleTable from "@/components/module-table";
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -103,32 +104,22 @@ export default function AppointmentEvents({
 
     function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const values = Object.fromEntries(
-            new FormData(event.currentTarget).entries(),
-        ) as Record<string, string>;
-        visit(
-            Object.fromEntries(
-                Object.entries(values).filter(([, value]) => value !== ""),
-            ),
-        );
+        const values = Object.fromEntries(new FormData(event.currentTarget).entries()) as Record<
+            string,
+            string
+        >;
+        visit(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== "")));
     }
 
     return (
-        <main
-            className="space-y-5 p-4 md:p-6"
-            dir={direction}
-            aria-busy={loading}
-        >
+        <main className="module-index" dir={direction} aria-busy={loading}>
             <Head title={t("Appointment history")} />
-            <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-3">
                 <Heading
                     title={t("Appointment history")}
                     description={`${branch.name} · ${branch.time_zone}`}
                 />
-                <Link
-                    href={appointmentsUrl}
-                    className="text-sm underline underline-offset-4"
-                >
+                <Link href={appointmentsUrl} className="text-sm underline underline-offset-4">
                     {t("Back to appointments")}
                 </Link>
             </div>
@@ -144,26 +135,18 @@ export default function AppointmentEvents({
                         dir="auto"
                         maxLength={180}
                         defaultValue={filters.q ?? ""}
-                        placeholder={t(
-                            "Search by appointment number or patient",
-                        )}
+                        placeholder={t("Search by appointment number or patient")}
                     />
                 </label>
                 <label className="grid gap-1">
                     {t("Status")}
-                    <select
-                        className={select}
-                        name="status"
-                        defaultValue={filters.status ?? ""}
-                    >
+                    <select className={select} name="status" defaultValue={filters.status ?? ""}>
                         <option value="">{t("All statuses")}</option>
-                        {(Object.keys(STATUS_LABEL) as Status[]).map(
-                            (status) => (
-                                <option key={status} value={status}>
-                                    {label(status)}
-                                </option>
-                            ),
-                        )}
+                        {(Object.keys(STATUS_LABEL) as Status[]).map((status) => (
+                            <option key={status} value={status}>
+                                {label(status)}
+                            </option>
+                        ))}
                     </select>
                 </label>
                 <label className="grid gap-1">
@@ -183,28 +166,14 @@ export default function AppointmentEvents({
                 </label>
                 <label className="grid gap-1">
                     {t("From")}
-                    <Input
-                        name="from"
-                        type="date"
-                        dir="ltr"
-                        defaultValue={filters.from ?? ""}
-                    />
+                    <Input name="from" type="date" dir="ltr" defaultValue={filters.from ?? ""} />
                 </label>
                 <label className="grid gap-1">
                     {t("To")}
-                    <Input
-                        name="to"
-                        type="date"
-                        dir="ltr"
-                        defaultValue={filters.to ?? ""}
-                    />
+                    <Input name="to" type="date" dir="ltr" defaultValue={filters.to ?? ""} />
                 </label>
                 {filters.appointment_id !== undefined && (
-                    <input
-                        type="hidden"
-                        name="appointment_id"
-                        value={filters.appointment_id}
-                    />
+                    <input type="hidden" name="appointment_id" value={filters.appointment_id} />
                 )}
                 <label className="grid gap-1">
                     {t("Sort by")}
@@ -221,22 +190,14 @@ export default function AppointmentEvents({
                 </label>
                 <label className="grid gap-1">
                     {t("Order")}
-                    <select
-                        className={select}
-                        name="dir"
-                        defaultValue={filters.dir ?? "desc"}
-                    >
+                    <select className={select} name="dir" defaultValue={filters.dir ?? "desc"}>
                         <option value="desc">{t("Newest first")}</option>
                         <option value="asc">{t("Oldest first")}</option>
                     </select>
                 </label>
                 <label className="grid gap-1">
                     {t("Rows per page")}
-                    <select
-                        className={select}
-                        name="per_page"
-                        defaultValue={events.per_page}
-                    >
+                    <select className={select} name="per_page" defaultValue={events.per_page}>
                         {[10, 25, 50, 100].map((n) => (
                             <option key={n}>{n}</option>
                         ))}
@@ -272,51 +233,54 @@ export default function AppointmentEvents({
             <InputError message={error} />
 
             {!loading && events.data.length === 0 ? (
-                <p className="p-8 text-center text-muted-foreground">
-                    {t("No history found.")}
-                </p>
+                <p className="p-8 text-center text-muted-foreground">{t("No history found.")}</p>
             ) : (
-                <ol className="divide-y rounded-xl border" aria-live="polite">
+                <ModuleTable headings={[t("Patient"), t("Appointment"), t("Recorded at")]}>
                     {events.data.map((item) => (
-                        <li key={item.id} className="space-y-1 p-4">
-                            <b className="block" dir="auto">
-                                <bdi>{item.patient_name}</bdi>{" "}
-                                <bdi dir="ltr">({item.patient_no})</bdi>
-                            </b>
-                            <span className="block text-sm">
-                                <bdi dir="ltr">{item.appointment_no}</bdi> ·{" "}
-                                {item.previous_status === null
-                                    ? t("Booked as :status", {
-                                          status: label(item.new_status),
-                                      })
-                                    : t(":from → :to", {
-                                          from: label(item.previous_status),
-                                          to: label(item.new_status),
-                                      })}
-                            </span>
-                            <span className="block text-sm text-muted-foreground">
-                                <bdi dir="ltr">{item.occurred_at_local}</bdi> ·{" "}
-                                {t("Recorded by :name", {
-                                    name: item.actor_name,
-                                })}
-                            </span>
-                            {abilities.note && item.note && (
-                                <span className="block text-sm" dir="auto">
-                                    {t("Note")}: {item.note}
+                        <tr key={item.id}>
+                            <td>
+                                <b className="block" dir="auto">
+                                    <bdi>{item.patient_name}</bdi>{" "}
+                                    <bdi dir="ltr">({item.patient_no})</bdi>
+                                </b>
+                            </td>
+                            <td>
+                                <span className="block text-sm">
+                                    <bdi dir="ltr">{item.appointment_no}</bdi> ·{" "}
+                                    {item.previous_status === null
+                                        ? t("Booked as :status", {
+                                              status: label(item.new_status),
+                                          })
+                                        : t(":from → :to", {
+                                              from: label(item.previous_status),
+                                              to: label(item.new_status),
+                                          })}
                                 </span>
-                            )}
-                        </li>
+                            </td>
+                            <td>
+                                <span className="block text-sm text-muted-foreground">
+                                    <bdi dir="ltr">{item.occurred_at_local}</bdi> ·{" "}
+                                    {t("Recorded by :name", {
+                                        name: item.actor_name,
+                                    })}
+                                </span>
+                                {abilities.note && item.note && (
+                                    <span className="block text-sm" dir="auto">
+                                        {t("Note")}: {item.note}
+                                    </span>
+                                )}
+                            </td>
+                        </tr>
                     ))}
-                </ol>
+                </ModuleTable>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-4">
                 <Button
-                    variant="outline"
+                    variant="link"
+                    className="px-0 text-base font-normal"
                     disabled={loading || events.current_page <= 1}
-                    onClick={() =>
-                        visit({ ...filters, page: events.current_page - 1 })
-                    }
+                    onClick={() => visit({ ...filters, page: events.current_page - 1 })}
                 >
                     {t("Previous")}
                 </Button>
@@ -327,13 +291,10 @@ export default function AppointmentEvents({
                     })}
                 </span>
                 <Button
-                    variant="outline"
-                    disabled={
-                        loading || events.current_page >= events.last_page
-                    }
-                    onClick={() =>
-                        visit({ ...filters, page: events.current_page + 1 })
-                    }
+                    variant="link"
+                    className="px-0 text-base font-normal"
+                    disabled={loading || events.current_page >= events.last_page}
+                    onClick={() => visit({ ...filters, page: events.current_page + 1 })}
                 >
                     {t("Next")}
                 </Button>

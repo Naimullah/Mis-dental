@@ -12,10 +12,12 @@ use App\Models\Clinics\Clinic;
 use App\Models\LicenseTypes\LicenseType;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
+use App\Services\Access\BranchMembershipAccess;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -25,7 +27,7 @@ class BranchLicenseService
 
     public function save(User $actor, Clinic $clinic, ClinicBranch $branch, ?int $id, array $data): void
     {
-        Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_LICENSES);
+        $this->authorize($actor, $branch, Permission::MANAGE_BRANCH_LICENSES, Permission::MANAGE_BRANCH_LICENSES_SCOPED);
 
         try {
             DB::transaction(function () use ($actor, $clinic, $branch, $id, $data): void {
@@ -39,6 +41,7 @@ class BranchLicenseService
                     }
                     $license->clinic_id = $clinic->id;
                     $license->license_type_id = $type->id;
+                    $license->document_storage_key = 'branch-licenses/'.$clinic->id.'/'.$branch->id.'/'.Str::uuid();
                 }
                 $license->fill([
                     'license_number' => $data['license_number'],
@@ -58,7 +61,7 @@ class BranchLicenseService
 
     public function decide(User $actor, Clinic $clinic, ClinicBranch $branch, int $id, Status $decision): void
     {
-        Gate::forUser($actor)->authorize(Permission::VERIFY_BRANCH_LICENSES);
+        $this->authorize($actor, $branch, Permission::VERIFY_BRANCH_LICENSES, Permission::VERIFY_BRANCH_LICENSES_SCOPED);
 
         DB::transaction(function () use ($actor, $clinic, $branch, $id, $decision): void {
             $license = $this->pendingLicense($this->lockBranch($clinic, $branch), $id);
@@ -71,6 +74,44 @@ class BranchLicenseService
             $license->verification_status = $decision;
             $this->write($actor, $license, $decision->value);
         });
+    }
+
+    public function delete(User $actor, Clinic $clinic, ClinicBranch $branch, int $id): void
+    {
+        $this->authorize($actor, $branch, Permission::MANAGE_BRANCH_LICENSES, Permission::MANAGE_BRANCH_LICENSES_SCOPED);
+        DB::transaction(function () use ($actor, $clinic, $branch, $id): void {
+            $branch = $this->lockBranch($clinic, $branch);
+            $license = $branch->licenses()->where('clinic_id', $clinic->id)->lockForUpdate()->findOrFail($id);
+            if (! $license->delete()) {
+                throw new RuntimeException('The branch license removal was cancelled.');
+            }
+            $this->audit->record('branch.license_removed', 'branch_license', $license->id, $actor, clinicId: $clinic->id);
+        });
+    }
+
+    public function restore(User $actor, Clinic $clinic, ClinicBranch $branch, int $id): void
+    {
+        $this->authorize($actor, $branch, Permission::MANAGE_BRANCH_LICENSES, Permission::MANAGE_BRANCH_LICENSES_SCOPED);
+        try {
+            DB::transaction(function () use ($actor, $clinic, $branch, $id): void {
+                $branch = $this->lockBranch($clinic, $branch);
+                $license = $branch->licenses()->withTrashed()->where('clinic_id', $clinic->id)->lockForUpdate()->findOrFail($id);
+                if (! $license->trashed()) {
+                    throw ValidationException::withMessages(['status' => __('This license is already active.')]);
+                }
+                if ($branch->country_iso2 === null || ! LicenseType::query()
+                    ->selectable($branch->country_iso2, LicenseAppliesTo::Facility)
+                    ->whereKey($license->license_type_id)->exists()) {
+                    throw ValidationException::withMessages(['license_type_id' => __('The facility license type is no longer active for this branch country.')]);
+                }
+                if (! $license->restore()) {
+                    throw new RuntimeException('The branch license restore was cancelled.');
+                }
+                $this->audit->record('branch.license_restored', 'branch_license', $license->id, $actor, clinicId: $clinic->id);
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['license_number' => __('Another active license already uses this type, authority, and number.')]);
+        }
     }
 
     private function lockBranch(Clinic $clinic, ClinicBranch $branch): ClinicBranch
@@ -104,5 +145,15 @@ class BranchLicenseService
             throw new RuntimeException('The branch license write was cancelled.');
         }
         $this->audit->record('branch.license_'.$action, 'branch_license', $license->id, $actor, clinicId: $license->clinic_id);
+    }
+
+    private function authorize(User $actor, ClinicBranch $branch, string $platformPermission, string $clinicPermission): void
+    {
+        if ($actor->scope === 'platform') {
+            Gate::forUser($actor)->authorize($platformPermission);
+
+            return;
+        }
+        abort_unless(in_array($clinicPermission, app(BranchMembershipAccess::class)->permissions($actor, $branch), true), 403);
     }
 }

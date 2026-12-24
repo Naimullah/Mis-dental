@@ -28,6 +28,7 @@ class PatientContactSeederTest extends TestCase
     {
         app(RoleCatalog::class)->sync(true);
         $owner = User::factory()->create();
+        config(['role-permissions.owner_user_id' => $owner->id]);
         $admin = User::factory()->create();
         $admin->roles()->attach(Role::where('code', 'platform_admin')->sole(), [
             'assigned_by' => $owner->id, 'assigned_at' => now(),

@@ -2,8 +2,8 @@
 
 namespace Database\Seeders\Staff;
 
-use Illuminate\Database\Seeder;
 use Database\Seeders\Subscriptions\SubscriptionSeeder;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -86,6 +86,13 @@ class StaffSeeder extends Seeder
                         DB::table('employee_branch_assignments')->insert([
                             'clinic_id' => $clinicId, 'employee_id' => $employeeId, 'branch_id' => $branchId,
                             'position_id' => $positions[$position], 'starts_on' => '2026-01-01', 'is_primary' => true, 'status' => 'active',
+                        ]);
+                    }
+
+                    if (! DB::table('employee_salary_structures')->where(['clinic_id' => $clinicId, 'employee_id' => $employeeId])->exists()) {
+                        DB::table('employee_salary_structures')->insert([
+                            'clinic_id' => $clinicId, 'employee_id' => $employeeId, 'currency_code' => 'AFN',
+                            'base_salary' => '25000.0000', 'fixed_allowance' => '1500.0000', 'effective_from' => '2026-01-01',
                         ]);
                     }
 

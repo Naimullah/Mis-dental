@@ -4,12 +4,18 @@ namespace App\Models\Clinics;
 
 use App\Enums\ClinicAddressType;
 use App\Models\AdministrativeAreas\AdministrativeArea;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use LogicException;
 
-/** Head office or correspondence address of a clinic. Branch sites use branch addresses. */
+/**
+ * Head office or correspondence address of a clinic. Branch sites use branch addresses.
+ *
+ * @property Carbon|CarbonImmutable $created_at
+ */
 #[Fillable([
     'country_code', 'administrative_area_id', 'address_type', 'locality_name', 'street_address',
     'building', 'postal_code', 'landmark', 'latitude', 'longitude',
@@ -44,11 +50,13 @@ class ClinicAddress extends Model
         });
     }
 
+    /** @return BelongsTo<Clinic, $this> */
     public function clinic(): BelongsTo
     {
         return $this->belongsTo(Clinic::class);
     }
 
+    /** @return BelongsTo<AdministrativeArea, $this> */
     public function administrativeArea(): BelongsTo
     {
         return $this->belongsTo(AdministrativeArea::class);

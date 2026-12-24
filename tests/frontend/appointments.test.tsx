@@ -148,8 +148,8 @@ const click = (button: HTMLElement | undefined) =>
         button?.dispatchEvent(new MouseEvent("click", { bubbles: true })),
     );
 const item = (container: HTMLElement, no: string) =>
-    [...container.querySelectorAll("li")].find((li) =>
-        li.textContent?.includes(no),
+    [...container.querySelectorAll("tbody tr")].find((row) =>
+        row.textContent?.includes(no),
     ) as HTMLElement;
 const names = (li: HTMLElement) =>
     [...li.querySelectorAll("button")].map((b) => b.textContent);
@@ -253,7 +253,7 @@ describe("Appointments page", () => {
         const text = container.textContent ?? "";
 
         expect(buttons(container, "Book appointment")).toHaveLength(0);
-        expect(container.querySelectorAll("li button")).toHaveLength(0);
+        expect(container.querySelectorAll("tbody tr button")).toHaveLength(0);
         expect(text).not.toContain("Private pain");
         expect(text).toContain(
             "You can view appointments but not change them.",

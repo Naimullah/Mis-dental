@@ -1,16 +1,20 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { useTrans } from '@/lib/i18n';
+import { Head, Link, router, useForm } from "@inertiajs/react";
+import { useState } from "react";
+import { DentistCompetenciesForm } from "@/components/dentists/competencies-form";
+import type { ServiceOption } from "@/components/dentists/competencies-form";
+import { DentistSpecialtiesForm } from "@/components/dentists/specialties-form";
+import type { SpecialtyOption } from "@/components/dentists/specialties-form";
+import Heading from "@/components/heading";
+import InputError from "@/components/input-error";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useTrans } from "@/lib/i18n";
 
-const selectStyle = 'h-9 rounded-md border bg-background px-3 text-sm';
+const selectStyle = "h-9 rounded-md border bg-background px-3 text-sm";
 const statusLabels = {
-    active: 'Active',
-    suspended: 'Suspended',
-    inactive: 'Inactive',
+    active: "Active",
+    suspended: "Suspended",
+    inactive: "Inactive",
 } as const;
 
 type Dentist = {
@@ -38,12 +42,12 @@ type Filters = {
     direction: string;
 };
 const blank = {
-    employee_id: '',
-    professional_registration_no: '',
-    license_country_code: '',
-    license_type_id: '',
-    license_valid_until: '',
-    professional_status: 'active',
+    employee_id: "",
+    professional_registration_no: "",
+    license_country_code: "",
+    license_type_id: "",
+    license_valid_until: "",
+    professional_status: "active",
 };
 
 export default function Dentists({
@@ -57,6 +61,14 @@ export default function Dentists({
     licenseTypes,
     canManage,
     canViewAssignments,
+    canViewSpecialties = false,
+    canManageSpecialties = false,
+    specialtyOptions = [],
+    dentistSpecialties = {},
+    canViewCompetencies = false,
+    canManageCompetencies = false,
+    serviceOptions = [],
+    dentistCompetencies = {},
 }: {
     clinic: { id: number; name: string } | null;
     clinicOptions?: { id: number; name: string }[];
@@ -84,6 +96,14 @@ export default function Dentists({
     }[];
     canManage: boolean;
     canViewAssignments: boolean;
+    canViewSpecialties?: boolean;
+    canManageSpecialties?: boolean;
+    specialtyOptions?: SpecialtyOption[];
+    dentistSpecialties?: Record<string, number[]>;
+    canViewCompetencies?: boolean;
+    canManageCompetencies?: boolean;
+    serviceOptions?: ServiceOption[];
+    dentistCompetencies?: Record<string, number[]>;
 }) {
     const { t, direction } = useTrans();
     const [query, setQuery] = useState(filters);
@@ -110,7 +130,7 @@ export default function Dentists({
                       license_country_code: row.license_country_code,
                       license_type_id: String(row.license_type_id),
                       license_valid_until:
-                          row.license_valid_until?.slice(0, 10) ?? '',
+                          row.license_valid_until?.slice(0, 10) ?? "",
                       professional_status: row.professional_status,
                   }
                 : blank,
@@ -118,12 +138,12 @@ export default function Dentists({
     }
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
-            <Head title={t('Dentists')} />
-            <Heading title={t('Dentists')} description={clinic?.name} />
+        <section dir={direction} className="module-index">
+            <Head title={t("Dentists")} />
+            <Heading title={t("Dentists")} description={clinic?.name} />
             {clinic === null && (
                 <label className="grid max-w-sm gap-1">
-                    {t('Open a clinic to add or change dentists')}
+                    {t("Open a clinic to add or change dentists")}
                     <select
                         className={selectStyle}
                         defaultValue=""
@@ -132,7 +152,7 @@ export default function Dentists({
                         }
                     >
                         <option value="" disabled>
-                            {t('Choose a clinic')}
+                            {t("Choose a clinic")}
                         </option>
                         {clinicOptions.map((option) => (
                             <option key={option.id} value={option.id}>
@@ -150,25 +170,25 @@ export default function Dentists({
                 }}
             >
                 <label>
-                    {t('Search')}
+                    {t("Search")}
                     <Input
                         maxLength={100}
-                        value={query.q ?? ''}
+                        value={query.q ?? ""}
                         onChange={(event) =>
                             setQuery({ ...query, q: event.target.value })
                         }
                     />
                 </label>
                 <label className="grid gap-1">
-                    {t('Status')}
+                    {t("Status")}
                     <select
                         className={selectStyle}
-                        value={query.status ?? ''}
+                        value={query.status ?? ""}
                         onChange={(event) =>
                             setQuery({ ...query, status: event.target.value })
                         }
                     >
-                        <option value="">{t('All statuses')}</option>
+                        <option value="">{t("All statuses")}</option>
                         {Object.entries(statusLabels).map(([value, label]) => (
                             <option key={value} value={value}>
                                 {t(label)}
@@ -177,29 +197,29 @@ export default function Dentists({
                     </select>
                 </label>
                 <label className="grid gap-1">
-                    {t('License')}
+                    {t("License")}
                     <select
                         className={selectStyle}
-                        value={query.license ?? ''}
+                        value={query.license ?? ""}
                         onChange={(event) =>
                             setQuery({ ...query, license: event.target.value })
                         }
                     >
-                        <option value="">{t('All')}</option>
-                        <option value="valid">{t('Valid')}</option>
-                        <option value="expired">{t('Expired')}</option>
+                        <option value="">{t("All")}</option>
+                        <option value="valid">{t("Valid")}</option>
+                        <option value="expired">{t("Expired")}</option>
                     </select>
                 </label>
                 <label className="grid gap-1">
-                    {t('Country')}
+                    {t("Country")}
                     <select
                         className={selectStyle}
-                        value={query.country ?? ''}
+                        value={query.country ?? ""}
                         onChange={(event) =>
                             setQuery({ ...query, country: event.target.value })
                         }
                     >
-                        <option value="">{t('All')}</option>
+                        <option value="">{t("All")}</option>
                         {countries.map((row) => (
                             <option key={row.iso2} value={row.iso2}>
                                 {row.english_name}
@@ -208,7 +228,7 @@ export default function Dentists({
                     </select>
                 </label>
                 <label className="grid gap-1">
-                    {t('Sort by')}
+                    {t("Sort by")}
                     <select
                         className={selectStyle}
                         value={query.sort}
@@ -216,17 +236,17 @@ export default function Dentists({
                             setQuery({ ...query, sort: event.target.value })
                         }
                     >
-                        <option value="name">{t('Name')}</option>
+                        <option value="name">{t("Name")}</option>
                         <option value="registration">
-                            {t('Registration number')}
+                            {t("Registration number")}
                         </option>
                         <option value="valid_until">
-                            {t('License valid until')}
+                            {t("License valid until")}
                         </option>
                     </select>
                 </label>
                 <label className="grid gap-1">
-                    {t('Sort order')}
+                    {t("Sort order")}
                     <select
                         className={selectStyle}
                         value={query.direction}
@@ -237,11 +257,11 @@ export default function Dentists({
                             })
                         }
                     >
-                        <option value="asc">{t('Ascending')}</option>
-                        <option value="desc">{t('Descending')}</option>
+                        <option value="asc">{t("Ascending")}</option>
+                        <option value="desc">{t("Descending")}</option>
                     </select>
                 </label>
-                <Button variant="outline">{t('Apply filters')}</Button>
+                <Button variant="outline">{t("Apply filters")}</Button>
             </form>
             {canManage && (
                 <form
@@ -274,10 +294,10 @@ export default function Dentists({
                     }}
                 >
                     <h2 className="font-medium md:col-span-2">
-                        {t(editing ? 'Edit dentist' : 'Add dentist')}
+                        {t(editing ? "Edit dentist" : "Add dentist")}
                     </h2>
                     <label className="grid gap-1">
-                        {t('Employee')}
+                        {t("Employee")}
                         {editing ? (
                             <Input
                                 readOnly
@@ -290,7 +310,7 @@ export default function Dentists({
                                 value={form.data.employee_id}
                                 onChange={(event) =>
                                     form.setData(
-                                        'employee_id',
+                                        "employee_id",
                                         event.target.value,
                                     )
                                 }
@@ -306,7 +326,7 @@ export default function Dentists({
                         <InputError message={errors.employee_id} />
                     </label>
                     <label className="grid gap-1">
-                        {t('Registration number')}
+                        {t("Registration number")}
                         <Input
                             required
                             dir="ltr"
@@ -314,7 +334,7 @@ export default function Dentists({
                             value={form.data.professional_registration_no}
                             onChange={(event) =>
                                 form.setData(
-                                    'professional_registration_no',
+                                    "professional_registration_no",
                                     event.target.value,
                                 )
                             }
@@ -324,7 +344,7 @@ export default function Dentists({
                         />
                     </label>
                     <label className="grid gap-1">
-                        {t('Country')}
+                        {t("Country")}
                         <select
                             required
                             className={selectStyle}
@@ -333,7 +353,7 @@ export default function Dentists({
                                 form.setData({
                                     ...form.data,
                                     license_country_code: event.target.value,
-                                    license_type_id: '',
+                                    license_type_id: "",
                                 })
                             }
                         >
@@ -347,14 +367,14 @@ export default function Dentists({
                         <InputError message={errors.license_country_code} />
                     </label>
                     <label className="grid gap-1">
-                        {t('License type')}
+                        {t("License type")}
                         <select
                             required
                             className={selectStyle}
                             value={form.data.license_type_id}
                             onChange={(event) =>
                                 form.setData(
-                                    'license_type_id',
+                                    "license_type_id",
                                     event.target.value,
                                 )
                             }
@@ -366,25 +386,25 @@ export default function Dentists({
                                 </option>
                             ))}
                         </select>
-                        {form.data.license_country_code !== '' &&
+                        {form.data.license_country_code !== "" &&
                             types.length === 0 && (
                                 <span className="text-sm text-muted-foreground">
                                     {t(
-                                        'Add a practitioner license type for this country first.',
+                                        "Add a practitioner license type for this country first.",
                                     )}
                                 </span>
                             )}
                         <InputError message={errors.license_type_id} />
                     </label>
                     <label className="grid gap-1">
-                        {t('License valid until')}
+                        {t("License valid until")}
                         <Input
                             type="date"
                             dir="ltr"
                             value={form.data.license_valid_until}
                             onChange={(event) =>
                                 form.setData(
-                                    'license_valid_until',
+                                    "license_valid_until",
                                     event.target.value,
                                 )
                             }
@@ -392,13 +412,13 @@ export default function Dentists({
                         <InputError message={errors.license_valid_until} />
                     </label>
                     <label className="grid gap-1">
-                        {t('Professional status')}
+                        {t("Professional status")}
                         <select
                             className={selectStyle}
                             value={form.data.professional_status}
                             onChange={(event) =>
                                 form.setData(
-                                    'professional_status',
+                                    "professional_status",
                                     event.target.value,
                                 )
                             }
@@ -414,32 +434,59 @@ export default function Dentists({
                         <InputError message={errors.professional_status} />
                     </label>
                     <div className="flex gap-2 md:col-span-2">
-                        <Button disabled={form.processing}>{t('Save')}</Button>
+                        <Button disabled={form.processing}>{t("Save")}</Button>
                         {editing && (
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => edit(null)}
                             >
-                                {t('Cancel')}
+                                {t("Cancel")}
                             </Button>
                         )}
                     </div>
                 </form>
             )}
-            <div className="overflow-x-auto rounded-md border">
+            {canViewSpecialties && editing && (
+                <DentistSpecialtiesForm
+                    key={`${editing.id}:${(dentistSpecialties[editing.id] ?? []).join(",")}`}
+                    url={`${url}/${editing.id}/specialties`}
+                    options={specialtyOptions}
+                    selected={dentistSpecialties[editing.id] ?? []}
+                    canManage={canManageSpecialties}
+                />
+            )}
+            {canViewCompetencies && editing && (
+                <DentistCompetenciesForm
+                    key={`${editing.id}:${(dentistCompetencies[editing.id] ?? []).join(",")}`}
+                    url={`${url}/${editing.id}/competencies`}
+                    options={serviceOptions}
+                    selected={dentistCompetencies[editing.id] ?? []}
+                    canManage={canManageCompetencies}
+                />
+            )}
+            {clinic !== null && !canViewCompetencies && (
+                <p role="alert" className="text-sm text-destructive">
+                    {t("You do not have permission to view service competencies.")}
+                </p>
+            )}
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="border-b">
                             {[
-                                'Name',
-                                'Registration number',
-                                'License type',
-                                'Country',
-                                'License valid until',
-                                'Professional status',
-                                ...(clinic === null ? ['Clinic'] : []),
-                                'Actions',
+                                "Name",
+                                "Registration number",
+                                "License type",
+                                "Country",
+                                "License valid until",
+                                "Professional status",
+                                ...(canViewSpecialties ? ["Specialties"] : []),
+                                ...(canViewCompetencies
+                                    ? ["Competencies"]
+                                    : []),
+                                ...(clinic === null ? ["Clinic"] : []),
+                                "Actions",
                             ].map((label) => (
                                 <th
                                     key={label}
@@ -480,17 +527,37 @@ export default function Dentists({
                                         {row.license_valid_until?.slice(
                                             0,
                                             10,
-                                        ) ?? '—'}
+                                        ) ?? "—"}
                                     </bdi>
                                     {row.is_expired && (
                                         <div className="text-destructive">
-                                            {t('Expired')}
+                                            {t("Expired")}
                                         </div>
                                     )}
                                 </td>
                                 <td className="p-3">
                                     {t(statusLabels[row.professional_status])}
                                 </td>
+                                {canViewSpecialties && (
+                                    <td className="p-3">
+                                        <bdi>
+                                            {specialtyOptions
+                                                .filter((option) =>
+                                                    dentistSpecialties[
+                                                        row.id
+                                                    ]?.includes(option.id),
+                                                )
+                                                .map((option) => option.name)
+                                                .join(", ") || "—"}
+                                        </bdi>
+                                    </td>
+                                )}
+                                {canViewCompetencies && (
+                                    <td className="p-3">
+                                        {dentistCompetencies[row.id]?.length ??
+                                            0}
+                                    </td>
+                                )}
                                 {clinic === null && (
                                     <td className="p-3">
                                         <Link
@@ -508,7 +575,7 @@ export default function Dentists({
                                                 className="underline underline-offset-2"
                                                 href={`${clinicUrl(row.clinic_id)}/${row.id}/assignments`}
                                             >
-                                                {t('Dentist assignments')}
+                                                {t("Dentist assignments")}
                                             </Link>
                                         )}
                                         {canManage && (
@@ -521,7 +588,7 @@ export default function Dentists({
                                                     href="#dentist-editor"
                                                     onClick={() => edit(row)}
                                                 >
-                                                    {t('Edit')}
+                                                    {t("Edit")}
                                                 </a>
                                             </Button>
                                         )}
@@ -532,7 +599,7 @@ export default function Dentists({
                         {dentists.data.length === 0 && (
                             <tr>
                                 <td colSpan={8} className="p-3">
-                                    {t('No dentists found.')}
+                                    {t("No dentists found.")}
                                 </td>
                             </tr>
                         )}
@@ -541,13 +608,13 @@ export default function Dentists({
             </div>
             {dentists.last_page > 1 && (
                 <nav
-                    aria-label={t('Pagination')}
+                    aria-label={t("Pagination")}
                     className="flex items-center gap-3"
                 >
                     {dentists.prev_page_url && (
                         <Button variant="outline" asChild>
                             <Link href={dentists.prev_page_url}>
-                                {t('Previous')}
+                                {t("Previous")}
                             </Link>
                         </Button>
                     )}
@@ -557,7 +624,7 @@ export default function Dentists({
                     {dentists.next_page_url && (
                         <Button variant="outline" asChild>
                             <Link href={dentists.next_page_url}>
-                                {t('Next')}
+                                {t("Next")}
                             </Link>
                         </Button>
                     )}

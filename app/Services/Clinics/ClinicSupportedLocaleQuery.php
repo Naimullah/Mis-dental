@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 
 class ClinicSupportedLocaleQuery
 {
+    /** @return array<string, mixed> */
     public function filters(Request $request): array
     {
         return $request->validate([
@@ -22,6 +23,10 @@ class ClinicSupportedLocaleQuery
         ]) + ['q' => '', 'state' => 'all', 'sort' => 'code', 'direction' => 'asc'];
     }
 
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<array-key, covariant array<string, mixed>>
+     */
     public function paginate(Clinic $clinic, array $filters, ?ClinicBranch $branch = null): LengthAwarePaginator
     {
         $query = DB::table('locales')->leftJoin('clinic_supported_locales as membership', function (JoinClause $join) use ($clinic): void {
@@ -57,15 +62,19 @@ class ClinicSupportedLocaleQuery
                 'locales.is_active', 'branch_override.is_enabled as override_enabled')
                 ->selectRaw("{$enabled} as effective_enabled")
                 ->orderBy($column, $filters['direction'])->orderBy('locales.code')->paginate(20)->withQueryString()
-                ->through(fn (object $row): array => [
-                    'code' => $row->code,
-                    'name' => $row->native_name ?: $row->english_name,
-                    'is_active' => (bool) $row->is_active,
-                    'is_enabled' => (bool) $row->effective_enabled,
-                    'is_default' => $row->code === $effectiveDefault,
-                    'clinic_enabled' => (bool) $row->clinic_enabled,
-                    'override_enabled' => $row->override_enabled === null ? null : (bool) $row->override_enabled,
-                ]);
+                ->through(function (object $record) use ($effectiveDefault): array {
+                    $row = (array) $record;
+
+                    return [
+                        'code' => $row['code'],
+                        'name' => $row['native_name'] ?: $row['english_name'],
+                        'is_active' => (bool) $row['is_active'],
+                        'is_enabled' => (bool) $row['effective_enabled'],
+                        'is_default' => $row['code'] === $effectiveDefault,
+                        'clinic_enabled' => (bool) $row['clinic_enabled'],
+                        'override_enabled' => $row['override_enabled'] === null ? null : (bool) $row['override_enabled'],
+                    ];
+                });
         }
 
         match ($filters['state']) {
@@ -82,12 +91,16 @@ class ClinicSupportedLocaleQuery
             ->paginate(20, ['locales.code', 'locales.english_name', 'locales.native_name', 'locales.is_active',
                 'membership.is_enabled', 'membership.is_default', 'membership.created_at'])
             ->withQueryString()
-            ->through(fn (object $row): array => [
-                'code' => $row->code,
-                'name' => $row->native_name ?: $row->english_name,
-                'is_active' => (bool) $row->is_active,
-                'is_enabled' => $row->is_enabled === null ? null : (bool) $row->is_enabled,
-                'is_default' => (bool) $row->is_default,
-            ]);
+            ->through(function (object $record): array {
+                $row = (array) $record;
+
+                return [
+                    'code' => $row['code'],
+                    'name' => $row['native_name'] ?: $row['english_name'],
+                    'is_active' => (bool) $row['is_active'],
+                    'is_enabled' => $row['is_enabled'] === null ? null : (bool) $row['is_enabled'],
+                    'is_default' => (bool) $row['is_default'],
+                ];
+            });
     }
 }

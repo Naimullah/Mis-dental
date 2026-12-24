@@ -45,8 +45,15 @@ return [
     // Clinician: reads patient records including sensitive details.
     'dentist' => [
         ...$dashboards,
+        'clinic.examinations.view', 'clinic.dental_findings.view', 'clinic.diagnoses.view',
+        'clinic.treatment_plans.view', 'clinic.treatment_plan_items.view', 'clinic.treatment_sessions.view', 'clinic.session_procedures.view', 'clinic.procedure_teeth.view',
         'clinic.patients.view', 'clinic.patients.view_sensitive', 'clinic.patients.update',
         'clinic.patient_branch_access.view',
+        'clinic.medical_conditions.view',
+        'clinic.patient_medical_conditions.view', 'clinic.patient_medical_conditions.create', 'clinic.patient_medical_conditions.update',
+        'clinic.patient_allergies.view', 'clinic.patient_allergies.create', 'clinic.patient_allergies.update',
+        'clinic.patient_medications.view', 'clinic.patient_medications.create', 'clinic.patient_medications.update',
+        'clinic.consent_templates.view', 'clinic.consent_template_versions.view',
     ],
 
     // Finance: patient list only for now (billing permissions do not exist yet).

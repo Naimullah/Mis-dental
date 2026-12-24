@@ -63,14 +63,13 @@ class PatientBranchAccessServiceConcurrencyTest extends TestCase
                         (int) $db->selectOne('PRAGMA foreign_keys')->foreign_keys !== 1) exit(2);
                     $actor = App\Models\Users\User::findOrFail((int) getenv('GRANT_TEST_ACTOR'));
                     Illuminate\Support\Facades\Auth::setUser($actor);
-                    Illuminate\Support\Facades\Gate::define(App\Services\PatientBranchAccessService::GRANT, function ($user) use ($actor, $path) {
-                        touch($path.'.ready-'.getenv('GRANT_TEST_NUMBER'));
-                        for ($i = 0; $i < 400; $i++) {
-                            if (is_file($path.'.ready-1') && is_file($path.'.ready-2')) return $user->is($actor);
-                            usleep(25000);
-                        }
-                        throw new RuntimeException('Both grant transactions did not overlap.');
-                    });
+                    Illuminate\Support\Facades\Gate::define(App\Services\PatientBranchAccessService::GRANT, fn ($user) => $user->is($actor));
+                    // Start both calls together. The wait is before the transaction: SQLite runs one writer at a time.
+                    touch($path.'.ready-'.getenv('GRANT_TEST_NUMBER'));
+                    for ($i = 0; !is_file($path.'.ready-1') || !is_file($path.'.ready-2'); $i++) {
+                        if ($i === 400) throw new RuntimeException('Both grant workers did not start.');
+                        usleep(25000);
+                    }
                     try {
                         app(App\Services\PatientBranchAccessService::class)->grant(
                             50, (int) getenv('GRANT_TEST_BRANCH'), (int) getenv('GRANT_TEST_PATIENT'), (int) getenv('GRANT_TEST_BRANCH'),

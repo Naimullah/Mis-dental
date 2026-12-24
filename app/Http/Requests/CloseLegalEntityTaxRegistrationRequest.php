@@ -2,10 +2,16 @@
 
 namespace App\Http\Requests;
 
+use App\Policies\LegalEntityTaxRegistrationPolicy;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CloseLegalEntityTaxRegistrationRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        return app(LegalEntityTaxRegistrationPolicy::class)->abilities($this->user(), $this->route('clinic'))['update'];
+    }
+
     public function rules(): array
     {
         return [

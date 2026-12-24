@@ -8,6 +8,7 @@ use App\Models\Branches\ClinicBranch;
 use App\Models\Patients\PatientAllergy;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -79,6 +80,11 @@ final class PatientAllergyList
             ['path' => $request->url(), 'pageName' => 'pa_page'],
         );
 
+        $latest = DB::table('patient_allergy_events')->where('clinic_id', $branch->clinic_id)->where('patient_id', $patientId)
+            ->whereIn('allergy_id', $paginator->getCollection()->pluck('id'))->groupBy('allergy_id')->selectRaw('MAX(id) as last_event');
+        $actions = DB::table('patient_allergy_events')->where('clinic_id', $branch->clinic_id)->where('patient_id', $patientId)
+            ->whereIn('id', $latest)->pluck('action', 'allergy_id');
+
         return [
             'patientAllergyFilters' => $filters,
             'patientAllergies' => $paginator->appends($filters)->through(fn (PatientAllergy $row): array => [
@@ -88,6 +94,7 @@ final class PatientAllergyList
                 'severity' => $row->severity?->value,
                 'status' => $row->status?->value,
                 'reviewed_at' => $row->reviewed_at?->format('Y-m-d'),
+                'needs_review' => $row->reviewed_at !== null && ($actions[$row->id] ?? null) !== 'reviewed',
             ]),
         ];
     }

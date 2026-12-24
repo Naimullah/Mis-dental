@@ -19,6 +19,7 @@ class BranchClosureQuery
     public const DEFAULT_PAGE_SIZE = 20;
 
     /** Unknown or invalid values fall back to defaults, like the other list pages. */
+    /** @return array{q: string, phase: string, sort: string, dir: 'asc'|'desc', per_page: int, starts_from: string, starts_to: string, ends_from: string, ends_to: string} */
     public function filters(Request $request): array
     {
         $search = $request->query('q');
@@ -27,7 +28,7 @@ class BranchClosureQuery
         $size = filter_var($request->query('per_page'), FILTER_VALIDATE_INT);
         $filters = [
             'q' => is_string($search) ? mb_substr(trim($search), 0, 120) : '',
-            'phase' => is_string($phase) ? ClosurePhase::tryFrom($phase)?->value ?? '' : '',
+            'phase' => is_string($phase) && ($parsedPhase = ClosurePhase::tryFrom($phase)) !== null ? $parsedPhase->value : '',
             'sort' => in_array($sort, self::SORTS, true) ? $sort : 'starts_at',
             'dir' => $request->query('dir') === 'asc' ? 'asc' : 'desc',
             'per_page' => in_array($size, self::PAGE_SIZES, true) ? $size : self::DEFAULT_PAGE_SIZE,
@@ -41,7 +42,10 @@ class BranchClosureQuery
         return $filters;
     }
 
-    /** @return LengthAwarePaginator<int, array<string, mixed>> */
+    /**
+     * @param  array{q: string, phase: string, sort: string, dir: 'asc'|'desc', per_page: int, starts_from: string, starts_to: string, ends_from: string, ends_to: string}  $filters
+     * @return LengthAwarePaginator<int, array<string, mixed>>
+     */
     public function paginate(ClinicBranch $branch, array $filters, CarbonImmutable $now): LengthAwarePaginator
     {
         $zone = $branch->time_zone ?? 'UTC';
@@ -72,9 +76,13 @@ class BranchClosureQuery
             $query->whereRaw("LOWER(reason) LIKE ? ESCAPE '!'", [$term]);
         }
 
-        return $query->orderBy($filters['sort'], $filters['dir'])->orderBy('id', $filters['dir'])
-            ->paginate($filters['per_page'])->appends($filters)
-            ->through(fn (BranchClosure $closure): array => $this->row($closure, $zone, $now) + ['creator_name' => $closure->creator_name]);
+        $paginator = $query->orderBy($filters['sort'], $filters['dir'])->orderBy('id', $filters['dir'])
+            ->paginate($filters['per_page'])->appends($filters);
+
+        /** @var LengthAwarePaginator<int, array<string, mixed>> $page */
+        $page = $paginator->through(fn (BranchClosure $closure): array => $this->row($closure, $zone, $now) + ['creator_name' => $closure->creator_name]);
+
+        return $page;
     }
 
     /** @return array<string, mixed> */
@@ -86,7 +94,7 @@ class BranchClosureQuery
             'ends_at' => BranchClosureService::local($closure->ends_at, $zone),
             'reason' => $closure->reason,
             'phase' => $closure->phase($now)->value,
-            'created_at' => $closure->created_at === null ? null : $closure->created_at->setTimezone($zone)->format('Y-m-d H:i'),
+            'created_at' => $closure->created_at->setTimezone($zone)->format('Y-m-d H:i'),
         ];
     }
 }

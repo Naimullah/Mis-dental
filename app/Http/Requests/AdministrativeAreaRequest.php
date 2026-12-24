@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Concerns\AdministrativeAreaValidationRules;
 use App\Models\AdministrativeAreas\AdministrativeArea;
+use App\Policies\AdministrativeAreaPolicy;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AdministrativeAreaRequest extends FormRequest
@@ -12,7 +13,8 @@ class AdministrativeAreaRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()?->can('manage-master-data') ?? false;
+        return $this->user() !== null && app(AdministrativeAreaPolicy::class)
+            ->allows($this->user(), $this->isMethod('post') ? 'create' : 'update');
     }
 
     protected function prepareForValidation(): void

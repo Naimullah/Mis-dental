@@ -48,6 +48,7 @@ export default function BranchMembershipsIndex({
     clinic,
     branch,
     branchMembershipsUrl: url,
+    branchesUrl,
     memberships,
     filters,
     statuses,
@@ -59,6 +60,7 @@ export default function BranchMembershipsIndex({
     clinic: { id: number; name: string };
     branch: { id: number; name: string; time_zone: string | null };
     branchMembershipsUrl: string;
+    branchesUrl?: string;
     memberships: Paginated<Membership>;
     filters: Filters;
     statuses: { value: string; label: string }[];
@@ -100,11 +102,11 @@ export default function BranchMembershipsIndex({
     }
 
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Branch memberships')} />
             <Link
                 className="underline underline-offset-2"
-                href={`/platform/tenants/clinics/${clinic.id}/branches`}
+                        href={branchesUrl ?? `/platform/tenants/clinics/${clinic.id}/branches`}
             >
                 {t('Back to branches')}
             </Link>
@@ -206,7 +208,7 @@ export default function BranchMembershipsIndex({
                 <input type="hidden" name="dir" value={filters.dir} />
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead className="bg-muted">
                         <tr>

@@ -2,7 +2,10 @@
 
 namespace App\Services\Clinics;
 
+use App\Models\Clinics\Clinic;
 use App\Models\LegalEntities\LegalEntityTaxRegistration;
+use App\Models\Users\User;
+use App\Policies\LegalEntityTaxRegistrationPolicy;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -18,7 +21,6 @@ class LegalEntityTaxRegistrationQuery
 
         return [
             'q' => is_string($q) ? mb_substr(trim($q), 0, 100) : '',
-            'clinic' => filter_var($request->query('clinic'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: '',
             'status' => in_array($status, ['effective', 'scheduled', 'expired'], true) ? $status : '',
             'sort' => in_array($sort, ['valid_from', 'valid_until', 'tax_type'], true) ? $sort : 'valid_from',
             'dir' => $request->query('dir') === 'asc' ? 'asc' : 'desc',
@@ -26,19 +28,18 @@ class LegalEntityTaxRegistrationQuery
         ];
     }
 
-    public function paginate(array $filters): LengthAwarePaginator
+    public function paginate(User $actor, Clinic $clinic, array $filters): LengthAwarePaginator
     {
-        $query = LegalEntityTaxRegistration::query()
-            ->with(['legalEntity:id,clinic_id,legal_name,registration_status', 'legalEntity.clinic:id,name,status']);
+        app(LegalEntityTaxRegistrationPolicy::class)->authorize($actor, $clinic, 'view');
+        $query = LegalEntityTaxRegistration::query()->where('clinic_id', $clinic->id)
+            ->with(['legalEntity' => fn ($entity) => $entity->where('clinic_id', $clinic->id)
+                ->select(['id', 'clinic_id', 'legal_name', 'registration_status'])]);
 
-        if ($filters['clinic'] !== '') {
-            $query->where('clinic_id', $filters['clinic']);
-        }
         if ($filters['q'] !== '') {
             $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(fn (Builder $where) => $where
                 ->whereRaw("tax_type LIKE ? ESCAPE '!'", [$term])
-                ->orWhereHas('legalEntity', fn (Builder $entity) => $entity->whereRaw("LOWER(legal_name) LIKE ? ESCAPE '!'", [$term])));
+                ->orWhereHas('legalEntity', fn (Builder $entity) => $entity->where('clinic_id', $clinic->id)->whereRaw("LOWER(legal_name) LIKE ? ESCAPE '!'", [$term])));
         }
 
         match ($filters['status']) {

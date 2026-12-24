@@ -96,7 +96,7 @@ export default function CrossBorderApprovalsIndex({
     }
 
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Cross-border approvals')} />
             <Heading
                 title={t('Cross-border approvals')}
@@ -201,7 +201,7 @@ export default function CrossBorderApprovalsIndex({
                 <input type="hidden" name="dir" value={filters.dir} />
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead className="bg-muted">
                         <tr>

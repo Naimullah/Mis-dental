@@ -58,9 +58,13 @@ class PatientConsentSchemaTest extends TestCase
 
     public function test_replay_indexes_and_protected_rollback(): void
     {
-        $migration = require database_path('migrations/2026_12_16_070000_create_patient_consents_table.php');
+        $migration = require database_path('migrations/consents/2026_12_16_070000_create_patient_consents_table.php');
+        // Treatment plans (076) reference patient consents and add a unique index on them, so they are rolled back around the replay.
+        $plans = require glob(database_path('migrations/*/2026_12_20_100000_create_treatment_plans_table.php'))[0];
+        $plans->down();
         $migration->down();
         $migration->up();
+        $plans->up();
         foreach ([['clinic_id', 'patient_id'], ['clinic_id', 'template_version_id'], ['captured_by']] as $columns) {
             $this->assertTrue(Schema::hasIndex('patient_consents', $columns));
         }

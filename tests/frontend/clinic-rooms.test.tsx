@@ -120,9 +120,14 @@ describe("Clinic rooms page", () => {
             "rtl",
         );
         expect(text).toContain("Main branch");
-        expect(text).toContain("ROOM-01 · CONSULTATION · Active");
-        expect(text).toContain("ROOM-04 · OTHER · Inactive");
-        expect(text).toContain("OLD-1 · TREATMENT · Archived");
+        const rows = [...document.querySelectorAll("main tbody tr")];
+        expect(rows.map((row) =>
+            [...row.querySelectorAll("td")].slice(1, 4).map((cell) => cell.textContent),
+        )).toEqual([
+            ["ROOM-01", "CONSULTATION", "Active"],
+            ["ROOM-04", "OTHER", "Inactive"],
+            ["OLD-1", "TREATMENT", "Archived"],
+        ]);
         expect(container.querySelector('bdi[dir="ltr"]')?.textContent).toBe(
             "ROOM-01",
         );

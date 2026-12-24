@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Enums\BranchStatus;
 use App\Enums\ClinicStatus;
-use App\Models\Clinics\Clinic;
 use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
 use App\Models\Employees\Employee;
 use App\Models\Permissions\Permission;
 use App\Models\Roles\Role;

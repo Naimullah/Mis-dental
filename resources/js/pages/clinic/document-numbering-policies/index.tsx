@@ -1,3 +1,4 @@
+import ModuleTable from "@/components/module-table";
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -67,19 +68,12 @@ const blank = {
 };
 
 /** The number a policy would print for its first document, in the same form the server shows. */
-function preview(
-    prefix: string,
-    includeYear: boolean,
-    width: string,
-    year: number,
-) {
+function preview(prefix: string, includeYear: boolean, width: string, year: number) {
     const digits = Math.min(12, Math.max(3, Number(width) || 6));
 
-    return [
-        prefix || "…",
-        ...(includeYear ? [String(year)] : []),
-        "1".padStart(digits, "0"),
-    ].join("-");
+    return [prefix || "…", ...(includeYear ? [String(year)] : []), "1".padStart(digits, "0")].join(
+        "-",
+    );
 }
 
 /**
@@ -130,14 +124,11 @@ export default function DocumentNumberingPolicies({
 
     function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const values = Object.fromEntries(
-            new FormData(event.currentTarget).entries(),
-        ) as Record<string, string>;
-        visit(
-            Object.fromEntries(
-                Object.entries(values).filter(([, value]) => value !== ""),
-            ),
-        );
+        const values = Object.fromEntries(new FormData(event.currentTarget).entries()) as Record<
+            string,
+            string
+        >;
+        visit(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== "")));
     }
 
     function open(next: Editor) {
@@ -183,10 +174,7 @@ export default function DocumentNumberingPolicies({
         }
     }
 
-    function act(
-        policy: Policy,
-        action: "activate" | "deactivate" | "archive" | "restore",
-    ) {
+    function act(policy: Policy, action: "activate" | "deactivate" | "archive" | "restore") {
         setError("");
         router.patch(
             `${base}/${policy.id}/${action}`,
@@ -207,33 +195,20 @@ export default function DocumentNumberingPolicies({
         );
     }
 
-    const field = (name: keyof typeof blank) => (
-        <InputError message={formErrors[name]} />
-    );
+    const field = (name: keyof typeof blank) => <InputError message={formErrors[name]} />;
     const typeName = (code: string) => t(TYPE_LABEL[code] ?? code);
 
     return (
-        <main
-            className="space-y-5 p-4 md:p-6"
-            dir={direction}
-            aria-busy={loading}
-        >
+        <main className="module-index" dir={direction} aria-busy={loading}>
             <Head title={t("Document numbering")} />
-            <div className="flex flex-wrap items-start justify-between gap-2">
-                <Heading
-                    title={t("Document numbering")}
-                    description={branch.name}
-                />
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <Heading title={t("Document numbering")} description={branch.name} />
                 {abilities.create && editor === null && (
-                    <Button onClick={() => open({ mode: "create" })}>
-                        {t("Add policy")}
-                    </Button>
+                    <Button onClick={() => open({ mode: "create" })}>{t("Add policy")}</Button>
                 )}
             </div>
             <p className="text-sm text-muted-foreground" role="note">
-                {t(
-                    "Changing a policy never renumbers documents that already have a number.",
-                )}
+                {t("Changing a policy never renumbers documents that already have a number.")}
             </p>
             {!canWrite && (
                 <p className="text-sm text-muted-foreground" role="note">
@@ -248,9 +223,7 @@ export default function DocumentNumberingPolicies({
                     aria-busy={form.processing}
                 >
                     <h2 className="font-semibold">
-                        {editor.mode === "edit"
-                            ? t("Edit policy")
-                            : t("Add policy")}
+                        {editor.mode === "edit" ? t("Edit policy") : t("Add policy")}
                     </h2>
                     {editor.mode === "edit" ? (
                         <p>
@@ -267,10 +240,7 @@ export default function DocumentNumberingPolicies({
                                     className={select}
                                     value={form.data.document_type}
                                     onChange={(event) =>
-                                        form.setData(
-                                            "document_type",
-                                            event.target.value,
-                                        )
+                                        form.setData("document_type", event.target.value)
                                     }
                                 >
                                     {types.map((type) => (
@@ -286,20 +256,11 @@ export default function DocumentNumberingPolicies({
                                 <select
                                     className={select}
                                     value={form.data.scope}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            "scope",
-                                            event.target.value,
-                                        )
-                                    }
+                                    onChange={(event) => form.setData("scope", event.target.value)}
                                 >
-                                    <option value="branch">
-                                        {t("This branch")}
-                                    </option>
+                                    <option value="branch">{t("This branch")}</option>
                                     {clinicWide.create && (
-                                        <option value="clinic">
-                                            {t("Whole clinic")}
-                                        </option>
+                                        <option value="clinic">{t("Whole clinic")}</option>
                                     )}
                                 </select>
                                 {field("scope")}
@@ -314,10 +275,7 @@ export default function DocumentNumberingPolicies({
                                 maxLength={20}
                                 value={form.data.prefix}
                                 onChange={(event) =>
-                                    form.setData(
-                                        "prefix",
-                                        event.target.value.toUpperCase(),
-                                    )
+                                    form.setData("prefix", event.target.value.toUpperCase())
                                 }
                             />
                             {field("prefix")}
@@ -331,10 +289,7 @@ export default function DocumentNumberingPolicies({
                                 max={12}
                                 value={form.data.number_width}
                                 onChange={(event) =>
-                                    form.setData(
-                                        "number_width",
-                                        event.target.value,
-                                    )
+                                    form.setData("number_width", event.target.value)
                                 }
                             />
                             {field("number_width")}
@@ -345,10 +300,7 @@ export default function DocumentNumberingPolicies({
                                 className={select}
                                 value={form.data.reset_period}
                                 onChange={(event) =>
-                                    form.setData(
-                                        "reset_period",
-                                        event.target.value,
-                                    )
+                                    form.setData("reset_period", event.target.value)
                                 }
                             >
                                 {resetPeriods.map((period) => (
@@ -364,12 +316,7 @@ export default function DocumentNumberingPolicies({
                         <input
                             type="checkbox"
                             checked={form.data.include_year}
-                            onChange={(event) =>
-                                form.setData(
-                                    "include_year",
-                                    event.target.checked,
-                                )
-                            }
+                            onChange={(event) => form.setData("include_year", event.target.checked)}
                         />
                         {t("Include the year in the number")}
                     </label>
@@ -385,18 +332,12 @@ export default function DocumentNumberingPolicies({
                             )}
                         </bdi>
                     </p>
-                    <InputError
-                        message={formErrors.policy ?? formErrors.request}
-                    />
+                    <InputError message={formErrors.policy ?? formErrors.request} />
                     <div className="flex gap-2">
                         <Button type="submit" disabled={form.processing}>
                             {editor.mode === "edit" ? t("Update") : t("Save")}
                         </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setEditor(null)}
-                        >
+                        <Button type="button" variant="outline" onClick={() => setEditor(null)}>
                             {t("Cancel")}
                         </Button>
                     </div>
@@ -431,11 +372,7 @@ export default function DocumentNumberingPolicies({
                 </label>
                 <label className="grid gap-1">
                     {t("Applies to")}
-                    <select
-                        className={select}
-                        name="scope"
-                        defaultValue={filters.scope ?? "all"}
-                    >
+                    <select className={select} name="scope" defaultValue={filters.scope ?? "all"}>
                         <option value="all">{t("Everything")}</option>
                         <option value="clinic">{t("Whole clinic")}</option>
                         <option value="branch">{t("This branch")}</option>
@@ -443,11 +380,7 @@ export default function DocumentNumberingPolicies({
                 </label>
                 <label className="grid gap-1">
                     {t("Status")}
-                    <select
-                        className={select}
-                        name="status"
-                        defaultValue={filters.status ?? "all"}
-                    >
+                    <select className={select} name="status" defaultValue={filters.status ?? "all"}>
                         <option value="all">{t("All unarchived")}</option>
                         <option value="active">{t("Active")}</option>
                         <option value="inactive">{t("Inactive")}</option>
@@ -461,9 +394,7 @@ export default function DocumentNumberingPolicies({
                         name="sort"
                         defaultValue={filters.sort ?? "document_type"}
                     >
-                        <option value="document_type">
-                            {t("Document type")}
-                        </option>
+                        <option value="document_type">{t("Document type")}</option>
                         <option value="prefix">{t("Prefix")}</option>
                         <option value="scope">{t("Applies to")}</option>
                         <option value="status">{t("Status")}</option>
@@ -472,22 +403,14 @@ export default function DocumentNumberingPolicies({
                 </label>
                 <label className="grid gap-1">
                     {t("Order")}
-                    <select
-                        className={select}
-                        name="dir"
-                        defaultValue={filters.dir ?? "asc"}
-                    >
+                    <select className={select} name="dir" defaultValue={filters.dir ?? "asc"}>
                         <option value="asc">{t("Ascending")}</option>
                         <option value="desc">{t("Descending")}</option>
                     </select>
                 </label>
                 <label className="grid gap-1">
                     {t("Rows per page")}
-                    <select
-                        className={select}
-                        name="per_page"
-                        defaultValue={policies.per_page}
-                    >
+                    <select className={select} name="per_page" defaultValue={policies.per_page}>
                         {[10, 25, 50, 100].map((n) => (
                             <option key={n}>{n}</option>
                         ))}
@@ -514,20 +437,20 @@ export default function DocumentNumberingPolicies({
                     {t("No numbering policies found.")}
                 </p>
             ) : (
-                <ul className="divide-y rounded-xl border" aria-live="polite">
+                <ModuleTable
+                    headings={[t("Document type"), t("Example"), t("Status"), t("Actions")]}
+                >
                     {policies.data.map((policy) => (
-                        <li
-                            key={policy.id}
-                            className="flex flex-wrap items-center justify-between gap-3 p-4"
-                        >
-                            <span className="space-y-1">
-                                <b className="block">
-                                    {typeName(policy.document_type)}
-                                </b>
+                        <tr key={policy.id}>
+                            <td>
+                                <b className="block">{typeName(policy.document_type)}</b>
+                            </td>
+                            <td>
                                 <span className="block text-sm">
-                                    {t("Example")}:{" "}
-                                    <bdi dir="ltr">{policy.example}</bdi>
+                                    {t("Example")}: <bdi dir="ltr">{policy.example}</bdi>
                                 </span>
+                            </td>
+                            <td>
                                 <span className="block text-sm text-muted-foreground">
                                     {policy.scope === "clinic"
                                         ? t("Whole clinic")
@@ -543,80 +466,72 @@ export default function DocumentNumberingPolicies({
                                           ? t("Active")
                                           : t("Inactive")}
                                 </span>
-                            </span>
-                            <span className="flex flex-wrap gap-2">
-                                {!policy.deleted_at &&
-                                    allowed(policy, "update") && (
+                            </td>
+                            <td>
+                                <span className="flex flex-wrap gap-2">
+                                    {!policy.deleted_at && allowed(policy, "update") && (
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            onClick={() =>
-                                                open({ mode: "edit", policy })
-                                            }
+                                            onClick={() => open({ mode: "edit", policy })}
                                         >
                                             {t("Edit")}
                                         </Button>
                                     )}
-                                {!policy.deleted_at &&
-                                    allowed(policy, "update") &&
-                                    (policy.is_active ? (
+                                    {!policy.deleted_at &&
+                                        allowed(policy, "update") &&
+                                        (policy.is_active ? (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => act(policy, "deactivate")}
+                                            >
+                                                {t("Deactivate")}
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => act(policy, "activate")}
+                                            >
+                                                {t("Activate")}
+                                            </Button>
+                                        ))}
+                                    {!policy.deleted_at &&
+                                        !policy.is_active &&
+                                        allowed(policy, "archive") && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => {
+                                                    if (
+                                                        window.confirm(
+                                                            t(
+                                                                "Archive this policy? It can be restored later as inactive.",
+                                                            ),
+                                                        )
+                                                    ) {
+                                                        act(policy, "archive");
+                                                    }
+                                                }}
+                                            >
+                                                {t("Archive")}
+                                            </Button>
+                                        )}
+                                    {policy.deleted_at && allowed(policy, "restore") && (
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            onClick={() =>
-                                                act(policy, "deactivate")
-                                            }
-                                        >
-                                            {t("Deactivate")}
-                                        </Button>
-                                    ) : (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() =>
-                                                act(policy, "activate")
-                                            }
-                                        >
-                                            {t("Activate")}
-                                        </Button>
-                                    ))}
-                                {!policy.deleted_at &&
-                                    !policy.is_active &&
-                                    allowed(policy, "archive") && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => {
-                                                if (
-                                                    window.confirm(
-                                                        t(
-                                                            "Archive this policy? It can be restored later as inactive.",
-                                                        ),
-                                                    )
-                                                ) {
-                                                    act(policy, "archive");
-                                                }
-                                            }}
-                                        >
-                                            {t("Archive")}
-                                        </Button>
-                                    )}
-                                {policy.deleted_at &&
-                                    allowed(policy, "restore") && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() =>
-                                                act(policy, "restore")
-                                            }
+                                            onClick={() => act(policy, "restore")}
                                         >
                                             {t("Restore")}
                                         </Button>
                                     )}
-                            </span>
-                        </li>
+                                </span>
+                            </td>
+                        </tr>
                     ))}
-                </ul>
+                </ModuleTable>
             )}
             {archived && policies.data.length > 0 && (
                 <p className="text-sm text-muted-foreground">
@@ -624,13 +539,12 @@ export default function DocumentNumberingPolicies({
                 </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-4">
                 <Button
-                    variant="outline"
+                    variant="link"
+                    className="px-0 text-base font-normal"
                     disabled={loading || policies.current_page <= 1}
-                    onClick={() =>
-                        visit({ ...filters, page: policies.current_page - 1 })
-                    }
+                    onClick={() => visit({ ...filters, page: policies.current_page - 1 })}
                 >
                     {t("Previous")}
                 </Button>
@@ -641,13 +555,10 @@ export default function DocumentNumberingPolicies({
                     })}
                 </span>
                 <Button
-                    variant="outline"
-                    disabled={
-                        loading || policies.current_page >= policies.last_page
-                    }
-                    onClick={() =>
-                        visit({ ...filters, page: policies.current_page + 1 })
-                    }
+                    variant="link"
+                    className="px-0 text-base font-normal"
+                    disabled={loading || policies.current_page >= policies.last_page}
+                    onClick={() => visit({ ...filters, page: policies.current_page + 1 })}
                 >
                     {t("Next")}
                 </Button>

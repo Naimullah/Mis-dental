@@ -15,7 +15,12 @@ class BranchAddressQuery
     public function paginate(ClinicBranch $branch, Request $request): LengthAwarePaginator
     {
         $filters = $this->filters($request);
-        $query = BranchAddress::query()->where('clinic_id', $branch->clinic_id)
+        $query = match ($filters['state']) {
+            'deleted' => BranchAddress::onlyTrashed(),
+            'all' => BranchAddress::withTrashed(),
+            default => BranchAddress::query(),
+        };
+        $query->where('clinic_id', $branch->clinic_id)
             ->where('branch_id', $branch->id)->with('administrativeArea:id,canonical_name');
         if ($filters['type'] !== '') {
             $query->where('address_type', $filters['type']);
@@ -53,6 +58,7 @@ class BranchAddressQuery
             'type' => in_array($type, self::TYPES, true) ? $type : '',
             'primary' => in_array($primary, ['yes', 'no'], true) ? $primary : '',
             'area' => filter_var($request->query('area'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: '',
+            'state' => in_array($request->query('state'), ['active', 'deleted', 'all'], true) ? $request->query('state') : 'active',
             'sort' => in_array($sort, ['city_or_locality', 'address_type', 'is_primary', 'created_at'], true) ? $sort : 'city_or_locality',
             'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
             'per_page' => in_array($size, [10, 25, 50, 100], true) ? $size : 25,

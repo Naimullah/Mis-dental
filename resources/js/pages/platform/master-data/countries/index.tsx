@@ -177,12 +177,12 @@ export default function CountriesIndex({
 
     return (
         <section
-            className="min-w-0 space-y-4 p-4"
+            className="module-index"
             dir={direction}
             aria-label={t('Countries')}
         >
             <Head title={t('Countries')} />
-            <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
                 <Heading title={t('Countries')} />
                 <div className="flex flex-wrap gap-2">
                     {exportsAvailable?.xlsx && (
@@ -290,7 +290,7 @@ export default function CountriesIndex({
             )}
 
             <div
-                className="max-w-full overflow-x-auto rounded-lg border"
+                className="max-w-full overflow-x-auto"
                 role="region"
                 aria-label={t('Countries')}
                 aria-busy={loading}

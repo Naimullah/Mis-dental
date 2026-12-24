@@ -134,8 +134,8 @@ class PatientBranchAccessSchemaTest extends TestCase
 
     public function test_cross_clinic_parents_and_rollback_are_guarded(): void
     {
-        $parent = require database_path('migrations/2026_12_08_010000_add_patient_clinic_identity_index.php');
-        $child = require database_path('migrations/2026_12_08_020000_create_patient_branch_access_table.php');
+        $parent = require database_path('migrations/patients/2026_12_08_010000_add_patient_clinic_identity_index.php');
+        $child = require database_path('migrations/patients/2026_12_08_020000_create_patient_branch_access_table.php');
         try {
             $parent->down();
             $this->fail('The patient key was removed before the child table.');

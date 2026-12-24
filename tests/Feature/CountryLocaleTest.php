@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Countries\Country;
 use App\Models\Localization\Locale;
+use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\CountryLocales\CountryLocaleService;
 use Illuminate\Database\QueryException;
@@ -39,7 +40,7 @@ class CountryLocaleTest extends TestCase
             ['code' => 'ps-AF', 'english_name' => 'Pashto (Afghanistan)', 'text_direction' => 'RTL'],
         ]);
 
-        $this->service = new CountryLocaleService;
+        $this->service = app(CountryLocaleService::class);
         $this->withoutVite();
     }
 
@@ -108,14 +109,14 @@ class CountryLocaleTest extends TestCase
     {
         $af = Country::query()->findOrFail('AF');
 
-        $this->service->add($af, Locale::query()->findOrFail('ps-AF'), true);
-        $this->service->add($af, Locale::query()->findOrFail('fa-AF'), true);
+        $this->service->add($this->actor(), $af, Locale::query()->findOrFail('ps-AF'), true);
+        $this->service->add($this->actor(), $af, Locale::query()->findOrFail('fa-AF'), true);
         $this->assertSame(['fa-AF'], $this->defaults('AF'));
 
-        $this->service->setDefault($af, Locale::query()->findOrFail('ps-AF'), true);
+        $this->service->setDefault($this->actor(), $af, Locale::query()->findOrFail('ps-AF'), true);
         $this->assertSame(['ps-AF'], $this->defaults('AF'));
 
-        $this->service->setDefault($af, Locale::query()->findOrFail('ps-AF'), false);
+        $this->service->setDefault($this->actor(), $af, Locale::query()->findOrFail('ps-AF'), false);
         $this->assertSame([], $this->defaults('AF'));
         $this->assertSame(2, DB::table('country_locales')->where('country_code', 'AF')->count());
     }
@@ -124,10 +125,10 @@ class CountryLocaleTest extends TestCase
     {
         $af = Country::query()->findOrFail('AF');
         $ps = Locale::query()->findOrFail('ps-AF');
-        $this->service->add($af, $ps, false);
+        $this->service->add($this->actor(), $af, $ps, false);
 
         try {
-            $this->service->add($af, $ps, true);
+            $this->service->add($this->actor(), $af, $ps, true);
             $this->fail('Duplicate link was accepted.');
         } catch (ValidationException $exception) {
             $this->assertSame(['locale_code'], array_keys($exception->errors()));
@@ -135,7 +136,7 @@ class CountryLocaleTest extends TestCase
         $this->assertSame([], $this->defaults('AF'));
 
         $this->expectException(NotFoundHttpException::class);
-        $this->service->setDefault($af, Locale::query()->findOrFail('en'), true);
+        $this->service->setDefault($this->actor(), $af, Locale::query()->findOrFail('en'), true);
     }
 
     public function test_service_removes_only_the_link_and_allows_inactive_countries(): void
@@ -143,20 +144,20 @@ class CountryLocaleTest extends TestCase
         $de = Country::query()->findOrFail('DE');
         $en = Locale::query()->findOrFail('en');
 
-        $this->service->add($de, $en, true);
-        $this->service->remove($de, $en);
+        $this->service->add($this->actor(), $de, $en, true);
+        $this->service->remove($this->actor(), $de, $en);
 
         $this->assertDatabaseCount('country_locales', 0);
         $this->assertDatabaseHas('countries', ['iso2' => 'DE', 'is_active' => false]);
         $this->assertDatabaseHas('locales', ['code' => 'en']);
 
         $this->expectException(NotFoundHttpException::class);
-        $this->service->remove($de, $en);
+        $this->service->remove($this->actor(), $de, $en);
     }
 
-    public function test_change_routes_are_closed_without_the_access_switch(): void
+    public function test_change_routes_are_closed_without_the_permissions_even_with_the_access_switch(): void
     {
-        config(['master_data.open_access' => false]);
+        config(['master_data.open_access' => true]);
         $this->actingAs(User::factory()->create());
         $this->link('AF', 'ps-AF', true);
 
@@ -233,14 +234,14 @@ class CountryLocaleTest extends TestCase
         DB::table('locales')->whereIn('code', ['fa-AF', 'en'])->update(['is_active' => false]);
 
         try {
-            $this->service->add($af, Locale::query()->findOrFail('en'), false);
+            $this->service->add($this->actor(), $af, Locale::query()->findOrFail('en'), false);
             $this->fail('A disabled language was linked.');
         } catch (ValidationException $exception) {
             $this->assertSame(['locale_code'], array_keys($exception->errors()));
         }
 
         try {
-            $this->service->setDefault($af, Locale::query()->findOrFail('fa-AF'), true);
+            $this->service->setDefault($this->actor(), $af, Locale::query()->findOrFail('fa-AF'), true);
             $this->fail('A disabled language became the default.');
         } catch (ValidationException $exception) {
             $this->assertSame(['is_default'], array_keys($exception->errors()));
@@ -254,10 +255,35 @@ class CountryLocaleTest extends TestCase
         $this->assertSame([], $this->defaults('AF'));
     }
 
+    private ?User $actor = null;
+
+    /** The signed-in platform account holding the country language permissions. */
+    private function actor(): User
+    {
+        if ($this->actor === null) {
+            $this->actor = User::factory()->create();
+            $this->grantCountryLocales($this->actor);
+        }
+
+        return $this->actor;
+    }
+
+    /** Signs in the account with the permissions; the open-access switch only lets it reach the Countries page. */
     private function openAccess(): void
     {
         config(['master_data.open_access' => true]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->actor());
+    }
+
+    /** A platform account holding the three country language permissions. */
+    private function grantCountryLocales(User $user): void
+    {
+        $role = DB::table('roles')->insertGetId(['code' => 'cl_'.$user->id, 'name' => 'Country languages '.$user->id, 'scope' => 'platform', 'is_system' => false]);
+        DB::table('user_roles')->insert(['user_id' => $user->id, 'role_id' => $role, 'assigned_at' => now()]);
+        foreach ([Permission::VIEW_COUNTRY_LOCALES, Permission::CREATE_COUNTRY_LOCALES, Permission::UPDATE_COUNTRY_LOCALES] as $code) {
+            $permission = Permission::where('code', $code)->first() ?? Permission::factory()->create(['code' => $code]);
+            DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => $permission->id]);
+        }
     }
 
     private function link(string $country, string $locale, bool $default): void

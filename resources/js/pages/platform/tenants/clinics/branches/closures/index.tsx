@@ -77,7 +77,7 @@ export default function BranchClosuresIndex({
     }
 
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Branch closures')} />
             <div className="flex flex-wrap justify-between gap-3">
                 <Heading
@@ -171,7 +171,7 @@ export default function BranchClosuresIndex({
                 <input type="hidden" name="dir" value={filters.dir} />
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead className="bg-muted">
                         <tr>

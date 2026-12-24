@@ -1,3 +1,4 @@
+import ModuleTable from "@/components/module-table";
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import Heading from "@/components/heading";
@@ -42,9 +43,7 @@ const actions = {
     delete: "Archive",
     restore: "Restore",
 };
-type Editor =
-    | { action: "create" }
-    | { action: "update" | "delete" | "restore"; row: Row };
+type Editor = { action: "create" } | { action: "update" | "delete" | "restore"; row: Row };
 
 function TemplateDialog({
     editor,
@@ -86,10 +85,7 @@ function TemplateDialog({
                 if (!open && !processing) close();
             }}
         >
-            <DialogContent
-                dir={direction}
-                className="max-h-[90dvh] overflow-y-auto"
-            >
+            <DialogContent dir={direction} className="max-h-[90dvh] overflow-y-auto">
                 <DialogHeader className="sm:text-start">
                     <DialogTitle>{t(actions[action])}</DialogTitle>
                     <DialogDescription>
@@ -120,10 +116,7 @@ function TemplateDialog({
                                     readOnly={!!row}
                                     value={data.consent_code}
                                     onChange={(event) =>
-                                        setData(
-                                            "consent_code",
-                                            event.target.value.toUpperCase(),
-                                        )
+                                        setData("consent_code", event.target.value.toUpperCase())
                                     }
                                 />
 
@@ -137,10 +130,7 @@ function TemplateDialog({
                                     maxLength={40}
                                     value={data.consent_type}
                                     onChange={(event) =>
-                                        setData(
-                                            "consent_type",
-                                            event.target.value.toUpperCase(),
-                                        )
+                                        setData("consent_type", event.target.value.toUpperCase())
                                     }
                                 />
                                 <InputError message={errors.consent_type} />
@@ -149,12 +139,7 @@ function TemplateDialog({
                                 <input
                                     type="checkbox"
                                     checked={data.is_active}
-                                    onChange={(event) =>
-                                        setData(
-                                            "is_active",
-                                            event.target.checked,
-                                        )
-                                    }
+                                    onChange={(event) => setData("is_active", event.target.checked)}
                                 />
                                 {t("Active")}
                             </label>
@@ -162,8 +147,7 @@ function TemplateDialog({
                         </>
                     ) : (
                         <p className="wrap-anywhere">
-                            <bdi>{row?.consent_code}</bdi> ·{" "}
-                            <bdi>{row?.consent_type}</bdi>
+                            <bdi>{row?.consent_code}</bdi> · <bdi>{row?.consent_type}</bdi>
                         </p>
                     )}
                     {!editing && (
@@ -182,17 +166,9 @@ function TemplateDialog({
                         </Button>
                         <Button
                             disabled={processing}
-                            variant={
-                                action === "delete" ? "destructive" : "default"
-                            }
+                            variant={action === "delete" ? "destructive" : "default"}
                         >
-                            {t(
-                                processing
-                                    ? "Saving..."
-                                    : editing
-                                      ? "Save"
-                                      : actions[action],
-                            )}
+                            {t(processing ? "Saving..." : editing ? "Save" : actions[action])}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -221,18 +197,12 @@ export default function ConsentTemplates({
     }
     const select = "h-9 rounded-md border bg-background px-2 text-sm";
     return (
-        <main
-            dir={direction}
-            className="min-w-0 space-y-5 p-4 sm:p-6"
-            aria-busy={loading}
-        >
+        <main dir={direction} className="module-index" aria-busy={loading}>
             <Head title={title} />
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <Heading
                     title={title}
-                    description={t(
-                        "Manage consent codes and types for this clinic.",
-                    )}
+                    description={t("Manage consent codes and types for this clinic.")}
                 />
                 {abilities.create && (
                     <Button onClick={() => setEditor({ action: "create" })}>
@@ -246,8 +216,7 @@ export default function ConsentTemplates({
                     event.preventDefault();
                     const query: Record<string, string> = {};
                     new FormData(event.currentTarget).forEach((value, key) => {
-                        if (typeof value === "string" && value)
-                            query[key] = value;
+                        if (typeof value === "string" && value) query[key] = value;
                     });
                     visit(query);
                 }}
@@ -315,96 +284,95 @@ export default function ConsentTemplates({
                     {t("Reset")}
                 </Button>
             </form>
-            <section className="divide-y rounded-xl border" aria-live="polite">
+            <section aria-live="polite">
                 {loading || !templates.data.length ? (
                     <p className="p-8 text-center text-muted-foreground">
-                        {t(
-                            loading
-                                ? "Loading..."
-                                : "No consent templates found.",
-                        )}
+                        {t(loading ? "Loading..." : "No consent templates found.")}
                     </p>
                 ) : (
-                    templates.data.map((row) => (
-                        <article
-                            key={row.id}
-                            className="flex flex-wrap items-center gap-3 p-4"
-                        >
-                            <div className="min-w-0 flex-1 basis-48 wrap-anywhere">
-                                <h3 className="font-medium">
-                                    <bdi>{row.consent_code}</bdi>
-                                </h3>
-                                <code
-                                    className="text-xs text-muted-foreground"
-                                    dir="ltr"
-                                >
-                                    {row.consent_type}
-                                </code>
-                            </div>
-                            <span className="rounded-full bg-muted px-3 py-1 text-xs">
-                                {t(
-                                    archived
-                                        ? "Archived"
-                                        : row.is_active
-                                          ? "Active"
-                                          : "Inactive",
-                                )}
-                            </span>
-                            {abilities.versions && (
-                                <Link
-                                    className="text-sm underline"
-                                    href={`${base}/${row.id}/versions`}
-                                >
-                                    {t("Versions")}
-                                </Link>
-                            )}
-                            {!archived && abilities.update && (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        setEditor({ action: "update", row })
-                                    }
-                                >
-                                    {t("Edit")}
-                                </Button>
-                            )}
-                            {!archived &&
-                                abilities.delete &&
-                                !row.is_active &&
-                                !protectedCodes.includes(row.consent_code) && (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() =>
-                                            setEditor({ action: "delete", row })
-                                        }
-                                    >
-                                        {t("Archive")}
-                                    </Button>
-                                )}
-                            {archived && abilities.restore && (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        setEditor({ action: "restore", row })
-                                    }
-                                >
-                                    {t("Restore")}
-                                </Button>
-                            )}
-                        </article>
-                    ))
+                    <ModuleTable
+                        headings={[t("Code"), t("Consent type"), t("Status"), t("Actions")]}
+                    >
+                        {templates.data.map((row) => (
+                            <tr key={row.id}>
+                                <td>
+                                    <h3 className="font-medium">
+                                        <bdi>{row.consent_code}</bdi>
+                                    </h3>
+                                </td>
+                                <td>
+                                    <code className="text-xs text-muted-foreground" dir="ltr">
+                                        {row.consent_type}
+                                    </code>
+                                </td>
+                                <td>
+                                    <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                                        {t(
+                                            archived
+                                                ? "Archived"
+                                                : row.is_active
+                                                  ? "Active"
+                                                  : "Inactive",
+                                        )}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div className="flex flex-wrap gap-2">
+                                        {abilities.versions && (
+                                            <Link
+                                                className="text-sm underline"
+                                                href={`${base}/${row.id}/versions`}
+                                            >
+                                                {t("Versions")}
+                                            </Link>
+                                        )}
+                                        {!archived && abilities.update && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setEditor({ action: "update", row })}
+                                            >
+                                                {t("Edit")}
+                                            </Button>
+                                        )}
+                                        {!archived &&
+                                            abilities.delete &&
+                                            !row.is_active &&
+                                            !protectedCodes.includes(row.consent_code) && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setEditor({ action: "delete", row })
+                                                    }
+                                                >
+                                                    {t("Archive")}
+                                                </Button>
+                                            )}
+                                        {archived && abilities.restore && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() =>
+                                                    setEditor({ action: "restore", row })
+                                                }
+                                            >
+                                                {t("Restore")}
+                                            </Button>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </ModuleTable>
                 )}
             </section>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-4">
                 <Button
-                    variant="outline"
+                    variant="link"
+                    className="px-0 text-base font-normal"
                     disabled={loading || templates.current_page <= 1}
-                    onClick={() =>
-                        visit({ ...filters, page: templates.current_page - 1 })
-                    }
+                    onClick={() => visit({ ...filters, page: templates.current_page - 1 })}
                 >
                     {t("Previous")}
                 </Button>
@@ -415,24 +383,15 @@ export default function ConsentTemplates({
                     })}
                 </span>
                 <Button
-                    variant="outline"
-                    disabled={
-                        loading || templates.current_page >= templates.last_page
-                    }
-                    onClick={() =>
-                        visit({ ...filters, page: templates.current_page + 1 })
-                    }
+                    variant="link"
+                    className="px-0 text-base font-normal"
+                    disabled={loading || templates.current_page >= templates.last_page}
+                    onClick={() => visit({ ...filters, page: templates.current_page + 1 })}
                 >
                     {t("Next")}
                 </Button>
             </div>
-            {editor && (
-                <TemplateDialog
-                    editor={editor}
-                    base={base}
-                    close={() => setEditor(null)}
-                />
-            )}
+            {editor && <TemplateDialog editor={editor} base={base} close={() => setEditor(null)} />}
         </main>
     );
 }

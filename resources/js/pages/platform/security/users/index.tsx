@@ -100,7 +100,7 @@ export default function PlatformUsers({
     ];
 
     return (
-        <div className="space-y-4 p-4">
+        <div className="module-index">
             <Head title={t('Users')} />
             <div className="flex flex-wrap justify-between gap-3">
                 <Heading title={t('Platform users')} />
@@ -189,7 +189,7 @@ export default function PlatformUsers({
                 </p>
             )}
             <div
-                className="overflow-x-auto rounded-lg border"
+                className="overflow-x-auto"
                 aria-busy={loading}
             >
                 <table className="w-full text-sm">

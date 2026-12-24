@@ -12,12 +12,13 @@ use Tests\TestCase;
 
 class ClinicUiTextTest extends TestCase
 {
+    use BuildsClinicUiAdmin;
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->ensureClinic(50);
+        $this->actingAs($this->clinicUiAdmin());
         $this->ensureClinic(51);
     }
 

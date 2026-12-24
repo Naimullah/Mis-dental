@@ -2,16 +2,28 @@
 
 namespace App\Models\PublicHolidays;
 
+use App\Enums\PublicHolidayStatus;
 use App\Models\AdministrativeAreas\AdministrativeArea;
 use App\Models\Countries\Country;
 use Carbon\CarbonImmutable;
+use Database\Factories\PublicHolidays\PublicHolidayFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** @property CarbonImmutable $holiday_date */
+/**
+ * Table 093 public holiday of a country, nationwide or for one administrative area. Only confirmed holidays are in force.
+ *
+ * @property CarbonImmutable $holiday_date
+ * @property PublicHolidayStatus $status
+ */
 class PublicHoliday extends Model
 {
-    public const STATUSES = ['active', 'inactive'];
+    /** @use HasFactory<PublicHolidayFactory> */
+    use HasFactory;
+
+    /** @var list<string> */
+    public const STATUSES = ['draft', 'confirmed', 'cancelled'];
 
     public $timestamps = false;
 
@@ -21,7 +33,7 @@ class PublicHoliday extends Model
 
     protected function casts(): array
     {
-        return ['administrative_area_id' => 'integer', 'holiday_date' => 'immutable_date:Y-m-d'];
+        return ['administrative_area_id' => 'integer', 'holiday_date' => 'immutable_date:Y-m-d', 'status' => PublicHolidayStatus::class];
     }
 
     /** @return BelongsTo<Country, $this> */

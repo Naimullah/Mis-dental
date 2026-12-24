@@ -5,9 +5,11 @@ namespace App\Models\IdentityDocumentTypes;
 use App\Models\Countries\Country;
 use App\Models\Localization\Locale;
 use App\Support\SafeDocumentPattern;
+use Database\Factories\IdentityDocumentTypes\IdentityDocumentTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -24,6 +26,9 @@ use LogicException;
 #[Fillable(['name', 'optional_format_regex', 'is_active'])]
 class IdentityDocumentType extends Model
 {
+    /** @use HasFactory<IdentityDocumentTypeFactory> */
+    use HasFactory;
+
     public $timestamps = false;
 
     /** @return BelongsToMany<Locale, $this, IdentityDocumentTypeTranslation> */

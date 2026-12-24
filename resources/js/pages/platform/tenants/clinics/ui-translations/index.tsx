@@ -17,6 +17,7 @@ type Row = {
     version: string;
 };
 type Filters = {
+    archived: number | string;
     q: string | null;
     locale: string | null;
     status: string | null;
@@ -38,8 +39,11 @@ export default function ClinicUiTranslations({
     overrides,
     catalog,
     eligibleLocales,
+    canCreate,
     canEdit,
     canReview,
+    canDelete,
+    canRestore,
 }: {
     clinic: { id: number; name: string };
     clinicUiTranslationsUrl: string;
@@ -51,12 +55,18 @@ export default function ClinicUiTranslations({
     };
     catalog: Record<string, string>;
     eligibleLocales: string[];
+    canCreate: boolean;
     canEdit: boolean;
+    canDelete: boolean;
+    canRestore: boolean;
     canReview: boolean;
 }) {
     const { t, direction } = useTrans();
     const [query, setQuery] = useState(filters);
     const [busy, setBusy] = useState(false);
+    const archived = Number(filters.archived) === 1;
+    const showActions = archived ? canRestore : canEdit || canReview || canDelete;
+    const [editing, setEditing] = useState<Row | null>(null);
     const [reviewError, setReviewError] = useState('');
     const form = useForm({
         locale_code: '',
@@ -65,24 +75,45 @@ export default function ClinicUiTranslations({
     });
     const source = catalog[form.data.translation_key];
 
-    function review(row: Row, decision: 'approved' | 'rejected') {
+    function resetEditor() {
+        setEditing(null);
+        form.reset();
+        form.clearErrors();
+    }
+
+    function change(row: Row, action: 'approved' | 'rejected' | 'archive' | 'restore') {
+        if (action === 'archive' && !window.confirm(t('Archive this translation?'))) return;
         setReviewError('');
         setBusy(true);
-        router.patch(
-            url + '/' + row.id + '/review',
-            { decision, version: row.version },
-            {
-                preserveScroll: true,
-                onError: (errors) =>
-                    setReviewError(Object.values(errors).join(' ')),
-                onFinish: () => setBusy(false),
+        const path = url + '/' + row.id;
+        const options = {
+            preserveScroll: true,
+            onError: (errors: Record<string, string>) =>
+                setReviewError(Object.values(errors).join(' ')),
+            onSuccess: () => {
+                if (editing?.id === row.id) resetEditor();
             },
-        );
+            onFinish: () => setBusy(false),
+        };
+        if (action === 'archive') {
+            router.delete(path, { ...options, data: { version: row.version } });
+        } else if (action === 'restore') {
+            router.patch(path + '/restore', { version: row.version }, options);
+        } else {
+            router.patch(path + '/review', { decision: action, version: row.version }, options);
+        }
     }
 
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.put(url, { preserveScroll: true, onSuccess: () => form.reset() });
+        setReviewError('');
+        const options = { preserveScroll: true, onSuccess: resetEditor };
+        form.transform(data => editing ? { ...data, version: editing.version } : data);
+        if (editing) {
+            form.put(url + '/' + editing.id, options);
+        } else {
+            form.post(url, options);
+        }
     }
 
     function preview(text: string) {
@@ -90,7 +121,7 @@ export default function ClinicUiTranslations({
     }
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index" aria-busy={busy || form.processing}>
             <Head title={t('Interface translations')} />
             <Heading
                 title={t('Interface translations')}
@@ -100,7 +131,8 @@ export default function ClinicUiTranslations({
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    router.get(url, query);
+                    setBusy(true);
+                    router.get(url, query, { onFinish: () => setBusy(false) });
                 }}
             >
                 <label>
@@ -172,9 +204,19 @@ export default function ClinicUiTranslations({
                         <option value="desc">{t('Descending')}</option>
                     </select>
                 </label>
-                <Button variant="outline">{t('Apply filters')}</Button>
+                <label className="grid gap-1">
+                    {t('Translation list')}
+                    <select className={selectStyle} value={query.archived}
+                        onChange={(event) => setQuery({ ...query, archived: event.target.value })}>
+                        <option value="0">{t('Active')}</option>
+                        <option value="1">{t('Archived')}</option>
+                    </select>
+                </label>
+                <Button variant="outline" disabled={busy || form.processing}>{t('Apply filters')}</Button>
             </form>
-            {canEdit && eligibleLocales.length > 0 && (
+            {(busy || form.processing) && <p role="status">{t('Loading…')}</p>}
+            {archived && <h2 className="font-semibold">{t('Archived')}</h2>}
+            {!archived && (editing ? canEdit : canCreate) && eligibleLocales.length > 0 && (
                 <form
                     id="translation-editor"
                     className="max-w-xl space-y-3 rounded-md border p-4"
@@ -185,6 +227,7 @@ export default function ClinicUiTranslations({
                         <select
                             className={selectStyle}
                             required
+                            disabled={editing !== null}
                             value={form.data.locale_code}
                             onChange={(event) =>
                                 form.setData('locale_code', event.target.value)
@@ -205,6 +248,7 @@ export default function ClinicUiTranslations({
                             className={selectStyle}
                             required
                             dir="ltr"
+                            disabled={editing !== null}
                             value={form.data.translation_key}
                             onChange={(event) =>
                                 form.setData(
@@ -249,9 +293,13 @@ export default function ClinicUiTranslations({
                             <bdi>{preview(form.data.message_text)}</bdi>
                         </p>
                     )}
-                    <Button disabled={form.processing}>
+                    <Button disabled={busy || form.processing}>
                         {t('Submit for review')}
                     </Button>
+                    {editing && (
+                        <Button type="button" className="ms-2" variant="outline" onClick={resetEditor}
+                            disabled={busy || form.processing}>{t('Cancel')}</Button>
+                    )}
                     {form.recentlySuccessful && (
                         <p role="status">{t('Saved.')}</p>
                     )}
@@ -260,8 +308,8 @@ export default function ClinicUiTranslations({
                     />
                 </form>
             )}
-            <InputError message={reviewError} />
-            <div className="overflow-x-auto rounded-md border">
+            {reviewError && <p role="alert" className="text-sm text-destructive">{reviewError}</p>}
+            <div className="overflow-x-auto">
                 <table className="w-full text-start text-sm">
                     <thead>
                         <tr className="border-b">
@@ -274,7 +322,7 @@ export default function ClinicUiTranslations({
                             <th scope="col" className="p-3 text-start">
                                 {t('Status')}
                             </th>
-                            {(canEdit || canReview) && (
+                            {showActions && (
                                 <th scope="col" className="p-3 text-start">
                                     {t('Actions')}
                                 </th>
@@ -305,10 +353,14 @@ export default function ClinicUiTranslations({
                                 <td className="p-3">
                                     {t(statusLabels[row.review_status])}
                                 </td>
-                                {(canEdit || canReview) && (
+                                {showActions && (
                                     <td className="p-3">
                                         <div className="flex flex-wrap gap-2">
-                                            {canEdit &&
+                                            {archived && canRestore && (
+                                                <Button size="sm" variant="outline" disabled={busy}
+                                                    onClick={() => change(row, 'restore')}>{t('Restore')}</Button>
+                                            )}
+                                            {!archived && canEdit && !form.processing && !busy &&
                                                 eligibleLocales.includes(
                                                     row.locale_code,
                                                 ) &&
@@ -323,6 +375,7 @@ export default function ClinicUiTranslations({
                                                         <a
                                                             href="#translation-editor"
                                                             onClick={() => {
+                                                                setEditing(row);
                                                                 form.clearErrors();
                                                                 form.setData({
                                                                     locale_code:
@@ -338,7 +391,11 @@ export default function ClinicUiTranslations({
                                                         </a>
                                                     </Button>
                                                 )}
-                                            {canReview &&
+                                            {!archived && canDelete && (
+                                                <Button size="sm" variant="outline" disabled={busy || form.processing}
+                                                    onClick={() => change(row, 'archive')}>{t('Archive')}</Button>
+                                            )}
+                                            {!archived && canReview &&
                                                 row.review_status ===
                                                     'pending' && (
                                                     <>
@@ -346,7 +403,7 @@ export default function ClinicUiTranslations({
                                                             variant="outline"
                                                             size="sm"
                                                             disabled={
-                                                                busy ||
+                                                                busy || form.processing ||
                                                                 !eligibleLocales.includes(
                                                                     row.locale_code,
                                                                 ) ||
@@ -356,7 +413,7 @@ export default function ClinicUiTranslations({
                                                                 ]
                                                             }
                                                             onClick={() =>
-                                                                review(
+                                                                change(
                                                                     row,
                                                                     'approved',
                                                                 )
@@ -367,9 +424,9 @@ export default function ClinicUiTranslations({
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
-                                                            disabled={busy}
+                                                            disabled={busy || form.processing}
                                                             onClick={() =>
-                                                                review(
+                                                                change(
                                                                     row,
                                                                     'rejected',
                                                                 )
@@ -387,7 +444,7 @@ export default function ClinicUiTranslations({
                         {overrides.data.length === 0 && (
                             <tr>
                                 <td
-                                    colSpan={canEdit || canReview ? 4 : 3}
+                                    colSpan={showActions ? 4 : 3}
                                     className="p-3"
                                 >
                                     {t('No translation overrides found.')}
@@ -401,14 +458,14 @@ export default function ClinicUiTranslations({
                 <nav aria-label={t('Pagination')} className="flex gap-3">
                     {overrides.prev_page_url && (
                         <Button variant="outline" asChild>
-                            <Link href={overrides.prev_page_url}>
+                            <Link href={overrides.prev_page_url} onStart={() => setBusy(true)} onFinish={() => setBusy(false)}>
                                 {t('Previous')}
                             </Link>
                         </Button>
                     )}
                     {overrides.next_page_url && (
                         <Button variant="outline" asChild>
-                            <Link href={overrides.next_page_url}>
+                            <Link href={overrides.next_page_url} onStart={() => setBusy(true)} onFinish={() => setBusy(false)}>
                                 {t('Next')}
                             </Link>
                         </Button>

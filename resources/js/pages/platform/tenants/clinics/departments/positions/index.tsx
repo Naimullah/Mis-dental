@@ -75,7 +75,7 @@ export default function Positions({
     }
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Positions')} />
             <Link
                 className="underline underline-offset-2"
@@ -190,7 +190,7 @@ export default function Positions({
                 </form>
             )}
             <InputError message={statusError} />
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-start text-sm">
                     <thead>
                         <tr className="border-b">

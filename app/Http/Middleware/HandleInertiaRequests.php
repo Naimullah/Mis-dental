@@ -6,7 +6,16 @@ use App\Models\Branches\ClinicBranch;
 use App\Models\ConsentTemplates\ConsentTemplate;
 use App\Models\Localization\Locale;
 use App\Models\Permissions\Permission;
+use App\Policies\ClinicUiTranslationOverridePolicy;
+use App\Policies\EmployeeSalaryStructurePolicy;
+use App\Policies\DocumentTemplatePolicy;
+use App\Policies\ExpenseCategoryPolicy;
+use App\Policies\InventoryCategoryPolicy;
+use App\Policies\InventoryItemPolicy;
+use App\Policies\AccountingPeriodPolicy;
+use App\Policies\LegalEntityTaxRegistrationPolicy;
 use App\Services\Access\BranchMembershipAccess;
+use App\Services\Patients\PatientNavigation;
 use App\Support\InterfaceLocales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +51,16 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $finance = null;
+        $patients = function () use ($request): ?array {
+            static $navigation;
+
+            return $navigation ??= app(PatientNavigation::class)->sidebar($request);
+        };
+        $financeLinks = function () use ($request, &$finance): array {
+            return $finance ??= $this->financeLinks($request);
+        };
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -55,6 +74,7 @@ class HandleInertiaRequests extends Middleware
                 ->values(),
             'translations' => fn (): array => $this->translations(app()->getLocale()),
             'can' => [
+                'viewAdministrativeAreas' => fn (): bool => $request->user()?->can('platform.administrative_areas.view') ?? false,
                 'manageMasterData' => fn (): bool => $request->user()?->can('manage-master-data') ?? false,
                 'viewPermissionCatalog' => fn (): bool => $request->user()?->can(Permission::VIEW_CATALOG) ?? false,
                 'managePlatformUsers' => fn (): bool => $request->user()?->can(Permission::MANAGE_USERS) ?? false,
@@ -66,6 +86,9 @@ class HandleInertiaRequests extends Middleware
                 'viewServiceCategories' => fn (): bool => $request->user()?->can(Permission::VIEW_SERVICE_CATEGORIES) ?? false,
                 'viewServices' => fn (): bool => $request->user()?->can(Permission::VIEW_SERVICES) ?? false,
                 'viewClinicServices' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_SERVICES) ?? false,
+                'viewToothStatusCodes' => fn (): bool => $request->user()?->can(Permission::VIEW_TOOTH_STATUS_CODES) ?? false,
+                'viewDiagnosisCodes' => fn (): bool => $request->user()?->can(Permission::VIEW_DIAGNOSIS_CODES) ?? false,
+                'viewFindingCodes' => fn (): bool => $request->user()?->can(Permission::VIEW_FINDING_CODES) ?? false,
                 'viewMedicalConditions' => fn (): bool => $request->user()?->can(Permission::VIEW_MEDICAL_CONDITIONS) ?? false,
                 'viewGenders' => fn (): bool => $request->user()?->can(Permission::VIEW_GENDERS) ?? false,
                 'viewDepartments' => fn (): bool => $request->user()?->can(Permission::VIEW_DEPARTMENTS) ?? false,
@@ -74,15 +97,19 @@ class HandleInertiaRequests extends Middleware
                 'viewEmployeeAssignments' => fn (): bool => $request->user()?->can(Permission::VIEW_EMPLOYEE_ASSIGNMENTS) ?? false,
                 'viewDentists' => fn (): bool => $request->user()?->can(Permission::VIEW_DENTISTS) ?? false,
                 'viewDentistAssignments' => fn (): bool => $request->user()?->can(Permission::VIEW_DENTIST_ASSIGNMENTS) ?? false,
+                'viewDentistSpecialties' => fn (): bool => $request->user()?->can(Permission::VIEW_DENTIST_SPECIALTIES) ?? false,
+                'manageDentistSpecialties' => fn (): bool => $request->user()?->can(Permission::MANAGE_DENTIST_SPECIALTIES) ?? false,
+                'viewDentistServiceCompetencies' => fn (): bool => $request->user()?->can(Permission::VIEW_DENTIST_SERVICE_COMPETENCIES) ?? false,
+                'manageDentistServiceCompetencies' => fn (): bool => $request->user()?->can(Permission::MANAGE_DENTIST_SERVICE_COMPETENCIES) ?? false,
                 'viewDepartmentTranslations' => fn (): bool => $request->user()?->can(Permission::VIEW_DEPARTMENT_TRANSLATIONS) ?? false,
                 'viewPositionTranslations' => fn (): bool => $request->user()?->can(Permission::VIEW_POSITION_TRANSLATIONS) ?? false,
                 'viewClinics' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINICS) ?? false,
                 'viewClinicSettings' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_SETTINGS) ?? false,
                 'viewClinicAddresses' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_ADDRESSES) ?? false,
                 'viewBranchAddresses' => fn (): bool => $request->user()?->can(Permission::VIEW_BRANCH_ADDRESSES) ?? false,
+                'viewBranchAddressesScoped' => fn (): bool => $this->hasBranchPermission($request, Permission::VIEW_BRANCH_ADDRESSES_SCOPED),
                 'viewBranchContacts' => fn (): bool => $request->user()?->can(Permission::VIEW_BRANCH_CONTACTS) ?? false,
                 'viewBranchSupportedLocales' => fn (): bool => $request->user()?->can(Permission::VIEW_BRANCH_SUPPORTED_LOCALES) ?? false,
-                'viewClinicUiTranslations' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_UI_TRANSLATIONS) ?? false,
                 'viewClinicSupportedLocales' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_SUPPORTED_LOCALES) ?? false,
                 'viewBranchSettings' => fn (): bool => $request->user()?->can(Permission::VIEW_BRANCH_SETTINGS) ?? false,
                 'viewBranchTranslations' => fn (): bool => $request->user()?->can(Permission::VIEW_BRANCH_TRANSLATIONS) ?? false,
@@ -93,7 +120,6 @@ class HandleInertiaRequests extends Middleware
                 'viewClinicContacts' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_CONTACTS) ?? false,
                 'viewClinicLicenses' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_LICENSES) ?? false,
                 'viewClinicLegalEntities' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_LEGAL_ENTITIES) ?? false,
-                'viewLegalEntityTaxRegistrations' => fn (): bool => $request->user()?->can(Permission::VIEW_LEGAL_ENTITY_TAX_REGISTRATIONS) ?? false,
                 'viewToothNumbering' => fn (): bool => $request->user()?->can(Permission::VIEW_TOOTH_NUMBERING) ?? false,
                 'viewTeeth' => fn (): bool => $request->user()?->can(Permission::VIEW_TEETH) ?? false,
                 'manageClinics' => fn (): bool => $request->user()?->can(Permission::MANAGE_CLINICS) ?? false,
@@ -107,15 +133,36 @@ class HandleInertiaRequests extends Middleware
                 'clinicUsersCreate' => fn (): bool => $this->hasClinicPermission($request, Permission::CREATE_CLINIC_USERS_SCOPED),
                 'clinicBranchesView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_BRANCHES_SCOPED),
                 'clinicMembershipsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_MEMBERSHIPS_SCOPED),
-                'clinicPatientsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_PATIENTS),
+                'clinicMembershipsManage' => fn (): bool => $this->hasClinicPermission($request, Permission::MANAGE_CLINIC_MEMBERSHIPS_SCOPED),
+                'clinicMembershipRolesManage' => fn (): bool => $this->hasClinicPermission($request, Permission::MANAGE_CLINIC_MEMBERSHIP_ROLES_SCOPED),
+                'clinicPatientsView' => fn (): bool => $patients() !== null,
                 'clinicRoomsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_ROOMS),
                 'dentistSchedulesView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_DENTIST_SCHEDULES),
                 'appointmentsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_APPOINTMENTS),
                 'documentNumberingPoliciesView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_DOCUMENT_NUMBERING_POLICIES),
                 'appointmentEventsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_APPOINTMENT_EVENTS),
+                'viewPaymentMethods' => fn (): bool => $request->user()?->can(Permission::VIEW_PAYMENT_METHODS) ?? false,
+                'viewCountryLocales' => fn (): bool => $request->user()?->can(Permission::VIEW_COUNTRY_LOCALES) ?? false,
+                'viewIdentityDocumentTypes' => fn (): bool => $request->user()?->can(Permission::VIEW_IDENTITY_DOCUMENT_TYPES) ?? false,
+                'viewPublicHolidays' => fn (): bool => $request->user()?->can(Permission::VIEW_PUBLIC_HOLIDAYS) ?? false,
+                'viewSpecialties' => fn (): bool => $request->user()?->can(Permission::VIEW_SPECIALTIES) ?? false,
+                'viewMeasurementUnits' => fn (): bool => $request->user()?->can(Permission::VIEW_MEASUREMENT_UNITS) ?? false,
+                'financialAccountsView' => fn (): bool => isset($financeLinks()['accounts']),
                 'clinicGendersView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_BRANCH_GENDERS),
                 'clinicSettingsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_SETTINGS_SCOPED),
+                'clinicSettingsManage' => fn (): bool => $this->hasClinicPermission($request, Permission::UPDATE_CLINIC_SETTINGS_SCOPED),
             ],
+            'examinationsUrl' => fn (): ?string => $this->examinationsUrl($request),
+            'dentalFindingsUrl' => fn (): ?string => $this->dentalFindingsUrl($request),
+            'diagnosesUrl' => fn (): ?string => $this->diagnosesUrl($request),
+            'treatmentPlansUrl' => fn (): ?string => $this->treatmentPlansUrl($request),
+            'treatmentSessionsUrl' => fn (): ?string => $this->treatmentSessionsUrl($request),
+            'paymentMethodsUrl' => fn (): ?string => $financeLinks()['methods'] ?? null,
+            'financialAccountsUrl' => fn (): ?string => $financeLinks()['accounts'] ?? null,
+            'patientNavigation' => $patients,
+            'patientPaymentsUrl' => fn (): ?string => $financeLinks()['payments'] ?? null,
+            'paymentAllocationsUrl' => fn (): ?string => $financeLinks()['allocations'] ?? null,
+            'invoicesUrl' => fn (): ?string => $financeLinks()['invoices'] ?? null,
             'clinicContext' => function () use ($request): ?array {
                 $user = $request->user();
                 if (! $user || $user->scope !== 'clinic') {
@@ -136,12 +183,158 @@ class HandleInertiaRequests extends Middleware
 
                 return ['clinic_id' => $clinic->id, 'clinic_code' => $clinic->code, 'clinic_name' => $clinic->name,
                     'consentTemplates' => $user->can('viewAny', [ConsentTemplate::class, $clinic->id]),
+                    'salaryStructures' => app(EmployeeSalaryStructurePolicy::class)->abilities($user, $clinic)['view'],
+                    'expenseCategories' => app(ExpenseCategoryPolicy::class)->allows($user, $clinic, 'view'),
+                    'inventoryCategories' => app(InventoryCategoryPolicy::class)->allows($user, $clinic, 'view'),
+                    'inventoryItems' => app(InventoryItemPolicy::class)->allows($user, $clinic, 'view'),
+                    'stockLocations' => in_array(Permission::VIEW_STOCK_LOCATIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
+                    'accountingPeriods' => app(AccountingPeriodPolicy::class)->allows($user, $clinic, 'view'),
+                    'documentTemplates' => app(DocumentTemplatePolicy::class)->allows($user, $clinic, 'view'),
+                    'uiTranslations' => app(ClinicUiTranslationOverridePolicy::class)->abilities($user, $clinic)['view'],
+                    'taxRegistrations' => app(LegalEntityTaxRegistrationPolicy::class)->abilities($user, $clinic)['view'],
                     'medicalConditions' => in_array(Permission::VIEW_BRANCH_MEDICAL_CONDITIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
                     'branch_id' => $branch->id, 'branch_code' => $branch->code];
             },
             'localeManagementUrl' => fn (): ?string => $this->localeManagementUrl($request),
+            'branchAddressesUrl' => fn (): ?string => $this->branchAddressesUrl($request),
+            'branchContactsUrl' => fn (): ?string => $this->branchContactsUrl($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    private function examinationsUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return null;
+        }
+        $current = $request->route('branch');
+        $branches = ClinicBranch::whereHas('memberships', fn ($query) => $query->where('user_id', $user->id)
+            ->where('status', 'active'))->orderByDesc('is_main_branch')->orderBy('id')->get();
+        $access = app(BranchMembershipAccess::class);
+        foreach ($branches->sortByDesc(fn ($branch) => $current instanceof ClinicBranch && $current->is($branch)) as $branch) {
+            if (array_diff([Permission::VIEW_PATIENTS, Permission::VIEW_EXAMINATIONS], $access->permissions($user, $branch)) === []) {
+                return route('clinic.examinations.index', [$branch->clinic_id, $branch->id], false);
+            }
+        }
+
+        return null;
+    }
+
+    private function dentalFindingsUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return null;
+        }
+        $current = $request->route('branch');
+        $branches = ClinicBranch::whereHas('memberships', fn ($query) => $query->where('user_id', $user->id)
+            ->where('status', 'active'))->orderByDesc('is_main_branch')->orderBy('id')->get();
+        $access = app(BranchMembershipAccess::class);
+        foreach ($branches->sortByDesc(fn ($branch) => $current instanceof ClinicBranch && $current->is($branch)) as $branch) {
+            if (array_diff([Permission::VIEW_PATIENTS, Permission::VIEW_EXAMINATIONS, Permission::VIEW_DENTAL_FINDINGS], $access->permissions($user, $branch)) === []) {
+                return route('clinic.dental_findings.index', [$branch->clinic_id, $branch->id], false);
+            }
+        }
+
+        return null;
+    }
+
+    private function diagnosesUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return null;
+        }
+        $current = $request->route('branch');
+        $branches = ClinicBranch::whereHas('memberships', fn ($query) => $query->where('user_id', $user->id)
+            ->where('status', 'active'))->orderByDesc('is_main_branch')->orderBy('id')->get();
+        $access = app(BranchMembershipAccess::class);
+        foreach ($branches->sortByDesc(fn ($branch) => $current instanceof ClinicBranch && $current->is($branch)) as $branch) {
+            if (array_diff([Permission::VIEW_PATIENTS, Permission::VIEW_DIAGNOSES], $access->permissions($user, $branch)) === []) {
+                return route('clinic.diagnoses.index', [$branch->clinic_id, $branch->id], false);
+            }
+        }
+
+        return null;
+    }
+
+    private function treatmentPlansUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return null;
+        }
+        $current = $request->route('branch');
+        $branches = ClinicBranch::whereHas('memberships', fn ($query) => $query->where('user_id', $user->id)
+            ->where('status', 'active'))->orderByDesc('is_main_branch')->orderBy('id')->get();
+        $access = app(BranchMembershipAccess::class);
+        foreach ($branches->sortByDesc(fn ($branch) => $current instanceof ClinicBranch && $current->is($branch)) as $branch) {
+            if (array_diff([Permission::VIEW_PATIENTS, Permission::VIEW_TREATMENT_PLANS], $access->permissions($user, $branch)) === []) {
+                return route('clinic.treatment_plans.index', [$branch->clinic_id, $branch->id], false);
+            }
+        }
+
+        return null;
+    }
+
+    private function treatmentSessionsUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return null;
+        }
+        $current = $request->route('branch');
+        $branches = ClinicBranch::whereHas('memberships', fn ($query) => $query->where('user_id', $user->id)
+            ->where('status', 'active'))->orderByDesc('is_main_branch')->orderBy('id')->get();
+        $access = app(BranchMembershipAccess::class);
+        foreach ($branches->sortByDesc(fn ($branch) => $current instanceof ClinicBranch && $current->is($branch)) as $branch) {
+            if (array_diff([Permission::VIEW_PATIENTS, Permission::VIEW_TREATMENT_SESSIONS], $access->permissions($user, $branch)) === []) {
+                return route('clinic.treatment_sessions.index', [$branch->clinic_id, $branch->id], false);
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array{accounts?: string, methods?: string, payments?: string, invoices?: string, allocations?: string} */
+    private function financeLinks(Request $request): array
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return [];
+        }
+
+        $current = $request->route('branch');
+        $currentId = $current instanceof ClinicBranch ? $current->getKey() : $current;
+        $branches = ClinicBranch::whereHas('memberships', fn ($query) => $query->where('user_id', $user->id)
+            ->where('status', 'active'))->orderByDesc('is_main_branch')->orderBy('id')->get();
+        $access = app(BranchMembershipAccess::class);
+        $links = [];
+        foreach ($branches->sortByDesc(fn ($branch) => (string) $branch->id === (string) $currentId) as $branch) {
+            $permissions = $access->permissions($user, $branch);
+            $params = [$branch->clinic_id, $branch->id];
+            if (in_array(Permission::VIEW_FINANCIAL_ACCOUNTS, $permissions, true)) {
+                $links['accounts'] ??= route('clinic.financial_accounts.index', $params, false);
+            }
+            if (in_array(Permission::BRANCH_VIEW_PAYMENT_METHODS, $permissions, true)) {
+                $links['methods'] ??= route('clinic.payment_methods.catalog', $params, false);
+            }
+            if (in_array(Permission::VIEW_INVOICES, $permissions, true)) {
+                $links['invoices'] ??= route('clinic.invoices.index', $params, false);
+            }
+            if (in_array(Permission::VIEW_PATIENT_PAYMENTS, $permissions, true)) {
+                $links['payments'] ??= route('clinic.patient_payments.index', $params, false);
+            }
+            if (in_array(Permission::VIEW_PAYMENT_ALLOCATIONS, $permissions, true)) {
+                $links['allocations'] ??= route('clinic.payment_allocations.index', $params, false);
+            }
+            if (isset($links['payments'], $links['accounts'], $links['methods'], $links['invoices'], $links['allocations'])) {
+                break;
+            }
+        }
+
+        return $links;
     }
 
     private function hasClinicPermission(Request $request, string $permission): bool
@@ -161,6 +354,64 @@ class HandleInertiaRequests extends Middleware
         }
 
         return false;
+    }
+
+    private function hasBranchPermission(Request $request, string $permission): bool
+    {
+        return $this->hasClinicPermission($request, $permission);
+    }
+
+    private function branchAddressesUrl(Request $request): ?string
+    {
+        if (! $this->hasBranchPermission($request, Permission::VIEW_BRANCH_ADDRESSES_SCOPED)) {
+            return null;
+        }
+
+        $branch = $this->sidebarBranch($request);
+
+        return $branch
+            ? route('clinic.branches.addresses.index', [$branch->clinic_id, $branch->id], false)
+            : null;
+    }
+
+    private function branchContactsUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        if (! $user || ! $user->can(Permission::VIEW_BRANCH_CONTACTS)) {
+            return null;
+        }
+
+        $branch = $this->sidebarBranch($request);
+
+        return $branch
+            ? route('platform.tenants.clinics.branches.contacts.index', [$branch->clinic_id, $branch->id], false)
+            : null;
+    }
+
+    private function sidebarBranch(Request $request): ?ClinicBranch
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return null;
+        }
+
+        $current = $request->route('branch');
+        $branches = ClinicBranch::query()
+            ->whereHas('memberships', fn ($membership) => $membership
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->whereNull('ends_at'))
+            ->orderByDesc('is_main_branch')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($branches as $branch) {
+            if ($current instanceof ClinicBranch && $current->is($branch)) {
+                return $branch;
+            }
+        }
+
+        return $branches->first();
     }
 
     private function localeManagementUrl(Request $request): ?string

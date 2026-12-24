@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
+import { Verification } from '@/components/patients/patient-registry';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTrans } from '@/lib/i18n';
@@ -36,6 +37,7 @@ export type ContactFilters = {
 };
 
 type Props = {
+    canVerify?: boolean;
     path: string;
     contacts: ContactPage;
     filters: ContactFilters;
@@ -50,6 +52,7 @@ export default function ContactMethods({
     contacts,
     filters,
     editable,
+    canVerify = false,
 }: Props) {
     const { t } = useTrans();
     const [editing, setEditing] = useState<number | 'new' | null>(null);
@@ -232,6 +235,14 @@ export default function ContactMethods({
                                     </span>
                                 )}
                             </span>
+                            {!method.removed && (
+                                <Verification
+                                    key={method.id}
+                                    url={`${actions}/${method.id}`}
+                                    verified={method.verified}
+                                    canVerify={canVerify && editable}
+                                />
+                            )}
                             {editable && (
                                 <span className="flex flex-wrap gap-2">
                                     {method.removed ? (

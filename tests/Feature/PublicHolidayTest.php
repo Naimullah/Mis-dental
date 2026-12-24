@@ -52,14 +52,17 @@ class PublicHolidayTest extends TestCase
     public function test_routes_require_master_data_access(): void
     {
         $this->get(self::URL)->assertRedirect(route('login'));
-        config(['master_data.open_access' => false]);
+        // The open-access switch never opens this table.
+        config(['master_data.open_access' => true]);
         $this->actingAs(User::factory()->create());
         $holiday = PublicHoliday::create($this->attributes());
 
         $this->get(self::URL)->assertForbidden();
         $this->post(self::URL, $this->attributes())->assertForbidden();
         $this->put(self::URL.'/'.$holiday->id, $this->attributes())->assertForbidden();
-        $this->patch(self::URL.'/'.$holiday->id.'/status', ['status' => 'inactive'])->assertForbidden();
+        foreach (['confirm', 'cancel', 'reopen'] as $action) {
+            $this->patch(self::URL.'/'.$holiday->id.'/'.$action)->assertForbidden();
+        }
         $this->get(self::URL.'/export/pdf?country=AF')->assertForbidden();
         $this->get(self::URL.'/export/xlsx?country=AF')->assertForbidden();
     }
@@ -68,21 +71,20 @@ class PublicHolidayTest extends TestCase
     {
         $this->openAccess();
 
-        $this->post(self::URL, $this->attributes())->assertRedirect();
+        $this->post(self::URL, $this->attributes(['status' => 'draft']))->assertRedirect()->assertSessionHasNoErrors();
         $holiday = PublicHoliday::query()->sole();
         $this->assertNull($holiday->administrative_area_id);
         $this->assertSame('2026-11-22', $holiday->getRawOriginal('holiday_date'));
 
-        $this->put(self::URL.'/'.$holiday->id, $this->attributes([
-            'administrative_area_id' => $this->areaId,
-            'name' => 'Kabul holiday',
-        ]))->assertRedirect();
-        $this->patch(self::URL.'/'.$holiday->id.'/status', ['status' => 'inactive'])->assertRedirect();
+        $edit = ['country_code' => 'AF', 'administrative_area_id' => $this->areaId, 'holiday_date' => '2026-11-22', 'name' => 'Kabul holiday'];
+        $this->put(self::URL.'/'.$holiday->id, $edit)->assertRedirect()->assertSessionHasNoErrors();
+        $this->patch(self::URL.'/'.$holiday->id.'/confirm')->assertRedirect()->assertSessionHasNoErrors();
+        $this->patch(self::URL.'/'.$holiday->id.'/cancel')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('public_holidays', [
             'id' => $holiday->id,
             'administrative_area_id' => $this->areaId,
             'name' => 'Kabul holiday',
-            'status' => 'inactive',
+            'status' => 'cancelled',
         ]);
     }
 
@@ -133,9 +135,9 @@ class PublicHolidayTest extends TestCase
         }
         $last = PublicHoliday::query()->latest('id')->firstOrFail();
         PublicHoliday::create($this->attributes(['country_code' => 'PK']));
-        PublicHoliday::create($this->attributes(['status' => 'inactive']));
+        PublicHoliday::create($this->attributes(['status' => 'cancelled']));
 
-        $this->get(self::URL.'?country=AF&q=holiday&status=active&per_page=10&page=2')
+        $this->get(self::URL.'?country=AF&q=holiday&status=confirmed&per_page=10&page=2')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('platform/master-data/public-holidays/index')
                 ->where('holidays.total', 11)
@@ -144,7 +146,7 @@ class PublicHolidayTest extends TestCase
                 ->where('holidays.data.0.holiday_date', '2026-11-22')
                 ->where('holidays.data.0.administrative_area', null));
         $this->get(self::URL.'?country=AF&q=%25')->assertInertia(fn (Assert $page) => $page->where('holidays.total', 0));
-        $this->get(self::URL.'?country=AF&status=active&sort=name&dir=desc')
+        $this->get(self::URL.'?country=AF&status=confirmed&sort=name&dir=desc')
             ->assertInertia(fn (Assert $page) => $page->where('holidays.data.0.name', 'Holiday 9'));
     }
 
@@ -167,9 +169,9 @@ class PublicHolidayTest extends TestCase
     {
         $this->openAccess();
         PublicHoliday::create($this->attributes(['name' => '=Nationwide']));
-        PublicHoliday::create($this->attributes(['name' => 'Excluded', 'status' => 'inactive']));
+        PublicHoliday::create($this->attributes(['name' => 'Excluded', 'status' => 'cancelled']));
 
-        $query = '?country=AF&status=active';
+        $query = '?country=AF&status=confirmed';
         $xlsx = $this->get(self::URL.'/export/xlsx'.$query)->assertOk();
         $temp = tempnam(sys_get_temp_dir(), 'holidays-');
         $this->assertNotFalse($temp);
@@ -216,13 +218,15 @@ class PublicHolidayTest extends TestCase
             'administrative_area_id' => null,
             'holiday_date' => '2026-11-22',
             'name' => 'Nationwide holiday',
-            'status' => 'active',
+            'status' => 'confirmed',
         ], $overrides);
     }
 
+    /** The platform owner holds every permission of the table; the open-access switch is not used any more. */
     private function openAccess(): void
     {
-        config(['master_data.open_access' => true]);
-        $this->actingAs(User::factory()->create());
+        $user = User::factory()->create();
+        config(['master_data.open_access' => false, 'role-permissions.owner_user_id' => $user->id]);
+        $this->actingAs($user);
     }
 }

@@ -131,6 +131,30 @@ class PatientConsentAccessTest extends TestCase
             ->assertForbidden()->assertJsonPath('component', 'portal/forbidden');
     }
 
+    public function test_verified_directory_requires_exact_live_mapping_and_rechecks_revocation(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'portal-test-');
+        config(['patient-portal.directory' => $path]);
+        $entry = ['user_id' => $this->actor->id, 'clinic_id' => 41, 'patient_id' => $this->patient->id,
+            'verified_at' => now()->subMinute()->timestamp, 'expires_at' => now()->addHour()->timestamp,
+            'revoked' => false, 'guardian' => true, 'relationship' => 'parent',
+            'permissions' => [Permission::VIEW_PATIENT_CONSENTS, Permission::CREATE_PATIENT_CONSENTS]];
+        try {
+            $this->actingAs($this->actor)->withoutVite();
+            $this->getJson($this->url)->assertForbidden();
+            file_put_contents($path, json_encode([$entry]));
+            $this->get($this->url)->assertOk();
+            $this->postJson($this->url, $this->draft())->assertForbidden();
+            $this->postJson($this->url, ['is_guardian' => true, 'signer_relationship' => 'parent'] + $this->draft())->assertStatus(303);
+            foreach ([['revoked' => true], ['patient_id' => 99999], ['clinic_id' => 42], ['user_id' => 99999], ['expires_at' => now()->timestamp]] as $override) {
+                file_put_contents($path, json_encode([$override + $entry]));
+                $this->getJson($this->url)->assertForbidden();
+            }
+        } finally {
+            unlink($path);
+        }
+    }
+
     public function test_unmapped_accounts_are_denied_even_with_portal_enabled(): void
     {
         $this->getJson($this->url)->assertUnauthorized();

@@ -13,6 +13,7 @@ use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
 use App\Models\LicenseTypes\LicenseType;
 use App\Models\Permissions\Permission;
+use App\Services\Access\BranchMembershipAccess;
 use App\Services\CatalogTranslations\TypeTranslations;
 use App\Services\Clinics\BranchLicenseQuery;
 use App\Services\Clinics\BranchLicenseService;
@@ -25,11 +26,14 @@ use Inertia\Response;
 
 class BranchLicenseController extends Controller
 {
-    public function index(Request $request, Clinic $clinic, ClinicBranch $branch, ClinicLicenseQuery $lists, BranchLicenseQuery $query): Response
+    public function index(Request $request, Clinic $clinic, ClinicBranch $branch, ClinicLicenseQuery $lists, BranchLicenseQuery $query, BranchMembershipAccess $access): Response
     {
         $filters = $lists->filters($request);
         unset($filters['clinic']);
+        $filters['lifecycle'] = $request->query('lifecycle') === 'removed' ? 'removed' : 'active';
         $open = $clinic->status !== ClinicStatus::Closed && $branch->status !== BranchStatus::Closed;
+        $clinicUser = $request->user()->scope === 'clinic';
+        $permissions = $clinicUser ? $access->permissions($request->user(), $branch) : [];
         $locale = app()->getLocale();
         $types = LicenseType::query()->where('country_code', $branch->country_iso2)
             ->where('applies_to', LicenseAppliesTo::Facility->value)
@@ -41,13 +45,17 @@ class BranchLicenseController extends Controller
         return Inertia::render('platform/tenants/clinics/branches/licenses/index', [
             'clinic' => $clinic->only(['id', 'name']),
             'branch' => $branch->only(['id', 'name']),
-            'branchLicensesUrl' => route('platform.tenants.clinics.branches.licenses.index', [$clinic, $branch], false),
+            'branchLicensesUrl' => route($clinicUser ? 'clinic.branches.licenses.index' : 'platform.tenants.clinics.branches.licenses.index', [$clinic, $branch], false),
             'licenses' => $query->paginate($branch, $filters, $locale),
             'filters' => $filters,
             'types' => $types,
             'statuses' => array_map(fn (Status $status): array => ['value' => $status->value, 'label' => $status->label()], Status::cases()),
-            'canManage' => $open && $request->user()->can(Permission::MANAGE_BRANCH_LICENSES),
-            'canVerify' => $open && $request->user()->can(Permission::VERIFY_BRANCH_LICENSES),
+            'canManage' => $open && ($clinicUser
+                ? in_array(Permission::MANAGE_BRANCH_LICENSES_SCOPED, $permissions, true)
+                : $request->user()->can(Permission::MANAGE_BRANCH_LICENSES)),
+            'canVerify' => $open && ($clinicUser
+                ? in_array(Permission::VERIFY_BRANCH_LICENSES_SCOPED, $permissions, true)
+                : $request->user()->can(Permission::VERIFY_BRANCH_LICENSES)),
         ]);
     }
 
@@ -69,6 +77,20 @@ class BranchLicenseController extends Controller
     {
         $data = $request->validate(['verification_status' => ['required', 'string', Rule::in(['verified', 'rejected'])]]);
         $service->decide($request->user(), $clinic, $branch, $license->id, Status::from($data['verification_status']));
+
+        return back();
+    }
+
+    public function destroy(Request $request, Clinic $clinic, ClinicBranch $branch, BranchLicense $license, BranchLicenseService $service): RedirectResponse
+    {
+        $service->delete($request->user(), $clinic, $branch, $license->id);
+
+        return back();
+    }
+
+    public function restore(Request $request, Clinic $clinic, ClinicBranch $branch, int $license, BranchLicenseService $service): RedirectResponse
+    {
+        $service->restore($request->user(), $clinic, $branch, $license);
 
         return back();
     }

@@ -72,7 +72,7 @@ class DentistScheduleSchemaTest extends TestCase
 
     public function test_replay_indexes_factory_defaults_and_populated_rollback_refusal(): void
     {
-        $migration = require database_path('migrations/2026_12_17_090000_create_dentist_schedules_table.php');
+        $migration = require database_path('migrations/appointments/2026_12_17_090000_create_dentist_schedules_table.php');
         $migration->down();
         $migration->up();
         $this->assertTrue(Schema::hasIndex('dentist_schedules', ['clinic_id', 'id'], 'unique'));

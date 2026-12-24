@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property PatientAllergyStatus|null $status
  * @property CarbonImmutable|null $reviewed_at
  */
-#[Hidden(['substance_name', 'reaction'])]
+#[Hidden(['substance_name', 'reaction', 'severity', 'reviewed_at'])]
 class PatientAllergy extends Model
 {
     /** @use HasFactory<PatientAllergyFactory> */

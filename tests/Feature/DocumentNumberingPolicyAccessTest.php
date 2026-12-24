@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Branches\ClinicBranch;
 use App\Models\DocumentNumberingPolicies\DocumentNumberingPolicy;
+use App\Models\DocumentNumberSequences\DocumentNumberSequence;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -312,13 +313,13 @@ class DocumentNumberingPolicyAccessTest extends TestCase
         $update = ['prefix' => 'NEW', 'include_year' => true, 'number_width' => 6, 'reset_period' => 'yearly'];
 
         $this->putJson($this->url($branch, "/{$policy->id}"), $update)->assertRedirect();
-        DB::unprepared('CREATE TABLE document_number_sequences (id INTEGER PRIMARY KEY, clinic_id INTEGER NOT NULL, policy_id INTEGER NOT NULL, last_value INTEGER NOT NULL)');
         $this->putJson($this->url($branch, "/{$policy->id}"), ['prefix' => 'OTHER'] + $update)->assertRedirect();
 
-        DB::table('document_number_sequences')->insert(['clinic_id' => 41, 'policy_id' => $policy->id + 1000, 'last_value' => 5]);
+        $other = $this->policy($branch, false, ['document_type' => 'receipt', 'prefix' => 'RC', 'is_active' => true]);
+        DocumentNumberSequence::factory()->forPolicy($other, '2026')->advancedTo(5)->create();
         $this->putJson($this->url($branch, "/{$policy->id}"), ['prefix' => 'AGAIN'] + $update)->assertRedirect();
 
-        DB::table('document_number_sequences')->insert(['clinic_id' => 41, 'policy_id' => $policy->id, 'last_value' => 12]);
+        DocumentNumberSequence::factory()->forPolicy($policy, '2026')->advancedTo(12)->create();
         $this->putJson($this->url($branch, "/{$policy->id}"), ['prefix' => 'LATE'] + $update)->assertStatus(422)->assertJsonValidationErrors('prefix');
         $this->putJson($this->url($branch, "/{$policy->id}"), ['number_width' => 9] + $update)->assertStatus(422);
         $this->assertSame('AGAIN', $policy->fresh()->prefix);
@@ -335,6 +336,7 @@ class DocumentNumberingPolicyAccessTest extends TestCase
         [$user, $branch] = $this->staff(41);
         $this->actingAs($user);
         $policy = $this->policy($branch);
+        DB::unprepared('DROP TABLE document_number_sequences');
         DB::unprepared('CREATE TABLE document_number_sequences (id INTEGER PRIMARY KEY, something_else INTEGER)');
         $update = ['prefix' => 'NEW', 'include_year' => true, 'number_width' => 6, 'reset_period' => 'yearly'];
 

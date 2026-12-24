@@ -2,9 +2,9 @@
 
 namespace Database\Seeders\Patients;
 
-use Illuminate\Database\Seeder;
-use Database\Seeders\Staff\StaffSeeder;
 use Database\Seeders\GenderSeeder;
+use Database\Seeders\Staff\StaffSeeder;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 

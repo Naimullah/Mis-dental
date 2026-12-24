@@ -91,6 +91,16 @@ export function TypeTranslationsDialog({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        const element = event.currentTarget;
+        const onError = () => {
+            requestAnimationFrame(() => {
+                element
+                    .querySelector<HTMLElement>(
+                        '[aria-invalid="true"], [role="alert"]',
+                    )
+                    ?.focus();
+            });
+        };
         form.transform(({ translations }) => ({
             translations: Object.fromEntries(
                 Object.entries(translations).filter(
@@ -103,6 +113,7 @@ export function TypeTranslationsDialog({
         }));
         form.put(url, {
             preserveScroll: true,
+            onError,
             onSuccess: onClose,
         });
     }
@@ -112,7 +123,7 @@ export function TypeTranslationsDialog({
             open
             onOpenChange={(open) => !open && !form.processing && onClose()}
         >
-            <DialogContent>
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto [overflow-wrap:anywhere]">
                 <DialogHeader>
                     <DialogTitle>{t('Translations')}</DialogTitle>
                     <DialogDescription>
@@ -121,7 +132,11 @@ export function TypeTranslationsDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">
-                    <InputError message={errors.translations} />
+                    <InputError
+                        role="alert"
+                        tabIndex={-1}
+                        message={errors.translations}
+                    />
                     {data.locales.length === 0 ? (
                         <p>{t('No enabled languages.')}</p>
                     ) : (
@@ -150,7 +165,11 @@ export function TypeTranslationsDialog({
                                         </bdi>{' '}
                                         · <bdi dir="ltr">{code}</bdi>
                                     </legend>
-                                    <InputError message={errors[errorKey]} />
+                                    <InputError
+                                        role="alert"
+                                        tabIndex={-1}
+                                        message={errors[errorKey]}
+                                    />
                                     <label className="block space-y-1 text-sm">
                                         <span>{t('Display name')}</span>
                                         <Input
@@ -176,6 +195,8 @@ export function TypeTranslationsDialog({
                                             }
                                         />
                                         <InputError
+                                            role="alert"
+                                            tabIndex={-1}
                                             message={
                                                 errors[
                                                     `${errorKey}.display_name`
@@ -210,6 +231,8 @@ export function TypeTranslationsDialog({
                                             }
                                         />
                                         <InputError
+                                            role="alert"
+                                            tabIndex={-1}
                                             message={
                                                 errors[`${errorKey}.help_text`]
                                             }

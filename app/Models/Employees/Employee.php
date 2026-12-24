@@ -4,7 +4,13 @@ namespace App\Models\Employees;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** T05.03 an employee or contracted professional. Written only through Employees; never deleted. */
+/**
+ * T05.03 an employee or contracted professional. Written only through Employees; never deleted.
+ *
+ * @property int $id
+ * @property int $clinic_id
+ * @property string $status
+ */
 class Employee extends Model
 {
     public const TYPES = ['permanent', 'fixed_term', 'contract', 'visiting'];

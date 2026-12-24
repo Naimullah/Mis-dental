@@ -177,7 +177,7 @@ class MedicalConditionAccessTest extends TestCase
         DB::table('medical_condition_translations')->insert(['condition_id' => $row->id, 'locale_code' => 'en', 'display_name' => 'Label']);
         $this->deleteJson(self::URL.'/'.$row->id)->assertJsonValidationErrors('condition');
         DB::table('medical_condition_translations')->update(['deleted_at' => now()]);
-        DB::statement('CREATE TABLE patient_medical_conditions (other_id INTEGER)');
+        DB::statement('ALTER TABLE patient_medical_conditions RENAME COLUMN condition_id TO other_id');
         $this->deleteJson(self::URL.'/'.$row->id)->assertJsonValidationErrors('condition');
         $this->assertFalse($row->refresh()->trashed());
     }

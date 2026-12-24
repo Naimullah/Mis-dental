@@ -119,10 +119,11 @@ final class PatientContactService
             }, 3);
         } catch (QueryException $exception) {
             // The database guard is the last word when two writers race; its message carries no value.
-            if (str_contains($exception->getMessage(), 'UNIQUE constraint failed: patient_contacts.')) {
+            if (str_contains($exception->getMessage(), 'UNIQUE constraint failed: patient_contacts.')
+                || str_contains($exception->getMessage(), 'patient_contacts_primary_unique')) {
                 throw ValidationException::withMessages(['is_primary' => __('This patient already has a primary contact.')]);
             }
-            if (str_contains($exception->getMessage(), 'duplicate patient contact')) {
+            if (str_contains($exception->getMessage(), 'duplicate patient contact') || (string) $exception->getCode() === '23505') {
                 throw $this->duplicate();
             }
             throw $exception;

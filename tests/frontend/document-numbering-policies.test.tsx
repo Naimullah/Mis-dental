@@ -113,8 +113,8 @@ const click = (button: HTMLElement | undefined) =>
         button?.dispatchEvent(new MouseEvent("click", { bubbles: true })),
     );
 const item = (container: HTMLElement, text: string) =>
-    [...container.querySelectorAll("li")].find((li) =>
-        li.textContent?.includes(text),
+    [...container.querySelectorAll("tbody tr")].find((row) =>
+        row.textContent?.includes(text),
     ) as HTMLElement;
 const names = (li: HTMLElement) =>
     [...li.querySelectorAll("button")].map((b) => b.textContent);
@@ -197,7 +197,7 @@ describe("Document numbering policies page", () => {
             "You can view numbering policies but not change them.",
         );
         expect(buttons(view, "Add policy")).toHaveLength(0);
-        expect(view.querySelectorAll("li button")).toHaveLength(0);
+        expect(view.querySelectorAll("tbody tr button")).toHaveLength(0);
         document.body.innerHTML = "";
 
         const branchOnly = mount({

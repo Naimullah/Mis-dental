@@ -58,7 +58,8 @@ final class MedicalConditionCatalog
             if ($row->is_active || in_array($row->code, MedicalCondition::PROTECTED_CODES, true)) {
                 throw ValidationException::withMessages(['condition' => __('Active or protected conditions cannot be archived.')]);
             }
-            foreach (['medical_condition_translations' => 'condition_id', 'patient_medical_conditions' => 'medical_condition_id'] as $table => $column) {
+            foreach (['medical_condition_translations', 'patient_medical_conditions'] as $table) {
+                $column = 'condition_id';
                 if (Schema::hasTable($table) && (! Schema::hasColumn($table, $column)
                     || DB::table($table)->where($column, $id)->when(
                         Schema::hasColumn($table, 'deleted_at'), fn ($query) => $query->whereNull('deleted_at'),

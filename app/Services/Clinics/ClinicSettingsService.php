@@ -26,7 +26,21 @@ class ClinicSettingsService
     {
         Gate::forUser($actor)->authorize(Permission::MANAGE_CLINIC_SETTINGS);
 
-        DB::transaction(function () use ($actor, $clinic, $settings): void {
+        $this->persist($actor, $clinic, $settings, false);
+    }
+
+    /** @param array<string, mixed> $settings */
+    public function updateScoped(User $actor, Clinic $clinic, array $settings): void
+    {
+        app(ClinicManagementAccess::class)->authorize($actor, $clinic, Permission::UPDATE_CLINIC_SETTINGS_SCOPED);
+
+        $this->persist($actor, $clinic, $settings, true);
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function persist(User $actor, Clinic $clinic, array $settings, bool $scoped): void
+    {
+        DB::transaction(function () use ($actor, $clinic, $settings, $scoped): void {
             $clinic = Clinic::query()->lockForUpdate()->findOrFail($clinic->id);
             if ($clinic->status === ClinicStatus::Closed) {
                 throw ValidationException::withMessages(['status' => __('A closed clinic cannot be changed.')]);
@@ -41,6 +55,11 @@ class ClinicSettingsService
             }
 
             $record = $clinic->settings()->firstOrNew();
+            if ($scoped && ($settings['patient_portal_enabled'] ?? false) && ! $record->patient_portal_enabled) {
+                throw ValidationException::withMessages([
+                    'patient_portal_enabled' => __('Patient portal activation requires verified patient or guardian identity mappings.'),
+                ]);
+            }
             $previousAccess = (bool) $record->getAttribute('cross_branch_patient_access_enabled');
             $record->fill($settings);
             $currentAccess = (bool) $record->getAttribute('cross_branch_patient_access_enabled');

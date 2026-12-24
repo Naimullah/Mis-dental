@@ -43,7 +43,7 @@ class PatientContactSchemaTest extends TestCase
             'is_emergency', 'is_primary', 'created_at', 'updated_at', 'deleted_at',
         ], Schema::getColumnListing(self::TABLE));
 
-        $migration = require database_path('migrations/2026_12_13_000000_create_patient_contacts_table.php');
+        $migration = require database_path('migrations/patients/2026_12_13_000000_create_patient_contacts_table.php');
         $migration->down();
         $this->assertFalse(Schema::hasTable(self::TABLE));
         $migration->up();

@@ -8,6 +8,7 @@ use Illuminate\Validation\Rule;
 
 class UpdateClinicSupportedLocaleRequest extends FormRequest
 {
+    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [

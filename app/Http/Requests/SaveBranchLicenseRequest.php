@@ -23,6 +23,7 @@ class SaveBranchLicenseRequest extends SaveClinicLicenseRequest
             'branch_id' => ['missing'],
             'id' => ['missing'],
             'issuing_authority' => ['bail', 'required', 'string', 'max:160', SafeText::rule()],
+            'document_storage_key' => ['missing'],
         ];
     }
 }

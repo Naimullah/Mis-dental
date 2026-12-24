@@ -12,7 +12,6 @@ use App\Models\Permissions\Permission;
 use App\Services\Clinics\BranchSettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,8 +30,9 @@ class BranchSettingsController extends Controller
             'overrides' => $overrides,
             'inherited' => $inherited,
             'calendars' => config('locale_options.calendars'),
-            'templates' => DB::table('document_templates')->where('clinic_id', $clinic->id)
-                ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $overrides['print_template_id']))
+            // The current selection stays listed even when it can no longer be chosen.
+            'templates' => $service->selectableTemplates($branch)
+                ->orWhere(fn ($query) => $query->where('clinic_id', $clinic->id)->where('id', $overrides['print_template_id']))
                 ->orderBy('name')->orderBy('id')->get(['id', 'code', 'name', 'is_active']),
             'canManage' => $clinic->status !== ClinicStatus::Closed && $branch->status !== BranchStatus::Closed
                 && $request->user()->can(Permission::MANAGE_BRANCH_SETTINGS),

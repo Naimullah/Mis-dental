@@ -21,21 +21,22 @@ const labels = {
 const fields = {
     city_or_locality: ['City or locality', 160],
     district_or_neighborhood: ['District or neighborhood', 160],
-    street_address: ['Street address', 255],
-    building_name: ['Building name', 120],
-    postal_code: ['Postal code', 20],
+    street_address: ['Street address', undefined],
+    building_name: ['Building name', 180],
+    postal_code: ['Postal code', 40],
     landmark: ['Landmark', 160],
 } as const;
 type TextField = keyof typeof fields;
 type Address = Record<TextField, string | null> & {
     id: number;
     address_type: keyof typeof labels;
-    administrative_area_id: number | null;
+    administrative_area_id: number;
     administrative_area: { canonical_name: string } | null;
     directions: string | null;
     latitude: string | null;
     longitude: string | null;
     is_primary: boolean;
+    deleted_at: string | null;
 };
 type Area = { id: number; canonical_name: string; is_active: boolean };
 type Props = {
@@ -50,6 +51,7 @@ type Props = {
         sort: string;
         dir: string;
         per_page: number;
+        state: 'active' | 'deleted' | 'all';
     };
     areas: Area[];
     branchAddressesUrl: string;
@@ -68,6 +70,8 @@ export default function BranchAddressesIndex({
 }: Props) {
     const { t, direction } = useTrans();
     const [editing, setEditing] = useState<Address | 'new' | null>(null);
+    const [actionError, setActionError] = useState('');
+    const [busyId, setBusyId] = useState<number | null>(null);
     const selects = [
         ['type', 'Address type', [['', 'All'], ...Object.entries(labels)]],
         [
@@ -100,7 +104,7 @@ export default function BranchAddressesIndex({
     ] as const;
 
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Branch addresses')} />
             <div className="flex flex-wrap justify-between gap-3">
                 <Heading
@@ -166,6 +170,14 @@ export default function BranchAddressesIndex({
                     </select>
                 </label>
                 <label className="grid gap-1">
+                    {t('Record status')}
+                    <select className={selectClass} name="state" defaultValue={filters.state}>
+                        <option value="active">{t('Active')}</option>
+                        <option value="deleted">{t('Removed')}</option>
+                        <option value="all">{t('All')}</option>
+                    </select>
+                </label>
+                <label className="grid gap-1">
                     {t('Rows per page')}
                     <select
                         className={selectClass}
@@ -181,7 +193,8 @@ export default function BranchAddressesIndex({
                 </label>
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto rounded-md border">
+            {actionError && <p role="alert" className="text-destructive">{actionError}</p>}
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead className="bg-muted">
                         <tr>
@@ -274,13 +287,31 @@ export default function BranchAddressesIndex({
                                 </td>
                                 {canManage && (
                                     <td className="p-3">
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => setEditing(row)}
-                                        >
-                                            {t('Edit')}
-                                        </Button>
+                                        {row.deleted_at ? (
+                                            <Button size="sm" variant="outline" disabled={busyId === row.id} onClick={() => {
+                                                setActionError('');
+                                                setBusyId(row.id);
+                                                router.post(`${url}/${row.id}/restore`, {}, {
+                                                    preserveScroll: true,
+                                                    onFinish: () => setBusyId(null),
+                                                    onError: (errors) => setActionError(Object.values(errors)[0] ?? ''),
+                                                });
+                                            }}>{t('Restore')}</Button>
+                                        ) : (
+                                            <div className="flex gap-2">
+                                                <Button size="sm" variant="outline" onClick={() => setEditing(row)}>{t('Edit')}</Button>
+                                                <Button size="sm" variant="destructive" disabled={busyId === row.id} onClick={() => {
+                                                    if (!window.confirm(t('Remove this branch address?'))) return;
+                                                    setActionError('');
+                                                    setBusyId(row.id);
+                                                    router.delete(`${url}/${row.id}`, {
+                                                        preserveScroll: true,
+                                                        onFinish: () => setBusyId(null),
+                                                        onError: (errors) => setActionError(Object.values(errors)[0] ?? ''),
+                                                    });
+                                                }}>{t('Remove')}</Button>
+                                            </div>
+                                        )}
                                     </td>
                                 )}
                             </tr>
@@ -422,6 +453,7 @@ function AddressEditor({
                         {t('Administrative area')}
                         <select
                             className={selectClass}
+                        required
                             value={form.data.administrative_area_id}
                             onChange={(event) =>
                                 form.setData(
@@ -430,7 +462,6 @@ function AddressEditor({
                                 )
                             }
                         >
-                            <option value="">{t('No area')}</option>
                             {areas
                                 .filter(
                                     (area) =>
@@ -455,7 +486,7 @@ function AddressEditor({
                                 {t(fields[field][0])}
                                 <Input
                                     dir="auto"
-                                    required={field === 'city_or_locality'}
+                                    required={field === 'city_or_locality' || field === 'street_address'}
                                     maxLength={fields[field][1]}
                                     value={form.data[field]}
                                     onChange={(event) =>

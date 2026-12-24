@@ -41,7 +41,7 @@ class IdentityDocumentTypeHttpTest extends TestCase
     {
         $this->get(self::BASE)->assertRedirect(route('login'));
 
-        config(['master_data.open_access' => false]);
+        config(['master_data.open_access' => true]);
         $this->actingAs(User::factory()->create());
 
         $this->get(self::BASE.'?country=AF')->assertForbidden();
@@ -61,7 +61,7 @@ class IdentityDocumentTypeHttpTest extends TestCase
 
         $this->get(self::BASE.'?country=AF')->assertInertia(fn (Assert $page) => $page
             ->has('documentTypes.data', 3)
-            ->where('documentTypes.data.0', ['id' => $this->tazkira, 'country_code' => 'AF', 'code' => 'NATIONAL_ID', 'name' => 'Tazkira', 'optional_format_regex' => '\d{4}-\d{4}-\d{5}', 'is_active' => true]));
+            ->where('documentTypes.data.0', ['id' => $this->tazkira, 'country_code' => 'AF', 'code' => 'NATIONAL_ID', 'name' => 'Tazkira', 'optional_format_regex' => '\d{4}-\d{4}-\d{5}', 'is_active' => true, 'documents_count' => 0]));
 
         $this->get(self::BASE.'?country=AF&status=inactive')->assertInertia(fn (Assert $page) => $page
             ->has('documentTypes.data', 1)->where('documentTypes.data.0.code', 'OLD_ID'));
@@ -135,10 +135,12 @@ class IdentityDocumentTypeHttpTest extends TestCase
         $this->assertGreaterThan(0, $formulaLike);
     }
 
+    /** The platform owner holds every permission of the table; the open-access switch is not used any more. */
     private function openAccess(): void
     {
-        config(['master_data.open_access' => true]);
-        $this->actingAs(User::factory()->create());
+        $user = User::factory()->create();
+        config(['master_data.open_access' => false, 'role-permissions.owner_user_id' => $user->id]);
+        $this->actingAs($user);
     }
 
     private function type(string $country, string $code, string $name, ?string $pattern, bool $active): int

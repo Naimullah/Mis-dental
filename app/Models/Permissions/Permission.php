@@ -107,6 +107,16 @@ class Permission extends Model
 
     public const MANAGE_BRANCH_ADDRESSES = 'platform.branch_addresses.manage';
 
+    public const VIEW_BRANCH_ADDRESSES_SCOPED = 'clinic.branch_addresses.view';
+
+    public const MANAGE_BRANCH_ADDRESSES_SCOPED = 'clinic.branch_addresses.manage';
+
+    public const VIEW_BRANCH_LICENSES_SCOPED = 'clinic.branch_licenses.view';
+
+    public const MANAGE_BRANCH_LICENSES_SCOPED = 'clinic.branch_licenses.manage';
+
+    public const VERIFY_BRANCH_LICENSES_SCOPED = 'clinic.branch_licenses.verify';
+
     public const VIEW_BRANCH_CONTACTS = 'platform.branch_contacts.view';
 
     public const MANAGE_BRANCH_CONTACTS = 'platform.branch_contacts.manage';
@@ -114,6 +124,88 @@ class Permission extends Model
     public const VIEW_BRANCH_WORKING_HOURS = 'platform.branch_working_hours.view';
 
     public const MANAGE_BRANCH_WORKING_HOURS = 'platform.branch_working_hours.manage';
+
+    public const VIEW_EMPLOYEE_SALARY_STRUCTURES = 'clinic.employee_salary_structures.view';
+
+    public const VIEW_SENSITIVE_EMPLOYEE_SALARY_STRUCTURES = 'clinic.employee_salary_structures.view_sensitive';
+
+    public const CREATE_EMPLOYEE_SALARY_STRUCTURES = 'clinic.employee_salary_structures.create';
+
+    public const UPDATE_EMPLOYEE_SALARY_STRUCTURES = 'clinic.employee_salary_structures.update';
+
+    public const APPROVE_EMPLOYEE_SALARY_STRUCTURES = 'clinic.employee_salary_structures.approve';
+
+    public const DELETE_EMPLOYEE_SALARY_STRUCTURES = 'clinic.employee_salary_structures.delete';
+
+    public const RESTORE_EMPLOYEE_SALARY_STRUCTURES = 'clinic.employee_salary_structures.restore';
+
+    public const VIEW_EXPENSE_CATEGORIES = 'clinic.expense_categories.view';
+
+    public const CREATE_EXPENSE_CATEGORIES = 'clinic.expense_categories.create';
+
+    public const UPDATE_EXPENSE_CATEGORIES = 'clinic.expense_categories.update';
+
+    public const VIEW_INVENTORY_CATEGORIES = 'clinic.inventory_categories.view';
+
+    public const CREATE_INVENTORY_CATEGORIES = 'clinic.inventory_categories.create';
+
+    public const UPDATE_INVENTORY_CATEGORIES = 'clinic.inventory_categories.update';
+
+    /** Table 123 inventory items. */
+    public const VIEW_INVENTORY_ITEMS = 'clinic.inventory_items.view';
+
+    public const CREATE_INVENTORY_ITEMS = 'clinic.inventory_items.create';
+
+    public const UPDATE_INVENTORY_ITEMS = 'clinic.inventory_items.update';
+
+    /** Table 125 stock locations, branch scoped. */
+    public const VIEW_STOCK_LOCATIONS = 'clinic.stock_locations.view';
+
+    public const CREATE_STOCK_LOCATIONS = 'clinic.stock_locations.create';
+
+    public const UPDATE_STOCK_LOCATIONS = 'clinic.stock_locations.update';
+
+    public const VIEW_ACCOUNTING_PERIODS = 'clinic.accounting_periods.view';
+
+    public const CREATE_ACCOUNTING_PERIODS = 'clinic.accounting_periods.create';
+
+    public const UPDATE_ACCOUNTING_PERIODS = 'clinic.accounting_periods.update';
+
+    public const VIEW_DOCUMENT_TEMPLATES = 'clinic.document_templates.view';
+
+    public const CREATE_DOCUMENT_TEMPLATES = 'clinic.document_templates.create';
+
+    public const UPDATE_DOCUMENT_TEMPLATES = 'clinic.document_templates.update';
+
+    public const VIEW_DOCTOR_COMPENSATION_CONTRACTS = 'clinic.doctor_compensation_contracts.view';
+
+    public const CREATE_DOCTOR_COMPENSATION_CONTRACTS = 'clinic.doctor_compensation_contracts.create';
+
+    public const UPDATE_DOCTOR_COMPENSATION_CONTRACTS = 'clinic.doctor_compensation_contracts.update';
+
+    public const VIEW_BRANCH_SERVICE_PRICES = 'clinic.branch_service_prices.view';
+
+    public const CREATE_BRANCH_SERVICE_PRICES = 'clinic.branch_service_prices.create';
+
+    public const UPDATE_BRANCH_SERVICE_PRICES = 'clinic.branch_service_prices.update';
+
+    public const VIEW_CHART_OF_ACCOUNTS = 'clinic.chart_of_accounts.view';
+
+    public const CREATE_CHART_OF_ACCOUNTS = 'clinic.chart_of_accounts.create';
+
+    public const UPDATE_CHART_OF_ACCOUNTS = 'clinic.chart_of_accounts.update';
+
+    public const VIEW_CLINIC_UI_TRANSLATIONS_SCOPED = 'clinic.ui_translations.view';
+
+    public const CREATE_CLINIC_UI_TRANSLATIONS_SCOPED = 'clinic.ui_translations.create';
+
+    public const UPDATE_CLINIC_UI_TRANSLATIONS_SCOPED = 'clinic.ui_translations.update';
+
+    public const REVIEW_CLINIC_UI_TRANSLATIONS_SCOPED = 'clinic.ui_translations.review';
+
+    public const DELETE_CLINIC_UI_TRANSLATIONS_SCOPED = 'clinic.ui_translations.delete';
+
+    public const RESTORE_CLINIC_UI_TRANSLATIONS_SCOPED = 'clinic.ui_translations.restore';
 
     public const VIEW_CLINIC_UI_TRANSLATIONS = 'platform.clinic_ui_translations.view';
 
@@ -209,9 +301,17 @@ class Permission extends Model
 
     public const MANAGE_CLINIC_MEMBERSHIPS_SCOPED = 'clinic.memberships.manage';
 
+    public const MANAGE_CLINIC_MEMBERSHIP_ROLES_SCOPED = 'clinic.memberships.roles.manage';
+
     public const VIEW_CLINIC_SETTINGS_SCOPED = 'clinic.settings.view';
 
     public const UPDATE_CLINIC_SETTINGS_SCOPED = 'clinic.settings.update';
+
+    public const VIEW_TAX_REGISTRATIONS_SCOPED = 'clinic.legal_entity_tax_registrations.view';
+
+    public const CREATE_TAX_REGISTRATIONS_SCOPED = 'clinic.legal_entity_tax_registrations.create';
+
+    public const UPDATE_TAX_REGISTRATIONS_SCOPED = 'clinic.legal_entity_tax_registrations.update';
 
     public const VIEW_PATIENTS = 'clinic.patients.view';
 
@@ -220,6 +320,18 @@ class Permission extends Model
     public const CREATE_PATIENTS = 'clinic.patients.create';
 
     public const UPDATE_PATIENTS = 'clinic.patients.update';
+
+    public const REVIEW_PATIENT_DUPLICATES = 'clinic.patient_duplicate_reviews.manage';
+
+    public const VIEW_PATIENT_ADDRESSES = 'clinic.patient_addresses.view';
+
+    public const MANAGE_PATIENT_ADDRESSES = 'clinic.patient_addresses.manage';
+
+    public const VIEW_PATIENT_DOCUMENTS = 'clinic.patient_identity_documents.view';
+
+    public const MANAGE_PATIENT_DOCUMENTS = 'clinic.patient_identity_documents.manage';
+
+    public const VERIFY_PATIENT_CONTACT = 'clinic.patient_communication_methods.verify';
 
     public const VIEW_PATIENT_ALLERGIES = 'clinic.patient_allergies.view';
 
@@ -281,6 +393,42 @@ class Permission extends Model
 
     public const RESTORE_DENTIST_SCHEDULES = 'clinic.dentist_schedules.restore';
 
+    public const VIEW_FINDING_CODES = 'platform.finding_codes.view';
+
+    public const CREATE_FINDING_CODES = 'platform.finding_codes.create';
+
+    public const UPDATE_FINDING_CODES = 'platform.finding_codes.update';
+
+    public const DELETE_FINDING_CODES = 'platform.finding_codes.delete';
+
+    public const RESTORE_FINDING_CODES = 'platform.finding_codes.restore';
+
+    public const VIEW_BRANCH_FINDING_CODES = 'clinic.finding_codes.view';
+
+    public const VIEW_DIAGNOSIS_CODES = 'platform.diagnosis_codes.view';
+
+    public const CREATE_DIAGNOSIS_CODES = 'platform.diagnosis_codes.create';
+
+    public const UPDATE_DIAGNOSIS_CODES = 'platform.diagnosis_codes.update';
+
+    public const DELETE_DIAGNOSIS_CODES = 'platform.diagnosis_codes.delete';
+
+    public const RESTORE_DIAGNOSIS_CODES = 'platform.diagnosis_codes.restore';
+
+    public const VIEW_BRANCH_DIAGNOSIS_CODES = 'clinic.diagnosis_codes.view';
+
+    public const VIEW_TOOTH_STATUS_CODES = 'platform.tooth_status_codes.view';
+
+    public const CREATE_TOOTH_STATUS_CODES = 'platform.tooth_status_codes.create';
+
+    public const UPDATE_TOOTH_STATUS_CODES = 'platform.tooth_status_codes.update';
+
+    public const DELETE_TOOTH_STATUS_CODES = 'platform.tooth_status_codes.delete';
+
+    public const RESTORE_TOOTH_STATUS_CODES = 'platform.tooth_status_codes.restore';
+
+    public const VIEW_BRANCH_TOOTH_STATUS_CODES = 'clinic.tooth_status_codes.view';
+
     public const VIEW_DOCUMENT_NUMBERING_POLICIES = 'clinic.document_numbering_policies.view';
 
     public const CREATE_DOCUMENT_NUMBERING_POLICIES = 'clinic.document_numbering_policies.create';
@@ -290,6 +438,215 @@ class Permission extends Model
     public const ARCHIVE_DOCUMENT_NUMBERING_POLICIES = 'clinic.document_numbering_policies.archive';
 
     public const RESTORE_DOCUMENT_NUMBERING_POLICIES = 'clinic.document_numbering_policies.restore';
+
+    public const VIEW_EXAMINATIONS = 'clinic.examinations.view';
+
+    public const CREATE_EXAMINATIONS = 'clinic.examinations.create';
+
+    public const UPDATE_EXAMINATIONS = 'clinic.examinations.update';
+
+    public const SIGN_EXAMINATIONS = 'clinic.examinations.sign';
+
+    public const AMEND_EXAMINATIONS = 'clinic.examinations.amend';
+
+    public const VIEW_DENTAL_FINDINGS = 'clinic.dental_findings.view';
+
+    public const CREATE_DENTAL_FINDINGS = 'clinic.dental_findings.create';
+
+    public const UPDATE_DENTAL_FINDINGS = 'clinic.dental_findings.update';
+
+    public const WITHDRAW_DENTAL_FINDINGS = 'clinic.dental_findings.withdraw';
+
+    public const VIEW_DIAGNOSES = 'clinic.diagnoses.view';
+
+    public const CREATE_DIAGNOSES = 'clinic.diagnoses.create';
+
+    public const CONFIRM_DIAGNOSES = 'clinic.diagnoses.confirm';
+
+    public const RESOLVE_DIAGNOSES = 'clinic.diagnoses.resolve';
+
+    public const VOID_DIAGNOSES = 'clinic.diagnoses.void';
+
+    public const VIEW_TREATMENT_PLANS = 'clinic.treatment_plans.view';
+
+    public const CREATE_TREATMENT_PLANS = 'clinic.treatment_plans.create';
+
+    public const UPDATE_TREATMENT_PLANS = 'clinic.treatment_plans.update';
+
+    public const PROPOSE_TREATMENT_PLANS = 'clinic.treatment_plans.propose';
+
+    public const ACCEPT_TREATMENT_PLANS = 'clinic.treatment_plans.accept';
+
+    public const REJECT_TREATMENT_PLANS = 'clinic.treatment_plans.reject';
+
+    public const PROGRESS_TREATMENT_PLANS = 'clinic.treatment_plans.progress';
+
+    public const CANCEL_TREATMENT_PLANS = 'clinic.treatment_plans.cancel';
+
+    public const REVISE_TREATMENT_PLANS = 'clinic.treatment_plans.revise';
+
+    public const VIEW_TREATMENT_PLAN_ITEMS = 'clinic.treatment_plan_items.view';
+
+    public const CREATE_TREATMENT_PLAN_ITEMS = 'clinic.treatment_plan_items.create';
+
+    public const UPDATE_TREATMENT_PLAN_ITEMS = 'clinic.treatment_plan_items.update';
+
+    public const PROGRESS_TREATMENT_PLAN_ITEMS = 'clinic.treatment_plan_items.progress';
+
+    public const CANCEL_TREATMENT_PLAN_ITEMS = 'clinic.treatment_plan_items.cancel';
+
+    public const VIEW_TREATMENT_SESSIONS = 'clinic.treatment_sessions.view';
+
+    public const CREATE_TREATMENT_SESSIONS = 'clinic.treatment_sessions.create';
+
+    public const UPDATE_TREATMENT_SESSIONS = 'clinic.treatment_sessions.update';
+
+    public const PROGRESS_TREATMENT_SESSIONS = 'clinic.treatment_sessions.progress';
+
+    public const SIGN_TREATMENT_SESSIONS = 'clinic.treatment_sessions.sign';
+
+    public const CANCEL_TREATMENT_SESSIONS = 'clinic.treatment_sessions.cancel';
+
+    public const VIEW_SESSION_PROCEDURES = 'clinic.session_procedures.view';
+
+    public const CREATE_SESSION_PROCEDURES = 'clinic.session_procedures.create';
+
+    public const UPDATE_SESSION_PROCEDURES = 'clinic.session_procedures.update';
+
+    public const PERFORM_SESSION_PROCEDURES = 'clinic.session_procedures.perform';
+
+    public const SIGN_SESSION_PROCEDURES = 'clinic.session_procedures.sign';
+
+    public const VOID_SESSION_PROCEDURES = 'clinic.session_procedures.void';
+
+    public const VIEW_ADMINISTRATIVE_AREA_TRANSLATIONS = 'platform.administrative_area_translations.view';
+
+    public const CREATE_ADMINISTRATIVE_AREA_TRANSLATIONS = 'platform.administrative_area_translations.create';
+
+    public const UPDATE_ADMINISTRATIVE_AREA_TRANSLATIONS = 'platform.administrative_area_translations.update';
+
+    public const VIEW_ADMINISTRATIVE_AREAS = 'platform.administrative_areas.view';
+
+    public const CREATE_ADMINISTRATIVE_AREAS = 'platform.administrative_areas.create';
+
+    public const UPDATE_ADMINISTRATIVE_AREAS = 'platform.administrative_areas.update';
+
+    public const ARCHIVE_ADMINISTRATIVE_AREAS = 'platform.administrative_areas.archive';
+
+    public const RESTORE_ADMINISTRATIVE_AREAS = 'platform.administrative_areas.restore';
+
+    public const EXPORT_ADMINISTRATIVE_AREAS = 'platform.administrative_areas.export';
+
+    public const VIEW_COUNTRY_LOCALES = 'platform.country_locales.view';
+
+    public const CREATE_COUNTRY_LOCALES = 'platform.country_locales.create';
+
+    public const UPDATE_COUNTRY_LOCALES = 'platform.country_locales.update';
+
+    public const VIEW_IDENTITY_DOCUMENT_TYPES = 'platform.identity_document_types.view';
+
+    public const CREATE_IDENTITY_DOCUMENT_TYPES = 'platform.identity_document_types.create';
+
+    public const UPDATE_IDENTITY_DOCUMENT_TYPES = 'platform.identity_document_types.update';
+
+    public const VIEW_IDENTITY_DOCUMENT_TYPE_TRANSLATIONS = 'platform.identity_document_type_translations.view';
+
+    public const CREATE_IDENTITY_DOCUMENT_TYPE_TRANSLATIONS = 'platform.identity_document_type_translations.create';
+
+    public const UPDATE_IDENTITY_DOCUMENT_TYPE_TRANSLATIONS = 'platform.identity_document_type_translations.update';
+
+    public const VIEW_PUBLIC_HOLIDAYS = 'platform.public_holidays.view';
+
+    public const CREATE_PUBLIC_HOLIDAYS = 'platform.public_holidays.create';
+
+    public const UPDATE_PUBLIC_HOLIDAYS = 'platform.public_holidays.update';
+
+    public const CONFIRM_PUBLIC_HOLIDAYS = 'platform.public_holidays.confirm';
+
+    public const CANCEL_PUBLIC_HOLIDAYS = 'platform.public_holidays.cancel';
+
+    public const VIEW_SPECIALTIES = 'platform.specialties.view';
+
+    public const CREATE_SPECIALTIES = 'platform.specialties.create';
+
+    public const UPDATE_SPECIALTIES = 'platform.specialties.update';
+
+    /** Table 122 measurement units. */
+    public const VIEW_MEASUREMENT_UNITS = 'platform.measurement_units.view';
+
+    public const CREATE_MEASUREMENT_UNITS = 'platform.measurement_units.create';
+
+    public const UPDATE_MEASUREMENT_UNITS = 'platform.measurement_units.update';
+
+    public const VIEW_PAYMENT_METHODS = 'platform.payment_methods.view';
+
+    public const CREATE_PAYMENT_METHODS = 'platform.payment_methods.create';
+
+    public const UPDATE_PAYMENT_METHODS = 'platform.payment_methods.update';
+
+    public const ARCHIVE_PAYMENT_METHODS = 'platform.payment_methods.archive';
+
+    public const RESTORE_PAYMENT_METHODS = 'platform.payment_methods.restore';
+
+    public const BRANCH_VIEW_PAYMENT_METHODS = 'clinic.payment_methods.view';
+
+    public const VIEW_PAYMENT_ALLOCATIONS = 'clinic.payment_allocations.view';
+
+    public const CREATE_PAYMENT_ALLOCATIONS = 'clinic.payment_allocations.create';
+
+    public const UPDATE_PAYMENT_ALLOCATIONS = 'clinic.payment_allocations.update';
+
+    public const VIEW_PATIENT_PAYMENTS = 'clinic.patient_payments.view';
+
+    public const CREATE_PATIENT_PAYMENTS = 'clinic.patient_payments.create';
+
+    public const UPDATE_PATIENT_PAYMENTS = 'clinic.patient_payments.update';
+
+    public const POST_PATIENT_PAYMENTS = 'clinic.patient_payments.post';
+
+    public const REVERSE_PATIENT_PAYMENTS = 'clinic.patient_payments.reverse';
+
+    public const VIEW_REVERSAL_REASON_PATIENT_PAYMENTS = 'clinic.patient_payments.view_reversal_reason';
+
+    public const VIEW_INVOICES = 'clinic.invoices.view';
+
+    public const CREATE_INVOICES = 'clinic.invoices.create';
+
+    public const UPDATE_INVOICES = 'clinic.invoices.update';
+
+    public const ISSUE_INVOICES = 'clinic.invoices.issue';
+
+    public const VOID_INVOICES = 'clinic.invoices.void';
+
+    public const VIEW_INVOICE_ITEMS = 'clinic.invoice_items.view';
+
+    public const CREATE_INVOICE_ITEMS = 'clinic.invoice_items.create';
+
+    public const UPDATE_INVOICE_ITEMS = 'clinic.invoice_items.update';
+
+    public const VIEW_FINANCIAL_ACCOUNTS = 'clinic.financial_accounts.view';
+
+    public const CREATE_FINANCIAL_ACCOUNTS = 'clinic.financial_accounts.create';
+
+    public const UPDATE_FINANCIAL_ACCOUNTS = 'clinic.financial_accounts.update';
+
+    public const ARCHIVE_FINANCIAL_ACCOUNTS = 'clinic.financial_accounts.archive';
+
+    public const RESTORE_FINANCIAL_ACCOUNTS = 'clinic.financial_accounts.restore';
+
+    public const REVEAL_FINANCIAL_ACCOUNTS = 'clinic.financial_accounts.reveal';
+
+    public const VIEW_INVOICE_ITEM_TEETH = 'clinic.invoice_item_teeth.view';
+
+    public const CREATE_INVOICE_ITEM_TEETH = 'clinic.invoice_item_teeth.create';
+
+    public const UPDATE_INVOICE_ITEM_TEETH = 'clinic.invoice_item_teeth.update';
+
+    public const VIEW_PROCEDURE_TEETH = 'clinic.procedure_teeth.view';
+
+    public const CREATE_PROCEDURE_TEETH = 'clinic.procedure_teeth.create';
+
+    public const UPDATE_PROCEDURE_TEETH = 'clinic.procedure_teeth.update';
 
     public const VIEW_APPOINTMENTS = 'clinic.appointments.view';
 
@@ -306,6 +663,12 @@ class Permission extends Model
     public const REASON_APPOINTMENTS = 'clinic.appointments.reason';
 
     public const VIEW_APPOINTMENT_EVENTS = 'clinic.appointment_events.view';
+
+    public const VIEW_PATIENT_MEDICAL_CONDITIONS = 'clinic.patient_medical_conditions.view';
+
+    public const CREATE_PATIENT_MEDICAL_CONDITIONS = 'clinic.patient_medical_conditions.create';
+
+    public const UPDATE_PATIENT_MEDICAL_CONDITIONS = 'clinic.patient_medical_conditions.update';
 
     public const VIEW_PATIENT_MEDICATIONS = 'clinic.patient_medications.view';
 
@@ -369,6 +732,10 @@ class Permission extends Model
 
     public const MANAGE_EMPLOYEE_ASSIGNMENTS = 'platform.employee_assignments.manage';
 
+    public const VIEW_EMPLOYEE_DOCUMENTS = 'platform.employee_documents.view';
+
+    public const MANAGE_EMPLOYEE_DOCUMENTS = 'platform.employee_documents.manage';
+
     public const VIEW_DENTISTS = 'platform.dentists.view';
 
     public const MANAGE_DENTISTS = 'platform.dentists.manage';
@@ -376,6 +743,18 @@ class Permission extends Model
     public const VIEW_DENTIST_ASSIGNMENTS = 'platform.dentist_assignments.view';
 
     public const MANAGE_DENTIST_ASSIGNMENTS = 'platform.dentist_assignments.manage';
+
+    public const VIEW_DENTIST_SPECIALTIES = 'platform.dentist_specialties.view';
+
+    public const MANAGE_DENTIST_SPECIALTIES = 'platform.dentist_specialties.manage';
+
+    public const VIEW_DENTIST_SERVICE_COMPETENCIES = 'platform.dentist_service_competencies.view';
+
+    public const CREATE_DENTIST_SERVICE_COMPETENCIES = 'platform.dentist_service_competencies.create';
+
+    public const UPDATE_DENTIST_SERVICE_COMPETENCIES = 'platform.dentist_service_competencies.update';
+
+    public const MANAGE_DENTIST_SERVICE_COMPETENCIES = 'platform.dentist_service_competencies.manage';
 
     public const VIEW_DEPARTMENT_TRANSLATIONS = 'platform.department_translations.view';
 

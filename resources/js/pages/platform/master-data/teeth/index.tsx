@@ -61,7 +61,7 @@ export default function TeethIndex({
     );
 
     return (
-        <div className="space-y-4 p-4" dir={direction}>
+        <div className="module-index" dir={direction}>
             <Head title={t('Teeth')} />
             <Heading title={t('Teeth')} />
             <form
@@ -159,7 +159,7 @@ export default function TeethIndex({
                 </label>
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-start text-sm">
                     <thead className="bg-muted">
                         <tr>

@@ -27,7 +27,7 @@ class BranchClosureService
 
     public function __construct(private readonly AuditTrail $audit) {}
 
-    /** @param array{starts_at: string, ends_at: string, reason: string} $input */
+    /** @param array<string, mixed> $input */
     public function create(User $actor, Clinic $clinic, ClinicBranch $branch, array $input): BranchClosure
     {
         Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_CLOSURES);
@@ -47,7 +47,7 @@ class BranchClosureService
         });
     }
 
-    /** @param array{starts_at: string, ends_at: string, reason: string} $input */
+    /** @param array<string, mixed> $input */
     public function update(User $actor, Clinic $clinic, ClinicBranch $branch, BranchClosure $closure, array $input): BranchClosure
     {
         Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_CLOSURES);
@@ -98,7 +98,10 @@ class BranchClosureService
         return $branch;
     }
 
-    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} UTC start and end */
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable} UTC start and end
+     */
     private function period(ClinicBranch $branch, array $input): array
     {
         if ($branch->time_zone === null) {

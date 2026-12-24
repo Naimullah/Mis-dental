@@ -60,7 +60,7 @@ export default function ClinicAddressesIndex({
     const [editing, setEditing] = useState<Address | 'new' | null>(null);
 
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Clinic addresses')} />
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <Heading title={t('Clinic addresses')} />
@@ -179,7 +179,7 @@ export default function ClinicAddressesIndex({
                 </label>
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead className="bg-muted">
                         <tr>

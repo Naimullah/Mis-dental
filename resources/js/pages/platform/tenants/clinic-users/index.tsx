@@ -139,7 +139,7 @@ export default function ClinicUsers({
     ] as [keyof typeof blank, string, string][];
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Clinic users')} />
             <Heading title={t('Clinic users')} />
             <form
@@ -456,7 +456,7 @@ export default function ClinicUsers({
                 </p>
             )}
             <div
-                className="overflow-x-auto rounded-md border"
+                className="overflow-x-auto"
                 aria-busy={loading}
             >
                 <table className="w-full text-sm">

@@ -2,8 +2,8 @@
 
 namespace Database\Seeders\Subscriptions;
 
-use Illuminate\Database\Seeder;
 use Database\Seeders\Clinics\ClinicStructureSeeder;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**

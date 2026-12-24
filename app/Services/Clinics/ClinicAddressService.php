@@ -18,7 +18,11 @@ class ClinicAddressService
 {
     public function __construct(private readonly AuditTrail $audit) {}
 
-    /** Create (when $id is null) or edit one address of an open clinic. Audited without address text. */
+    /**
+     * Create (when $id is null) or edit one address of an open clinic. Audited without address text.
+     *
+     * @param  array<string, mixed>  $data
+     */
     public function save(User $actor, Clinic $clinic, ?int $id, array $data): ClinicAddress
     {
         Gate::forUser($actor)->authorize(Permission::MANAGE_CLINIC_ADDRESSES);
@@ -31,6 +35,7 @@ class ClinicAddressService
 
             $this->checkArea($data['country_code'], $data['administrative_area_id'] ?? null);
 
+            /** @var ClinicAddress $address */
             $address = $id === null ? $clinic->addresses()->make() : $clinic->addresses()->lockForUpdate()->findOrFail($id);
             $taken = $clinic->addresses()->where('address_type', $data['address_type'])
                 ->when($address->exists, fn ($query) => $query->whereKeyNot($address->id))->exists();
@@ -59,7 +64,7 @@ class ClinicAddressService
             return;
         }
 
-        $area = AdministrativeArea::query()->lockForUpdate()->find($areaId);
+        $area = AdministrativeArea::query()->whereKey($areaId)->lockForUpdate()->first();
         if ($area === null || $area->country_code !== $country || ! $area->is_active) {
             throw ValidationException::withMessages([
                 'administrative_area_id' => __('Choose an active area in the selected country.'),

@@ -79,7 +79,7 @@ class AdministrativeAreaExporter
             'direction' => $this->pageDirection(),
             'locale' => app()->getLocale(),
             'footer' => __('Exported by :name on :date', [
-                'name' => auth()->user()?->name ?? '—',
+                'name' => auth()->user()->name ?? '—',
                 'date' => now()->format('Y-m-d H:i'),
             ]),
         ])->render());
@@ -92,7 +92,7 @@ class AdministrativeAreaExporter
 
     /**
      * @param  Builder<AdministrativeArea>  $query
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, covariant array<string, mixed>>
      */
     private function rows(Builder $query): Collection
     {
@@ -107,7 +107,7 @@ class AdministrativeAreaExporter
             'canonical' => $area->canonical_name,
             'display' => $area->displayName(),
             'path' => $this->query->pathName($area),
-            'status' => $area->is_active ? __('Active') : __('Inactive'),
+            'status' => $area->trashed() ? __('Archived') : ($area->is_active ? __('Active') : __('Inactive')),
         ]);
     }
 

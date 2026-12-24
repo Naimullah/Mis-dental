@@ -39,7 +39,7 @@ export default function ToothNumberMappingsIndex({
     const selectClass = 'h-9 rounded-md border bg-background px-2';
 
     return (
-        <div className="space-y-4 p-4" dir={direction}>
+        <div className="module-index" dir={direction}>
             <Head title={t('Tooth number mapping')} />
             <Heading title={t('Tooth number mapping')} />
             <p className="text-sm text-muted-foreground">
@@ -118,7 +118,7 @@ export default function ToothNumberMappingsIndex({
                 </label>
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-start text-sm">
                     <thead className="bg-muted">
                         <tr>

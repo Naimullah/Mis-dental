@@ -27,7 +27,7 @@ class ConsentTemplateSchemaTest extends TestCase
 
     public function test_empty_replay_indexes_factory_and_retention(): void
     {
-        $migration = require database_path('migrations/2026_12_16_050000_create_consent_templates_table.php');
+        $migration = require database_path('migrations/consents/2026_12_16_050000_create_consent_templates_table.php');
         $migration->down();
         $migration->up();
         $this->assertTrue(Schema::hasIndex('consent_templates', ['clinic_id', 'id'], 'unique'));

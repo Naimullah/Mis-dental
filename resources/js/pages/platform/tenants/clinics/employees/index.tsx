@@ -67,6 +67,7 @@ export default function Employees({
     users,
     canManage,
     canViewAssignments,
+    canViewDocuments = false,
 }: {
     clinic: { id: number; name: string } | null;
     clinicOptions?: { id: number; name: string }[];
@@ -89,6 +90,7 @@ export default function Employees({
     users: { id: number; name: string; username: string }[];
     canManage: boolean;
     canViewAssignments: boolean;
+    canViewDocuments?: boolean;
 }) {
     const { t, direction } = useTrans();
     const [query, setQuery] = useState(filters);
@@ -187,7 +189,7 @@ export default function Employees({
     );
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Employees')} />
             <Heading title={t('Employees')} description={clinic?.name} />
             {clinic === null && (
@@ -404,7 +406,7 @@ export default function Employees({
                     </div>
                 </form>
             )}
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="border-b">
@@ -478,6 +480,14 @@ export default function Employees({
                                                 href={`${clinicUrl(row.clinic_id)}/${row.id}/assignments`}
                                             >
                                                 {t('Branch assignments')}
+                                            </Link>
+                                        )}
+                                        {canViewDocuments && (
+                                            <Link
+                                                className="underline underline-offset-2"
+                                                href={`${clinicUrl(row.clinic_id)}/${row.id}/documents`}
+                                            >
+                                                {t('Documents')}
                                             </Link>
                                         )}
                                         {canManage &&

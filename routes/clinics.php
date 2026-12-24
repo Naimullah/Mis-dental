@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Clinic\Dashboard\ClinicDashboardController;
+use App\Http\Controllers\Clinic\Management\ClinicManagementController;
+use App\Http\Controllers\Clinic\Management\LegalEntityTaxRegistrationController;
 use App\Http\Controllers\Platform\Branches\BranchAddressController;
 use App\Http\Controllers\Platform\Branches\BranchClosureController;
 use App\Http\Controllers\Platform\Branches\BranchContactController;
@@ -29,7 +31,6 @@ use App\Http\Controllers\Platform\Employees\EmployeeAssignmentController;
 use App\Http\Controllers\Platform\Employees\EmployeeController;
 use App\Http\Controllers\Platform\Employees\HrNameTranslationController;
 use App\Http\Controllers\Platform\LegalEntities\ClinicLegalEntityController;
-use App\Http\Controllers\Platform\LegalEntities\LegalEntityTaxRegistrationController;
 use App\Http\Controllers\Platform\Positions\PositionController;
 use App\Http\Controllers\Platform\Roles\BranchRoleController;
 use App\Http\Controllers\Platform\Subscriptions\ClinicSubscriptionController;
@@ -44,6 +45,58 @@ Route::prefix('clinic')
     ->middleware(['auth'])
     ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+'])
     ->group(function (): void {
+        Route::prefix('/{clinic}/ui-translations')
+            ->name('ui-translations.')
+            ->where(['override' => '[0-9]+'])
+            ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_UI_TRANSLATIONS_SCOPED)
+            ->group(function (): void {
+                Route::get('/', [ClinicUiTranslationController::class, 'index'])->name('index');
+                Route::post('/', [ClinicUiTranslationController::class, 'save'])->name('store');
+                Route::put('/{override}', [ClinicUiTranslationController::class, 'save'])->name('update');
+                Route::patch('/{override}/review', [ClinicUiTranslationController::class, 'review'])->name('review');
+                Route::delete('/{override}', [ClinicUiTranslationController::class, 'destroy'])->name('destroy');
+                Route::patch('/{override}/restore', [ClinicUiTranslationController::class, 'restore'])->name('restore');
+            });
+
+        Route::prefix('/{clinic}/legal-entity-tax-registrations')
+            ->name('tax-registrations.')
+            ->where(['legalEntity' => '[0-9]+', 'taxRegistration' => '[0-9]+'])
+            ->middleware('clinic.permission:'.Permission::VIEW_TAX_REGISTRATIONS_SCOPED)
+            ->group(function (): void {
+                Route::get('/', [LegalEntityTaxRegistrationController::class, 'index'])->name('index');
+                Route::post('/{legalEntity}', [LegalEntityTaxRegistrationController::class, 'store'])->name('store');
+                Route::patch('/{legalEntity}/{taxRegistration}/close', [LegalEntityTaxRegistrationController::class, 'close'])->name('close');
+            });
+        Route::get('/{clinic}/branches', [ClinicManagementController::class, 'branches'])
+            ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_BRANCHES_SCOPED)
+            ->name('branches.index');
+        Route::get('/{clinic}/settings', [ClinicManagementController::class, 'settings'])
+            ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_SETTINGS_SCOPED)
+            ->name('settings.show');
+        Route::put('/{clinic}/settings', [ClinicManagementController::class, 'updateSettings'])
+            ->middleware('clinic.permission:'.Permission::UPDATE_CLINIC_SETTINGS_SCOPED)
+            ->name('settings.update');
+        Route::prefix('/{clinic}/branches/{branch}/memberships')
+            ->name('branches.memberships.')
+            ->where(['membership' => '[0-9]+'])
+            ->scopeBindings()
+            ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_MEMBERSHIPS_SCOPED)
+            ->group(function (): void {
+                Route::get('/', [ClinicManagementController::class, 'memberships'])->name('index');
+                Route::prefix('/{membership}/roles')->name('roles.')->group(function (): void {
+                    Route::get('/', [ClinicManagementController::class, 'roles'])->name('index');
+                    Route::post('/', [ClinicManagementController::class, 'assignRole'])
+                        ->middleware('clinic.permission:'.Permission::MANAGE_CLINIC_MEMBERSHIP_ROLES_SCOPED)->name('store');
+                    Route::delete('/{role}', [ClinicManagementController::class, 'removeRole'])
+                        ->whereNumber('role')
+                        ->middleware('clinic.permission:'.Permission::MANAGE_CLINIC_MEMBERSHIP_ROLES_SCOPED)->name('destroy');
+                });
+                Route::middleware('clinic.permission:'.Permission::MANAGE_CLINIC_MEMBERSHIPS_SCOPED)->group(function (): void {
+                    Route::post('/', [ClinicManagementController::class, 'grantMembership'])->name('store');
+                    Route::put('/{membership}', [ClinicManagementController::class, 'updateMembership'])->name('update');
+                    Route::patch('/{membership}/status', [ClinicManagementController::class, 'changeMembershipStatus'])->name('status');
+                });
+            });
         Route::get('/{clinic}/dashboard', [ClinicDashboardController::class, 'clinic'])
             ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_DASHBOARD)
             ->name('dashboard');
@@ -75,6 +128,36 @@ Route::prefix('clinic')
             ->whereNumber('account')
             ->middleware('branch.permission:'.Permission::VIEW_CLINIC_USERS_SCOPED)
             ->name('branches.users.show');
+        Route::prefix('/{clinic}/branches/{branch}/addresses')
+            ->name('branches.addresses.')
+            ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'address' => '[0-9]+'])
+            ->scopeBindings()
+            ->middleware('branch.permission:'.Permission::VIEW_BRANCH_ADDRESSES_SCOPED)
+            ->group(function (): void {
+                Route::get('/', [BranchAddressController::class, 'index'])->name('index');
+                Route::middleware('branch.permission:'.Permission::MANAGE_BRANCH_ADDRESSES_SCOPED)->group(function (): void {
+                    Route::post('/', [BranchAddressController::class, 'store'])->name('store');
+                    Route::put('/{address}', [BranchAddressController::class, 'update'])->name('update');
+                    Route::delete('/{address}', [BranchAddressController::class, 'destroy'])->name('destroy');
+                    Route::post('/{address}/restore', [BranchAddressController::class, 'restore'])->name('restore');
+                });
+            });
+        Route::prefix('/{clinic}/branches/{branch}/licenses')
+            ->name('branches.licenses.')
+            ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'license' => '[0-9]+'])
+            ->scopeBindings()
+            ->middleware('branch.permission:'.Permission::VIEW_BRANCH_LICENSES_SCOPED)
+            ->group(function (): void {
+                Route::get('/', [BranchLicenseController::class, 'index'])->name('index');
+                Route::middleware('branch.permission:'.Permission::MANAGE_BRANCH_LICENSES_SCOPED)->group(function (): void {
+                    Route::post('/', [BranchLicenseController::class, 'store'])->name('store');
+                    Route::put('/{license}', [BranchLicenseController::class, 'update'])->name('update');
+                    Route::delete('/{license}', [BranchLicenseController::class, 'destroy'])->name('destroy');
+                    Route::post('/{license}/restore', [BranchLicenseController::class, 'restore'])->name('restore');
+                });
+                Route::patch('/{license}/decision', [BranchLicenseController::class, 'decide'])
+                    ->middleware('branch.permission:'.Permission::VERIFY_BRANCH_LICENSES_SCOPED)->name('decide');
+            });
     });
 
 Route::prefix('platform/tenants/clinic-contacts')
@@ -89,20 +172,6 @@ Route::prefix('platform/tenants/clinic-contacts')
                 ->whereNumber(['clinic', 'contact'])->name('update');
             Route::delete('/{clinic}/{contact}', [ClinicContactController::class, 'destroy'])
                 ->whereNumber(['clinic', 'contact'])->name('destroy');
-        });
-    });
-
-Route::prefix('platform/tenants/legal-entity-tax-registrations')
-    ->name('platform.tenants.legal-entity-tax-registrations.')
-    ->middleware(['auth', 'can:'.Permission::VIEW_LEGAL_ENTITY_TAX_REGISTRATIONS])
-    ->scopeBindings()
-    ->group(function () {
-        Route::get('/', [LegalEntityTaxRegistrationController::class, 'index'])->name('index');
-        Route::middleware('can:'.Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS)->group(function () {
-            Route::post('/{clinic}/{legalEntity}', [LegalEntityTaxRegistrationController::class, 'store'])
-                ->whereNumber(['clinic', 'legalEntity'])->name('store');
-            Route::patch('/{clinic}/{legalEntity}/{taxRegistration}/close', [LegalEntityTaxRegistrationController::class, 'close'])
-                ->whereNumber(['clinic', 'legalEntity', 'taxRegistration'])->name('close');
         });
     });
 
@@ -299,13 +368,11 @@ Route::prefix('platform/tenants/clinics')
         Route::prefix('/{clinic}/ui-translations')
             ->name('ui-translations.')
             ->where(['clinic' => '[0-9]+'])
-            ->middleware('can:'.Permission::VIEW_CLINIC_UI_TRANSLATIONS)
-            ->group(function () {
+            ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_UI_TRANSLATIONS_SCOPED)
+            ->group(function (): void {
                 Route::get('/', [ClinicUiTranslationController::class, 'index'])->name('index');
-                Route::put('/', [ClinicUiTranslationController::class, 'update'])
-                    ->middleware('can:'.Permission::EDIT_CLINIC_UI_TRANSLATIONS)->name('update');
-                Route::patch('/{override}/review', [ClinicUiTranslationController::class, 'review'])->whereNumber('override')
-                    ->middleware('can:'.Permission::REVIEW_CLINIC_UI_TRANSLATIONS)->name('review');
+                Route::put('/', [ClinicUiTranslationController::class, 'save'])->name('update');
+                Route::patch('/{override}/review', [ClinicUiTranslationController::class, 'review'])->whereNumber('override')->name('review');
             });
         // Cross-border access approvals: list, submit and decide. No edit and no delete route.
         Route::prefix('/{clinic}/cross-border-approvals')
@@ -484,6 +551,10 @@ Route::prefix('platform/tenants/clinics')
                 Route::post('/', [BranchLicenseController::class, 'store'])->middleware('can:'.Permission::MANAGE_BRANCH_LICENSES)->name('store');
                 Route::put('/{license}', [BranchLicenseController::class, 'update'])->whereNumber('license')
                     ->middleware('can:'.Permission::MANAGE_BRANCH_LICENSES)->name('update');
+                Route::delete('/{license}', [BranchLicenseController::class, 'destroy'])->whereNumber('license')
+                    ->middleware('can:'.Permission::MANAGE_BRANCH_LICENSES)->name('destroy');
+                Route::post('/{license}/restore', [BranchLicenseController::class, 'restore'])->whereNumber('license')
+                    ->middleware('can:'.Permission::MANAGE_BRANCH_LICENSES)->name('restore');
                 Route::patch('/{license}/decision', [BranchLicenseController::class, 'decide'])->whereNumber('license')
                     ->middleware('can:'.Permission::VERIFY_BRANCH_LICENSES)->name('decide');
             });
@@ -510,6 +581,8 @@ Route::prefix('platform/tenants/clinics')
                 Route::middleware('can:'.Permission::MANAGE_BRANCH_ADDRESSES)->group(function () {
                     Route::post('/', [BranchAddressController::class, 'store'])->name('store');
                     Route::put('/{address}', [BranchAddressController::class, 'update'])->whereNumber('address')->name('update');
+                    Route::delete('/{address}', [BranchAddressController::class, 'destroy'])->whereNumber('address')->name('destroy');
+                    Route::post('/{address}/restore', [BranchAddressController::class, 'restore'])->whereNumber('address')->name('restore');
                 });
             });
         Route::middleware('can:'.Permission::VIEW_CLINICS)->group(function () {

@@ -39,8 +39,8 @@ describe('branch addresses', () => {
                                 address_type: 'operating',
                                 city_or_locality: 'Kabul',
                                 district_or_neighborhood: null,
-                                administrative_area_id: null,
-                                administrative_area: null,
+                                administrative_area_id: 3,
+                                administrative_area: { canonical_name: 'Kabul' },
                                 street_address: 'Garden Street',
                                 building_name: null,
                                 postal_code: null,
@@ -49,6 +49,7 @@ describe('branch addresses', () => {
                                 latitude: null,
                                 longitude: null,
                                 is_primary: true,
+                                deleted_at: null,
                             },
                         ],
                         current_page: 1,
@@ -57,6 +58,7 @@ describe('branch addresses', () => {
                         to: 1,
                         total: 2,
                         per_page: 10,
+                        state: 'active',
                         prev_page_url: null,
                         next_page_url: url + '?primary=yes&page=2',
                     }}
@@ -75,11 +77,13 @@ describe('branch addresses', () => {
             );
             expect(html).toContain(`dir="${direction}"`);
             expect(html).toContain(translate(translations, 'Branch addresses'));
+            expect(html).toContain(translate(translations, 'Record status'));
             expect(html).toContain('Garden Street');
             expect(html).toContain('primary=yes&amp;page=2');
             expect(
                 html.includes(`${translate(translations, 'Edit')}</button>`),
             ).toBe(canManage);
+            expect(html.includes(`${translate(translations, 'Remove')}</button>`)).toBe(canManage);
         },
     );
 });

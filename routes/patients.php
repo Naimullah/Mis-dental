@@ -4,7 +4,9 @@ use App\Http\Controllers\Clinic\Patients\PatientAllergyController;
 use App\Http\Controllers\Clinic\Patients\PatientBranchAccessController;
 use App\Http\Controllers\Clinic\Patients\PatientCommunicationMethodController;
 use App\Http\Controllers\Clinic\Patients\PatientContactController;
+use App\Http\Controllers\Clinic\Patients\PatientMedicalConditionController;
 use App\Http\Controllers\Clinic\Patients\PatientMedicationController;
+use App\Http\Controllers\Clinic\Patients\PatientRegistryController;
 use App\Http\Controllers\Clinic\Patients\PatientController;
 use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
@@ -19,7 +21,24 @@ Route::prefix('clinics/{clinic}/branches/{branch}/patients')
     ->middleware(['auth', 'branch.permission:'.Permission::VIEW_PATIENTS, 'cache.headers:private;no_store'])
     ->group(function (): void {
         Route::get('/', [PatientController::class, 'index'])->name('index');
+        Route::middleware(['branch.permission:'.Permission::VIEW_SENSITIVE_PATIENT_DATA, 'branch.permission:'.Permission::VIEW_PATIENT_MEDICAL_CONDITIONS])
+            ->prefix('/{patient}/medical-conditions')->group(function (): void {
+                Route::post('/', PatientMedicalConditionController::class)->middleware('branch.permission:'.Permission::CREATE_PATIENT_MEDICAL_CONDITIONS)->name('conditions.store');
+                Route::put('/{entry}', PatientMedicalConditionController::class)->whereNumber('entry')->middleware('branch.permission:'.Permission::UPDATE_PATIENT_MEDICAL_CONDITIONS)->name('conditions.update');
+            });
         Route::get('/{patient}', [PatientController::class, 'show'])->name('show');
+        Route::middleware('branch.permission:'.Permission::VIEW_SENSITIVE_PATIENT_DATA)
+            ->prefix('/{patient}')->controller(PatientRegistryController::class)->group(function (): void {
+                Route::post('/addresses', 'address')->name('addresses.store');
+                Route::patch('/addresses/{record}/end', 'endAddress')->whereNumber('record')->name('addresses.end');
+                Route::post('/identity-documents', 'document')->name('documents.store');
+                Route::patch('/identity-documents/{record}/verify', 'verifyDocument')->whereNumber('record')->name('documents.verify');
+                Route::patch('/identity-documents/{record}/primary', 'primary')->whereNumber('record')->name('documents.primary');
+                Route::post('/duplicate-reviews', 'open')->name('duplicates.open');
+                Route::patch('/duplicate-reviews/{record}', 'decide')->whereNumber('record')->name('duplicates.decide');
+                Route::post('/contact-methods/{method}/send-code', 'send')->name('contacts.send');
+                Route::post('/contact-methods/{method}/verify', 'confirm')->name('contacts.confirm');
+            });
         Route::middleware('branch.permission:'.Permission::CREATE_PATIENTS)->group(function (): void {
             Route::get('/register', [PatientController::class, 'create'])->name('create');
             Route::post('/', [PatientController::class, 'store'])->name('store');

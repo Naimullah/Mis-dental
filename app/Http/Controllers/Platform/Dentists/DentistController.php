@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Clinics\Clinic;
 use App\Models\Permissions\Permission;
 use App\Services\Clinics\Dentists;
+use App\Services\Clinics\DentistServiceCompetencies;
+use App\Services\Clinics\DentistSpecialties;
 use App\Support\SafeText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,8 +68,16 @@ class DentistController extends Controller
 
     private function page(Request $request, Dentists $dentists, ?Clinic $clinic): Response
     {
+        $specialties = app(DentistSpecialties::class);
+        $competencies = app(DentistServiceCompetencies::class);
         $filters = $dentists->filters($request);
         $canManage = $clinic !== null && $clinic->status !== ClinicStatus::Closed && $request->user()->can(Permission::MANAGE_DENTISTS);
+
+        $rows = $dentists->paginate($clinic, $filters);
+        $viewSpecialties = $request->user()->can(Permission::VIEW_DENTIST_SPECIALTIES);
+
+        $viewCompetencies = $request->user()->can(Permission::VIEW_DENTIST_SERVICE_COMPETENCIES);
+        $ids = array_map(fn (array $row): int => (int) $row['id'], $rows->items());
 
         return Inertia::render('platform/tenants/clinics/dentists/index', [
             'clinic' => $clinic?->only(['id', 'name']),
@@ -76,7 +86,25 @@ class DentistController extends Controller
                 ? route('platform.tenants.dentists.index', [], false)
                 : route('platform.tenants.clinics.dentists.index', $clinic, false),
             'filters' => $filters,
-            'dentists' => $dentists->paginate($clinic, $filters),
+            'dentists' => $rows,
+            // Specialties are sent only to users who may see them.
+            'canViewSpecialties' => $viewSpecialties,
+            'canManageSpecialties' => $clinic !== null && $clinic->status !== ClinicStatus::Closed
+                && $request->user()->can(Permission::MANAGE_DENTIST_SPECIALTIES),
+            'specialtyOptions' => $viewSpecialties ? DB::table('specialties')->orderBy('name')->get(['id', 'name', 'is_active']) : [],
+            'dentistSpecialties' => $viewSpecialties
+                ? (object) $specialties->current($clinic, $ids)
+                : (object) [],
+            'canViewCompetencies' => $viewCompetencies,
+            'canManageCompetencies' => $clinic !== null && $clinic->status !== ClinicStatus::Closed
+                && $request->user()->can(Permission::MANAGE_DENTIST_SERVICE_COMPETENCIES),
+            // The checkboxes belong to one clinic; across clinics only the counts are shown.
+            'serviceOptions' => $viewCompetencies && $clinic !== null
+                ? DB::table('clinic_services')->where('clinic_id', $clinic->id)->orderBy('display_name')->orderBy('id')->get(['id', 'code', 'display_name', 'is_active'])
+                : [],
+            'dentistCompetencies' => $viewCompetencies && $clinic !== null
+                ? (object) $competencies->current($clinic, $ids)
+                : (object) [],
             // Current employees of this clinic who are not yet registered.
             'employees' => $canManage
                 ? DB::table('employees')->where('clinic_id', $clinic->id)->where('status', '<>', 'terminated')

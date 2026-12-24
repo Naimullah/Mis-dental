@@ -2,6 +2,11 @@ import { Link, usePage } from "@inertiajs/react";
 import { useState } from "react";
 import {
     ArrowRightLeft,
+    BookUser,
+    HeartPulse,
+    Phone,
+    Pill,
+    UserPlus,
     BadgeCheck,
     BookOpen,
     Building2,
@@ -9,6 +14,8 @@ import {
     CalendarX,
     ChevronDown,
     Coins,
+    CreditCard,
+    Landmark,
     FolderGit2,
     Globe,
     GraduationCap,
@@ -20,7 +27,12 @@ import {
     ListChecks,
     MapPinned,
     Percent,
+    ReceiptText,
+    Stethoscope,
+    ClipboardCheck,
+    ClipboardList,
     ShieldCheck,
+    Settings,
     UserCog,
     Users,
     UsersRound,
@@ -30,7 +42,11 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { NavFooter } from "@/components/nav-footer";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
     Sidebar,
     SidebarContent,
@@ -73,7 +89,9 @@ const GROUP_STORAGE_PREFIX = "sidebar-group:";
 /** Remembered open/closed state of a sidebar group in this browser; open by default. */
 function storedGroupOpen(id: string): boolean {
     try {
-        return window.localStorage.getItem(GROUP_STORAGE_PREFIX + id) !== "closed";
+        return (
+            window.localStorage.getItem(GROUP_STORAGE_PREFIX + id) !== "closed"
+        );
     } catch {
         return true;
     }
@@ -81,7 +99,10 @@ function storedGroupOpen(id: string): boolean {
 
 function rememberGroupOpen(id: string, open: boolean): void {
     try {
-        window.localStorage.setItem(GROUP_STORAGE_PREFIX + id, open ? "open" : "closed");
+        window.localStorage.setItem(
+            GROUP_STORAGE_PREFIX + id,
+            open ? "open" : "closed",
+        );
     } catch {
         // Storage can be unavailable (private mode); the group still works for this visit.
     }
@@ -105,7 +126,9 @@ function NavGroup({
 }) {
     const { state, isMobile } = useSidebar();
     const hasActiveItem = Boolean(active);
-    const [open, setOpen] = useState(() => hasActiveItem || storedGroupOpen(id));
+    const [open, setOpen] = useState(
+        () => hasActiveItem || storedGroupOpen(id),
+    );
     const iconsOnly = state === "collapsed" && !isMobile;
 
     const toggle = (next: boolean) => {
@@ -114,7 +137,11 @@ function NavGroup({
     };
 
     return (
-        <Collapsible open={open || iconsOnly} onOpenChange={toggle} className="group/collapsible">
+        <Collapsible
+            open={open || iconsOnly}
+            onOpenChange={toggle}
+            className="group/collapsible"
+        >
             <SidebarGroup className="px-2 py-0">
                 <SidebarGroupLabel asChild>
                     <CollapsibleTrigger className="w-full text-start hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
@@ -135,7 +162,9 @@ function NavGroup({
                                     tooltip={{ children: item.title }}
                                 >
                                     <Link
-                                        aria-current={item === active ? "page" : undefined}
+                                        aria-current={
+                                            item === active ? "page" : undefined
+                                        }
                                         href={item.href}
                                         prefetch={item.prefetch ?? true}
                                     >
@@ -164,22 +193,38 @@ export function AppSidebar() {
         branchMembershipsUrl,
         positionsUrl,
         clinicSubscriptionsUrl,
-        clinicUiTranslationsUrl,
         clinicSupportedLocalesUrl,
         branchSupportedLocalesUrl,
         branchSettingsUrl,
         branchTranslationsUrl,
+        financialAccountsUrl,
+        paymentMethodsUrl,
+        patientPaymentsUrl,
+        patientNavigation,
+        paymentAllocationsUrl,
+        invoicesUrl,
+        examinationsUrl,
+        dentalFindingsUrl,
+        diagnosesUrl,
+        treatmentPlansUrl,
+        treatmentSessionsUrl,
         clinicContext,
         auth,
     } = usePage().props;
     const { t, isRtl } = useTrans();
-    const clinicManagementItems: NavItem[] = clinicContext
+    const clinicNavigationContext =
+        clinicContext &&
+        Number.isSafeInteger(clinicContext.clinic_id) &&
+        Number.isSafeInteger(clinicContext.branch_id)
+            ? clinicContext
+            : null;
+    const clinicManagementItems: NavItem[] = clinicNavigationContext
         ? [
               ...(can?.clinicDashboard
                   ? [
                         {
                             title: t("Clinic dashboard"),
-                            href: `/clinic/${clinicContext.clinic_id}/dashboard`,
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/dashboard`,
                             icon: LayoutGrid,
                         },
                     ]
@@ -188,7 +233,7 @@ export function AppSidebar() {
                   ? [
                         {
                             title: t("Branch dashboard"),
-                            href: `/clinic/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/dashboard`,
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/dashboard`,
                             icon: LayoutGrid,
                         },
                     ]
@@ -197,7 +242,7 @@ export function AppSidebar() {
                   ? [
                         {
                             title: t("Clinic users"),
-                            href: `/clinic/${clinicContext.clinic_id}/users`,
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/users`,
                             icon: UsersRound,
                         },
                     ]
@@ -206,8 +251,154 @@ export function AppSidebar() {
                   ? [
                         {
                             title: t("Assigned branch users"),
-                            href: `/clinic/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/users`,
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/users`,
                             icon: UsersRound,
+                        },
+                    ]
+                  : []),
+              ...(can?.clinicMembershipsView
+                  ? [
+                        {
+                            title: t("Memberships and roles"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/memberships`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
+              ...(can?.clinicBranchesView
+                  ? [
+                        {
+                            title: t("Clinic branches"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/branches`,
+                            icon: Building2,
+                        },
+                    ]
+                  : []),
+              ...(branchAddressesUrl && can?.viewBranchAddressesScoped
+                  ? [
+                        {
+                            title: t("Branch addresses"),
+                            href: branchAddressesUrl,
+                            icon: MapPinned,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(branchContactsUrl && can?.viewBranchContacts
+                  ? [
+                        {
+                            title: t("Branch contacts"),
+                            href: branchContactsUrl,
+                            icon: Phone,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.documentTemplates
+                  ? [
+                        {
+                            title: t("Document templates"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/document-templates`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.expenseCategories
+                  ? [
+                        {
+                            title: t("Expense categories"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/expense-categories`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.inventoryCategories
+                  ? [
+                        {
+                            title: t("Inventory categories"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/inventory-categories`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.inventoryItems
+                  ? [
+                        {
+                            title: t("Inventory items"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/inventory-items`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.stockLocations
+                  ? [
+                        {
+                            title: t("Stock locations"),
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/stock-locations`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.accountingPeriods
+                  ? [
+                        {
+                            title: t("Accounting periods"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/accounting-periods`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.salaryStructures
+                  ? [
+                        {
+                            title: t("Salary structures"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/employee-salary-structures`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.salaryStructures
+                  ? [
+                        {
+                            title: t("Doctor compensation contracts"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/doctor-compensation-contracts`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.uiTranslations
+                  ? [
+                        {
+                            title: t("Interface translations"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/ui-translations`,
+                            icon: Languages,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.taxRegistrations
+                  ? [
+                        {
+                            title: t("Legal entity tax registrations"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/legal-entity-tax-registrations`,
+                            icon: ListChecks,
+                        },
+                    ]
+                  : []),
+              ...(can?.clinicSettingsView
+                  ? [
+                        {
+                            title: t("Clinic settings"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/settings`,
+                            icon: Settings,
                         },
                     ]
                   : []),
@@ -215,20 +406,61 @@ export function AppSidebar() {
                   ? [
                         {
                             title: t("Document numbering"),
-                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/document-numbering-policies`,
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/document-numbering-policies`,
                             icon: ListChecks,
                         },
                     ]
                   : []),
           ]
         : [];
-    const schedulingItems: NavItem[] = clinicContext
+    const clinicFinanceItems: NavItem[] = [];
+    if (invoicesUrl) {
+        clinicFinanceItems.push({
+            title: t("Invoices"),
+            href: invoicesUrl,
+            icon: ReceiptText,
+            prefetch: false,
+        });
+    }
+    if (patientPaymentsUrl) {
+        clinicFinanceItems.push({
+            title: t("Patient payments"),
+            href: patientPaymentsUrl,
+            icon: ReceiptText,
+            prefetch: false,
+        });
+    }
+    if (paymentAllocationsUrl) {
+        clinicFinanceItems.push({
+            title: t("Payment allocations"),
+            href: paymentAllocationsUrl,
+            icon: ReceiptText,
+            prefetch: false,
+        });
+    }
+    if (financialAccountsUrl) {
+        clinicFinanceItems.push({
+            title: t("Financial accounts"),
+            href: financialAccountsUrl,
+            icon: Landmark,
+            prefetch: false,
+        });
+    }
+    if (paymentMethodsUrl) {
+        clinicFinanceItems.push({
+            title: t("Payment methods"),
+            href: paymentMethodsUrl,
+            icon: CreditCard,
+            prefetch: false,
+        });
+    }
+    const schedulingItems: NavItem[] = clinicNavigationContext
         ? [
               ...(can?.clinicRoomsView
                   ? [
                         {
                             title: t("Rooms"),
-                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/rooms`,
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/rooms`,
                             icon: ListChecks,
                         },
                     ]
@@ -237,7 +469,7 @@ export function AppSidebar() {
                   ? [
                         {
                             title: t("Dentist schedules"),
-                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/dentist-schedules`,
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/dentist-schedules`,
                             icon: ListChecks,
                         },
                     ]
@@ -246,7 +478,7 @@ export function AppSidebar() {
                   ? [
                         {
                             title: t("Appointments"),
-                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/appointments`,
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/appointments`,
                             icon: ListChecks,
                         },
                     ]
@@ -255,29 +487,29 @@ export function AppSidebar() {
                   ? [
                         {
                             title: t("Appointment history"),
-                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/appointment-events`,
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/appointment-events`,
                             icon: ListChecks,
                         },
                     ]
                   : []),
           ]
         : [];
-    const careItems: NavItem[] = clinicContext
+    const careItems: NavItem[] = clinicNavigationContext
         ? [
-              ...(clinicContext.consentTemplates
+              ...(clinicNavigationContext.consentTemplates
                   ? [
                         {
                             title: t("Consent templates"),
-                            href: `/clinic/${clinicContext.clinic_id}/consent-templates`,
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/consent-templates`,
                             icon: ListChecks,
                         },
                     ]
                   : []),
-              ...(clinicContext.medicalConditions
+              ...(clinicNavigationContext.medicalConditions
                   ? [
                         {
                             title: t("Medical conditions"),
-                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/medical-conditions`,
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/medical-conditions`,
                             icon: ListChecks,
                         },
                     ]
@@ -286,15 +518,42 @@ export function AppSidebar() {
                   ? [
                         {
                             title: t("Genders"),
-                            href: `/clinics/${clinicContext.clinic_id}/branches/${clinicContext.branch_id}/genders`,
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/genders`,
                             icon: ListChecks,
                         },
                     ]
                   : []),
           ]
         : [];
+    let activePatientItem: NavItem | undefined;
     if (auth?.user?.scope === "clinic" && can?.clinicPatientsView) {
-        careItems.unshift({ title: t("Patients"), href: "/patient-registry", icon: Users });
+        const patients: NavItem = {
+            title: t("Patients"),
+            href: "/patient-registry",
+            icon: Users,
+            prefetch: false,
+        };
+        const patientItems = [patients];
+        if (patientNavigation?.active === "patients") activePatientItem = patients;
+        const icons = {
+            register: UserPlus,
+            reviews: ClipboardCheck,
+            addresses: MapPinned,
+            documents: IdCard,
+            methods: Phone,
+            contacts: BookUser,
+            conditions: Stethoscope,
+            allergies: HeartPulse,
+            medications: Pill,
+        };
+        for (const [key, icon] of Object.entries(icons)) {
+            const link = patientNavigation?.links[key];
+            if (!link) continue;
+            const item = { title: t(link.title), href: link.url, icon, prefetch: false };
+            patientItems.push(item);
+            if (patientNavigation?.active === key) activePatientItem = item;
+        }
+        careItems.unshift(...patientItems);
     }
 
     const mainNavItems: NavItem[] = [
@@ -333,24 +592,9 @@ export function AppSidebar() {
                   icon: Coins,
               },
               {
-                  title: t("Administrative areas"),
-                  href: "/platform/master-data/administrative-areas",
-                  icon: MapPinned,
-              },
-              {
-                  title: t("Public holidays"),
-                  href: "/platform/master-data/public-holidays",
-                  icon: CalendarDays,
-              },
-              {
                   title: t("License types"),
                   href: "/platform/master-data/license-types",
                   icon: BadgeCheck,
-              },
-              {
-                  title: t("Identity document types"),
-                  href: "/platform/master-data/identity-document-types",
-                  icon: IdCard,
               },
               {
                   title: t("Tax codes"),
@@ -359,6 +603,46 @@ export function AppSidebar() {
               },
           ]
         : [];
+
+    if (can?.viewPublicHolidays) {
+        masterDataItems.push({
+            title: t("Public holidays"),
+            href: "/platform/master-data/public-holidays",
+            icon: CalendarDays,
+        });
+    }
+
+    if (can?.viewMeasurementUnits) {
+        masterDataItems.push({
+            title: t("Measurement units"),
+            href: "/platform/master-data/measurement-units",
+            icon: BadgeCheck,
+        });
+    }
+
+    if (can?.viewSpecialties) {
+        masterDataItems.push({
+            title: t("Specialties"),
+            href: "/platform/master-data/specialties",
+            icon: BadgeCheck,
+        });
+    }
+
+    if (can?.viewIdentityDocumentTypes) {
+        masterDataItems.push({
+            title: t("Identity document types"),
+            href: "/platform/master-data/identity-document-types",
+            icon: IdCard,
+        });
+    }
+
+    if (can?.viewAdministrativeAreas) {
+        masterDataItems.push({
+            title: t("Administrative areas"),
+            href: "/platform/master-data/administrative-areas",
+            icon: MapPinned,
+        });
+    }
 
     const staffItems: NavItem[] = [];
     const branchItems: NavItem[] = [];
@@ -515,6 +799,16 @@ export function AppSidebar() {
         });
     }
 
+    const platformFinanceItems: NavItem[] = [];
+    if (can?.viewPaymentMethods) {
+        platformFinanceItems.push({
+            title: t("Payment methods"),
+            href: "/platform/payment-methods",
+            icon: CreditCard,
+            prefetch: false,
+        });
+    }
+
     if (can?.viewSubscriptionPlans) {
         subscriptionItems.push({
             title: t("Subscription plans"),
@@ -563,14 +857,6 @@ export function AppSidebar() {
         languageItems.push({
             title: t("Branch languages"),
             href: branchSupportedLocalesUrl,
-            icon: Languages,
-        });
-    }
-
-    if (can?.viewClinicUiTranslations && clinicUiTranslationsUrl) {
-        languageItems.push({
-            title: t("Interface translations"),
-            href: clinicUiTranslationsUrl,
             icon: Languages,
         });
     }
@@ -637,19 +923,19 @@ export function AppSidebar() {
         });
     }
 
-    if (can?.viewLegalEntityTaxRegistrations) {
-        tenantItems.push({
-            title: t("Legal entity tax registrations"),
-            href: "/platform/tenants/legal-entity-tax-registrations",
-            icon: ListChecks,
-        });
-    }
-
     if (can?.manageTutorials) {
         tenantItems.push({
             title: t("Tutorial steps"),
             href: "/platform/tenants/tutorial-steps",
             icon: ListChecks,
+        });
+    }
+
+    if (can?.viewCountryLocales) {
+        masterDataItems.push({
+            title: t("Country languages"),
+            href: "/platform/master-data/country-languages",
+            icon: Languages,
         });
     }
 
@@ -665,6 +951,30 @@ export function AppSidebar() {
         clinicalItems.push({
             title: t("Medical conditions"),
             href: "/platform/master-data/medical-conditions",
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewToothStatusCodes) {
+        clinicalItems.push({
+            title: t("Tooth status codes"),
+            href: "/platform/master-data/tooth-status-codes",
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewDiagnosisCodes) {
+        clinicalItems.push({
+            title: t("Diagnosis codes"),
+            href: "/platform/master-data/diagnosis-codes",
+            icon: ListChecks,
+        });
+    }
+
+    if (can?.viewFindingCodes) {
+        clinicalItems.push({
+            title: t("Finding codes"),
+            href: "/platform/master-data/finding-codes",
             icon: ListChecks,
         });
     }
@@ -718,30 +1028,110 @@ export function AppSidebar() {
     }
 
     const clinicGroups = [
-        { id: "clinic-management", label: t("Clinic Management"), items: clinicManagementItems },
+        {
+            id: "clinic-management",
+            label: t("Clinic Management"),
+            items: clinicManagementItems,
+        },
         { id: "patient-care", label: t("Patient care"), items: careItems },
+        {
+            id: "clinic-clinical",
+            label: t("Clinical"),
+            items: [
+                ...(examinationsUrl
+                    ? [
+                          {
+                              title: t("Examinations"),
+                              href: examinationsUrl,
+                              icon: Stethoscope,
+                              prefetch: false,
+                          },
+                      ]
+                    : []),
+                ...(dentalFindingsUrl
+                    ? [
+                          {
+                              title: t("Dental findings"),
+                              href: dentalFindingsUrl,
+                              icon: ClipboardList,
+                              prefetch: false,
+                          },
+                      ]
+                    : []),
+                ...(diagnosesUrl
+                    ? [
+                          {
+                              title: t("Diagnoses"),
+                              href: diagnosesUrl,
+                              icon: ClipboardCheck,
+                              prefetch: false,
+                          },
+                      ]
+                    : []),
+                ...(treatmentPlansUrl
+                    ? [
+                          {
+                              title: t("Treatment plans"),
+                              href: treatmentPlansUrl,
+                              icon: ListChecks,
+                              prefetch: false,
+                          },
+                      ]
+                    : []),
+                ...(treatmentSessionsUrl
+                    ? [
+                          {
+                              title: t("Treatment sessions"),
+                              href: treatmentSessionsUrl,
+                              icon: ListChecks,
+                              prefetch: false,
+                          },
+                      ]
+                    : []),
+            ],
+        },
         { id: "scheduling", label: t("Scheduling"), items: schedulingItems },
+        { id: "clinic-finance", label: t("Finance"), items: clinicFinanceItems },
     ];
     const platformGroups = [
         { id: "tenants", label: t("Tenants"), items: tenantItems },
         { id: "branches", label: t("Branches"), items: branchItems },
         { id: "staff", label: t("Staff management"), items: staffItems },
-        { id: "subscriptions", label: t("Subscriptions"), items: subscriptionItems },
+        {
+            id: "subscriptions",
+            label: t("Subscriptions"),
+            items: subscriptionItems,
+        },
+        { id: "platform-finance", label: t("Finance"), items: platformFinanceItems },
         { id: "languages", label: t("Languages"), items: languageItems },
         { id: "clinical", label: t("Clinical catalog"), items: clinicalItems },
         { id: "master-data", label: t("Master Data"), items: masterDataItems },
         { id: "security", label: t("Security"), items: securityItems },
-        { id: "user-management", label: t("User Management"), items: userManagementItems },
-        { id: "roles-permissions", label: t("Roles & Permissions"), items: rolesPermissionsItems },
+        {
+            id: "user-management",
+            label: t("User Management"),
+            items: userManagementItems,
+        },
+        {
+            id: "roles-permissions",
+            label: t("Roles & Permissions"),
+            items: rolesPermissionsItems,
+        },
     ].filter((group) => group.items.length);
     const { currentUrl } = useCurrentUrl();
-    const activeItem = [...clinicGroups, ...platformGroups]
+    const activeItem = activePatientItem ?? [...clinicGroups, ...platformGroups]
         .flatMap((group) => group.items)
         .map((item) => ({
             item,
-            path: new URL(toUrl(item.href), "http://localhost").pathname.replace(/\/$/, ""),
+            path: new URL(
+                toUrl(item.href),
+                "http://localhost",
+            ).pathname.replace(/\/$/, ""),
         }))
-        .filter(({ path }) => currentUrl === path || currentUrl.startsWith(path + "/"))
+        .filter(
+            ({ path }) =>
+                currentUrl === path || currentUrl.startsWith(path + "/"),
+        )
         .sort((a, b) => b.path.length - a.path.length)[0]?.item;
     function renderGroup(group: (typeof clinicGroups)[number]) {
         if (!group.items.length) return null;
@@ -755,7 +1145,11 @@ export function AppSidebar() {
         );
     }
     return (
-        <Sidebar collapsible="icon" variant="inset" side={isRtl ? "right" : "left"}>
+        <Sidebar
+            collapsible="icon"
+            variant="inset"
+            side={isRtl ? "right" : "left"}
+        >
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>

@@ -9,14 +9,32 @@ use Database\Seeders\ClinicRooms\DemoClinicRoomSeeder;
 use Database\Seeders\Clinics\ClinicStructureSeeder;
 use Database\Seeders\Content\DemoClinicContentSeeder;
 use Database\Seeders\Content\PlatformContentSeeder;
+use Database\Seeders\DentalFindings\DemoDentalFindingSeeder;
 use Database\Seeders\DentistSchedules\DemoDentistScheduleSeeder;
+use Database\Seeders\Diagnoses\DemoDiagnosisAccessSeeder;
+use Database\Seeders\Diagnoses\DemoDiagnosisSeeder;
+use Database\Seeders\DiagnosisCodes\DiagnosisCodeSeeder;
 use Database\Seeders\DocumentNumberingPolicies\DemoDocumentNumberingPolicySeeder;
+use Database\Seeders\Examinations\DemoExaminationSeeder;
+use Database\Seeders\FindingCodes\FindingCodeSeeder;
 use Database\Seeders\Patients\DemoPatientMedicationSeeder;
 use Database\Seeders\Patients\DemoPatientSeeder;
 use Database\Seeders\Reference\ReferenceDataSeeder;
 use Database\Seeders\Services\ServiceCatalogSeeder;
 use Database\Seeders\Staff\StaffSeeder;
 use Database\Seeders\Subscriptions\SubscriptionSeeder;
+use Database\Seeders\ToothStatusCodes\ToothStatusCodeSeeder;
+use Database\Seeders\Finance\DemoAccountBalanceSeeder;
+use Database\Seeders\Finance\DemoFinancialAccountSeeder;
+use Database\Seeders\Finance\DemoInvoiceItemSeeder;
+use Database\Seeders\Finance\DemoInvoiceItemToothSeeder;
+use Database\Seeders\Finance\DemoInvoiceSeeder;
+use Database\Seeders\Finance\DemoPatientPaymentSeeder;
+use Database\Seeders\Finance\PaymentMethodSeeder;
+use Database\Seeders\TreatmentPlans\DemoSessionProcedureSeeder;
+use Database\Seeders\TreatmentPlans\DemoTreatmentPlanItemSeeder;
+use Database\Seeders\TreatmentPlans\DemoTreatmentPlanSeeder;
+use Database\Seeders\TreatmentPlans\DemoTreatmentSessionSeeder;
 use Illuminate\Database\Seeder;
 
 /**
@@ -39,12 +57,30 @@ class DemoDataSeeder extends Seeder
             DemoDentistScheduleSeeder::class,
             DemoPatientSeeder::class,
             DemoAppointmentSeeder::class,
+            DemoExaminationSeeder::class,
             DemoDocumentNumberingPolicySeeder::class,
+            FindingCodeSeeder::class,
+            DiagnosisCodeSeeder::class,
+            ToothStatusCodeSeeder::class,
+            DemoDentalFindingSeeder::class,
+            DemoDiagnosisSeeder::class,
+            DemoTreatmentPlanSeeder::class,
+            DemoTreatmentPlanItemSeeder::class,
+            DemoTreatmentSessionSeeder::class,
+            DemoSessionProcedureSeeder::class,
+            DemoFinancialAccountSeeder::class,
+            DemoInvoiceSeeder::class,
+            DemoInvoiceItemSeeder::class,
+            DemoInvoiceItemToothSeeder::class,
+            PaymentMethodSeeder::class,
+            DemoPatientPaymentSeeder::class,
+            DemoAccountBalanceSeeder::class,
             DemoPatientMedicationSeeder::class,
             PlatformContentSeeder::class,
             DemoClinicContentSeeder::class,
             ClinicRolePermissionSeeder::class,
             DemoRoleUsersSeeder::class,
+            DemoDiagnosisAccessSeeder::class,
         ]);
     }
 }

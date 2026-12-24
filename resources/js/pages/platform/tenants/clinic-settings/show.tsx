@@ -30,6 +30,8 @@ export default function ClinicSettingsShow({
     numberingSystems,
     paperSizes,
     canManage,
+    settingsUrl = url,
+    portalActivationBlocked = false,
 }: {
     clinic: Pick<ClinicRow, 'id' | 'code' | 'name'>;
     settings: Settings;
@@ -40,6 +42,8 @@ export default function ClinicSettingsShow({
     }[];
     paperSizes: string[];
     canManage: boolean;
+    settingsUrl?: string;
+    portalActivationBlocked?: boolean;
 }) {
     const { t, direction } = useTrans();
     const [submitError, setSubmitError] = useState('');
@@ -57,7 +61,7 @@ export default function ClinicSettingsShow({
     return (
         <div dir={direction} className="space-y-4 p-4">
             <Head title={t('Clinic settings')} />
-            <Link href={url} className="text-sm underline underline-offset-2">
+            <Link href={settingsUrl} className="text-sm underline underline-offset-2">
                 {t('Clinic settings')}
             </Link>
             <Heading title={clinic.name} description={clinic.code} />
@@ -80,7 +84,11 @@ export default function ClinicSettingsShow({
                             )
                         )
                             return;
-                        form.put(`${url}/${clinic.id}`, {
+                        form.put(
+                            settingsUrl === url
+                                ? `${url}/${clinic.id}`
+                                : settingsUrl,
+                            {
                             preserveScroll: true,
                             onStart: () => setSubmitError(''),
                             onHttpException: (response) => {
@@ -99,7 +107,8 @@ export default function ClinicSettingsShow({
                                 );
                                 return false;
                             },
-                        });
+                            },
+                        );
                     }
                 }}
             >
@@ -113,9 +122,17 @@ export default function ClinicSettingsShow({
                                 <label className="flex items-center gap-2">
                                     <input
                                         type="checkbox"
-                                        disabled={!canManage || form.processing}
+                                        disabled={
+                                            !canManage ||
+                                            form.processing ||
+                                            (field === 'patient_portal_enabled' &&
+                                                portalActivationBlocked)
+                                        }
                                         aria-disabled={
-                                            !canManage || form.processing
+                                            !canManage ||
+                                            form.processing ||
+                                            (field === 'patient_portal_enabled' &&
+                                                portalActivationBlocked)
                                         }
                                         checked={form.data[field]}
                                         onChange={(event) =>
@@ -127,6 +144,14 @@ export default function ClinicSettingsShow({
                                     />
                                     {t(switches[field])}
                                 </label>
+                                {field === 'patient_portal_enabled' &&
+                                    portalActivationBlocked && (
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            {t(
+                                                'Patient portal activation requires verified patient or guardian identity mappings.',
+                                            )}
+                                        </p>
+                                    )}
                                 <InputError message={errors[field]} />
                             </div>
                         ),

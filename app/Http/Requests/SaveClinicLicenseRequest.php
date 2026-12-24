@@ -26,7 +26,7 @@ class SaveClinicLicenseRequest extends FormRequest
             // Entity and type are chosen once; a mistake is fixed by adding a new license.
             'legal_entity_id' => $creating ? ['required', 'integer', 'min:1'] : ['missing'],
             'license_type_id' => $creating ? ['required', 'integer', 'min:1'] : ['missing'],
-            'license_number' => ['bail', 'required', 'string', 'max:120', SafeText::rule()],
+            'license_number' => ['bail', 'required', 'string', 'max:40', SafeText::rule()],
             'issued_on' => ['required', 'date_format:Y-m-d'],
             'expires_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:issued_on'],
             'clinic_id' => ['missing'],

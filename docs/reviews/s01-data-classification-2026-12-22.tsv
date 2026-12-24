@@ -1,0 +1,110 @@
+Table	Column	Original flag	Classification	Handling	Schema
+medical_conditions	id	Unmarked	Reference	No patient data	Present
+medical_conditions	code	Unmarked	Reference	No patient data	Present
+medical_conditions	name	Unmarked	Reference	No patient data	Present
+medical_conditions	is_active	Unmarked	Reference	No patient data	Present
+patients	id	Unmarked	Restricted link	Sensitive	Present
+patients	clinic_id	Unmarked	Restricted link	Sensitive	Present
+patients	patient_no	Unmarked	Restricted link	Sensitive	Present
+patients	registered_at_branch_id	Unmarked	Restricted link	Sensitive	Present
+patients	first_name	Yes	Demographic	Sensitive	Present
+patients	last_name	Yes	Demographic	Sensitive	Present
+patients	father_name	Yes	Demographic	Sensitive	Present
+patients	gender_code	Unmarked	Demographic	Sensitive	Present
+patients	birth_date	Yes	Demographic	Sensitive	Present
+patients	birth_date_precision	Yes	Demographic	Sensitive	Present
+patients	occupation	Unmarked	Demographic	Sensitive	Present
+patients	blood_group	Unmarked	Clinical	Sensitive	Present
+patients	preferred_locale_code	Unmarked	Demographic	Sensitive	Present
+patients	status	Unmarked	Demographic	Sensitive	Present
+patients	created_by	Unmarked	Restricted link	Sensitive	Present
+patients	updated_by	Unmarked	Restricted link	Sensitive	Present
+patients	created_at	Unmarked	Restricted link	Sensitive	Present
+patients	updated_at	Unmarked	Restricted link	Sensitive	Present
+patients	preferred_calendar_code	Unmarked	Demographic	Sensitive	Deferred
+patients	preferred_numbering_system_code	Unmarked	Demographic	Sensitive	Deferred
+patient_contacts	id	Unmarked	Restricted link	Sensitive	Present
+patient_contacts	clinic_id	Unmarked	Restricted link	Sensitive	Present
+patient_contacts	patient_id	Unmarked	Restricted link	Sensitive	Present
+patient_contacts	contact_name	Unmarked	Contact	Sensitive	Present
+patient_contacts	relationship	Unmarked	Contact	Sensitive	Present
+patient_contacts	contact_type	Unmarked	Contact	Sensitive	Present
+patient_contacts	phone_e164	Yes	Contact	Sensitive	Present
+patient_contacts	email	Yes	Contact	Sensitive	Present
+patient_contacts	is_emergency	Unmarked	Contact	Sensitive	Present
+patient_contacts	is_primary	Unmarked	Contact	Sensitive	Present
+patient_medical_conditions	id	Unmarked	Restricted link	Sensitive	Present
+patient_medical_conditions	clinic_id	Unmarked	Restricted link	Sensitive	Present
+patient_medical_conditions	patient_id	Unmarked	Restricted link	Sensitive	Present
+patient_medical_conditions	condition_id	Unmarked	Clinical	Sensitive	Present
+patient_medical_conditions	onset_on	Unmarked	Clinical	Sensitive	Present
+patient_medical_conditions	resolved_on	Unmarked	Clinical	Sensitive	Present
+patient_medical_conditions	status	Unmarked	Clinical	Sensitive	Present
+patient_medical_conditions	notes	Yes	Clinical	Sensitive	Present
+patient_medical_conditions	recorded_by	Unmarked	Restricted link	Sensitive	Present
+patient_medical_conditions	created_at	Unmarked	Restricted link	Sensitive	Present
+patient_allergies	id	Unmarked	Restricted link	Sensitive	Present
+patient_allergies	clinic_id	Unmarked	Restricted link	Sensitive	Present
+patient_allergies	patient_id	Unmarked	Restricted link	Sensitive	Present
+patient_allergies	substance_name	Unmarked	Clinical	Sensitive	Present
+patient_allergies	reaction	Unmarked	Clinical	Sensitive	Present
+patient_allergies	severity	Unmarked	Clinical	Sensitive	Present
+patient_allergies	status	Unmarked	Clinical	Sensitive	Present
+patient_allergies	reviewed_at	Unmarked	Clinical	Sensitive	Present
+patient_allergies	created_at	Unmarked	Restricted link	Sensitive	Present
+patient_addresses	id	Unmarked	Restricted link	Sensitive	Present
+patient_addresses	clinic_id	Unmarked	Restricted link	Sensitive	Present
+patient_addresses	patient_id	Unmarked	Restricted link	Sensitive	Present
+patient_addresses	address_type	Yes	Contact	Sensitive	Present
+patient_addresses	country_code	Unmarked	Contact	Sensitive	Present
+patient_addresses	administrative_area_id	Unmarked	Contact	Sensitive	Present
+patient_addresses	city_or_locality	Unmarked	Contact	Sensitive	Present
+patient_addresses	neighborhood	Unmarked	Contact	Sensitive	Present
+patient_addresses	street_address	Yes	Contact	Sensitive	Present
+patient_addresses	landmark	Unmarked	Contact	Sensitive	Present
+patient_addresses	postal_code	Unmarked	Contact	Sensitive	Present
+patient_addresses	valid_from	Unmarked	Contact	Sensitive	Present
+patient_addresses	valid_to	Unmarked	Contact	Sensitive	Present
+patient_addresses	created_at	Unmarked	Restricted link	Sensitive	Present
+patient_identity_documents	id	Unmarked	Restricted link	Sensitive	Present
+patient_identity_documents	clinic_id	Unmarked	Restricted link	Sensitive	Present
+patient_identity_documents	patient_id	Unmarked	Restricted link	Sensitive	Present
+patient_identity_documents	document_type_id	Unmarked	Identity	Sensitive	Present
+patient_identity_documents	issuing_country_code	Unmarked	Identity	Sensitive	Present
+patient_identity_documents	document_number_encrypted	Yes	Identity	Sensitive	Present
+patient_identity_documents	document_number_hmac	Yes	Identity	Sensitive	Present
+patient_identity_documents	issued_on	Unmarked	Identity	Sensitive	Present
+patient_identity_documents	expires_on	Unmarked	Identity	Sensitive	Present
+patient_identity_documents	is_primary	Unmarked	Identity	Sensitive	Present
+patient_identity_documents	verified_at	Unmarked	Identity	Sensitive	Present
+patient_identity_documents	created_at	Unmarked	Restricted link	Sensitive	Present
+patient_communication_methods	id	Unmarked	Restricted link	Sensitive	Present
+patient_communication_methods	clinic_id	Unmarked	Restricted link	Sensitive	Present
+patient_communication_methods	patient_id	Unmarked	Restricted link	Sensitive	Present
+patient_communication_methods	method_type	Unmarked	Contact	Sensitive	Present
+patient_communication_methods	value	Unmarked	Contact	Sensitive	Present
+patient_communication_methods	normalized_value	Unmarked	Contact	Sensitive	Present
+patient_communication_methods	is_primary	Unmarked	Contact	Sensitive	Present
+patient_communication_methods	verified_at	Unmarked	Contact	Sensitive	Present
+patient_medications	id	Unmarked	Restricted link	Sensitive	Present
+patient_medications	clinic_id	Unmarked	Restricted link	Sensitive	Present
+patient_medications	patient_id	Unmarked	Restricted link	Sensitive	Present
+patient_medications	medication_name	Yes	Clinical	Sensitive	Present
+patient_medications	dose_text	Unmarked	Clinical	Sensitive	Present
+patient_medications	frequency_text	Unmarked	Clinical	Sensitive	Present
+patient_medications	started_on	Unmarked	Clinical	Sensitive	Present
+patient_medications	ended_on	Unmarked	Clinical	Sensitive	Present
+patient_medications	status	Unmarked	Clinical	Sensitive	Present
+patient_medications	recorded_by	Unmarked	Restricted link	Sensitive	Present
+patient_duplicate_reviews	id	Unmarked	Restricted link	Sensitive	Present
+patient_duplicate_reviews	clinic_id	Unmarked	Restricted link	Sensitive	Present
+patient_duplicate_reviews	candidate_patient_id	Unmarked	Restricted link	Sensitive	Present
+patient_duplicate_reviews	matched_patient_id	Unmarked	Restricted link	Sensitive	Present
+patient_duplicate_reviews	result	Unmarked	Review	Sensitive	Present
+patient_duplicate_reviews	reviewed_by	Unmarked	Restricted link	Sensitive	Present
+patient_duplicate_reviews	reviewed_at	Unmarked	Review	Sensitive	Present
+patient_duplicate_reviews	notes	Yes	Review	Sensitive	Present
+medical_condition_translations	condition_id	Unmarked	Reference	No patient data	Present
+medical_condition_translations	locale_code	Unmarked	Reference	No patient data	Present
+medical_condition_translations	display_name	Unmarked	Reference	No patient data	Present
+medical_condition_translations	description	Unmarked	Reference	No patient data	Present

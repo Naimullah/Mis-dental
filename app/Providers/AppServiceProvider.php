@@ -6,22 +6,30 @@ use App\Auth\ActiveUserProvider;
 use App\Models\Branches\ClinicBranch;
 use App\Models\ConsentTemplates\ConsentTemplate;
 use App\Models\ConsentTemplates\ConsentTemplateVersion;
+use App\Models\DiagnosisCodes\DiagnosisCode;
+use App\Models\FindingCodes\FindingCode;
 use App\Models\MedicalConditions\MedicalCondition;
 use App\Models\MedicalConditions\MedicalConditionTranslation;
 use App\Models\Patients\PatientBranchAccess;
 use App\Models\Patients\PatientConsent;
 use App\Models\Permissions\Permission;
+use App\Models\ToothStatusCodes\ToothStatusCode;
 use App\Models\Users\User;
 use App\Policies\ConsentTemplates\ConsentTemplatePolicy;
 use App\Policies\ConsentTemplates\ConsentTemplateVersionPolicy;
+use App\Policies\DiagnosisCodes\DiagnosisCodePolicy;
+use App\Policies\FindingCodes\FindingCodePolicy;
 use App\Policies\MedicalConditions\MedicalConditionPolicy;
 use App\Policies\MedicalConditions\MedicalConditionTranslationPolicy;
 use App\Policies\PatientBranchAccessPolicy;
 use App\Policies\Patients\PatientConsentPolicy;
+use App\Policies\ToothStatusCodes\ToothStatusCodePolicy;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Access\PlatformAccess;
 use App\Services\Audit\SecurityAuditEvents;
 use App\Services\PatientBranchAccessService;
+use App\Services\Patients\PatientPortalIdentity;
+use App\Services\Patients\VerifiedPatientPortalIdentity;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
@@ -39,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(PatientPortalIdentity::class, VerifiedPatientPortalIdentity::class);
     }
 
     /**
@@ -71,9 +79,32 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(PatientConsent::class, PatientConsentPolicy::class);
         Gate::policy(ConsentTemplate::class, ConsentTemplatePolicy::class);
         Gate::policy(ConsentTemplateVersion::class, ConsentTemplateVersionPolicy::class);
+        Gate::policy(FindingCode::class, FindingCodePolicy::class);
+        Gate::policy(DiagnosisCode::class, DiagnosisCodePolicy::class);
+        Gate::policy(ToothStatusCode::class, ToothStatusCodePolicy::class);
         Gate::policy(MedicalCondition::class, MedicalConditionPolicy::class);
         Gate::policy(MedicalConditionTranslation::class, MedicalConditionTranslationPolicy::class);
         foreach ([
+            Permission::VIEW_FINDING_CODES,
+            Permission::CREATE_FINDING_CODES,
+            Permission::UPDATE_FINDING_CODES,
+            Permission::DELETE_FINDING_CODES,
+            Permission::RESTORE_FINDING_CODES,
+            Permission::VIEW_DIAGNOSIS_CODES,
+            Permission::CREATE_DIAGNOSIS_CODES,
+            Permission::UPDATE_DIAGNOSIS_CODES,
+            Permission::DELETE_DIAGNOSIS_CODES,
+            Permission::RESTORE_DIAGNOSIS_CODES,
+            Permission::VIEW_TOOTH_STATUS_CODES,
+            Permission::CREATE_TOOTH_STATUS_CODES,
+            Permission::UPDATE_TOOTH_STATUS_CODES,
+            Permission::DELETE_TOOTH_STATUS_CODES,
+            Permission::RESTORE_TOOTH_STATUS_CODES,
+            Permission::VIEW_PAYMENT_METHODS,
+            Permission::CREATE_PAYMENT_METHODS,
+            Permission::UPDATE_PAYMENT_METHODS,
+            Permission::ARCHIVE_PAYMENT_METHODS,
+            Permission::RESTORE_PAYMENT_METHODS,
             Permission::VIEW_MEDICAL_CONDITIONS,
             Permission::CREATE_MEDICAL_CONDITIONS,
             Permission::UPDATE_MEDICAL_CONDITIONS,
@@ -100,8 +131,14 @@ class AppServiceProvider extends ServiceProvider
             Permission::VIEW_CLINIC_BRANCHES_SCOPED,
             Permission::VIEW_CLINIC_MEMBERSHIPS_SCOPED,
             Permission::MANAGE_CLINIC_MEMBERSHIPS_SCOPED,
+            Permission::MANAGE_CLINIC_MEMBERSHIP_ROLES_SCOPED,
             Permission::VIEW_CLINIC_SETTINGS_SCOPED,
             Permission::UPDATE_CLINIC_SETTINGS_SCOPED,
+            Permission::VIEW_BRANCH_ADDRESSES_SCOPED,
+            Permission::MANAGE_BRANCH_ADDRESSES_SCOPED,
+            Permission::VIEW_BRANCH_LICENSES_SCOPED,
+            Permission::MANAGE_BRANCH_LICENSES_SCOPED,
+            Permission::VERIFY_BRANCH_LICENSES_SCOPED,
         ] as $clinicPermission) {
             Gate::define($clinicPermission, function (User $user) use ($clinicPermission): bool {
                 if (! $user->is_active || $user->scope !== 'clinic') {
@@ -533,6 +570,10 @@ class AppServiceProvider extends ServiceProvider
                 || $this->grantedByRole($user, Permission::VIEW_EMPLOYEE_ASSIGNMENTS)
         );
 
+        // Employee documents (table 106): private HR files; managing implies viewing.
+        Gate::define(Permission::MANAGE_EMPLOYEE_DOCUMENTS, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, Permission::MANAGE_EMPLOYEE_DOCUMENTS));
+        Gate::define(Permission::VIEW_EMPLOYEE_DOCUMENTS, fn (User $user): bool => $user->can(Permission::MANAGE_EMPLOYEE_DOCUMENTS) || $this->grantedByRole($user, Permission::VIEW_EMPLOYEE_DOCUMENTS));
+
         Gate::define(
             Permission::MANAGE_DENTISTS,
             fn (User $user): bool => $this->isPlatformOwner($user)
@@ -554,6 +595,22 @@ class AppServiceProvider extends ServiceProvider
             fn (User $user): bool => $user->can(Permission::MANAGE_DENTIST_ASSIGNMENTS)
                 || $this->grantedByRole($user, Permission::VIEW_DENTIST_ASSIGNMENTS)
         );
+
+        // Dentist service competencies (table 111): each write direction is a separate grant.
+        Gate::define(Permission::CREATE_DENTIST_SERVICE_COMPETENCIES, fn (User $user): bool => $this->isPlatformOwner($user)
+            || $this->grantedByRole($user, Permission::CREATE_DENTIST_SERVICE_COMPETENCIES)
+            || $this->grantedByRole($user, Permission::MANAGE_DENTIST_SERVICE_COMPETENCIES));
+        Gate::define(Permission::UPDATE_DENTIST_SERVICE_COMPETENCIES, fn (User $user): bool => $this->isPlatformOwner($user)
+            || $this->grantedByRole($user, Permission::UPDATE_DENTIST_SERVICE_COMPETENCIES)
+            || $this->grantedByRole($user, Permission::MANAGE_DENTIST_SERVICE_COMPETENCIES));
+        Gate::define(Permission::MANAGE_DENTIST_SERVICE_COMPETENCIES, fn (User $user): bool => $user->can(Permission::CREATE_DENTIST_SERVICE_COMPETENCIES)
+            || $user->can(Permission::UPDATE_DENTIST_SERVICE_COMPETENCIES));
+        Gate::define(Permission::VIEW_DENTIST_SERVICE_COMPETENCIES, fn (User $user): bool => $user->can(Permission::MANAGE_DENTIST_SERVICE_COMPETENCIES)
+            || $this->grantedByRole($user, Permission::VIEW_DENTIST_SERVICE_COMPETENCIES));
+
+        // Dentist specialties (table 110): managing implies viewing.
+        Gate::define(Permission::MANAGE_DENTIST_SPECIALTIES, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, Permission::MANAGE_DENTIST_SPECIALTIES));
+        Gate::define(Permission::VIEW_DENTIST_SPECIALTIES, fn (User $user): bool => $user->can(Permission::MANAGE_DENTIST_SPECIALTIES) || $this->grantedByRole($user, Permission::VIEW_DENTIST_SPECIALTIES));
 
         Gate::define(
             Permission::MANAGE_DEPARTMENT_TRANSLATIONS,
@@ -624,17 +681,6 @@ class AppServiceProvider extends ServiceProvider
             Permission::VIEW_CLINIC_CONTACTS,
             fn (User $user): bool => $user->can(Permission::MANAGE_CLINIC_CONTACTS)
                 || $this->grantedByRole($user, Permission::VIEW_CLINIC_CONTACTS)
-        );
-
-        Gate::define(
-            Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS,
-            fn (User $user): bool => $this->isPlatformOwner($user)
-                || $this->grantedByRole($user, Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS)
-        );
-        Gate::define(
-            Permission::VIEW_LEGAL_ENTITY_TAX_REGISTRATIONS,
-            fn (User $user): bool => $user->can(Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS)
-                || $this->grantedByRole($user, Permission::VIEW_LEGAL_ENTITY_TAX_REGISTRATIONS)
         );
 
         Gate::define(
@@ -867,6 +913,45 @@ class AppServiceProvider extends ServiceProvider
             fn (User $user): bool => $this->isPlatformOwner($user)
                 || $this->grantedByRole($user, Permission::MANAGE_MASTER_DATA)
         );
+
+        foreach ([
+            Permission::VIEW_ADMINISTRATIVE_AREA_TRANSLATIONS, Permission::CREATE_ADMINISTRATIVE_AREA_TRANSLATIONS,
+            Permission::UPDATE_ADMINISTRATIVE_AREA_TRANSLATIONS,
+            Permission::VIEW_ADMINISTRATIVE_AREAS, Permission::CREATE_ADMINISTRATIVE_AREAS,
+            Permission::UPDATE_ADMINISTRATIVE_AREAS, Permission::ARCHIVE_ADMINISTRATIVE_AREAS,
+            Permission::RESTORE_ADMINISTRATIVE_AREAS, Permission::EXPORT_ADMINISTRATIVE_AREAS,
+        ] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+
+        // Country languages (table 089): the platform owner or a role grant for each permission; the open-access switch never applies.
+        foreach ([Permission::VIEW_COUNTRY_LOCALES, Permission::CREATE_COUNTRY_LOCALES, Permission::UPDATE_COUNTRY_LOCALES] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+
+        // Identity document types (table 092): the platform owner or a role grant for each permission; the open-access switch never applies.
+        foreach ([
+            Permission::VIEW_IDENTITY_DOCUMENT_TYPES, Permission::CREATE_IDENTITY_DOCUMENT_TYPES, Permission::UPDATE_IDENTITY_DOCUMENT_TYPES,
+            Permission::VIEW_IDENTITY_DOCUMENT_TYPE_TRANSLATIONS, Permission::CREATE_IDENTITY_DOCUMENT_TYPE_TRANSLATIONS,
+            Permission::UPDATE_IDENTITY_DOCUMENT_TYPE_TRANSLATIONS,
+        ] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+
+        // Public holidays (table 093): the platform owner or a role grant for each permission; the open-access switch never applies.
+        foreach ([Permission::VIEW_PUBLIC_HOLIDAYS, Permission::CREATE_PUBLIC_HOLIDAYS, Permission::UPDATE_PUBLIC_HOLIDAYS, Permission::CONFIRM_PUBLIC_HOLIDAYS, Permission::CANCEL_PUBLIC_HOLIDAYS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+
+        // Specialties (table 109): the platform owner or a role grant for each permission; the open-access switch never applies.
+        foreach ([Permission::VIEW_SPECIALTIES, Permission::CREATE_SPECIALTIES, Permission::UPDATE_SPECIALTIES] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+
+        // Measurement units (table 122): the platform owner or a role grant for each permission; the open-access switch never applies.
+        foreach ([Permission::VIEW_MEASUREMENT_UNITS, Permission::CREATE_MEASUREMENT_UNITS, Permission::UPDATE_MEASUREMENT_UNITS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
 
         // Reference translation writes: the owner or a role grant, never the open-access switch.
         Gate::define(

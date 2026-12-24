@@ -105,13 +105,19 @@ final class PatientService
         $patients = $this->branchPatients($branch);
         $first = self::searchName($registered->first_name);
         $last = self::searchName($registered->last_name);
-        foreach ($patients->whereKeyNot($registered->getKey())->select('id', 'first_name', 'last_name')->lazyById() as $candidate) {
+        $found = false;
+        foreach ($patients->whereKeyNot($registered->getKey())->select('patients.id', 'patients.first_name', 'patients.last_name')->lazyById() as $candidate) {
             if (self::searchName($candidate->first_name) === $first && self::searchName($candidate->last_name) === $last) {
-                return true;
+                $id = DB::table('patient_duplicate_reviews')->insertGetId([
+                    'clinic_id' => $branch->clinic_id, 'candidate_patient_id' => $registered->id,
+                    'matched_patient_id' => $candidate->id,
+                ]);
+                $this->audit->record('patient_duplicate_review.opened', 'patient_duplicate_review', $id, $actor, clinicId: $branch->clinic_id);
+                $found = true;
             }
         }
 
-        return false;
+        return $found;
     }
 
     public static function searchName(string $value): string

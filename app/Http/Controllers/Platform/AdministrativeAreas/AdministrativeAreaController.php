@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Platform\AdministrativeAreas;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdministrativeAreaRequest;
+use App\Http\Requests\AdministrativeAreaTranslationRequest;
 use App\Models\AdministrativeAreas\AdministrativeArea;
 use App\Models\Countries\Country;
+use App\Policies\AdministrativeAreaPolicy;
+use App\Policies\AdministrativeAreaTranslationPolicy;
 use App\Services\AdministrativeAreas\AdministrativeAreaExporter;
 use App\Services\AdministrativeAreas\AdministrativeAreaQuery;
 use App\Services\AdministrativeAreas\AdministrativeAreaService;
@@ -30,6 +33,8 @@ class AdministrativeAreaController extends Controller
 
     public function index(Request $request): Response
     {
+        $translationAbilities = app(AdministrativeAreaTranslationPolicy::class)->abilities($request->user());
+        $abilities = app(AdministrativeAreaPolicy::class)->abilities($request->user());
         $filters = $this->query->filters($request);
         $hasCountry = $filters['country'] !== '' && Country::query()->whereKey($filters['country'])->exists();
 
@@ -38,11 +43,13 @@ class AdministrativeAreaController extends Controller
         $sharedParentPath = implode(' › ', array_column($ancestors, 'name'));
 
         $areas = $hasCountry
-            ? $this->query->build($filters)->paginate($filters['per_page'])->withQueryString()
-                ->through(fn (AdministrativeArea $area): array => $this->row($area) + [
+            ? $this->query->build($filters, $translationAbilities['view'])
+                ->when($translationAbilities['view'], fn ($q) => $q->with('removedTranslations'))
+                ->paginate($filters['per_page'])->withQueryString()
+                ->through(fn (AdministrativeArea $area): array => $this->row($area, $translationAbilities['view']) + [
                     'parent_path' => $area->parent_id === null
                         ? ''
-                        : ($filters['q'] === '' ? $sharedParentPath : $this->query->pathName($area->parent)),
+                        : ($filters['q'] === '' && $filters['status'] !== 'archived' ? $sharedParentPath : $this->query->pathName($area->parent)),
                 ])
             : null;
 
@@ -55,9 +62,11 @@ class AdministrativeAreaController extends Controller
             'levels' => $hasCountry
                 ? AdministrativeArea::query()->where('country_code', $filters['country'])->distinct()->orderBy('level_code')->pluck('level_code')
                 : [],
-            'translationLocales' => DB::table('locales')->where('is_active', true)->orderBy('code')
-                ->get(['code', 'english_name', 'native_name', 'text_direction']),
-            'exportsAvailable' => AdministrativeAreaExporter::available(),
+            'translationAbilities' => $translationAbilities,
+            'translationLocales' => $translationAbilities['view'] ? DB::table('locales')->where('is_active', true)->orderBy('code')
+                ->get(['code', 'english_name', 'native_name', 'text_direction']) : [],
+            'abilities' => $abilities,
+            'exportsAvailable' => $abilities['export'] ? AdministrativeAreaExporter::available() : ['xlsx' => false, 'pdf' => false],
         ]);
     }
 
@@ -116,12 +125,23 @@ class AdministrativeAreaController extends Controller
             : __('Area :name deactivated.', ['name' => $area->canonical_name]));
     }
 
-    public function updateTranslations(Request $request, AdministrativeArea $area): RedirectResponse
+    public function archive(int $area): RedirectResponse
     {
-        $translations = $request->input('translations');
-        abort_unless(is_array($translations), 422);
+        $this->areas->archive($area);
 
-        $this->translations->sync($area, $translations);
+        return $this->done(__('Area archived.'));
+    }
+
+    public function restore(int $area): RedirectResponse
+    {
+        $this->areas->restore($area);
+
+        return $this->done(__('Area restored as inactive.'));
+    }
+
+    public function updateTranslations(AdministrativeAreaTranslationRequest $request, AdministrativeArea $area): RedirectResponse
+    {
+        $this->translations->sync($area, $request->validated('translations'));
 
         return $this->done(__('Translations for :name saved.', ['name' => $area->canonical_name]));
     }
@@ -142,11 +162,11 @@ class AdministrativeAreaController extends Controller
         $filters = $this->query->filters($request);
         abort_unless($filters['country'] !== '' && Country::query()->whereKey($filters['country'])->exists(), 422, __('Choose a country first.'));
 
-        return $this->query->build($filters);
+        return $this->query->build($filters, app(AdministrativeAreaTranslationPolicy::class)->abilities($request->user())['view']);
     }
 
     /** @return array<string, mixed> */
-    private function row(AdministrativeArea $area): array
+    private function row(AdministrativeArea $area, bool $viewTranslations): array
     {
         return [
             'id' => $area->id,
@@ -157,8 +177,13 @@ class AdministrativeAreaController extends Controller
             'canonical_name' => $area->canonical_name,
             'display_name' => $area->displayName(),
             'is_active' => $area->is_active,
+            'archived' => $area->trashed(),
+            'protected_code' => $area->protectedCode(),
             'children_count' => (int) $area->children_count,
-            'translations' => $area->translations->pluck('display_name', 'locale_code'),
+            ...($viewTranslations ? [
+                'translations' => $area->translations->pluck('display_name', 'locale_code'),
+                'removed_translations' => $area->removedTranslations->pluck('display_name', 'locale_code'),
+            ] : []),
         ];
     }
 

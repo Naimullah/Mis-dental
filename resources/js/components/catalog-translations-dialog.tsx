@@ -71,6 +71,16 @@ export function CatalogTranslationsDialog({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        const element = event.currentTarget;
+        const onError = () => {
+            requestAnimationFrame(() => {
+                element
+                    .querySelector<HTMLElement>(
+                        '[aria-invalid="true"], [role="alert"]',
+                    )
+                    ?.focus();
+            });
+        };
         form.transform(({ translations }) => ({
             translations: Object.fromEntries(
                 Object.entries(translations).filter(
@@ -79,7 +89,7 @@ export function CatalogTranslationsDialog({
                 ),
             ),
         }));
-        form.put(url, { preserveScroll: true, onSuccess: onClose });
+        form.put(url, { preserveScroll: true, onError, onSuccess: onClose });
     }
 
     return (
@@ -87,7 +97,7 @@ export function CatalogTranslationsDialog({
             open
             onOpenChange={(open) => !open && !form.processing && onClose()}
         >
-            <DialogContent>
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto [overflow-wrap:anywhere]">
                 <DialogHeader>
                     <DialogTitle>{t('Translations')}</DialogTitle>
                     <DialogDescription>
@@ -95,7 +105,11 @@ export function CatalogTranslationsDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">
-                    <InputError message={errors.translations} />
+                    <InputError
+                        role="alert"
+                        tabIndex={-1}
+                        message={errors.translations}
+                    />
                     {data.locales.length > 0 ? (
                         <>
                             <p className="text-sm text-muted-foreground">
@@ -118,6 +132,7 @@ export function CatalogTranslationsDialog({
                                         </span>
                                         <Input
                                             aria-label={`${t('Display name')} (${locale.code})`}
+                                            lang={locale.code}
                                             aria-invalid={Boolean(
                                                 errors[
                                                     `translations.${locale.code}`
@@ -145,6 +160,8 @@ export function CatalogTranslationsDialog({
                                             }
                                         />
                                         <InputError
+                                            role="alert"
+                                            tabIndex={-1}
                                             message={
                                                 errors[
                                                     `translations.${locale.code}`

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 
 class ClinicContactQuery
 {
+    /** @return array{q: string, clinic: int|string, type: string, visibility: string, sort: string, dir: 'asc'|'desc', per_page: int} */
     public function filters(Request $request): array
     {
         $q = $request->query('q');
@@ -22,7 +23,7 @@ class ClinicContactQuery
         return [
             'q' => is_string($q) ? mb_substr(trim($q), 0, 120) : '',
             'clinic' => filter_var($request->query('clinic'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: '',
-            'type' => is_string($type) ? ClinicContactType::tryFrom($type)?->value ?? '' : '',
+            'type' => is_string($type) && ($parsedType = ClinicContactType::tryFrom($type)) !== null ? $parsedType->value : '',
             'visibility' => in_array($visibility, ['public', 'private'], true) ? $visibility : '',
             'sort' => in_array($sort, ['contact_type', 'contact_value', 'created_at'], true) ? $sort : 'contact_type',
             'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
@@ -30,6 +31,10 @@ class ClinicContactQuery
         ];
     }
 
+    /**
+     * @param  array{q: string, clinic: int|string, type: string, visibility: string, sort: string, dir: 'asc'|'desc', per_page: int}  $filters
+     * @return LengthAwarePaginator<int, ClinicContact>
+     */
     public function paginate(array $filters, ?ClinicBranch $branch = null): LengthAwarePaginator
     {
         $query = ($branch === null ? ClinicContact::query() : $branch->contacts()->getQuery()->where('clinic_id', $branch->clinic_id))
@@ -54,8 +59,12 @@ class ClinicContactQuery
             });
         }
 
-        return $query->orderBy($filters['sort'], $filters['dir'])->orderBy('id')
+        // Either branch returns rows of ClinicContact or its subclass BranchContact; both satisfy the declared type.
+        /** @var LengthAwarePaginator<int, ClinicContact> $page */
+        $page = $query->orderBy($filters['sort'], $filters['dir'])->orderBy('id')
             ->paginate($filters['per_page'], ['id', 'clinic_id', 'contact_type', 'contact_value', 'is_primary', 'is_public'])
             ->appends($filters);
+
+        return $page;
     }
 }

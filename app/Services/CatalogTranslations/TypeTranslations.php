@@ -2,7 +2,6 @@
 
 namespace App\Services\CatalogTranslations;
 
-use App\Models\IdentityDocumentTypes\IdentityDocumentType;
 use App\Models\LicenseTypes\LicenseType;
 use App\Models\Localization\Locale;
 use App\Models\TaxCodes\TaxCode;
@@ -18,7 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Translated name plus optional help text for license types, identity document types and
+ * Translated name plus optional help text for license types and
  * tax code versions. The API field is always help_text; for tax codes it is stored in the
  * explanation column.
  *
@@ -51,7 +50,7 @@ class TypeTranslations
      * @param  list<int>  $ids
      * @return array{locales: list<array{code: string, english_name: string, native_name: string|null, text_direction: string}>, translations: array<int, array<string, Translation>>, localized: array<int, Translation>}
      */
-    public function forPage(LicenseType|IdentityDocumentType|TaxCode $catalog, array $ids, string $locale): array
+    public function forPage(LicenseType|TaxCode $catalog, array $ids, string $locale): array
     {
         [$table, $key, , $helpColumn] = $this->storage($catalog);
         $locales = [];
@@ -89,7 +88,7 @@ class TypeTranslations
         return compact('locales', 'translations', 'localized');
     }
 
-    public function update(LicenseType|IdentityDocumentType|TaxCode $type, mixed $input): void
+    public function update(LicenseType|TaxCode $type, mixed $input): void
     {
         // The same ability as the route, so no other caller can write around it.
         if (Gate::denies('manage-reference-translations')) {
@@ -192,11 +191,10 @@ class TypeTranslations
      *
      * @return array{non-empty-string, non-empty-string, int, non-empty-string, int|null}
      */
-    private function storage(LicenseType|IdentityDocumentType|TaxCode $type): array
+    private function storage(LicenseType|TaxCode $type): array
     {
         return match (true) {
             $type instanceof LicenseType => ['license_type_translations', 'license_type_id', 180, 'help_text', null],
-            $type instanceof IdentityDocumentType => ['identity_document_type_translations', 'document_type_id', 160, 'help_text', null],
             default => ['tax_code_translations', 'tax_code_id', 140, 'explanation', 4000],
         };
     }

@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $last_name
  * @property int|null $updated_by
  */
-#[Hidden(['first_name', 'last_name', 'father_name', 'birth_date', 'birth_date_precision'])]
+#[Hidden(['first_name', 'last_name', 'father_name', 'birth_date', 'birth_date_precision', 'occupation', 'blood_group', 'gender_code', 'preferred_locale_code'])]
 class Patient extends Model
 {
     /** @use HasFactory<PatientFactory> */

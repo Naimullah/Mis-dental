@@ -193,7 +193,7 @@ final class PatientAccessEventSchemaTest extends TestCase
     public function test_empty_rollback_and_replay_preserve_parents_and_populated_rollback_preserves_evidence(): void
     {
         $event = $this->fixture(50);
-        $migration = require database_path('migrations/'.self::MIGRATION.'.php');
+        $migration = require database_path('migrations/patients/'.self::MIGRATION.'.php');
         $parents = $this->schemaObjects(['clinics', 'clinic_branches', 'patients', 'users']);
         $before = $this->schemaObjects([self::TABLE]);
         $this->assertDatabaseHas('migrations', ['migration' => self::MIGRATION]);

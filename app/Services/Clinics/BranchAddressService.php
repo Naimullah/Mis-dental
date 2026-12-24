@@ -11,6 +11,7 @@ use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
+use App\Services\Access\BranchMembershipAccess;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -89,15 +90,7 @@ final class BranchAddressService
         ?int $addressId,
         array $input
     ): BranchAddress {
-        // 1. Require an active platform actor.
-        abort_unless(
-            $actor->exists
-            && $actor->is_active
-            && $actor->scope === 'platform',
-            403
-        );
-
-        Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_ADDRESSES);
+        abort_unless($actor->exists && $actor->is_active, 403);
 
         // 3. Normalize and validate input.
         $input = $this->normalize($input);
@@ -125,7 +118,7 @@ final class BranchAddressService
         )->validate();
         // PUT replaces address details. Omitted optional fields are cleared.
         $data += array_fill_keys([
-            'administrative_area_id', 'district_or_neighborhood', 'street_address',
+            'district_or_neighborhood',
             'building_name', 'postal_code', 'landmark', 'directions', 'latitude', 'longitude',
         ], null);
         $data['is_primary'] = (bool) ($data['is_primary'] ?? false);
@@ -159,6 +152,8 @@ final class BranchAddressService
                     ->lockForUpdate()
                     ->findOrFail($branchId);
 
+                $this->authorize($actor, $branch);
+
                 if ($branch->status === BranchStatus::Closed) {
                     throw ValidationException::withMessages([
                         'status' => __(
@@ -179,27 +174,20 @@ final class BranchAddressService
 
                 // 5. Validate administrative area
                 // against the inherited country.
-                $areaId = $data[
-                    'administrative_area_id'
-                ] ?? null;
+                $area = AdministrativeArea::query()
+                    ->lockForUpdate()
+                    ->find($data['administrative_area_id']);
 
-                if ($areaId !== null) {
-                    $area = AdministrativeArea::query()
-                        ->lockForUpdate()
-                        ->find($areaId);
-
-                    if (
-                        $area === null
-                        || ! $area->is_active
-                        || $area->country_code
-                            !== $branch->country_iso2
-                    ) {
-                        throw ValidationException::withMessages([
-                            'administrative_area_id' => __(
-                                'Choose an active administrative area in the branch country.'
-                            ),
-                        ]);
-                    }
+                if (
+                    $area === null
+                    || ! $area->is_active
+                    || $area->country_code !== $branch->country_iso2
+                ) {
+                    throw ValidationException::withMessages([
+                        'administrative_area_id' => __(
+                            'Choose an active administrative area in the branch country.'
+                        ),
+                    ]);
                 }
 
                 // 6. Create or find an address
@@ -229,22 +217,23 @@ final class BranchAddressService
                         || ! $address->is_primary
                     )
                 ) {
-                    DB::table('branch_addresses')
+                    $previous = BranchAddress::query()
                         ->where('clinic_id', $clinicId)
                         ->where('branch_id', $branchId)
                         ->where('is_primary', true)
                         ->when(
                             ! $created,
-                            fn ($query) => $query->where(
-                                'id',
-                                '<>',
-                                $address->id
-                            )
+                            fn ($query) => $query->whereKeyNot($address->id)
                         )
-                        ->update([
-                            'is_primary' => false,
-                            'updated_at' => now(),
-                        ]);
+                        ->lockForUpdate()
+                        ->first();
+                    if ($previous !== null) {
+                        $previous->is_primary = false;
+                        if (! $previous->save()) {
+                            throw new RuntimeException('The previous primary address write was cancelled.');
+                        }
+                        $this->audit->record('branch.address_primary_changed', 'branch_address', $previous->id, $actor, clinicId: $clinicId);
+                    }
                 }
 
                 // 9. Fill only approved attributes.
@@ -300,6 +289,71 @@ final class BranchAddressService
 
             throw $e;
         }
+    }
+
+    public function delete(User $actor, int $clinicId, int $branchId, int $addressId): void
+    {
+        DB::transaction(function () use ($actor, $clinicId, $branchId, $addressId): void {
+            [$clinic, $branch] = $this->lockOwner($clinicId, $branchId);
+            $this->authorize($actor, $branch);
+            $address = BranchAddress::query()->where('clinic_id', $clinic->id)
+                ->where('branch_id', $branch->id)->lockForUpdate()->findOrFail($addressId);
+            if (! $address->delete()) {
+                throw new RuntimeException('The branch address removal was cancelled.');
+            }
+            $this->audit->record('branch.address_deleted', 'branch_address', $address->id, $actor, clinicId: $clinic->id);
+        }, 3);
+    }
+
+    public function restore(User $actor, int $clinicId, int $branchId, int $addressId): void
+    {
+        DB::transaction(function () use ($actor, $clinicId, $branchId, $addressId): void {
+            [$clinic, $branch] = $this->lockOwner($clinicId, $branchId);
+            $this->authorize($actor, $branch);
+            $address = BranchAddress::withTrashed()->where('clinic_id', $clinic->id)
+                ->where('branch_id', $branch->id)->whereNotNull('deleted_at')->lockForUpdate()->findOrFail($addressId);
+            $area = AdministrativeArea::query()->lockForUpdate()->find($address->administrative_area_id);
+            if ($area === null || ! $area->is_active || $area->country_code !== $branch->country_iso2) {
+                throw ValidationException::withMessages(['administrative_area_id' => __('The address cannot be restored because its administrative area is unavailable or no longer matches the branch country.')]);
+            }
+            if ($address->is_primary && BranchAddress::query()->where('branch_id', $branch->id)->where('is_primary', true)->exists()) {
+                throw ValidationException::withMessages(['is_primary' => __('Another active address is already primary for this branch.')]);
+            }
+            if (! $address->restore()) {
+                throw new RuntimeException('The branch address restore was cancelled.');
+            }
+            $this->audit->record('branch.address_restored', 'branch_address', $address->id, $actor, clinicId: $clinic->id);
+        }, 3);
+    }
+
+    /** @return array{Clinic, ClinicBranch} */
+    private function lockOwner(int $clinicId, int $branchId): array
+    {
+        $clinic = Clinic::query()->lockForUpdate()->findOrFail($clinicId);
+        if ($clinic->status === ClinicStatus::Closed) {
+            throw ValidationException::withMessages(['status' => __('A closed clinic cannot be changed.')]);
+        }
+        $branch = ClinicBranch::query()->where('clinic_id', $clinicId)->lockForUpdate()->findOrFail($branchId);
+        if ($branch->status === BranchStatus::Closed) {
+            throw ValidationException::withMessages(['status' => __('A closed branch cannot be changed.')]);
+        }
+
+        return [$clinic, $branch];
+    }
+
+    private function authorize(User $actor, ClinicBranch $branch): void
+    {
+        if ($actor->scope === 'platform') {
+            Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_ADDRESSES);
+
+            return;
+        }
+
+        abort_unless(in_array(
+            Permission::MANAGE_BRANCH_ADDRESSES_SCOPED,
+            app(BranchMembershipAccess::class)->permissions($actor, $branch),
+            true,
+        ), 403);
     }
 
     /**

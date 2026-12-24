@@ -59,7 +59,7 @@ class PatientAllergySchemaTest extends TestCase
             'created_at', 'updated_at', 'created_by', 'updated_by',
         ], Schema::getColumnListing(self::TABLE));
 
-        $migration = require database_path('migrations/2026_12_16_030000_create_patient_allergies_table.php');
+        $migration = require database_path('migrations/patients/2026_12_16_030000_create_patient_allergies_table.php');
         $migration->down();
         $this->assertFalse(Schema::hasTable(self::TABLE));
         $migration->up();

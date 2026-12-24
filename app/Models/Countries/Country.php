@@ -52,11 +52,11 @@ class Country extends Model
     /**
      * Languages used in this country (P01.04).
      *
-     * @return BelongsToMany<Locale, $this>
+     * @return BelongsToMany<Locale, $this, CountryLocale>
      */
     public function locales(): BelongsToMany
     {
         return $this->belongsToMany(Locale::class, 'country_locales', 'country_code', 'locale_code', 'iso2', 'code')
-            ->withPivot('is_default');
+            ->using(CountryLocale::class)->withPivot('is_default');
     }
 }

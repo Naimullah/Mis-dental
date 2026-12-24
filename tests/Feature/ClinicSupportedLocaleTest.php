@@ -131,8 +131,8 @@ class ClinicSupportedLocaleTest extends TestCase
 
     public function test_migration_backfills_clinic_and_branch_defaults(): void
     {
-        $migration = require database_path('migrations/2026_11_29_150000_create_clinic_supported_locales_table.php');
-        $branchMigration = require database_path('migrations/2026_11_29_160000_create_branch_supported_locales_table.php');
+        $migration = require database_path('migrations/clinics/2026_11_29_150000_create_clinic_supported_locales_table.php');
+        $branchMigration = require database_path('migrations/clinics/2026_11_29_160000_create_branch_supported_locales_table.php');
         $branchMigration->down();
         $migration->down();
         DB::table('clinic_branches')->insert([

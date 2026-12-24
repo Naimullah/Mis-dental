@@ -2,8 +2,8 @@
 
 namespace Database\Seeders\Content;
 
-use Illuminate\Database\Seeder;
 use Database\Seeders\Patients\DemoPatientSeeder;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 

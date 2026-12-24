@@ -19,6 +19,8 @@ use App\Services\Patients\PatientAccessJournal;
 use App\Services\Patients\PatientAllergyList;
 use App\Services\Patients\PatientCommunicationMethodList;
 use App\Services\Patients\PatientContactList;
+use App\Services\Patients\PatientMedicalConditionService;
+use App\Services\Patients\PatientNavigation;
 use App\Services\Patients\PatientService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\SQLiteConnection;
@@ -50,44 +52,46 @@ final class PatientController extends Controller
         private readonly PatientAccessJournal $journal,
         private readonly PatientCommunicationMethodList $contacts,
         private readonly PatientContactList $patientContacts,
+        private readonly PatientMedicalConditionService $conditions,
         private readonly PatientAllergyList $patientAllergies,
     ) {}
 
-    public function branches(Request $request): Response|RedirectResponse
+    public function branches(Request $request, PatientNavigation $navigation): Response|RedirectResponse
     {
-        $actor = $request->user();
-        abort_unless($actor?->scope === 'clinic', 403);
-        $branches = ClinicBranch::query()->whereExists(function ($memberships) use ($actor): void {
-            $memberships->selectRaw('1')->from('user_branch_memberships')
-                ->whereColumn('user_branch_memberships.branch_id', 'clinic_branches.id')
-                ->where('user_branch_memberships.user_id', $actor->getKey())
-                ->where('user_branch_memberships.status', 'active');
-        })->orderBy('name')->orderBy('id')->get()
-            ->filter(fn (ClinicBranch $branch) => in_array(Permission::VIEW_PATIENTS, $this->access->permissions($actor, $branch), true))
-            ->map(fn (ClinicBranch $branch) => [
-                'id' => $branch->getKey(),
-                'name' => $branch->name,
-                'url' => route('clinic.patients.index', [$branch->clinic_id, $branch->getKey()], false),
-            ])->values();
-        abort_if($branches->isEmpty(), 403);
-        if ($branches->count() === 1) {
-            return redirect($branches->first()['url']);
+        $picker = $navigation->picker($request);
+        if (count($picker['branches']) === 1) {
+            return redirect($picker['branches'][0]['url']);
         }
 
-        return Inertia::render('clinic/patients/branches', ['branches' => $branches]);
+        return Inertia::render('clinic/patients/branches', $picker);
     }
 
     public function index(Request $request, string $clinic, ClinicBranch $branch): Response
     {
         Inertia::encryptHistory();
-        $context = $this->context($request, $branch);
+        $permissions = $this->access->permissions($request->user(), $branch);
+        $context = $this->context($request, $branch, $permissions);
+        $canReview = $context['canViewSensitive'] && in_array(Permission::REVIEW_PATIENT_DUPLICATES, $permissions, true);
+        $section = app(PatientNavigation::class)->section($request, $permissions);
         $filters = $request->validate([
+            'pending_reviews' => ['nullable', 'boolean'],
             'q' => ['nullable', 'string', 'max:180'],
             'status' => ['nullable', Rule::enum(PatientStatus::class)],
             'sort' => ['nullable', Rule::in(['patient_no', 'status', 'created_at'])],
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
         ]);
         $query = $this->patients($branch);
+        if ($section) {
+            $filters['section'] = $section;
+        }
+        if ($filters['pending_reviews'] ?? false) {
+            abort_unless($canReview, 403);
+            $visible = $this->patients($branch)->select('patients.id');
+            $query->whereExists(DB::table('patient_duplicate_reviews as r')->selectRaw('1')
+                ->whereColumn('r.clinic_id','patients.clinic_id')
+                ->whereColumn('r.candidate_patient_id','patients.id')->whereNull('r.result')
+                ->whereIn('r.matched_patient_id',$visible));
+        }
         $search = trim($filters['q'] ?? '');
         if ($search !== '') {
             $term = '%'.strtr(PatientService::searchName($search), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
@@ -117,6 +121,8 @@ final class PatientController extends Controller
 
         return Inertia::render('clinic/patients/index', [
             ...$context,
+            'canReview' => $canReview,
+            'sectionTitle' => PatientNavigation::title($section),
             'filters' => $filters,
             'patients' => $query->orderBy($filters['sort'] ?? 'created_at', $filters['direction'] ?? 'desc')
                 ->orderBy('id')->paginate(20, $columns)->appends($filters)
@@ -127,9 +133,11 @@ final class PatientController extends Controller
     public function show(Request $request, string $clinic, ClinicBranch $branch, int $patient): Response|RedirectResponse
     {
         Inertia::encryptHistory();
-        $context = $this->context($request, $branch);
+        $permissions = $this->access->permissions($request->user(), $branch);
+        $context = $this->context($request, $branch, $permissions);
         $columns = $context['canViewSensitive'] ? [...self::SUMMARY, ...self::DETAILS] : self::SUMMARY;
         $record = $this->patients($branch)->findOrFail($patient, [...$columns, 'registered_at_branch_id']);
+        $section = app(PatientNavigation::class)->section($request, $permissions);
         $home = (int) $record->getRawOriginal('registered_at_branch_id') === (int) $branch->id;
         if (! $this->journalled($branch, $patient, PatientAccessAction::PatientViewed)) {
             return $this->notRecorded($branch);
@@ -139,8 +147,12 @@ final class PatientController extends Controller
 
         return Inertia::render('clinic/patients/show', [
             ...$context,
+            'section' => $section,
             'medicationsUrl' => in_array(Permission::VIEW_PATIENT_MEDICATIONS, $permissions, true) && in_array(Permission::VIEW_SENSITIVE_PATIENT_DATA, $permissions, true)
                 ? route('clinic.patients.patient-medications.index', [$clinic, $branch, $patient], false) : null,
+            'medicalHistory' => $this->conditions->profile($branch, $patient, $permissions),
+            'registry' => $context['canViewSensitive']
+                ? app(\App\Services\Patients\PatientRegistry::class)->profile($branch, $patient, $request->user()) : null,
             'canViewAllergies' => $canViewAllergies,
             'canCreateAllergies' => $canViewAllergies && in_array(Permission::CREATE_PATIENT_ALLERGIES, $permissions, true),
             'canUpdateAllergies' => $canViewAllergies && in_array(Permission::UPDATE_PATIENT_ALLERGIES, $permissions, true),
@@ -258,9 +270,9 @@ final class PatientController extends Controller
     }
 
     /** @return array{base: string, branchName: string, canCreate: bool, canUpdate: bool, canViewSensitive: bool} */
-    private function context(Request $request, ClinicBranch $branch): array
+    private function context(Request $request, ClinicBranch $branch, ?array $permissions = null): array
     {
-        $permissions = $this->access->permissions($request->user(), $branch);
+        $permissions ??= $this->access->permissions($request->user(), $branch);
 
         return [
             'base' => route('clinic.patients.index', [$branch->clinic_id, $branch->getKey()], false),

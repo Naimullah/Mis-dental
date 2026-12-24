@@ -30,6 +30,7 @@ class SaveClinicAddressRequest extends FormRequest
         $this->merge($clean);
     }
 
+    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [

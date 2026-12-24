@@ -12,6 +12,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'cross_branch_patient_access_enabled',
     'default_dental_numbering_code', 'default_paper_size',
 ])]
+/**
+ * @property int|null $appointment_buffer_minutes
+ * @property bool|null $online_booking_enabled
+ */
 class ClinicSetting extends Model
 {
     public const PAPER_SIZES = ['A4', 'Letter'];

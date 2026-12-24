@@ -7,6 +7,46 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@layer components {
+    .module-index {
+        @apply min-w-0 max-w-full space-y-5 p-4 md:p-6;
+    }
+
+    .module-index > form.flex {
+        @apply flex-wrap items-end gap-3;
+    }
+
+    .module-index > form.flex > label {
+        @apply min-w-0 max-w-full;
+    }
+
+    .module-index > form.flex > label > select {
+        @apply min-w-0 max-w-full;
+    }
+}
+
+/* Keep sortable headers, row actions and mobile alternatives in their own modules. */
+.module-index table {
+    @apply w-full text-start text-base;
+}
+
+.module-index table > thead {
+    @apply bg-transparent text-foreground;
+}
+
+.module-index table > thead > tr,
+.module-index table > tbody > tr {
+    @apply border-b;
+}
+
+.module-index table :is(th, td) {
+    @apply p-3;
+}
+
+.module-index table thead th {
+    @apply font-bold;
+}
+
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,

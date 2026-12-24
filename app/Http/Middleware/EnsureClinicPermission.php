@@ -5,9 +5,9 @@ namespace App\Http\Middleware;
 use App\Enums\ClinicStatus;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
-use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Access\BranchMembershipAccess;
+use App\Services\Clinics\ClinicManagementAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +38,7 @@ final class EnsureClinicPermission
             ));
 
         abort_unless($allowed, 403);
-        if ($permission !== Permission::VIEW_CLINIC_BRANCH_DASHBOARD) {
+        if (ClinicManagementAccess::requiresAdministrator($permission)) {
             $isSuperAdmin = DB::table('user_branch_roles')
                 ->join('user_branch_memberships', 'user_branch_memberships.id', '=', 'user_branch_roles.membership_id')
                 ->join('roles', 'roles.id', '=', 'user_branch_roles.role_id')

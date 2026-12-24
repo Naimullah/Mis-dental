@@ -69,6 +69,7 @@ class EmployeeController extends Controller
                 : [],
             'canManage' => $canManage,
             'canViewAssignments' => $request->user()->can(Permission::VIEW_EMPLOYEE_ASSIGNMENTS),
+            'canViewDocuments' => $request->user()->can(Permission::VIEW_EMPLOYEE_DOCUMENTS),
         ]);
     }
 }

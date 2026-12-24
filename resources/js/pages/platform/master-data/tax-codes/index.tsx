@@ -232,8 +232,8 @@ export default function TaxCodesIndex({
         <>
             <Head title={t('Tax codes')} />
 
-            <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="module-index">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                     <Heading
                         title={t('Tax codes')}
                         description={t(
@@ -353,7 +353,7 @@ export default function TaxCodesIndex({
                     </p>
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto rounded-lg border md:block">
+                        <div className="hidden overflow-x-auto md:block">
                             <table className="w-full text-sm">
                                 <thead className="bg-muted/50 text-muted-foreground">
                                     <tr>

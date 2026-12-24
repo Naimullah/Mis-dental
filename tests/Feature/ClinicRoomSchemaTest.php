@@ -49,7 +49,7 @@ class ClinicRoomSchemaTest extends TestCase
 
     public function test_replay_indexes_factory_defaults_and_populated_rollback_refusal(): void
     {
-        $migration = require database_path('migrations/2026_12_16_080000_create_clinic_rooms_table.php');
+        $migration = require database_path('migrations/rooms/2026_12_16_080000_create_clinic_rooms_table.php');
         $migration->down();
         $migration->up();
         $this->assertTrue(Schema::hasIndex('clinic_rooms', ['clinic_id', 'code'], 'unique'));

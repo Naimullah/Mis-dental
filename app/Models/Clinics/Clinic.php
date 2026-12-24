@@ -79,6 +79,7 @@ class Clinic extends Model
         return $this->hasMany(ClinicSubscription::class);
     }
 
+    /** @return HasMany<ClinicUiTranslationOverride, $this> */
     public function uiTranslationOverrides(): HasMany
     {
         return $this->hasMany(ClinicUiTranslationOverride::class);
@@ -90,11 +91,13 @@ class Clinic extends Model
             ->using(ClinicSupportedLocale::class)->withPivot('is_enabled', 'is_default', 'created_at');
     }
 
+    /** @return HasOne<ClinicSetting, $this> */
     public function settings(): HasOne
     {
         return $this->hasOne(ClinicSetting::class);
     }
 
+    /** @return HasMany<ClinicBranch, $this> */
     public function branches(): HasMany
     {
         return $this->hasMany(ClinicBranch::class);

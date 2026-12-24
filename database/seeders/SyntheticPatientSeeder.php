@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Enums\BirthDatePrecision;
 use App\Enums\PatientStatus;
-use App\Models\Clinics\Clinic;
 use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
 use App\Models\Patients\Patient;
 use App\Models\Users\User;
 use Illuminate\Database\Seeder;

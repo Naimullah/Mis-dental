@@ -31,9 +31,9 @@ class PatientSchemaTest extends TestCase
 
     public function test_schema_replays_without_changing_parent_tables(): void
     {
-        $migration = require database_path('migrations/2026_12_06_010000_create_patients_table.php');
-        $patientKey = require database_path('migrations/2026_12_08_010000_add_patient_clinic_identity_index.php');
-        $branchAccess = require database_path('migrations/2026_12_08_020000_create_patient_branch_access_table.php');
+        $migration = require database_path('migrations/patients/2026_12_06_010000_create_patients_table.php');
+        $patientKey = require database_path('migrations/patients/2026_12_08_010000_add_patient_clinic_identity_index.php');
+        $branchAccess = require database_path('migrations/patients/2026_12_08_020000_create_patient_branch_access_table.php');
         $branchAccess->down();
         $patientKey->down();
         $migration->down();
@@ -75,7 +75,7 @@ class PatientSchemaTest extends TestCase
         $this->reject(fn () => DB::table('patients')->insertOrIgnore($first));
         $this->assertDatabaseHas('patients', ['id' => $id, 'status' => 'deceased']);
 
-        $migration = require database_path('migrations/2026_12_06_010000_create_patients_table.php');
+        $migration = require database_path('migrations/patients/2026_12_06_010000_create_patients_table.php');
         $this->expectException(RuntimeException::class);
         $migration->down();
     }

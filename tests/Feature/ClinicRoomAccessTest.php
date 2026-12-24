@@ -231,6 +231,15 @@ class ClinicRoomAccessTest extends TestCase
         $url = $this->url($branch, "/{$room->id}/archive");
         $this->actingAs($staff);
 
+        // The real treatment_sessions table now exists (078, retained rows): stand in a plain table of the same name so this test can
+        // still insert and delete rows and rename its column. The real table is covered by the treatment session tests.
+        DB::statement('DROP TABLE invoice_item_teeth');
+        DB::statement('DROP TABLE invoice_items');
+        DB::statement('DROP TABLE procedure_teeth');
+        DB::statement('DROP TABLE session_procedure_events');
+        DB::statement('DROP TABLE session_procedures');
+        DB::statement('DROP TABLE treatment_session_events');
+        DB::statement('DROP TABLE treatment_sessions');
         DB::statement('CREATE TABLE treatment_sessions (room_id INTEGER)');
         DB::table('treatment_sessions')->insert(['room_id' => $room->id]);
         $this->patch($url)->assertSessionHasErrors('room');

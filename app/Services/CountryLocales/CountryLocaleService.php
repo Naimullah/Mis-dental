@@ -4,7 +4,10 @@ namespace App\Services\CountryLocales;
 
 use App\Models\Countries\Country;
 use App\Models\Localization\Locale;
+use App\Models\Users\User;
+use App\Policies\CountryLocalePolicy;
 use App\Services\Audit\MasterDataAudit;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -13,10 +16,55 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * P01.04 languages used in a country. At most one default per country; links can be
- * added, removed and (un)marked default. Countries and locales themselves are never changed.
+ * added, removed and (un)marked default. Countries and locales themselves are never changed. Every call checks the
+ * actor's permission (view to list, create to add, update to default or remove) and writes an audit record with the old
+ * and new default flag, in the same transaction.
  */
 class CountryLocaleService
 {
+    public function __construct(private readonly CountryLocalePolicy $policy) {}
+
+    /**
+     * Every country language link, one page: country and language names, the language's direction and state, and the default flag.
+     *
+     * @param  array<string, mixed>  $filters  Validated by CountryLocaleController.
+     * @return LengthAwarePaginator<int, \stdClass>
+     */
+    public function list(User $actor, array $filters): LengthAwarePaginator
+    {
+        $this->policy->authorize($actor, 'view');
+        $query = DB::table('country_locales as cl')
+            ->join('countries as c', 'c.iso2', '=', 'cl.country_code')
+            ->join('locales as l', 'l.code', '=', 'cl.locale_code')
+            ->select(['cl.country_code', 'c.english_name as country_name', 'c.is_active as country_active', 'cl.locale_code', 'l.english_name as locale_name',
+                'l.text_direction', 'l.is_active as locale_active', 'cl.is_default']);
+        $term = trim((string) ($filters['q'] ?? ''));
+        if ($term !== '') {
+            $like = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->where(fn (Builder $search) => $search->whereRaw("cl.country_code LIKE ? ESCAPE '!'", [$like])->orWhereRaw("c.english_name LIKE ? ESCAPE '!'", [$like])
+                ->orWhereRaw("cl.locale_code LIKE ? ESCAPE '!'", [$like])->orWhereRaw("l.english_name LIKE ? ESCAPE '!'", [$like]));
+        }
+        if (($filters['locale'] ?? '') !== '') {
+            $query->where('cl.locale_code', $filters['locale']);
+        }
+        match ($filters['default'] ?? 'all') {
+            'yes' => $query->where('cl.is_default', true),
+            'no' => $query->where('cl.is_default', false),
+            default => null,
+        };
+        $direction = ($filters['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+        match ($filters['sort'] ?? 'country') {
+            'locale' => $query->orderBy('cl.locale_code', $direction),
+            'default' => $query->orderBy('cl.is_default', $direction),
+            default => $query->orderBy('cl.country_code', $direction),
+        };
+
+        return $query->orderBy('cl.country_code')->orderBy('cl.locale_code')->paginate((int) ($filters['per_page'] ?? 25))->withQueryString()
+            ->through(fn (\stdClass $row): object => (object) array_merge((array) $row, [
+                'country_active' => (bool) $row->country_active, 'locale_active' => (bool) $row->locale_active, 'is_default' => (bool) $row->is_default,
+            ]));
+    }
+
     /**
      * Data for the Countries page "Languages" dialog, or null when the country does not exist.
      *
@@ -64,8 +112,9 @@ class CountryLocaleService
         ];
     }
 
-    public function add(Country $country, Locale $locale, bool $isDefault): void
+    public function add(User $actor, Country $country, Locale $locale, bool $isDefault): void
     {
+        $this->policy->authorize($actor, 'create');
         try {
             DB::transaction(function () use ($country, $locale, $isDefault): void {
                 $this->lockCountry($country);
@@ -91,7 +140,7 @@ class CountryLocaleService
                     'locale_code' => $locale->code,
                     'is_default' => $isDefault,
                 ]);
-                $this->audit($country, $locale->code, 'added');
+                $this->audit($country, $locale->code, 'added', [null, $isDefault ? '1' : '0']);
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
@@ -100,8 +149,9 @@ class CountryLocaleService
         }
     }
 
-    public function setDefault(Country $country, Locale $locale, bool $isDefault): void
+    public function setDefault(User $actor, Country $country, Locale $locale, bool $isDefault): void
     {
+        $this->policy->authorize($actor, 'update');
         DB::transaction(function () use ($country, $locale, $isDefault): void {
             $this->lockCountry($country);
             $this->assertLinked($country, $locale);
@@ -118,18 +168,20 @@ class CountryLocaleService
 
             if ((bool) $this->link($country, $locale)->value('is_default') !== $isDefault) {
                 $this->link($country, $locale)->update(['is_default' => $isDefault]);
-                $this->audit($country, $locale->code, $isDefault ? 'default_set' : 'default_unset');
+                $this->audit($country, $locale->code, $isDefault ? 'default_set' : 'default_unset', $isDefault ? ['0', '1'] : ['1', '0']);
             }
         });
     }
 
-    public function remove(Country $country, Locale $locale): void
+    public function remove(User $actor, Country $country, Locale $locale): void
     {
+        $this->policy->authorize($actor, 'update');
         DB::transaction(function () use ($country, $locale): void {
             $this->lockCountry($country);
             $this->assertLinked($country, $locale);
+            $was = (bool) $this->link($country, $locale)->value('is_default');
             $this->link($country, $locale)->delete();
-            $this->audit($country, $locale->code, 'removed');
+            $this->audit($country, $locale->code, 'removed', [$was ? '1' : '0', null]);
         });
     }
 
@@ -148,15 +200,16 @@ class CountryLocaleService
             ->where('is_default', true);
 
         foreach ((clone $others)->pluck('locale_code') as $code) {
-            $this->audit($country, $code, 'default_unset');
+            $this->audit($country, $code, 'default_unset', ['1', '0']);
         }
 
         $others->update(['is_default' => false]);
     }
 
-    private function audit(Country $country, string $locale, string $event): void
+    /** @param array{0: ?string, 1: ?string} $flag The default flag before and after, as 0 or 1. */
+    private function audit(Country $country, string $locale, string $event, array $flag): void
     {
-        app(MasterDataAudit::class)->record('country_locale', $event, "{$country->iso2}:{$locale}");
+        app(MasterDataAudit::class)->record('country_locale', $event, "{$country->iso2}:{$locale}", ['is_default' => $flag]);
     }
 
     /** Serialises default changes for one country. */

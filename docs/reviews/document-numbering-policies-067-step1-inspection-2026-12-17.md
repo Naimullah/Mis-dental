@@ -123,6 +123,48 @@ The owner replied **"Accept Step 5"**, accepting checkpoints 13 to 20. 19 Delete
 - **Tests:** [document-numbering-policies.test.tsx](../../tests/frontend/document-numbering-policies.test.tsx) 7 tests (direction and left-to-right islands, per-state buttons and their addresses, hidden controls including the no-main-branch case, create and edit requests with the live example, server errors, search, reset and paging, empty, loading and denied states). Whole frontend suite: 70 files, 284 tests pass; `tsc --noEmit` clean; `npm run build` succeeds. PHP: a new page test asserts the component, props, abilities, `clinicWide` for a branch user, a main-branch user and a view-only user, the sidebar flag and a 403 for a user without membership; with the other 067 tests and the appointment suites 39 tests, 860 assertions pass. (The first run of the page test failed with "Not a valid Inertia response" while `npm run build` was refreshing the build files; it passed on rerun, so run the build before the page tests.) Pint clean. No ESLint config exists in the repo.
 - **Not done:** no browser walkthrough on the real dev server (migrations 062 to 067 and the permission sync are still Pending there).
 
+## Step 6 owner confirmation and acceptance recorded on 17 December 2026
+
+The owner replied **"Confirm N/A and accept"**: checkpoint 21 (Exports) is not applicable, for the reason given below, and the test evidence and its mapping to the sheet are accepted (checkpoints 22 and 23), including the stated gaps.
+
+## Step 6 evidence | 17 December 2026
+
+### Full PHP suite (run after all 067 code and tests)
+1317 tests, 1303 passed, 14 failed: exactly the 14 known patient failures (`$permissions` in `PatientController::show`: PatientContactHttpTest 4, PatientCommunicationMethodHttpTest 3, PatientBranchAccessHttpTest 3, PatientServiceTest 2, PatientAllergyAccessTest 1, PatientAccessHttpTest 1). No failure comes from numbering policies, appointments, rooms, schedules or permissions. Frontend (Step 5): 70 files, 284 tests pass; `tsc` clean; `npm run build` succeeds; no frontend change since.
+
+### Sheet requirements mapped to tests
+| Sheet requirement | Evidence |
+|---|---|
+| Columns, types, primary key, indexes, runs on in-memory SQLite | DocumentNumberingPolicySchemaTest: columns, indexes, factory |
+| Composite tenant key on `branch_id`; linking another clinic's record is rejected | Schema keys test (another clinic's branch, missing branch and clinic, restrictive deletes) |
+| Required fields and value rules | Schema field test (16 invalid, 6 boundary-valid cases); Access validation test (17 bad inputs, yearly needs the year) |
+| One policy per scope; branch/year scope configurable | Schema scope-index and restore-clash tests; Access duplicate and restore tests; the form's scope, year and reset fields (frontend tests) |
+| No retroactive renumbering | Access lock tests: format locked and archive refused once a counter exists, other policies unaffected, unknown counter table fails closed; page note shown |
+| Default-deny permissions for view, create and update (plus archive and restore) | Access per-permission test; permission catalog test |
+| Form request validation, service with a transaction | Access validation and lifecycle tests; fixed fields rejected on update |
+| Audit record for each change | Access lifecycle test (six events, recorded fields) and audit-rollback test |
+| Valid create and update succeeds and is audited | Access lifecycle test |
+| Another clinic cannot read or change rows; every query limited to clinic and allowed branches | Access scope test (other clinic and sibling branch policies return 404 for every action, URL clinic mismatch) |
+| A user without that branch is denied | Access scope test (no membership, sibling branch) |
+| Clinic-wide policies need the main-branch right | Access clinic-wide tests (branch user refused, main user allowed, no main branch refused) |
+| List, search, pagination, sorting, filtering | Access listing test; frontend tests |
+| English, Dari and Pashto labels, right-to-left, validation, empty, loading and access-denied states | document-numbering-policies.test.tsx (7 tests) and the PHP page-props test |
+| Seed data | Schema seeder tests (10 rows, idempotent, audited, archived rows kept, rollback) and the run on a copy of the development database |
+
+### Not covered, stated plainly
+- PostgreSQL: not built or run (SQLite triggers only), as for 064 to 066. The owner's waiver for this table is still to be stated at close.
+- Nothing issues numbers yet, so the "no retroactive renumbering" lock is tested against a stand-in counter table; it must be re-tested when 068 `document_number_sequences` is built (its columns must include `clinic_id` and `policy_id`, otherwise every policy is locked by design).
+- No test of two truly simultaneous creates on SQLite (the unique index backs the check).
+- The page has not been opened in a live browser against the development database (migrations 062 to 067 and the permission sync are Pending there).
+- Dari and Pashto strings are machine-drafted and need native-speaker review.
+
+### 21 Exports: proposed N/A
+The sheet lists no export, print or download for numbering policies, and none was built. The table holds only formats (prefix, year flag, width, reset), no patient or financial data, and any later export belongs to settings or audit reporting. **Needs the owner's "Confirm N/A".**
+
+## Step 7 close recorded on 17 December 2026
+
+The owner replied **"Close 067"**. **067 document_numbering_policies is closed.** The PostgreSQL waiver is recorded as in 064 to 070 (SQLite triggers only; the migration refuses other databases); this table's waiver was not asked in those words, so it is recorded on the owner's instruction to close and can be corrected on request. Checkpoint 21 Exports is N/A as confirmed in Step 6. Dari and Pashto strings remain machine-drafted and need native review. The development database still lacks migrations 062 to 070, the permission sync and the seeders (needs a backup and the owner's word). The old-path test failures (101) remain untouched.
+
 ## Acceptance tracker
 
 [x] 01 Inspect | [x] 02 Approve schema | [x] 03 Migration | [x] 04 Model
@@ -135,6 +177,6 @@ The owner replied **"Accept Step 5"**, accepting checkpoints 13 to 20. 19 Delete
 
 [x] 17 Create | [x] 18 Update | [x] 19 Delete / restore | [x] 20 Localization
 
-[ ] 21 Exports | [ ] 22 Automated tests | [ ] 23 Acceptance tests | [ ] 24 Close
+[x] 21 Exports (N/A) | [x] 22 Automated tests | [x] 23 Acceptance tests | [x] 24 Close
 
-Step 2 approved. Step 3 accepted (03 to 05). Step 4 accepted (06 to 12). Step 5 accepted (13 to 20). Step 6 not started. Next table after this one: 068 document_number_sequences (not opened).
+Step 2 approved. Step 3 accepted (03 to 05). Step 4 accepted (06 to 12). Step 5 accepted (13 to 20). Step 6 accepted (21 N/A, 22, 23). CLOSED. Next table after this one: 068 document_number_sequences (not opened).

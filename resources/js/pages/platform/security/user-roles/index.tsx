@@ -114,7 +114,7 @@ export default function UserRoles({
     }
 
     return (
-        <div className="space-y-5 p-4">
+        <div className="module-index">
             <Head title={t('User roles')} />
             <Heading title={t('User roles')} />
             <form
@@ -226,7 +226,7 @@ export default function UserRoles({
                 )}
             </div>
             <InputError message={revokeError} />
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-start text-sm">
                     <thead className="border-b bg-muted/50">
                         <tr>

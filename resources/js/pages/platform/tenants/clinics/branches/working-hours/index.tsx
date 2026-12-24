@@ -74,7 +74,7 @@ export default function BranchWorkingHoursIndex({
     }
 
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Branch working hours')} />
             <Link
                 className="underline underline-offset-2"

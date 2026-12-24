@@ -10,6 +10,7 @@ use App\Models\Clinics\Clinic;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -19,21 +20,23 @@ class BranchSettingsService
 {
     public function __construct(private readonly AuditTrail $audit) {}
 
+    /** @return array<string, mixed> */
     public function inherited(ClinicBranch $branch): array
     {
         $clinic = $branch->clinic;
         $settings = $clinic->settings;
 
         return [
-            'booking_buffer_minutes' => $settings?->appointment_buffer_minutes ?? 0,
-            'online_booking_enabled' => $settings?->online_booking_enabled ?? false,
+            'booking_buffer_minutes' => $settings->appointment_buffer_minutes ?? 0,
+            'online_booking_enabled' => $settings->online_booking_enabled ?? false,
             'room_conflict_checks' => null,
-            'local_calendar_code' => $branch->locale?->default_calendar_code ?? $clinic->defaultLocale?->default_calendar_code,
+            'local_calendar_code' => $branch->locale->default_calendar_code ?? $clinic->defaultLocale->default_calendar_code,
             'invoice_due_days' => null,
             'print_template_id' => null,
         ];
     }
 
+    /** @param  array{name: string, code: string}  $data */
     public function createTemplate(User $actor, Clinic $clinic, ClinicBranch $branch, array $data): void
     {
         Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_SETTINGS);
@@ -56,6 +59,7 @@ class BranchSettingsService
         });
     }
 
+    /** @param  array<string, mixed>  $overrides */
     public function update(User $actor, Clinic $clinic, ClinicBranch $branch, array $overrides): void
     {
         Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_SETTINGS);
@@ -65,13 +69,19 @@ class BranchSettingsService
             $record = $branch->settings()->firstOrNew();
 
             $templateId = $overrides['print_template_id'] ?? null;
-            if ($templateId !== null && (int) $templateId !== $record->print_template_id && DB::table('document_templates')->where('clinic_id', $clinic->id)
-                ->where('id', $templateId)->where('is_active', true)->lockForUpdate()->first(['id']) === null) {
+            if ($templateId !== null && (int) $templateId !== $record->print_template_id
+                && $this->selectableTemplates($branch)->where('id', $templateId)->lockForUpdate()->first(['id']) === null) {
                 throw ValidationException::withMessages(['print_template_id' => __('Choose a print template from this clinic.')]);
             }
 
             $record->clinic_id = $clinic->id;
             $record->fill($overrides);
+            $changes = [];
+            foreach (BranchSetting::OVERRIDES as $field) {
+                if ($record->isDirty($field)) {
+                    $changes[$field] = [$this->auditValue($record->getOriginal($field)), $this->auditValue($record->getAttribute($field))];
+                }
+            }
             $inheritsAll = collect(BranchSetting::OVERRIDES)->every(fn (string $field): bool => $record->{$field} === null);
             if ((! $record->exists && $inheritsAll) || ($record->exists && ! $record->isDirty())) {
                 return;
@@ -83,11 +93,28 @@ class BranchSettingsService
                 throw new RuntimeException('The branch settings write was cancelled.');
             }
 
-            $this->audit->record('branch.settings_updated', 'branch_settings', $record->id, $actor, clinicId: $clinic->id);
+            $log = $this->audit->record('branch.settings_updated', 'branch_settings', $record->id, $actor, clinicId: $clinic->id);
+            $this->audit->recordChanges($log, $changes);
             if ($reset) {
                 $this->audit->record('branch.settings_reset', 'branch_settings', $record->id, $actor, clinicId: $clinic->id);
             }
         });
+    }
+
+    /** Active templates of the whole clinic or of this branch; never another branch's. */
+    public function selectableTemplates(ClinicBranch $branch): Builder
+    {
+        return DB::table('document_templates')->where('clinic_id', $branch->clinic_id)->where('is_active', true)
+            ->where(fn (Builder $query) => $query->whereNull('branch_id')->orWhere('branch_id', $branch->id));
+    }
+
+    private function auditValue(mixed $value): ?string
+    {
+        return match (true) {
+            $value === null => null,
+            is_bool($value) => $value ? 'true' : 'false',
+            default => (string) $value,
+        };
     }
 
     private function lockOpenBranch(Clinic $clinic, ClinicBranch $branch): ClinicBranch

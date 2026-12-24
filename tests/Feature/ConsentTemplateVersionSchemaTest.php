@@ -59,7 +59,7 @@ class ConsentTemplateVersionSchemaTest extends TestCase
 
     public function test_replay_indexes_factory_hidden_key_and_populated_rollback_refusal(): void
     {
-        $migration = require database_path('migrations/2026_12_16_060000_create_consent_template_versions_table.php');
+        $migration = require database_path('migrations/consents/2026_12_16_060000_create_consent_template_versions_table.php');
         $migration->down();
         $migration->up();
         $this->assertTrue(Schema::hasIndex('consent_template_versions', ['clinic_id', 'template_id', 'locale_code', 'version_code'], 'unique'));

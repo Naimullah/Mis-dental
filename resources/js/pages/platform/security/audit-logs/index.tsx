@@ -71,7 +71,7 @@ export default function AuditLogs({
     ];
 
     return (
-        <div className="space-y-4 p-4">
+        <div className="module-index">
             <Head title={t('Audit logs')} />
             <Heading title={t('Audit logs')} />
             <form
@@ -194,7 +194,7 @@ export default function AuditLogs({
             {Object.entries(form.errors).map(([field, message]) => (
                 <InputError key={field} message={message} />
             ))}
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead className="border-b bg-muted/50">
                         <tr>

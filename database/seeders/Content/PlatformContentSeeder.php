@@ -2,8 +2,8 @@
 
 namespace Database\Seeders\Content;
 
-use Illuminate\Database\Seeder;
 use Database\Seeders\LocaleSeeder;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**

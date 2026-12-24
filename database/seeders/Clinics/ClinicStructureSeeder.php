@@ -2,16 +2,24 @@
 
 namespace Database\Seeders\Clinics;
 
-use Illuminate\Database\Seeder;
-use Database\Seeders\Reference\ReferenceDataSeeder;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
+use App\Models\Users\User;
+use App\Services\Audit\AuditTrail;
+use App\Services\Clinics\BranchClosureService;
 use Database\Seeders\ClinicSeeder;
+use Database\Seeders\Reference\ReferenceDataSeeder;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Step 4: structure of the two demo clinics created by ClinicSeeder: legal entity, active main
  * branch, addresses, contacts, working hours, settings, languages and translated names.
+ * Adds related demo licenses, tax registrations, closures and translation overrides.
  * Idempotent: a table is only filled for a clinic or branch that has no row there yet.
- * Licenses, tax registrations, closures and UI overrides are intentionally not seeded.
+ * Local/testing only. Requires ROLE_PERMISSION_OWNER_ID for closure audit records.
  * Run with: php artisan db:seed --class="Database\Seeders\Clinics\ClinicStructureSeeder"
  */
 class ClinicStructureSeeder extends Seeder
@@ -38,17 +46,27 @@ class ClinicStructureSeeder extends Seeder
 
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new RuntimeException('ClinicStructureSeeder may only run in local or testing environments.');
+        }
+
+        $ownerId = config('role-permissions.owner_user_id');
+        $owner = $ownerId ? User::query()->find($ownerId) : null;
+        if (! $owner) {
+            throw new RuntimeException('Set ROLE_PERMISSION_OWNER_ID to an existing user before running ClinicStructureSeeder.');
+        }
+
         $this->call([ClinicSeeder::class, ReferenceDataSeeder::class]);
 
-        DB::transaction(function (): void {
+        DB::transaction(function () use ($owner): void {
             foreach (self::CLINICS as $code => $c) {
                 $clinic = DB::table('clinics')->where('code', $code)->first();
-                $this->seedClinic($clinic, $c);
+                $this->seedClinic($clinic, $c, $owner);
             }
         });
     }
 
-    private function seedClinic(object $clinic, array $c): void
+    private function seedClinic(object $clinic, array $c, User $owner): void
     {
         $now = now();
         $areaId = DB::table('administrative_areas')->where(['country_code' => 'AF', 'area_code' => $c['area']])->value('id');
@@ -124,6 +142,72 @@ class ClinicStructureSeeder extends Seeder
                 'clinic_id' => $clinic->id, 'display_name' => $c['branch'][$locale],
             ]);
         }
+
+        $registration = ['clinic_id' => $clinic->id, 'legal_entity_id' => $entityId, 'tax_type' => 'income_tax'];
+        if (! DB::table('legal_entity_tax_registrations')->where($registration)->exists()) {
+            $id = DB::table('legal_entity_tax_registrations')->insertGetId($registration + [
+                'tax_number_encrypted' => Crypt::encryptString('DEMO-TAX-'.$clinic->code),
+                'valid_from' => '2020-01-01', 'valid_until' => null, 'created_at' => $now,
+            ]);
+            app(AuditTrail::class)->record('clinic.tax_registration_created', 'legal_entity_tax_registration',
+                $id, source: 'console', clinicId: $clinic->id, scope: 'clinic');
+        }
+
+        $businessLicenseType = $this->licenseTypeId('BUSINESS_REG');
+        $this->once('clinic_licenses', [
+            'license_type_id' => $businessLicenseType, 'license_number' => 'DEMO-BUSINESS-'.$clinic->code,
+        ], [
+            'clinic_id' => $clinic->id, 'legal_entity_id' => $entityId, 'issued_on' => '2020-01-01',
+            'expires_on' => '2099-12-31', 'verification_status' => 'pending', 'created_at' => $now,
+        ]);
+
+        $facilityLicenseType = $this->licenseTypeId('CLINIC_OPERATION');
+        $this->once('branch_licenses', [
+            'license_type_id' => $facilityLicenseType,
+            'issuing_authority' => 'Demo licensing authority',
+            'license_number' => 'DEMO-FACILITY-'.$clinic->code.'-MAIN',
+        ], [
+            'clinic_id' => $clinic->id, 'branch_id' => $branchId, 'issued_on' => '2020-01-01',
+            'expires_on' => '2099-12-31', 'verification_status' => 'pending', 'created_at' => $now,
+            'document_storage_key' => 'branch-licenses/demo/'.$clinic->code.'/facility-license',
+        ]);
+
+        $this->once('clinic_ui_translation_overrides', [
+            'clinic_id' => $clinic->id, 'locale_code' => 'en', 'translation_key' => 'clinic.welcome',
+        ], [
+            'message_text' => 'Welcome, :clinic', 'review_status' => 'pending',
+            'reviewed_by_user_id' => null, 'updated_at' => $now,
+        ]);
+
+        $this->seedBranchClosure($clinic->id, $branchId, $owner);
+    }
+
+    private function seedBranchClosure(int $clinicId, int $branchId, User $owner): void
+    {
+        if (DB::table('branch_closures')->where(['clinic_id' => $clinicId, 'branch_id' => $branchId])->exists()) {
+            return;
+        }
+
+        $clinic = Clinic::query()->findOrFail($clinicId);
+        $branch = ClinicBranch::query()->findOrFail($branchId);
+        $service = app(BranchClosureService::class);
+        $startsAt = $service->now()->addDays(30)->setTimezone($branch->time_zone)->startOfDay();
+
+        $service->create($owner, $clinic, $branch, [
+            'starts_at' => $startsAt->format(BranchClosureService::LOCAL_FORMAT),
+            'ends_at' => $startsAt->addHours(2)->format(BranchClosureService::LOCAL_FORMAT),
+            'reason' => 'Scheduled demo maintenance',
+        ]);
+    }
+
+    private function licenseTypeId(string $code): int
+    {
+        $id = DB::table('license_types')->where(['country_code' => 'AF', 'code' => $code])->value('id');
+        if (! $id) {
+            throw new RuntimeException("Required demo license type [{$code}] was not seeded.");
+        }
+
+        return (int) $id;
     }
 
     /** Insert $values (plus the lookup keys) only when no row matches $keys. */

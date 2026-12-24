@@ -81,13 +81,64 @@ class BranchLicenseTest extends TestCase
             $this->assertDatabaseHas('audit_logs', ['action' => 'branch.license_'.$event, 'entity_id' => (string) $license->id, 'clinic_id' => 50]);
         }
         $this->assertStringNotContainsString('00042', DB::table('audit_logs')->where('entity_type', 'branch_license')->get()->pluck('action')->toJson());
+        $storageKey = DB::table('branch_licenses')->where('id', $license->id)->value('document_storage_key');
+        $this->assertNotEmpty($storageKey);
+        $this->assertStringNotContainsString($storageKey, DB::table('audit_logs')->get()->toJson());
+        $this->delete($item)->assertSessionHasNoErrors();
+        $this->assertSoftDeleted('branch_licenses', ['id' => $license->id]);
+        $this->get($url.'?lifecycle=removed')->assertInertia(fn (Assert $page) => $page->has('licenses.data', 1));
+        $this->post($item.'/restore')->assertSessionHasNoErrors();
+        $this->assertNotSoftDeleted('branch_licenses', ['id' => $license->id]);
+        foreach (['removed', 'restored'] as $event) {
+            $this->assertDatabaseHas('audit_logs', ['action' => 'branch.license_'.$event, 'entity_id' => (string) $license->id, 'clinic_id' => 50]);
+        }
+    }
+
+    public function test_clinic_user_without_the_branch_is_denied(): void
+    {
+        $clinicUser = User::factory()->create(['scope' => 'clinic']);
+        $this->actingAs($clinicUser)->get("/clinic/50/branches/{$this->branch}/licenses")->assertForbidden();
+    }
+
+    public function test_clinic_branch_license_permissions_are_limited_to_membership_branch(): void
+    {
+        app(PermissionCatalog::class)->sync(true);
+        $clinicUser = User::factory()->create(['scope' => 'clinic']);
+        $roleId = DB::table('roles')->insertGetId([
+            'clinic_id' => 50, 'code' => 'branch_license_manager', 'name' => 'Branch license manager',
+            'scope' => 'clinic', 'is_system' => false,
+        ]);
+        $permissionIds = Permission::query()
+            ->whereIn('code', [Permission::VIEW_BRANCH_LICENSES_SCOPED, Permission::MANAGE_BRANCH_LICENSES_SCOPED])
+            ->pluck('id', 'code');
+        DB::table('role_permissions')->insert([
+            ['role_id' => $roleId, 'permission_id' => $permissionIds[Permission::VIEW_BRANCH_LICENSES_SCOPED]],
+            ['role_id' => $roleId, 'permission_id' => $permissionIds[Permission::MANAGE_BRANCH_LICENSES_SCOPED]],
+        ]);
+        $membershipId = DB::table('user_branch_memberships')->insertGetId([
+            'clinic_id' => 50, 'branch_id' => $this->branch, 'user_id' => $clinicUser->id,
+            'starts_at' => now()->subMinute(), 'ends_at' => null, 'status' => 'active', 'is_primary' => true, 'created_at' => now(),
+        ]);
+        DB::table('user_branch_roles')->insert([
+            'membership_id' => $membershipId, 'role_id' => $roleId, 'assigned_by' => $clinicUser->id, 'assigned_at' => now(),
+        ]);
+
+        $path = "/clinic/50/branches/{$this->branch}/licenses";
+        $this->actingAs($clinicUser)->get($path)->assertOk();
+        $this->post($path, [
+            'license_type_id' => $this->type, 'license_number' => 'CLINIC-01', 'issuing_authority' => 'Authority',
+            'issued_on' => '2025-01-01',
+        ])->assertRedirect($path)->assertSessionHasNoErrors();
+        $otherBranch = $this->makeBranch(50, 'OTHER');
+        $this->get("/clinic/50/branches/{$otherBranch}/licenses")->assertForbidden();
     }
 
     public function test_database_protects_scope_jurisdiction_and_verified_history(): void
     {
         $other = $this->makeBranch(50, 'SECOND');
         $data = ['clinic_id' => 50, 'branch_id' => $this->branch, 'license_type_id' => $this->type,
-            'license_number' => 'DB-1', 'issuing_authority' => 'Authority', 'issued_on' => '2025-01-01', 'created_at' => now()];
+            'license_number' => 'DB-1', 'issuing_authority' => 'Authority', 'issued_on' => '2025-01-01', 'created_at' => now(),
+            'document_storage_key' => 'branch-licenses/test/db-1'];
         $table = DB::table('branch_licenses');
         $id = $table->insertGetId($data);
         $row = DB::table('branch_licenses')->where('id', $id);

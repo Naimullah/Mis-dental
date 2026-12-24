@@ -11,6 +11,7 @@ use App\Models\TaxCodes\TaxCode;
 use App\Models\Users\User;
 use App\Services\CatalogTranslations\CatalogTranslations;
 use App\Services\CatalogTranslations\TypeTranslations;
+use App\Services\IdentityDocumentTypes\IdentityDocumentTypeTranslationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -199,6 +200,19 @@ class ReferenceTranslationAcceptanceTest extends TestCase
     /** @return array<string, mixed> */
     private function payload(string $table, string $name, string $locale = 'fa-AF'): array
     {
+        if ($table === 'identity_document_type_translations') {
+            $current = DB::table($table)->where('locale_code', $locale)->first();
+            $change = $current === null ? ['action' => 'create'] : [
+                'action' => $name === '' ? 'remove' : 'update',
+                'expected_name' => $current->display_name,
+            ];
+            if ($name !== '') {
+                $change['display_name'] = $name;
+            }
+
+            return ['translations' => [['locale_code' => $locale] + $change]];
+        }
+
         $plain = in_array($table, ['country_translations', 'currency_translations'], true);
 
         return ['translations' => [$locale => $plain ? $name : ['display_name' => $name, 'help_text' => '']]];
@@ -213,6 +227,11 @@ class ReferenceTranslationAcceptanceTest extends TestCase
             'identity_document_type_translations' => IdentityDocumentType::query()->findOrFail($this->parents[$table]),
             default => TaxCode::query()->findOrFail($this->parents[$table]),
         };
+        if ($record instanceof IdentityDocumentType) {
+            app(IdentityDocumentTypeTranslationService::class)->sync($record, $this->payload($table, $name)['translations']);
+
+            return;
+        }
         $service = $record instanceof Country || $record instanceof Currency ? CatalogTranslations::class : TypeTranslations::class;
 
         app($service)->update($record, $this->payload($table, $name)['translations']);
@@ -223,6 +242,9 @@ class ReferenceTranslationAcceptanceTest extends TestCase
     {
         $id = $this->parents[$table];
         app()->setLocale('fa-AF');
+        if ($table === 'identity_document_type_translations') {
+            return app(IdentityDocumentTypeTranslationService::class)->forPage('AF', [(int) $id], 'fa-AF')['localized'][$id]['display_name'] ?? null;
+        }
         if (in_array($table, ['country_translations', 'currency_translations'], true)) {
             $record = $table === 'country_translations' ? Country::query()->findOrFail($id) : Currency::query()->findOrFail($id);
             $name = app(CatalogTranslations::class)->forPage($record, [$id => 'canonical'])['displayNames'][$id];
@@ -232,7 +254,6 @@ class ReferenceTranslationAcceptanceTest extends TestCase
 
         $record = match ($table) {
             'license_type_translations' => new LicenseType,
-            'identity_document_type_translations' => new IdentityDocumentType,
             default => new TaxCode,
         };
 

@@ -12,7 +12,7 @@ use RuntimeException;
 /**
  * Master data: the active ISO 4217 currencies, with symbol, minor units and English, Dari and
  * Pashto names from the CLDR data bundled with PHP's intl extension.
- * Idempotent: existing rows are never updated or removed.
+ * Preserve existing data except known English placeholders in localized rows.
  * Run with: php artisan db:seed --class="Database\Seeders\Reference\CurrencyCatalogSeeder"
  */
 class CurrencyCatalogSeeder extends Seeder
@@ -54,6 +54,7 @@ class CurrencyCatalogSeeder extends Seeder
                     ]);
                 }
             }
+            $this->call(CurrencyFallbackSeeder::class);
         });
     }
 }

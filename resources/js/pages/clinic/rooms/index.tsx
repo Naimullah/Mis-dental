@@ -1,3 +1,4 @@
+import ModuleTable from "@/components/module-table";
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -75,14 +76,11 @@ export default function ClinicRooms({
 
     function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const values = Object.fromEntries(
-            new FormData(event.currentTarget).entries(),
-        ) as Record<string, string>;
-        visit(
-            Object.fromEntries(
-                Object.entries(values).filter(([, value]) => value !== ""),
-            ),
-        );
+        const values = Object.fromEntries(new FormData(event.currentTarget).entries()) as Record<
+            string,
+            string
+        >;
+        visit(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== "")));
     }
 
     function open(next: Editor) {
@@ -142,18 +140,12 @@ export default function ClinicRooms({
     const formErrors = form.errors as Record<string, string | undefined>;
 
     return (
-        <main
-            className="space-y-5 p-4 md:p-6"
-            dir={direction}
-            aria-busy={loading}
-        >
+        <main className="module-index" dir={direction} aria-busy={loading}>
             <Head title={t("Rooms")} />
-            <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-3">
                 <Heading title={t("Rooms")} description={branch.name} />
                 {abilities.create && editor === null && (
-                    <Button onClick={() => open({ mode: "create" })}>
-                        {t("Add room")}
-                    </Button>
+                    <Button onClick={() => open({ mode: "create" })}>{t("Add room")}</Button>
                 )}
             </div>
 
@@ -170,9 +162,7 @@ export default function ClinicRooms({
                             maxLength={40}
                             readOnly={editor.mode === "edit"}
                             value={form.data.code}
-                            onChange={(event) =>
-                                form.setData("code", event.target.value)
-                            }
+                            onChange={(event) => form.setData("code", event.target.value)}
                         />
                         {editor.mode === "edit" && (
                             <span className="text-sm text-muted-foreground">
@@ -187,9 +177,7 @@ export default function ClinicRooms({
                             dir="auto"
                             maxLength={180}
                             value={form.data.name}
-                            onChange={(event) =>
-                                form.setData("name", event.target.value)
-                            }
+                            onChange={(event) => form.setData("name", event.target.value)}
                         />
                         <InputError message={form.errors.name} />
                     </label>
@@ -198,9 +186,7 @@ export default function ClinicRooms({
                         <select
                             className={select}
                             value={form.data.room_type}
-                            onChange={(event) =>
-                                form.setData("room_type", event.target.value)
-                            }
+                            onChange={(event) => form.setData("room_type", event.target.value)}
                         >
                             {roomTypes.map((type) => (
                                 <option key={type} value={type}>
@@ -214,9 +200,7 @@ export default function ClinicRooms({
                         <input
                             type="checkbox"
                             checked={form.data.is_active}
-                            onChange={(event) =>
-                                form.setData("is_active", event.target.checked)
-                            }
+                            onChange={(event) => form.setData("is_active", event.target.checked)}
                         />
                         {t("Active")}
                     </label>
@@ -232,11 +216,7 @@ export default function ClinicRooms({
                         <Button type="submit" disabled={form.processing}>
                             {editor.mode === "edit" ? t("Update") : t("Save")}
                         </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setEditor(null)}
-                        >
+                        <Button type="button" variant="outline" onClick={() => setEditor(null)}>
                             {t("Cancel")}
                         </Button>
                     </div>
@@ -256,11 +236,7 @@ export default function ClinicRooms({
                 </label>
                 <label className="grid gap-1">
                     {t("Status")}
-                    <select
-                        className={select}
-                        name="status"
-                        defaultValue={filters.status ?? "all"}
-                    >
+                    <select className={select} name="status" defaultValue={filters.status ?? "all"}>
                         <option value="all">{t("All unarchived")}</option>
                         <option value="active">{t("Active")}</option>
                         <option value="inactive">{t("Inactive")}</option>
@@ -284,11 +260,7 @@ export default function ClinicRooms({
                 </label>
                 <label className="grid gap-1">
                     {t("Sort by")}
-                    <select
-                        className={select}
-                        name="sort"
-                        defaultValue={filters.sort ?? "code"}
-                    >
+                    <select className={select} name="sort" defaultValue={filters.sort ?? "code"}>
                         <option value="code">{t("Code")}</option>
                         <option value="name">{t("Room name")}</option>
                         <option value="room_type">{t("Room type")}</option>
@@ -296,22 +268,14 @@ export default function ClinicRooms({
                 </label>
                 <label className="grid gap-1">
                     {t("Order")}
-                    <select
-                        className={select}
-                        name="dir"
-                        defaultValue={filters.dir ?? "asc"}
-                    >
+                    <select className={select} name="dir" defaultValue={filters.dir ?? "asc"}>
                         <option value="asc">{t("Ascending")}</option>
                         <option value="desc">{t("Descending")}</option>
                     </select>
                 </label>
                 <label className="grid gap-1">
                     {t("Rows per page")}
-                    <select
-                        className={select}
-                        name="per_page"
-                        defaultValue={rooms.per_page}
-                    >
+                    <select className={select} name="per_page" defaultValue={rooms.per_page}>
                         {[10, 25, 50, 100].map((n) => (
                             <option key={n}>{n}</option>
                         ))}
@@ -334,50 +298,52 @@ export default function ClinicRooms({
             <InputError message={error} />
 
             {!loading && rooms.data.length === 0 ? (
-                <p className="p-8 text-center text-muted-foreground">
-                    {t("No rooms found.")}
-                </p>
+                <p className="p-8 text-center text-muted-foreground">{t("No rooms found.")}</p>
             ) : (
-                <ul className="divide-y rounded-xl border" aria-live="polite">
+                <ModuleTable
+                    headings={[t("Name"), t("Code"), t("Room type"), t("Status"), t("Actions")]}
+                >
                     {rooms.data.map((room) => (
-                        <li
-                            key={room.id}
-                            className="flex flex-wrap items-center justify-between gap-3 p-4"
-                        >
-                            <span className="space-y-1">
+                        <tr key={room.id}>
+                            <td>
                                 <b className="block" dir="auto">
                                     <bdi>{room.name}</bdi>
                                 </b>
-                                <span className="block text-sm text-muted-foreground">
-                                    <bdi dir="ltr">{room.code}</bdi> ·{" "}
-                                    {typeLabel(room.room_type)} ·{" "}
-                                    {room.deleted_at
-                                        ? t("Archived")
-                                        : room.is_active
-                                          ? t("Active")
-                                          : t("Inactive")}
-                                </span>
-                            </span>
-                            <span className="flex flex-wrap gap-2">
-                                {!room.deleted_at && abilities.update && (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() =>
-                                            open({ mode: "edit", room })
-                                        }
-                                    >
-                                        {t("Edit")}
-                                    </Button>
-                                )}
-                                {!room.deleted_at && canTranslate && (
-                                    <Button size="sm" variant="outline" onClick={() => router.get(base + "/" + room.id + "/edit")}>
-                                        {t("Translations")}
-                                    </Button>
-                                )}
-                                {!room.deleted_at &&
-                                    abilities.archive &&
-                                    !room.is_active && (
+                            </td>
+                            <td>
+                                <bdi dir="ltr">{room.code}</bdi>
+                            </td>
+                            <td>{typeLabel(room.room_type)}</td>
+                            <td>
+                                {room.deleted_at
+                                    ? t("Archived")
+                                    : room.is_active
+                                      ? t("Active")
+                                      : t("Inactive")}
+                            </td>
+                            <td>
+                                <span className="flex flex-wrap gap-2">
+                                    {!room.deleted_at && abilities.update && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => open({ mode: "edit", room })}
+                                        >
+                                            {t("Edit")}
+                                        </Button>
+                                    )}
+                                    {!room.deleted_at && canTranslate && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() =>
+                                                router.get(base + "/" + room.id + "/edit")
+                                            }
+                                        >
+                                            {t("Translations")}
+                                        </Button>
+                                    )}
+                                    {!room.deleted_at && abilities.archive && !room.is_active && (
                                         <Button
                                             size="sm"
                                             variant="outline"
@@ -396,19 +362,20 @@ export default function ClinicRooms({
                                             {t("Archive")}
                                         </Button>
                                     )}
-                                {room.deleted_at && abilities.restore && (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => act(room, "restore")}
-                                    >
-                                        {t("Restore")}
-                                    </Button>
-                                )}
-                            </span>
-                        </li>
+                                    {room.deleted_at && abilities.restore && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => act(room, "restore")}
+                                        >
+                                            {t("Restore")}
+                                        </Button>
+                                    )}
+                                </span>
+                            </td>
+                        </tr>
                     ))}
-                </ul>
+                </ModuleTable>
             )}
             {archived && rooms.data.length > 0 && (
                 <p className="text-sm text-muted-foreground">
@@ -416,13 +383,12 @@ export default function ClinicRooms({
                 </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-4">
                 <Button
-                    variant="outline"
+                    variant="link"
+                    className="px-0 text-base font-normal"
                     disabled={loading || rooms.current_page <= 1}
-                    onClick={() =>
-                        visit({ ...filters, page: rooms.current_page - 1 })
-                    }
+                    onClick={() => visit({ ...filters, page: rooms.current_page - 1 })}
                 >
                     {t("Previous")}
                 </Button>
@@ -433,11 +399,10 @@ export default function ClinicRooms({
                     })}
                 </span>
                 <Button
-                    variant="outline"
+                    variant="link"
+                    className="px-0 text-base font-normal"
                     disabled={loading || rooms.current_page >= rooms.last_page}
-                    onClick={() =>
-                        visit({ ...filters, page: rooms.current_page + 1 })
-                    }
+                    onClick={() => visit({ ...filters, page: rooms.current_page + 1 })}
                 >
                     {t("Next")}
                 </Button>

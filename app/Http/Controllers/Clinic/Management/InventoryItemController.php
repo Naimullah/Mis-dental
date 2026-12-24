@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Clinic\Management;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\InventoryItemRequest;
+use App\Models\Clinics\Clinic;
+use App\Models\Inventory\InventoryItem;
+use App\Policies\InventoryItemPolicy;
+use App\Services\Inventory\InventoryItems;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Table 123, clinic portal. There is no hard delete: an item is archived and can be restored. */
+class InventoryItemController extends Controller
+{
+    public function __construct(private readonly InventoryItems $items, private readonly InventoryItemPolicy $policy) {}
+
+    public function index(Request $request, Clinic $clinic): Response
+    {
+        $this->policy->authorize($request->user(), $clinic, 'view');
+
+        $q = $request->query('q');
+        $category = filter_var($request->query('category'), FILTER_VALIDATE_INT);
+        $unit = $request->query('unit');
+        $lot = $request->query('lot');
+        $status = $request->query('status');
+        $sort = $request->query('sort');
+        $filters = [
+            'q' => is_string($q) ? mb_substr(trim($q), 0, 100) : '',
+            'category' => $category === false ? '' : (string) $category,
+            'unit' => is_string($unit) ? mb_substr($unit, 0, 40) : '',
+            'lot' => in_array($lot, ['yes', 'no'], true) ? $lot : '',
+            'status' => in_array($status, ['active', 'inactive', 'archived'], true) ? $status : 'all',
+            'sort' => in_array($sort, ['sku', 'name', 'category', 'unit', 'is_active'], true) ? $sort : 'name',
+            'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
+        ];
+
+        $query = InventoryItem::query()->where('inventory_items.clinic_id', $clinic->id)
+            ->join('inventory_categories as category', fn (JoinClause $join) => $join
+                ->on('category.id', '=', 'inventory_items.category_id')->on('category.clinic_id', '=', 'inventory_items.clinic_id'))
+            ->join('measurement_units as unit', 'unit.code', '=', 'inventory_items.base_unit_code')
+            ->select('inventory_items.*', 'category.name as category_name', 'unit.name as unit_name');
+        // "All" means every current item; archived ones are listed only when asked for.
+        if ($filters['status'] === 'archived') {
+            $query->onlyTrashed();
+        } elseif ($filters['status'] !== 'all') {
+            $query->where('inventory_items.is_active', $filters['status'] === 'active');
+        }
+        if ($filters['q'] !== '') {
+            $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->where(fn ($match) => $match->whereRaw("LOWER(inventory_items.sku) LIKE ? ESCAPE '!'", [$term])
+                ->orWhereRaw("LOWER(inventory_items.name) LIKE ? ESCAPE '!'", [$term]));
+        }
+        if ($filters['category'] !== '') {
+            $query->where('inventory_items.category_id', (int) $filters['category']);
+        }
+        if ($filters['unit'] !== '') {
+            $query->where('inventory_items.base_unit_code', $filters['unit']);
+        }
+        if ($filters['lot'] !== '') {
+            $query->where('inventory_items.lot_tracking', $filters['lot'] === 'yes');
+        }
+        $column = ['sku' => 'inventory_items.sku', 'name' => 'inventory_items.name', 'category' => 'category.name',
+            'unit' => 'unit.name', 'is_active' => 'inventory_items.is_active'][$filters['sort']];
+
+        return Inertia::render('clinic/inventory-items/index', [
+            'clinic' => $clinic->only(['id', 'name']),
+            'filters' => $filters,
+            'abilities' => $this->policy->abilities($request->user(), $clinic),
+            'items' => $query->orderBy($column, $filters['dir'])->orderBy('inventory_items.id')->paginate(25)->withQueryString()
+                ->through(fn (InventoryItem $item): array => [
+                    ...$item->only(['id', 'sku', 'name', 'category_id', 'base_unit_code', 'lot_tracking', 'expiry_tracking', 'is_active']),
+                    'category_name' => $item->getAttribute('category_name'),
+                    'unit_name' => $item->getAttribute('unit_name'),
+                    'archived' => $item->trashed(),
+                ]),
+            'categories' => DB::table('inventory_categories')->where('clinic_id', $clinic->id)->whereNull('deleted_at')
+                ->orderBy('name')->get(['id', 'name', 'is_active']),
+            'units' => DB::table('measurement_units')->whereNull('deleted_at')->orderBy('name')->get(['code', 'name']),
+        ]);
+    }
+
+    public function store(InventoryItemRequest $request, Clinic $clinic): RedirectResponse
+    {
+        $this->items->create($request->user(), $clinic, $request->validated());
+
+        return back();
+    }
+
+    public function update(InventoryItemRequest $request, Clinic $clinic, int $item): RedirectResponse
+    {
+        $this->items->update($request->user(), $clinic, $item, $request->validated());
+
+        return back();
+    }
+
+    public function status(Request $request, Clinic $clinic, int $item): RedirectResponse
+    {
+        $active = (bool) $request->validate(['is_active' => ['required', 'boolean']])['is_active'];
+        $this->items->setActive($request->user(), $clinic, $item, $active);
+
+        return back();
+    }
+
+    public function destroy(Request $request, Clinic $clinic, int $item): RedirectResponse
+    {
+        $this->items->archive($request->user(), $clinic, $item);
+
+        return back();
+    }
+
+    public function restore(Request $request, Clinic $clinic, int $item): RedirectResponse
+    {
+        $this->items->restore($request->user(), $clinic, $item);
+
+        return back();
+    }
+}

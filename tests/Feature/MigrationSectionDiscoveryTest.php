@@ -11,9 +11,9 @@ class MigrationSectionDiscoveryTest extends TestCase
         $paths = array_map('realpath', app('migrator')->paths());
 
         foreach ([
-            'access', 'appointments', 'clinics', 'consents', 'content', 'core',
-            'dental', 'patients', 'reference-data', 'rooms', 'services',
-            'staff', 'subscriptions', 'users',
+            'access', 'appointments', 'audit', 'clinics', 'consents', 'content',
+            'core', 'dental', 'medical-conditions', 'patients', 'reference-data',
+            'rooms', 'services', 'staff', 'subscriptions', 'users',
         ] as $section) {
             $this->assertContains(realpath(database_path("migrations/{$section}")), $paths);
         }

@@ -64,6 +64,18 @@ describe('Patients registry and profile', () => {
         expect(html).not.toContain('/register');
     });
 
+    it.each(['documents', 'addresses', 'contacts', 'conditions', 'allergies', 'methods', 'reviews', 'medications'])(
+        'preserves the %s destination when selecting a patient',
+        (section) => {
+            const html = renderToStaticMarkup(
+                <ClinicPatients {...context} filters={{ section }} sectionTitle="Patient contacts"
+                    patients={{ data: [patient], prev_page_url: null, next_page_url: null }} />,
+            );
+            expect(html).toContain('name="section"');
+            expect(html).toContain(context.base + '/10' + (section === 'medications' ? '/medications' : '?section=' + section));
+        },
+    );
+
     it('offers named lifecycle actions for mutable records and none for deceased profiles', () => {
         const mutable = renderToStaticMarkup(
             <PatientProfile {...context} patient={patient} />,

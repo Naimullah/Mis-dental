@@ -21,7 +21,7 @@ export default function ClinicSettingsIndex({
     const { t, direction } = useTrans();
 
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Clinic settings')} />
             <Heading title={t('Clinic settings')} />
             <form
@@ -100,7 +100,7 @@ export default function ClinicSettingsIndex({
                 </label>
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-start text-sm">
                     <thead className="bg-muted">
                         <tr>

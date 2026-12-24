@@ -1,16 +1,16 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { useTrans } from '@/lib/i18n';
+import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
+import { useState } from "react";
+import Heading from "@/components/heading";
+import InputError from "@/components/input-error";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useTrans } from "@/lib/i18n";
 
-const selectStyle = 'h-9 rounded-md border bg-background px-3 text-sm';
+const selectStyle = "h-9 rounded-md border bg-background px-3 text-sm";
 const statusLabels = {
-    active: 'Active',
-    ended: 'Ended',
-    cancelled: 'Cancelled',
+    active: "Active",
+    ended: "Ended",
+    cancelled: "Cancelled",
 } as const;
 
 type Assignment = {
@@ -38,13 +38,13 @@ type Filters = {
     direction: string;
 };
 const blank = {
-    branch_id: '',
-    position_id: '',
-    starts_on: '',
-    ends_on: '',
+    branch_id: "",
+    position_id: "",
+    starts_on: "",
+    ends_on: "",
     is_primary: false,
 };
-const day = (value: string | null) => value?.slice(0, 10) ?? '';
+const day = (value: string | null) => value?.slice(0, 10) ?? "";
 
 export default function EmployeeAssignments({
     clinic,
@@ -56,6 +56,7 @@ export default function EmployeeAssignments({
     branches,
     positions,
     canManage,
+    today = new Date().toISOString().slice(0, 10),
 }: {
     clinic: { id: number; name: string } | null;
     employee: {
@@ -78,12 +79,18 @@ export default function EmployeeAssignments({
     branches: { id: number; name: string; closed: boolean }[];
     positions: { id: number; title: string; is_active: boolean | number }[];
     canManage: boolean;
+    today?: string;
 }) {
+    const [loading, setLoading] = useState(false);
+    const statusText = (row: Assignment) =>
+        row.status === "active" && day(row.starts_on) > today
+            ? "Planned"
+            : statusLabels[row.status];
     const { t, direction } = useTrans();
     const [query, setQuery] = useState(filters);
     const [editing, setEditing] = useState<Assignment | null>(null);
     const [ending, setEnding] = useState<number | null>(null);
-    const [endDate, setEndDate] = useState('');
+    const [endDate, setEndDate] = useState("");
     const form = useForm(blank);
     const errors: Record<string, string | undefined> = form.errors;
     const pageErrors = (usePage().props.errors ?? {}) as Record<string, string>;
@@ -105,18 +112,22 @@ export default function EmployeeAssignments({
     }
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
-            <Head title={t('Branch assignments')} />
+        <section
+            dir={direction}
+            className="space-y-5 p-4 md:p-6"
+            aria-busy={loading}
+        >
+            <Head title={t("Branch assignments")} />
             {employeesUrl && (
                 <Link
                     className="underline underline-offset-2"
                     href={employeesUrl}
                 >
-                    {t('Back to employees')}
+                    {t("Back to employees")}
                 </Link>
             )}
             <Heading
-                title={t('Branch assignments')}
+                title={t("Branch assignments")}
                 description={
                     employee
                         ? `${clinic?.name} / ${employee.first_name} ${employee.last_name} (${employee.employee_no})`
@@ -125,36 +136,39 @@ export default function EmployeeAssignments({
             />
             <p className="text-sm text-muted-foreground">
                 {t(
-                    'An assignment records where someone works. It does not grant system access.',
+                    "An assignment records where someone works. It does not grant system access.",
                 )}
             </p>
             <form
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    router.get(url, query);
+                    router.get(url, query, {
+                        onStart: () => setLoading(true),
+                        onFinish: () => setLoading(false),
+                    });
                 }}
             >
                 <label>
-                    {t('Search')}
+                    {t("Search")}
                     <Input
                         maxLength={100}
-                        value={query.q ?? ''}
+                        value={query.q ?? ""}
                         onChange={(event) =>
                             setQuery({ ...query, q: event.target.value })
                         }
                     />
                 </label>
                 <label className="grid gap-1">
-                    {t('Status')}
+                    {t("Status")}
                     <select
                         className={selectStyle}
-                        value={query.status ?? ''}
+                        value={query.status ?? ""}
                         onChange={(event) =>
                             setQuery({ ...query, status: event.target.value })
                         }
                     >
-                        <option value="">{t('All statuses')}</option>
+                        <option value="">{t("All statuses")}</option>
                         {Object.entries(statusLabels).map(([value, label]) => (
                             <option key={value} value={value}>
                                 {t(label)}
@@ -164,10 +178,10 @@ export default function EmployeeAssignments({
                 </label>
                 {branches.length > 0 && (
                     <label className="grid gap-1">
-                        {t('Branch')}
+                        {t("Branch")}
                         <select
                             className={selectStyle}
-                            value={query.branch ?? ''}
+                            value={query.branch ?? ""}
                             onChange={(event) =>
                                 setQuery({
                                     ...query,
@@ -175,7 +189,7 @@ export default function EmployeeAssignments({
                                 })
                             }
                         >
-                            <option value="">{t('All')}</option>
+                            <option value="">{t("All")}</option>
                             {branches.map((row) => (
                                 <option key={row.id} value={row.id}>
                                     {row.name}
@@ -185,7 +199,7 @@ export default function EmployeeAssignments({
                     </label>
                 )}
                 <label className="grid gap-1">
-                    {t('Sort by')}
+                    {t("Sort by")}
                     <select
                         className={selectStyle}
                         value={query.sort}
@@ -193,13 +207,13 @@ export default function EmployeeAssignments({
                             setQuery({ ...query, sort: event.target.value })
                         }
                     >
-                        <option value="starts_on">{t('Starts on')}</option>
-                        <option value="ends_on">{t('Ends on')}</option>
-                        <option value="status">{t('Status')}</option>
+                        <option value="starts_on">{t("Starts on")}</option>
+                        <option value="ends_on">{t("Ends on")}</option>
+                        <option value="status">{t("Status")}</option>
                     </select>
                 </label>
                 <label className="grid gap-1">
-                    {t('Sort order')}
+                    {t("Sort order")}
                     <select
                         className={selectStyle}
                         value={query.direction}
@@ -210,13 +224,25 @@ export default function EmployeeAssignments({
                             })
                         }
                     >
-                        <option value="asc">{t('Ascending')}</option>
-                        <option value="desc">{t('Descending')}</option>
+                        <option value="asc">{t("Ascending")}</option>
+                        <option value="desc">{t("Descending")}</option>
                     </select>
                 </label>
-                <Button variant="outline">{t('Apply filters')}</Button>
+                <Button variant="outline">{t("Apply filters")}</Button>
             </form>
-            {canManage && employee?.status !== 'terminated' && (
+            {!canManage && (
+                <p role="note" className="text-sm text-muted-foreground">
+                    {t(
+                        "You can view these assignments but cannot change them.",
+                    )}
+                </p>
+            )}
+            {loading && (
+                <p role="status" className="text-sm">
+                    {t("Loading…")}
+                </p>
+            )}
+            {canManage && employee?.status !== "terminated" && (
                 <form
                     id="assignment-editor"
                     className="grid max-w-3xl gap-3 rounded-md border p-4 md:grid-cols-2"
@@ -245,17 +271,17 @@ export default function EmployeeAssignments({
                     }}
                 >
                     <h2 className="font-medium md:col-span-2">
-                        {t(editing ? 'Edit assignment' : 'Add assignment')}
+                        {t(editing ? "Edit assignment" : "Add assignment")}
                     </h2>
                     <label className="grid gap-1">
-                        {t('Branch')}
+                        {t("Branch")}
                         <select
                             required
                             disabled={editing !== null}
                             className={selectStyle}
                             value={form.data.branch_id}
                             onChange={(event) =>
-                                form.setData('branch_id', event.target.value)
+                                form.setData("branch_id", event.target.value)
                             }
                         >
                             <option value="">—</option>
@@ -270,13 +296,13 @@ export default function EmployeeAssignments({
                         <InputError message={errors.branch_id} />
                     </label>
                     <label className="grid gap-1">
-                        {t('Position')}
+                        {t("Position")}
                         <select
                             required
                             className={selectStyle}
                             value={form.data.position_id}
                             onChange={(event) =>
-                                form.setData('position_id', event.target.value)
+                                form.setData("position_id", event.target.value)
                             }
                         >
                             <option value="">—</option>
@@ -296,8 +322,8 @@ export default function EmployeeAssignments({
                     </label>
                     {(
                         [
-                            ['starts_on', 'Starts on'],
-                            ['ends_on', 'Ends on'],
+                            ["starts_on", "Starts on"],
+                            ["ends_on", "Ends on"],
                         ] as const
                     ).map(([field, label]) => (
                         <label key={field} className="grid gap-1">
@@ -305,9 +331,9 @@ export default function EmployeeAssignments({
                             <Input
                                 type="date"
                                 dir="ltr"
-                                required={field === 'starts_on'}
+                                required={field === "starts_on"}
                                 readOnly={
-                                    field === 'starts_on' && editing !== null
+                                    field === "starts_on" && editing !== null
                                 }
                                 value={form.data[field]}
                                 onChange={(event) =>
@@ -322,21 +348,21 @@ export default function EmployeeAssignments({
                             type="checkbox"
                             checked={form.data.is_primary}
                             onChange={(event) =>
-                                form.setData('is_primary', event.target.checked)
+                                form.setData("is_primary", event.target.checked)
                             }
                         />
-                        {t('Primary assignment')}
+                        {t("Primary assignment")}
                     </label>
                     <InputError message={errors.is_primary} />
                     <div className="flex gap-2 md:col-span-2">
-                        <Button disabled={form.processing}>{t('Save')}</Button>
+                        <Button disabled={form.processing}>{t("Save")}</Button>
                         {editing && (
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => edit(null)}
                             >
-                                {t('Cancel')}
+                                {t("Cancel")}
                             </Button>
                         )}
                     </div>
@@ -351,15 +377,15 @@ export default function EmployeeAssignments({
                         <tr className="border-b">
                             {[
                                 ...(employee === null
-                                    ? ['Clinic', 'Name']
+                                    ? ["Clinic", "Name"]
                                     : []),
-                                'Branch',
-                                'Position',
-                                'Starts on',
-                                'Ends on',
-                                'Primary assignment',
-                                'Status',
-                                ...(canManage ? ['Actions'] : []),
+                                "Branch",
+                                "Position",
+                                "Starts on",
+                                "Ends on",
+                                "Primary assignment",
+                                "Status",
+                                ...(canManage ? ["Actions"] : []),
                             ].map((label) => (
                                 <th
                                     key={label}
@@ -388,7 +414,7 @@ export default function EmployeeAssignments({
                                                 href={`/platform/tenants/clinics/${row.clinic_id}/employees/${row.employee_id}/assignments`}
                                             >
                                                 <bdi>
-                                                    {row.first_name}{' '}
+                                                    {row.first_name}{" "}
                                                     {row.last_name}
                                                 </bdi>
                                             </Link>
@@ -406,18 +432,16 @@ export default function EmployeeAssignments({
                                 </td>
                                 <td className="p-3">
                                     <bdi dir="ltr">
-                                        {day(row.ends_on) || '—'}
+                                        {day(row.ends_on) || "—"}
                                     </bdi>
                                 </td>
                                 <td className="p-3">
-                                    {t(row.is_primary ? 'Yes' : 'No')}
+                                    {t(row.is_primary ? "Yes" : "No")}
                                 </td>
-                                <td className="p-3">
-                                    {t(statusLabels[row.status])}
-                                </td>
+                                <td className="p-3">{t(statusText(row))}</td>
                                 {canManage && (
                                     <td className="p-3">
-                                        {row.status === 'active' && (
+                                        {row.status === "active" && (
                                             <div className="flex flex-wrap gap-2">
                                                 <Button
                                                     variant="outline"
@@ -430,7 +454,7 @@ export default function EmployeeAssignments({
                                                             edit(row)
                                                         }
                                                     >
-                                                        {t('Edit')}
+                                                        {t("Edit")}
                                                     </a>
                                                 </Button>
                                                 {ending === row.id ? (
@@ -461,7 +485,7 @@ export default function EmployeeAssignments({
                                                             type="date"
                                                             dir="ltr"
                                                             aria-label={t(
-                                                                'End date',
+                                                                "End date",
                                                             )}
                                                             value={endDate}
                                                             onChange={(event) =>
@@ -472,7 +496,7 @@ export default function EmployeeAssignments({
                                                             }
                                                         />
                                                         <Button size="sm">
-                                                            {t('Save')}
+                                                            {t("Save")}
                                                         </Button>
                                                     </form>
                                                 ) : (
@@ -488,7 +512,7 @@ export default function EmployeeAssignments({
                                                             setEnding(row.id);
                                                         }}
                                                     >
-                                                        {t('End assignment')}
+                                                        {t("End assignment")}
                                                     </Button>
                                                 )}
                                                 <Button
@@ -498,7 +522,7 @@ export default function EmployeeAssignments({
                                                         if (
                                                             window.confirm(
                                                                 t(
-                                                                    'Cancel this assignment as entered by mistake?',
+                                                                    "Cancel this assignment as entered by mistake?",
                                                                 ),
                                                             )
                                                         ) {
@@ -513,7 +537,7 @@ export default function EmployeeAssignments({
                                                         }
                                                     }}
                                                 >
-                                                    {t('Cancel assignment')}
+                                                    {t("Cancel assignment")}
                                                 </Button>
                                             </div>
                                         )}
@@ -524,7 +548,7 @@ export default function EmployeeAssignments({
                         {assignments.data.length === 0 && (
                             <tr>
                                 <td colSpan={9} className="p-3">
-                                    {t('No assignments found.')}
+                                    {t("No assignments found.")}
                                 </td>
                             </tr>
                         )}
@@ -533,13 +557,13 @@ export default function EmployeeAssignments({
             </div>
             {assignments.last_page > 1 && (
                 <nav
-                    aria-label={t('Pagination')}
+                    aria-label={t("Pagination")}
                     className="flex items-center gap-3"
                 >
                     {assignments.prev_page_url && (
                         <Button variant="outline" asChild>
                             <Link href={assignments.prev_page_url}>
-                                {t('Previous')}
+                                {t("Previous")}
                             </Link>
                         </Button>
                     )}
@@ -549,7 +573,7 @@ export default function EmployeeAssignments({
                     {assignments.next_page_url && (
                         <Button variant="outline" asChild>
                             <Link href={assignments.next_page_url}>
-                                {t('Next')}
+                                {t("Next")}
                             </Link>
                         </Button>
                     )}

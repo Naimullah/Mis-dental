@@ -36,6 +36,7 @@ import type {
     AreaFilters,
     AreaRow,
     CountryOption,
+    TranslationAbilities,
     TranslationLocale,
 } from '@/types/administrative-area';
 import type { Paginated } from '@/types/currency';
@@ -47,6 +48,11 @@ type Props = {
     ancestors: { id: number; name: string }[];
     levels: string[];
     translationLocales: TranslationLocale[];
+    translationAbilities?: TranslationAbilities;
+    abilities: Record<
+        'view' | 'create' | 'update' | 'archive' | 'restore' | 'export',
+        boolean
+    >;
     exportsAvailable: { xlsx: boolean; pdf: boolean };
 };
 
@@ -78,9 +84,16 @@ export default function AdministrativeAreasIndex({
     ancestors,
     levels,
     translationLocales,
+    translationAbilities = { view: false, create: false, update: false },
     exportsAvailable,
+    abilities,
 }: Props) {
-    const { t } = useTrans();
+    const { t, direction } = useTrans();
+    const [loading, setLoading] = useState(false);
+    const [pending, setPending] = useState(false);
+    const [action, setAction] = useState<'status' | 'archive' | 'restore'>(
+        'status',
+    );
     const [search, setSearch] = useState(filters.q);
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<AreaRow | null>(null);
@@ -97,10 +110,13 @@ export default function AdministrativeAreasIndex({
     }, [t]);
 
     const visit = (changes: Partial<AreaFilters>) => {
+        if (changes.q !== undefined) setSearch(changes.q);
         router.get(AREAS_URL, queryFor({ ...filters, ...changes }), {
             preserveState: true,
             preserveScroll: true,
             replace: true,
+            onStart: () => setLoading(true),
+            onFinish: () => setLoading(false),
         });
     };
 
@@ -115,18 +131,27 @@ export default function AdministrativeAreasIndex({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
 
+    const prompt = (area: AreaRow, next: typeof action) => {
+        setAction(next);
+        setStatusError(null);
+        setStatusTarget(area);
+    };
+
     const confirmStatus = () => {
         if (!statusTarget) {
             return;
         }
 
         router.patch(
-            `${AREAS_URL}/${statusTarget.id}/status`,
-            { is_active: !statusTarget.is_active },
+            `${AREAS_URL}/${statusTarget.id}/${action}`,
+            action === 'status' ? { is_active: !statusTarget.is_active } : {},
             {
                 preserveScroll: true,
+                onStart: () => setPending(true),
+                onFinish: () => setPending(false),
                 onSuccess: () => setStatusTarget(null),
-                onError: (errors) => setStatusError(errors.is_active ?? null),
+                onError: (errors) =>
+                    setStatusError(Object.values(errors)[0] ?? null),
             },
         );
     };
@@ -143,7 +168,7 @@ export default function AdministrativeAreasIndex({
                     {area.canonical_name}
                 </bdi>
             )}
-            {filters.q !== '' && area.parent_path !== '' && (
+            {(filters.q !== '' || area.archived) && area.parent_path !== '' && (
                 <bdi className="text-xs text-muted-foreground">
                     {area.parent_path}
                 </bdi>
@@ -153,46 +178,95 @@ export default function AdministrativeAreasIndex({
 
     const actions = (area: AreaRow) => (
         <div className="flex flex-wrap gap-2">
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => visit({ parent: area.id, q: '' })}
-                title={t('Open child areas')}
-            >
-                <FolderTree aria-hidden />
-                {area.children_count}
-            </Button>
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setEditing(area)}
-            >
-                <Pencil aria-hidden />
-                {t('Edit')}
-            </Button>
-            <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                    setStatusError(null);
-                    setStatusTarget(area);
-                }}
-            >
-                {area.is_active ? t('Deactivate') : t('Activate')}
-            </Button>
+            {area.archived ? (
+                abilities.restore && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => prompt(area, 'restore')}
+                    >
+                        {t('Restore')}
+                    </Button>
+                )
+            ) : (
+                <>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => visit({ parent: area.id, q: '' })}
+                        title={t('Open child areas')}
+                    >
+                        <FolderTree aria-hidden />
+                        {area.children_count}
+                    </Button>
+                    {!abilities.update && translationAbilities.view && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setEditing(area)}
+                        >
+                            {t('Translations')}
+                        </Button>
+                    )}
+                    {abilities.update && (
+                        <>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setEditing(area)}
+                            >
+                                <Pencil aria-hidden />
+                                {t('Edit')}
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => prompt(area, 'status')}
+                            >
+                                {area.is_active
+                                    ? t('Deactivate')
+                                    : t('Activate')}
+                            </Button>
+                        </>
+                    )}
+                    {abilities.archive &&
+                        !area.is_active &&
+                        !area.protected_code &&
+                        !area.children_count && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => prompt(area, 'archive')}
+                            >
+                                {t('Archive')}
+                            </Button>
+                        )}
+                </>
+            )}
         </div>
+    );
+
+    const statusBadge = (area: AreaRow) => (
+        <Badge variant={area.is_active ? 'default' : 'secondary'}>
+            {area.archived
+                ? t('Archived')
+                : area.is_active
+                  ? t('Active')
+                  : t('Inactive')}
+        </Badge>
     );
 
     return (
         <>
             <Head title={t('Administrative areas')} />
 
-            <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="module-index" dir={direction} aria-busy={loading}>
+                {loading && <p role="status">{t('Loading areas…')}</p>}
+                <div className="flex flex-wrap items-start justify-between gap-3">
                     <Heading title={t('Administrative areas')} />
                     {areas && (
                         <div className="flex flex-wrap gap-2">
-                            {exportsAvailable.xlsx && (
+                            {abilities.export && exportsAvailable.xlsx && (
                                 <Button variant="outline" asChild>
                                     <a
                                         href={`${AREAS_URL}/export/xlsx?${exportQuery}`}
@@ -202,7 +276,7 @@ export default function AdministrativeAreasIndex({
                                     </a>
                                 </Button>
                             )}
-                            {exportsAvailable.pdf && (
+                            {abilities.export && exportsAvailable.pdf && (
                                 <Button variant="outline" asChild>
                                     <a
                                         href={`${AREAS_URL}/export/pdf?${exportQuery}`}
@@ -212,10 +286,13 @@ export default function AdministrativeAreasIndex({
                                     </a>
                                 </Button>
                             )}
-                            <Button onClick={() => setCreating(true)}>
-                                <Plus aria-hidden />
-                                {t('Add area')}
-                            </Button>
+                            {abilities.create &&
+                                filters.status !== 'archived' && (
+                                    <Button onClick={() => setCreating(true)}>
+                                        <Plus aria-hidden />
+                                        {t('Add area')}
+                                    </Button>
+                                )}
                         </div>
                     )}
                 </div>
@@ -314,8 +391,46 @@ export default function AdministrativeAreasIndex({
                                     <SelectItem value="inactive">
                                         {t('Inactive')}
                                     </SelectItem>
+                                    <SelectItem value="archived">
+                                        {t('Archived')}
+                                    </SelectItem>
                                 </SelectContent>
                             </Select>
+                            <select
+                                className="h-9 rounded-md border bg-background px-2 text-sm"
+                                aria-label={t('Sort by')}
+                                value={filters.sort}
+                                onChange={(event) =>
+                                    visit({
+                                        sort: event.target
+                                            .value as AreaFilters['sort'],
+                                    })
+                                }
+                            >
+                                <option value="canonical_name">
+                                    {t('Name')}
+                                </option>
+                                <option value="level_code">{t('Level')}</option>
+                                <option value="area_code">
+                                    {t('Area code')}
+                                </option>
+                                <option value="is_active">{t('Status')}</option>
+                            </select>
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    visit({
+                                        dir:
+                                            filters.dir === 'asc'
+                                                ? 'desc'
+                                                : 'asc',
+                                    })
+                                }
+                            >
+                                {filters.dir === 'asc'
+                                    ? t('Ascending')
+                                    : t('Descending')}
+                            </Button>
                         </>
                     )}
                 </div>
@@ -326,7 +441,7 @@ export default function AdministrativeAreasIndex({
                     </p>
                 ) : (
                     <>
-                        {filters.q === '' && (
+                        {filters.q === '' && filters.status !== 'archived' && (
                             <nav
                                 aria-label={t('Area path')}
                                 className="flex flex-wrap items-center gap-1 text-sm"
@@ -367,7 +482,7 @@ export default function AdministrativeAreasIndex({
                             </p>
                         ) : (
                             <>
-                                <div className="hidden overflow-x-auto rounded-lg border md:block">
+                                <div className="hidden overflow-x-auto md:block">
                                     <table className="w-full text-sm">
                                         <thead className="bg-muted/50 text-muted-foreground">
                                             <tr>
@@ -410,17 +525,7 @@ export default function AdministrativeAreasIndex({
                                                         {area.area_code ?? '—'}
                                                     </td>
                                                     <td className="px-3 py-2">
-                                                        <Badge
-                                                            variant={
-                                                                area.is_active
-                                                                    ? 'default'
-                                                                    : 'secondary'
-                                                            }
-                                                        >
-                                                            {area.is_active
-                                                                ? t('Active')
-                                                                : t('Inactive')}
-                                                        </Badge>
+                                                        {statusBadge(area)}
                                                     </td>
                                                     <td className="px-3 py-2">
                                                         {actions(area)}
@@ -439,17 +544,7 @@ export default function AdministrativeAreasIndex({
                                         >
                                             <div className="flex items-start justify-between gap-2">
                                                 {nameCell(area)}
-                                                <Badge
-                                                    variant={
-                                                        area.is_active
-                                                            ? 'default'
-                                                            : 'secondary'
-                                                    }
-                                                >
-                                                    {area.is_active
-                                                        ? t('Active')
-                                                        : t('Inactive')}
-                                                </Badge>
+                                                {statusBadge(area)}
                                             </div>
                                             <p
                                                 className="mt-1 text-sm text-muted-foreground"
@@ -522,6 +617,8 @@ export default function AdministrativeAreasIndex({
                         key={editing ? `edit-${editing.id}` : 'edit-closed'}
                         country={filters.country}
                         area={editing}
+                        translationAbilities={translationAbilities}
+                        translationsOnly={!abilities.update}
                         defaultParent={{ id: null, label: '' }}
                         levels={levels}
                         translationLocales={translationLocales}
@@ -535,21 +632,35 @@ export default function AdministrativeAreasIndex({
                 open={statusTarget !== null}
                 onOpenChange={(open) => !open && setStatusTarget(null)}
             >
-                <DialogContent>
+                <DialogContent dir={direction}>
                     <DialogHeader>
                         <DialogTitle>
-                            {statusTarget?.is_active
-                                ? t('Deactivate')
-                                : t('Activate')}
+                            {action === 'archive'
+                                ? t('Archive')
+                                : action === 'restore'
+                                  ? t('Restore')
+                                  : statusTarget?.is_active
+                                    ? t('Deactivate')
+                                    : t('Activate')}
                         </DialogTitle>
                         <DialogDescription>
-                            {t('Change the status of :code?', {
-                                code: statusTarget?.display_name ?? '',
-                            })}
+                            {t(
+                                action === 'archive'
+                                    ? 'Archive :code?'
+                                    : action === 'restore'
+                                      ? 'Restore :code as inactive?'
+                                      : 'Change the status of :code?',
+                                {
+                                    code: statusTarget?.display_name ?? '',
+                                },
+                            )}
                         </DialogDescription>
                     </DialogHeader>
                     {statusError && (
-                        <p className="text-sm text-red-600 dark:text-red-400">
+                        <p
+                            role="alert"
+                            className="text-sm text-red-600 dark:text-red-400"
+                        >
                             {statusError}
                         </p>
                     )}
@@ -560,7 +671,9 @@ export default function AdministrativeAreasIndex({
                         >
                             {t('Cancel')}
                         </Button>
-                        <Button onClick={confirmStatus}>{t('Confirm')}</Button>
+                        <Button disabled={pending} onClick={confirmStatus}>
+                            {t('Confirm')}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

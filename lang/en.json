@@ -1,1 +1,11 @@
-{}
+{
+    "Stock locations": "Stock locations",
+    "Add stock location": "Add stock location",
+    "Code, name, or type": "Code, name, or type",
+    "Location type": "Location type",
+    "No matching stock locations.": "No matching stock locations.",
+    "No stock locations yet.": "No stock locations yet.",
+    "This stock location status change is not allowed.": "This stock location status change is not allowed.",
+    "Deactivate the stock location before archiving it.": "Deactivate the stock location before archiving it.",
+    "This code is already in use in this clinic, including archived locations.": "This code is already in use in this clinic, including archived locations."
+}

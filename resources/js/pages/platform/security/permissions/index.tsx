@@ -122,7 +122,7 @@ export default function PermissionsIndex({
         sensitivities.find((item) => item.value === value)?.label ?? value;
 
     return (
-        <div className="space-y-4 p-4">
+        <div className="module-index">
             <Head title={title} />
             <div className="flex flex-wrap justify-between gap-3">
                 <Heading title={title} />
@@ -204,7 +204,7 @@ export default function PermissionsIndex({
                 </p>
             )}
             <div
-                className="overflow-x-auto rounded-lg border"
+                className="overflow-x-auto"
                 aria-busy={loading}
             >
                 <table className="w-full text-sm">

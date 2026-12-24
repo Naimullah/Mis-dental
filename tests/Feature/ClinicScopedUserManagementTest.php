@@ -63,6 +63,7 @@ class ClinicScopedUserManagementTest extends TestCase
             Permission::VIEW_BRANCH_GENDERS,
         ]);
         $this->assign(6, 2, 'clinic_sub_admin', [
+            Permission::VIEW_CLINIC_DASHBOARD,
             Permission::VIEW_CLINIC_BRANCH_DASHBOARD,
             Permission::VIEW_CLINIC_USERS_SCOPED,
             Permission::VIEW_CLINIC_MEMBERSHIPS_SCOPED,
@@ -82,19 +83,31 @@ class ClinicScopedUserManagementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('platform/tenants/clinic-users/index')
-                ->has('accounts.data', 2));
+                ->has('accounts.data', 2)
+                ->has('accounts.data.0.memberships', 1)
+                ->where('accounts.data.0.memberships.0.branch_code', 'MAIN')
+                ->where('accounts.data.0.memberships.0.memberships_url', '/clinic/1/branches/1/memberships')
+                ->where('accounts.data.0.memberships.0.roles_url', '/clinic/1/branches/1/memberships/1/roles'));
     }
 
     public function test_clinic_super_and_sub_admin_have_their_scoped_routes(): void
     {
         $this->actingAs(User::query()->findOrFail(5))
-            ->get('/clinic/1/dashboard')->assertOk();
+            ->get('/clinic/1/dashboard')->assertOk()->assertInertia(fn ($page) => $page
+            ->where('clinicContext.clinic_id', 1)
+            ->where('clinicContext.branch_id', 1));
         $this->actingAs(User::query()->findOrFail(5))
             ->get('/clinic/1/users')->assertOk();
         $this->actingAs(User::query()->findOrFail(6))
-            ->get('/clinic/1/branches/1/dashboard')->assertOk();
+            ->get('/clinic/1/branches/1/dashboard')->assertOk()->assertInertia(fn ($page) => $page
+            ->where('clinicContext.clinic_id', 1)
+            ->where('clinicContext.branch_id', 1));
         $this->actingAs(User::query()->findOrFail(6))
-            ->get('/clinic/1/branches/1/users')->assertOk();
+            ->get('/clinic/1/dashboard')->assertOk();
+        $this->actingAs(User::query()->findOrFail(6))
+            ->get('/clinic/1/branches/1/users')->assertOk()->assertInertia(fn ($page) => $page
+            ->has('accounts.data.0.memberships', 1)
+            ->where('accounts.data.0.memberships.0.branch_code', 'MAIN'));
     }
 
     public function test_platform_route_and_cross_scope_remain_denied(): void
@@ -102,7 +115,7 @@ class ClinicScopedUserManagementTest extends TestCase
         $this->actingAs(User::query()->findOrFail(5))
             ->get('/platform/security/users')->assertForbidden();
         $this->actingAs(User::query()->findOrFail(6))
-            ->get('/clinic/1/users')->assertForbidden();
+            ->get('/clinic/1/users')->assertInertia(fn ($page) => $page->where('canManage', false));
         $this->actingAs(User::query()->findOrFail(5))
             ->get('/clinic/999/users')->assertStatus(404);
         $this->actingAs(User::query()->findOrFail(5))
@@ -114,7 +127,11 @@ class ClinicScopedUserManagementTest extends TestCase
     /** @param list<string> $permissions */
     private function assign(int $userId, int $membershipId, string $roleCode, array $permissions): void
     {
-        User::factory()->create(['id' => $userId, 'scope' => 'clinic']);
+        User::factory()->create([
+            'id' => $userId,
+            'scope' => 'clinic',
+            'name' => "Clinic user {$userId}",
+        ]);
         $membership = DB::table('user_branch_memberships')->insertGetId([
             'id' => $membershipId, 'user_id' => $userId, 'clinic_id' => 1, 'branch_id' => 1,
             'status' => 'active', 'is_primary' => true, 'starts_at' => now()->subDay(),

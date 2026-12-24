@@ -2,31 +2,36 @@
 
 namespace App\Services\Clinics;
 
+use App\Concerns\LegalEntityTaxRegistrationRules;
 use App\Enums\ClinicLegalEntityStatus;
 use App\Enums\ClinicStatus;
 use App\Models\Clinics\Clinic;
 use App\Models\LegalEntities\ClinicLegalEntity;
 use App\Models\LegalEntities\LegalEntityTaxRegistration;
-use App\Models\Permissions\Permission;
 use App\Models\Users\User;
+use App\Policies\LegalEntityTaxRegistrationPolicy;
 use App\Services\Audit\AuditTrail;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class LegalEntityTaxRegistrationService
 {
-    public function __construct(private readonly AuditTrail $audit) {}
+    use LegalEntityTaxRegistrationRules;
 
-    public function create(User $actor, Clinic $clinic, ClinicLegalEntity $entity, array $data): void
+    public function __construct(private readonly AuditTrail $audit, private readonly LegalEntityTaxRegistrationPolicy $policy) {}
+
+    public function create(User $actor, Clinic $clinic, int $entityId, #[\SensitiveParameter] array $data): void
     {
-        Gate::forUser($actor)->authorize(Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS);
-
-        DB::transaction(function () use ($actor, $clinic, $entity, $data): void {
-            $entity = $this->lockEligibleEntity($clinic, $entity);
+        DB::transaction(function () use ($actor, $clinic, $entityId, $data): void {
+            $this->policy->authorize($actor, $clinic, 'create');
+            $data = Validator::make($this->normalizeRegistration($data),
+                $this->registrationRules())->validate();
+            $entity = $this->lockEligibleEntity($clinic, $entityId);
             $to = $data['valid_until'] ?? null;
-            $overlaps = $entity->taxRegistrations()->where('tax_type', $data['tax_type'])
+            $overlaps = $entity->taxRegistrations()->where('clinic_id', $clinic->id)->where('tax_type', $data['tax_type'])
                 ->when($to !== null, fn ($query) => $query->where('valid_from', '<=', $to))
                 ->where(fn ($query) => $query->whereNull('valid_until')->orWhere('valid_until', '>=', $data['valid_from']))
                 ->exists();
@@ -44,13 +49,14 @@ class LegalEntityTaxRegistrationService
         });
     }
 
-    public function close(User $actor, Clinic $clinic, ClinicLegalEntity $entity, int $id, string $date): void
+    public function close(User $actor, Clinic $clinic, int $entityId, int $id, string $date): void
     {
-        Gate::forUser($actor)->authorize(Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS);
-
-        DB::transaction(function () use ($actor, $clinic, $entity, $id, $date): void {
-            $entity = $this->lockEligibleEntity($clinic, $entity);
-            $record = $entity->taxRegistrations()->lockForUpdate()->findOrFail($id);
+        DB::transaction(function () use ($actor, $clinic, $entityId, $id, $date): void {
+            $this->policy->authorize($actor, $clinic, 'update');
+            Validator::make(['valid_until' => $date], ['valid_until' => ['required', 'date_format:Y-m-d']])->validate();
+            $entity = $this->lockEligibleEntity($clinic, $entityId);
+            $record = $entity->taxRegistrations()->where('clinic_id', $clinic->id)
+                ->select(['id', 'clinic_id', 'legal_entity_id', 'valid_from', 'valid_until'])->lockForUpdate()->findOrFail($id);
             if ($record->valid_until === $date) {
                 return;
             }
@@ -66,12 +72,12 @@ class LegalEntityTaxRegistrationService
         });
     }
 
-    private function lockEligibleEntity(Clinic $clinic, ClinicLegalEntity $entity): ClinicLegalEntity
+    private function lockEligibleEntity(Clinic $clinic, int $entityId): ClinicLegalEntity
     {
         $clinic = Clinic::query()->lockForUpdate()->findOrFail($clinic->id);
-        $entity = $clinic->legalEntities()->lockForUpdate()->findOrFail($entity->id);
+        $entity = $clinic->legalEntities()->select(['id', 'clinic_id', 'registration_status'])->lockForUpdate()->findOrFail($entityId);
 
-        if ($clinic->status === ClinicStatus::Closed || $entity->registration_status !== ClinicLegalEntityStatus::Registered) {
+        if ($clinic->status !== ClinicStatus::Active || $entity->registration_status !== ClinicLegalEntityStatus::Registered) {
             throw ValidationException::withMessages(['legal_entity' => __('Choose a registered legal entity in an open clinic.')]);
         }
 
@@ -80,8 +86,13 @@ class LegalEntityTaxRegistrationService
 
     private function write(User $actor, LegalEntityTaxRegistration $record, string $action): void
     {
-        if (! $record->save()) {
-            throw new RuntimeException('The tax registration write was cancelled.');
+        try {
+            if (! $record->save()) {
+                throw new RuntimeException('The tax registration write was cancelled.');
+            }
+        } catch (QueryException) {
+            // SQL exception messages include bound ciphertext. Never pass the original exception to logs.
+            throw new RuntimeException('Unable to save the tax registration.');
         }
 
         $this->audit->record('clinic.tax_registration_'.$action, 'legal_entity_tax_registration', $record->id, $actor, clinicId: $record->clinic_id);

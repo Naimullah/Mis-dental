@@ -32,6 +32,18 @@ class BranchMembershipService
     /** @param array{user_id: int|string, starts_at: string, ends_at?: string|null, is_primary: bool|int|string} $input */
     public function grant(User $actor, Clinic $clinic, ClinicBranch $branch, array $input): UserBranchMembership
     {
+        return $this->grantWithScope($actor, $clinic, $branch, $input, false);
+    }
+
+    /** @param array{user_id: int|string, starts_at: string, ends_at?: string|null, is_primary: bool|int|string} $input */
+    public function grantScoped(User $actor, Clinic $clinic, ClinicBranch $branch, array $input): UserBranchMembership
+    {
+        return $this->grantWithScope($actor, $clinic, $branch, $input, true);
+    }
+
+    /** @param array{user_id: int|string, starts_at: string, ends_at?: string|null, is_primary: bool|int|string} $input */
+    private function grantWithScope(User $actor, Clinic $clinic, ClinicBranch $branch, array $input, bool $scoped): UserBranchMembership
+    {
         return $this->write($actor, $clinic, $branch, function (Clinic $clinic, ClinicBranch $branch) use ($actor, $input): UserBranchMembership {
             $this->ensureOpen($clinic, $branch);
             $user = $this->member((int) $input['user_id']);
@@ -48,17 +60,34 @@ class BranchMembershipService
             $this->persist($membership, $actor, 'granted');
 
             return $membership;
-        });
+        }, $scoped);
     }
 
     /** @param array{ends_at?: string|null, is_primary: bool|int|string} $input */
     public function update(User $actor, Clinic $clinic, ClinicBranch $branch, int $id, array $input): void
     {
-        $this->write($actor, $clinic, $branch, function (Clinic $clinic, ClinicBranch $branch) use ($actor, $id, $input): void {
+        $this->updateWithScope($actor, $clinic, $branch, $id, $input, false);
+    }
+
+    /** @param array{ends_at?: string|null, is_primary: bool|int|string} $input */
+    public function updateScoped(User $actor, Clinic $clinic, ClinicBranch $branch, int $id, array $input): void
+    {
+        $this->updateWithScope($actor, $clinic, $branch, $id, $input, true);
+    }
+
+    /** @param array{ends_at?: string|null, is_primary: bool|int|string} $input */
+    private function updateWithScope(User $actor, Clinic $clinic, ClinicBranch $branch, int $id, array $input, bool $scoped): void
+    {
+        $this->write($actor, $clinic, $branch, function (Clinic $clinic, ClinicBranch $branch) use ($actor, $id, $input, $scoped): void {
             $this->ensureOpen($clinic, $branch);
             $membership = $this->locked($branch, $id);
             if ($membership->status === MembershipStatus::Revoked) {
                 throw ValidationException::withMessages(['status' => __('A revoked membership cannot be changed.')]);
+            }
+            if ($scoped && array_key_exists('ends_at', $input) && filled($input['ends_at'])
+                && app(ClinicManagementAccess::class)->isClinicAdministratorMembership($membership->id)
+                && ! app(ClinicManagementAccess::class)->hasOtherActiveAdministrator($clinic, $membership->id)) {
+                throw ValidationException::withMessages(['ends_at' => __('The last active clinic administrator membership cannot be ended.')]);
             }
 
             $membership->ends_at = $this->toUtc($branch, $input['ends_at'] ?? null);
@@ -68,19 +97,34 @@ class BranchMembershipService
             }
             $this->ensureValid($membership);
             $this->persist($membership, $actor, 'updated');
-        });
+        }, $scoped);
     }
 
     /** Suspending and revoking only remove access, so they work even when the clinic or branch is closed. */
     public function changeStatus(User $actor, Clinic $clinic, ClinicBranch $branch, int $id, MembershipStatus $next): void
     {
-        $this->write($actor, $clinic, $branch, function (Clinic $clinic, ClinicBranch $branch) use ($actor, $id, $next): void {
+        $this->changeStatusWithScope($actor, $clinic, $branch, $id, $next, false);
+    }
+
+    public function changeStatusScoped(User $actor, Clinic $clinic, ClinicBranch $branch, int $id, MembershipStatus $next): void
+    {
+        $this->changeStatusWithScope($actor, $clinic, $branch, $id, $next, true);
+    }
+
+    private function changeStatusWithScope(User $actor, Clinic $clinic, ClinicBranch $branch, int $id, MembershipStatus $next, bool $scoped): void
+    {
+        $this->write($actor, $clinic, $branch, function (Clinic $clinic, ClinicBranch $branch) use ($actor, $id, $next, $scoped): void {
             $membership = $this->locked($branch, $id);
             if ($membership->status === $next) {
                 return;
             }
             if (! $membership->status->canMoveTo($next)) {
                 throw ValidationException::withMessages(['status' => __('A revoked membership cannot be changed.')]);
+            }
+            if ($scoped && $next !== MembershipStatus::Active
+                && app(ClinicManagementAccess::class)->isClinicAdministratorMembership($membership->id)
+                && ! app(ClinicManagementAccess::class)->hasOtherActiveAdministrator($clinic, $membership->id)) {
+                throw ValidationException::withMessages(['status' => __('The last active clinic administrator membership cannot be suspended or revoked.')]);
             }
             if ($next === MembershipStatus::Active) {
                 $this->ensureOpen($clinic, $branch);
@@ -93,7 +137,7 @@ class BranchMembershipService
                 MembershipStatus::Suspended => 'suspended',
                 MembershipStatus::Revoked => 'revoked',
             });
-        });
+        }, $scoped);
     }
 
     /**
@@ -102,9 +146,13 @@ class BranchMembershipService
      * @param  callable(Clinic, ClinicBranch): T  $operation
      * @return T
      */
-    private function write(User $actor, Clinic $clinic, ClinicBranch $branch, callable $operation): mixed
+    private function write(User $actor, Clinic $clinic, ClinicBranch $branch, callable $operation, bool $scoped = false): mixed
     {
-        Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_MEMBERSHIPS);
+        if ($scoped) {
+            app(ClinicManagementAccess::class)->authorize($actor, $clinic, Permission::MANAGE_CLINIC_MEMBERSHIPS_SCOPED);
+        } else {
+            Gate::forUser($actor)->authorize(Permission::MANAGE_BRANCH_MEMBERSHIPS);
+        }
 
         return DB::transaction(function () use ($clinic, $branch, $operation): mixed {
             $clinic = Clinic::query()->lockForUpdate()->findOrFail($clinic->id);

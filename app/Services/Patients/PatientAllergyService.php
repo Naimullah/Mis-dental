@@ -202,6 +202,12 @@ final class PatientAllergyService
     /** @param list<string> $changed Field names only: substances and reactions are clinical text. */
     private function record(User $actor, ClinicBranch $branch, PatientAllergy $allergy, string $event, array $changed = [], ?PatientAllergyStatus $from = null): void
     {
+        if (in_array($event, ['updated', 'reviewed'], true)) {
+            DB::table('patient_allergy_events')->insert([
+                'clinic_id' => $branch->clinic_id, 'patient_id' => $allergy->patient_id,
+                'allergy_id' => $allergy->id, 'action' => $event, 'actor_id' => $actor->id, 'occurred_at' => now()->utc(),
+            ]);
+        }
         $eventId = $this->audit->record(
             'patient_allergy.'.$event,
             'patient_allergy',
@@ -211,10 +217,9 @@ final class PatientAllergyService
         );
         $this->audit->recordChanges($eventId, [
             'patient_id' => [null, (string) $allergy->patient_id],
-            'severity' => [null, $allergy->severity?->value],
             'operating_branch_id' => [null, (string) $branch->getKey()],
             ...($from === null ? [] : ['status' => [$from->value, $allergy->status?->value]]),
-            ...array_fill_keys(array_values(array_diff($changed, ['severity', 'status'])), [null, 'changed']),
+            ...array_fill_keys(array_values(array_diff($changed, ['status'])), [null, 'changed']),
         ]);
     }
 }

@@ -1,3 +1,4 @@
+import Heading from '@/components/heading';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -33,7 +34,7 @@ export default function Genders({
     base: string;
     canManage: boolean;
 }) {
-    const { t } = useTrans();
+    const { t, direction } = useTrans();
     const query = useForm({ ...filters, q: filters.q ?? '' });
     const form = useForm<Gender>({
         code: '',
@@ -79,9 +80,9 @@ export default function Genders({
     }
 
     return (
-        <main className="space-y-4 p-4">
+        <main dir={direction} className="module-index">
             <Head title={t('Genders')} />
-            <h1 className="text-xl font-semibold">{t('Genders')}</h1>
+            <Heading title={t('Genders')} />
             {selected && (
                 <p>
                     <bdi>{selected.code}</bdi> — {selected.english_name} (

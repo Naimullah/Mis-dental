@@ -1,17 +1,16 @@
-<?php
+﻿<?php
 
 use App\Http\Middleware\AuditAuthentication;
 use App\Http\Middleware\AuditRefusedClinicWrites;
 use App\Http\Middleware\AuditRefusedTranslationWrites;
-use App\Http\Middleware\BlockCountryMutationsAndExports;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureBranchPermission;
 use App\Http\Middleware\EnsureClinicPermission;
 use App\Http\Middleware\EnsureLocalEmailVerification;
-use App\Http\Middleware\RequirePasswordChange;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecordRefusedPatientAccess;
+use App\Http\Middleware\RequirePasswordChange;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -37,6 +36,19 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/license-types.php',
             __DIR__.'/../routes/identity-document-types.php',
             __DIR__.'/../routes/public-holidays.php',
+            __DIR__.'/../routes/specialties.php',
+            __DIR__.'/../routes/measurement-units.php',
+            __DIR__.'/../routes/dentist-specialties.php',
+            __DIR__.'/../routes/dentist-competencies.php',
+            __DIR__.'/../routes/expense-categories.php',
+            __DIR__.'/../routes/inventory-categories.php',
+            __DIR__.'/../routes/inventory-items.php',
+            __DIR__.'/../routes/stock-locations.php',
+            __DIR__.'/../routes/accounting-periods.php',
+            __DIR__.'/../routes/document-templates.php',
+            __DIR__.'/../routes/employee-documents.php',
+            __DIR__.'/../routes/employee-salary-structures.php',
+            __DIR__.'/../routes/chart-of-accounts.php',
             __DIR__.'/../routes/tax-codes.php',
             __DIR__.'/../routes/permissions.php',
             __DIR__.'/../routes/platform-users.php',
@@ -54,8 +66,22 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/clinic-rooms.php',
             __DIR__.'/../routes/dentist-schedules.php',
             __DIR__.'/../routes/appointments.php',
+            __DIR__.'/../routes/examinations.php',
+            __DIR__.'/../routes/dental-findings.php',
+            __DIR__.'/../routes/diagnoses.php',
+            __DIR__.'/../routes/treatment-plans.php',
+            __DIR__.'/../routes/treatment-sessions.php',
+            __DIR__.'/../routes/payment-methods.php',
+            __DIR__.'/../routes/financial-accounts.php',
+            __DIR__.'/../routes/patient-payments.php',
+            __DIR__.'/../routes/payment-allocations.php',
+            __DIR__.'/../routes/invoices.php',
+            __DIR__.'/../routes/invoice-items.php',
             __DIR__.'/../routes/appointment-events.php',
             __DIR__.'/../routes/document-numbering-policies.php',
+            __DIR__.'/../routes/finding-codes.php',
+            __DIR__.'/../routes/diagnosis-codes.php',
+            __DIR__.'/../routes/tooth-status-codes.php',
             __DIR__.'/../routes/patients.php',
             __DIR__.'/../routes/tooth-numbering-systems.php',
             __DIR__.'/../routes/tooth-number-mappings.php',
@@ -75,8 +101,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'verified' => EnsureLocalEmailVerification::class,
         ]);
 
-        $middleware->prependToPriorityList(SubstituteBindings::class, BlockCountryMutationsAndExports::class);
-
+        $middleware->trimStrings(except: ['chief_complaint', 'clinical_notes']);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
@@ -93,7 +118,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['tax_identifier', 'tax_number', 'evidence_storage_key']);
+        $exceptions->dontFlash(['base_salary', 'fixed_allowance']);
+        $exceptions->dontFlash(['document_number', 'verification_code', 'contact_name', 'street_address', 'city_or_locality', 'neighborhood', 'landmark', 'postal_code', 'substance_name', 'reaction', 'dose_text', 'frequency_text', 'medication_name', 'phone_e164']);
+        $exceptions->dontFlash(['reversal_reason', 'idempotency_key', 'tax_identifier', 'tax_number', 'tax_number_encrypted', 'evidence_storage_key', 'chief_complaint', 'clinical_notes', 'notes', 'diagnosis_code', 'diagnosis_text', 'account_identifier']);
         $exceptions->render(function (ValidationException $exception, Request $request) {
             if ($request->routeIs('clinic.patients.*', 'portal.patient-consents.*') && (! $request->expectsJson() || $request->inertia())) {
                 return redirect($exception->redirectTo ?? url()->previous())
@@ -105,16 +132,20 @@ return Application::configure(basePath: dirname(__DIR__))
         );
         // The permissions, user account and clinic screens show a translated access-denied page; the status stays 403.
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
+            if ($response->getStatusCode() === 403 && $request->routeIs('clinic.inventory-categories.*', 'clinic.inventory-items.*', 'clinic.stock-locations.*', 'clinic.accounting-periods.*', 'clinic.salary-structures.*', 'clinic.tax-registrations.*', 'clinic.expense-categories.*', 'clinic.document-templates.*', 'platform.tenants.clinics.employees.documents.*', 'platform.master-data.administrative-areas.*', 'clinic.examinations.*', 'clinic.dental_findings.*', 'clinic.diagnoses.*', 'clinic.treatment_plans.*', 'clinic.treatment_plan_items.*', 'clinic.treatment_sessions.*', 'clinic.session_procedures.*', 'clinic.procedure_teeth.*', 'clinic.financial_accounts.*', 'clinic.patient_payments.*', 'clinic.payment_allocations.*', 'clinic.invoices.*', 'platform.master-data.country-languages.*', 'platform.master-data.identity-document-types.*', 'platform.master-data.public-holidays.*', 'platform.master-data.specialties.*', 'platform.master-data.measurement-units.*', 'clinic.invoice_items.*', 'clinic.invoice_item_teeth.*', 'platform.payment_methods.*', 'clinic.payment_methods.*')
+                && $request->user() && ($request->inertia() || ! $request->expectsJson())) {
+                return Inertia::render('errors/forbidden')->toResponse($request)->setStatusCode(403);
+            }
             if ($response->getStatusCode() === 403 && $request->routeIs('portal.patient-consents.*')
                 && $request->user() && ($request->inertia() || ! $request->expectsJson())) {
                 return Inertia::render('portal/forbidden')->toResponse($request)->setStatusCode(403);
             }
 
             // Replace the open screen if access is revoked during an Inertia write.
-            $protectedWrite = $request->inertia() && $request->routeIs('clinic.consent-templates.*', 'clinic.rooms.*', 'clinic.patients.patient-contacts.*', 'clinic.patients.patient-allergies.*', 'clinic.patients.patient-medications.*', 'platform.master-data.medical-conditions.*', 'platform.master-data.medical-condition-translations.*');
+            $protectedWrite = $request->inertia() && $request->routeIs('clinic.ui-translations.*', 'platform.tenants.clinics.ui-translations.*', 'clinic.consent-templates.*', 'clinic.rooms.*', 'clinic.patients.patient-contacts.*', 'clinic.patients.patient-allergies.*', 'clinic.patients.patient-medications.*', 'platform.master-data.medical-conditions.*', 'platform.master-data.medical-condition-translations.*', 'platform.master-data.finding-codes.*', 'platform.master-data.diagnosis-codes.*', 'platform.master-data.tooth-status-codes.*');
             if ($response->getStatusCode() !== 403 || (! $request->isMethod('GET') && ! $protectedWrite) || ! $request->hasSession()
                 || ! $request->user() || $request->expectsJson() && ! $request->inertia()
-                || ! $request->is('clinic/*/consent-templates', 'clinic/*/consent-templates/*', 'platform/master-data/medical-conditions', 'platform/master-data/medical-conditions/*', 'clinics/*/branches/*/medical-conditions', 'clinics/*/branches/*/rooms', 'clinics/*/branches/*/rooms/*', 'platform/security/permissions', 'platform/security/users', 'platform/tenants/clinic-users', 'platform/tenants/clinics', 'platform/security/roles', 'platform/master-data/service-categories', 'platform/master-data/services', 'platform/tenants/clinic-services', 'platform/tenants/clinics/*/services', 'platform/tenants/clinics/*/services/*/prices', 'platform/master-data/genders', 'platform/master-data/genders/*', 'clinics/*/branches/*/genders', 'clinics/*/branches/*/genders/*', 'patient-registry', 'clinics/*/branches/*/patients', 'clinics/*/branches/*/patients/*')) {
+                || ! $request->is('clinic/*/ui-translations', 'clinic/*/ui-translations/*', 'platform/tenants/clinics/*/ui-translations', 'platform/tenants/clinics/*/ui-translations/*', 'clinic/*/consent-templates', 'clinic/*/consent-templates/*', 'platform/master-data/medical-conditions', 'platform/master-data/medical-conditions/*', 'platform/master-data/finding-codes', 'platform/master-data/finding-codes/*', 'platform/master-data/diagnosis-codes', 'platform/master-data/diagnosis-codes/*', 'platform/master-data/tooth-status-codes', 'platform/master-data/tooth-status-codes/*', 'clinics/*/branches/*/medical-conditions', 'clinics/*/branches/*/rooms', 'clinics/*/branches/*/rooms/*', 'platform/security/permissions', 'platform/security/users', 'platform/tenants/clinic-users', 'platform/tenants/clinics', 'platform/security/roles', 'platform/master-data/service-categories', 'platform/master-data/services', 'platform/tenants/clinic-services', 'platform/tenants/clinics/*/services', 'platform/tenants/clinics/*/services/*/prices', 'platform/master-data/genders', 'platform/master-data/genders/*', 'clinics/*/branches/*/genders', 'clinics/*/branches/*/genders/*', 'patient-registry', 'clinics/*/branches/*/patients', 'clinics/*/branches/*/patients/*')) {
                 return $response;
             }
 

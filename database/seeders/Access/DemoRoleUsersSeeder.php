@@ -6,6 +6,7 @@ use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
 use App\Models\Roles\Role;
 use App\Models\Users\User;
+use App\Services\Access\BranchMembershipAccess;
 use App\Services\Clinics\BranchMembershipService;
 use App\Services\Clinics\BranchRoleAssignments;
 use App\Services\Users\ClinicAccounts;
@@ -33,7 +34,7 @@ class DemoRoleUsersSeeder extends Seeder
 
     private const HERAT_ADMIN = ['herat_admin', 'Herat Admin', 'herat.admin@example.test'];
 
-    public function run(): void
+    public function run(bool $preserveExisting = false): void
     {
         if (! app()->environment(['local', 'testing'])) {
             throw new RuntimeException('Demo role users may only be seeded in local or testing environments.');
@@ -44,7 +45,7 @@ class DemoRoleUsersSeeder extends Seeder
             throw new RuntimeException('Configure SEED_DEMO_USERS_PASSWORD before seeding demo role users.');
         }
 
-        DB::transaction(function () use ($password): void {
+        DB::transaction(function () use ($password, $preserveExisting): void {
             $ownerId = config('role-permissions.owner_user_id');
             $actor = is_int($ownerId) ? User::query()->lockForUpdate()->find($ownerId) : null;
             if ($actor === null || $actor->scope !== 'platform' || ! $actor->is_active) {
@@ -58,6 +59,9 @@ class DemoRoleUsersSeeder extends Seeder
             }
 
             foreach (self::USERS as $roleCode => [$username, $name, $email]) {
+                if ($preserveExisting && $this->alreadyProvisioned($username, $email, $branch, $roleCode)) {
+                    continue;
+                }
                 if (User::query()->whereRaw('LOWER(username) = ?', [$username])->orWhereRaw('LOWER(email) = ?', [$email])->exists()) {
                     continue;
                 }
@@ -86,8 +90,31 @@ class DemoRoleUsersSeeder extends Seeder
                 throw new RuntimeException('DEMO-HERAT with an active main branch is required. Run DemoDataSeeder first.');
             }
 
-            $this->seedHeratAdmin($actor, $herat, $heratBranch, $password);
+            if (! $preserveExisting || ! $this->alreadyProvisioned(self::HERAT_ADMIN[0], self::HERAT_ADMIN[2], $heratBranch, 'clinic_admin')) {
+                $this->seedHeratAdmin($actor, $herat, $heratBranch, $password);
+            }
         }, attempts: 3);
+    }
+
+    private function alreadyProvisioned(string $username, string $email, ClinicBranch $branch, string $roleCode): bool
+    {
+        $accounts = User::query()->where(fn ($query) => $query
+            ->whereRaw('LOWER(username) = ?', [$username])
+            ->orWhereRaw('LOWER(email) = ?', [$email]))->lockForUpdate()->get();
+        if ($accounts->isEmpty()) {
+            return false;
+        }
+
+        $account = $accounts->first();
+        $membership = app(BranchMembershipAccess::class)->effectiveMembershipId($account, $branch);
+        if ($accounts->count() !== 1 || $account->username !== $username || strtolower($account->email) !== $email
+            || ! $membership || ! DB::table('user_branch_roles as a')->join('roles as r', 'r.id', '=', 'a.role_id')
+                ->where(['a.membership_id' => $membership, 'r.code' => $roleCode, 'r.scope' => 'clinic', 'r.is_system' => true])
+                ->whereNull('r.clinic_id')->exists()) {
+            throw new RuntimeException("Existing demo identity or branch role conflicts with $username.");
+        }
+
+        return true;
     }
 
     private function seedHeratAdmin(User $actor, Clinic $clinic, ClinicBranch $branch, string $password): void

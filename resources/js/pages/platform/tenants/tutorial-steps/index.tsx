@@ -133,8 +133,8 @@ export default function TutorialStepsIndex({
         <>
             <Head title={t('Tutorial steps')} />
 
-            <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="module-index">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                     <Heading
                         title={t('Tutorial steps')}
                         description={t(
@@ -239,7 +239,7 @@ export default function TutorialStepsIndex({
                         {t('No tutorial steps found.')}
                     </p>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border">
+                    <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-muted-foreground">
                                 <tr>

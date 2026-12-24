@@ -4,8 +4,10 @@ namespace App\Models\Branches;
 
 use App\Models\AdministrativeAreas\AdministrativeArea;
 use App\Models\Clinics\Clinic;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use LogicException;
 
 /**
@@ -33,6 +35,8 @@ use LogicException;
  */
 class BranchAddress extends Model
 {
+    use HasFactory, SoftDeletes;
+
     protected $table = 'branch_addresses';
 
     protected $primaryKey = 'id';
@@ -85,6 +89,7 @@ class BranchAddress extends Model
             'is_primary' => 'boolean',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
+            'deleted_at' => 'datetime',
         ];
     }
 

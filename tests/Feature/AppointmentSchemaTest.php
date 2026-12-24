@@ -94,7 +94,7 @@ class AppointmentSchemaTest extends TestCase
 
     public function test_replay_indexes_enums_factory_and_populated_rollback_refusal(): void
     {
-        $migration = require database_path('migrations/2026_12_17_100000_create_appointments_table.php');
+        $migration = require database_path('migrations/appointments/2026_12_17_100000_create_appointments_table.php');
         $migration->down();
         $migration->up();
         foreach ([['clinic_id', 'appointment_no'], ['clinic_id', 'id'], ['clinic_id', 'branch_id', 'id']] as $columns) {

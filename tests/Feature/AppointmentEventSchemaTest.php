@@ -99,7 +99,7 @@ class AppointmentEventSchemaTest extends TestCase
 
     public function test_replay_indexes_factory_and_populated_rollback_refusal(): void
     {
-        $migration = require database_path('migrations/2026_12_17_110000_create_appointment_events_table.php');
+        $migration = require database_path('migrations/appointments/2026_12_17_110000_create_appointment_events_table.php');
         $migration->down();
         $migration->up();
         foreach ([['clinic_id'], ['clinic_id', 'appointment_id', 'occurred_at'], ['actor_user_id'], ['clinic_id', 'branch_id', 'occurred_at']] as $columns) {
@@ -218,7 +218,7 @@ class AppointmentEventSchemaTest extends TestCase
         DB::table('appointments')->where('id', $done)->update(['status' => 'completed']);
         $this->insert($f, ['starts_at' => '2026-12-21 04:00:00', 'ends_at' => '2026-12-21 04:30:00']);
 
-        $migration = require database_path('migrations/2026_12_17_110000_create_appointment_events_table.php');
+        $migration = require database_path('migrations/appointments/2026_12_17_110000_create_appointment_events_table.php');
         $migration->down();
         $migration->up();
 

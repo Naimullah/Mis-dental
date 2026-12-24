@@ -55,7 +55,7 @@ export default function BranchTranslationsIndex({
     }
 
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Branch translations')} />
             <Link
                 className="underline underline-offset-2"
@@ -68,7 +68,7 @@ export default function BranchTranslationsIndex({
                 description={`${clinic.name} / ${branch.name}`}
             />
             <InputError message={error} />
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead className="bg-muted">
                         <tr>

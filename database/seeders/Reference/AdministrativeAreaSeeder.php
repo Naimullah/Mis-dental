@@ -30,15 +30,20 @@ class AdministrativeAreaSeeder extends Seeder
 
         DB::transaction(function (): void {
             foreach (self::PROVINCES as $code => [$english, $dari]) {
-                DB::table('administrative_areas')->insertOrIgnore([
-                    'country_code' => 'AF', 'parent_id' => null, 'level_code' => 'province',
-                    'area_code' => $code, 'canonical_name' => $english, 'is_active' => true,
-                ]);
-                $id = DB::table('administrative_areas')->where(['country_code' => 'AF', 'area_code' => $code])->value('id');
-                foreach (['en' => $english, 'fa-AF' => $dari] as $locale => $display) {
-                    DB::table('administrative_area_translations')->insertOrIgnore([
-                        'area_id' => $id, 'locale_code' => $locale, 'display_name' => $display,
+                $id = DB::table('administrative_areas')->where('country_code', 'AF')
+                    ->whereRaw('upper(area_code) = ?', [$code])->value('id');
+                if ($id === null) {
+                    $id = DB::table('administrative_areas')->insertGetId([
+                        'country_code' => 'AF', 'parent_id' => null, 'level_code' => 'province',
+                        'area_code' => $code, 'canonical_name' => $english, 'is_active' => true,
                     ]);
+                }
+                foreach (['en' => $english, 'fa-AF' => $dari] as $locale => $display) {
+                    $key = ['area_id' => $id, 'locale_code' => $locale];
+                    // Reruns must leave edited and explicitly removed names alone.
+                    if (! DB::table('administrative_area_translations')->where($key)->exists()) {
+                        DB::table('administrative_area_translations')->insert($key + ['display_name' => $display]);
+                    }
                 }
             }
         });

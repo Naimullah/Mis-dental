@@ -7,7 +7,6 @@ use App\Models\Countries\Country;
 use App\Models\Currencies\Currency;
 use App\Models\Localization\Locale;
 use App\Models\Permissions\Permission;
-use App\Models\PublicHolidays\PublicHoliday;
 use App\Models\Users\User;
 use App\Services\AdministrativeAreas\AdministrativeAreaService;
 use App\Services\AdministrativeAreas\AdministrativeAreaTranslationService;
@@ -18,6 +17,7 @@ use App\Services\Countries\CountryService;
 use App\Services\CountryLocales\CountryLocaleService;
 use App\Services\Currencies\CurrencyService;
 use App\Services\IdentityDocumentTypes\IdentityDocumentTypeService;
+use App\Services\IdentityDocumentTypes\IdentityDocumentTypeTranslationService;
 use App\Services\LicenseTypes\LicenseTypeService;
 use App\Services\Locales\LocaleService;
 use App\Services\Permissions\PermissionCatalog;
@@ -93,29 +93,29 @@ class MasterDataAuditTest extends TestCase
         $country = Country::query()->findOrFail('AF');
         $dari = Locale::query()->findOrFail('fa-AF');
         $pashto = Locale::query()->findOrFail('ps-AF');
+        $this->grantCountryLocalesAndAreas($this->actor);
         $links = app(CountryLocaleService::class);
-        $links->add($country, $dari, true);
-        $links->add($country, $pashto, false);
-        $links->setDefault($country, $pashto, true);
-        $links->setDefault($country, $pashto, true); // no change, no record
-        $links->remove($country, $dari);
+        $links->add($this->actor, $country, $dari, true);
+        $links->add($this->actor, $country, $pashto, false);
+        $links->setDefault($this->actor, $country, $pashto, true);
+        $links->setDefault($this->actor, $country, $pashto, true); // no change, no record
+        $links->remove($this->actor, $country, $dari);
 
         $area = app(AdministrativeAreaService::class)->create(['country_code' => 'AF', 'level_code' => 'province', 'canonical_name' => 'Kabul']);
         $translations = app(AdministrativeAreaTranslationService::class);
-        $translations->sync($area, ['fa-AF' => 'کابل']);
-        $translations->sync($area, ['fa-AF' => 'کابل']); // no change
-        $translations->sync($area, ['fa-AF' => 'کابل ولایت']);
-        $translations->sync($area, ['fa-AF' => '']);
+        $translations->sync($area, [['locale_code' => 'fa-AF', 'action' => 'create', 'display_name' => 'کابل']]);
+        $translations->sync($area, [['locale_code' => 'fa-AF', 'action' => 'update', 'expected_name' => 'کابل', 'display_name' => 'کابل']]); // no change
+        $translations->sync($area, [['locale_code' => 'fa-AF', 'action' => 'update', 'expected_name' => 'کابل', 'display_name' => 'کابل ولایت']]);
+        $translations->sync($area, [['locale_code' => 'fa-AF', 'action' => 'remove', 'expected_name' => 'کابل ولایت']]);
 
         app(LicenseTypeService::class)->create(['country_code' => 'AF', 'code' => 'DENTAL', 'name' => 'Dental licence', 'applies_to' => 'practitioner']);
         app(IdentityDocumentTypeService::class)->create(['country_code' => 'AF', 'code' => 'TAZKIRA', 'name' => 'Tazkira']);
 
         $holidays = app(PublicHolidayService::class);
-        $holiday = new PublicHoliday;
-        $input = ['country_code' => 'AF', 'administrative_area_id' => null, 'holiday_date' => '2026-08-19', 'name' => 'Independence Day', 'status' => 'active'];
-        $holidays->save($holiday, $input);
-        $holidays->save($holiday, $input); // no change
-        $holidays->updateStatus($holiday, 'inactive');
+        $input = ['country_code' => 'AF', 'administrative_area_id' => null, 'holiday_date' => '2026-08-19', 'name' => 'Independence Day'];
+        $holiday = $holidays->create($input);
+        $holidays->update($holiday->id, $input); // no change
+        $holidays->cancel($holiday->id);
 
         $taxes = app(TaxCodeService::class);
         $tax = $taxes->create(['country_code' => 'AF', 'code' => 'VAT', 'description' => 'VAT', 'rate_percent' => '10', 'effective_from' => '2026-01-01']);
@@ -132,7 +132,7 @@ class MasterDataAuditTest extends TestCase
             'administrative_area_translation.created', 'administrative_area_translation.updated', 'administrative_area_translation.removed',
             'license_type.created',
             'identity_document_type.created',
-            'public_holiday.created', 'public_holiday.deactivated',
+            'public_holiday.created', 'public_holiday.cancelled',
             'tax_code.created', 'tax_code.closed', 'tax_code.created',
         ], $this->actions());
         $this->assertSame(0, AuditLog::query()->where('actor_id', '!=', $this->actor->id)->count());
@@ -230,6 +230,18 @@ class MasterDataAuditTest extends TestCase
             }
         }
         foreach ($types as $record) {
+            if ($record === $document) {
+                foreach ([
+                    ['action' => 'create', 'display_name' => 'نام'],
+                    ['action' => 'update', 'expected_name' => 'نام', 'display_name' => 'نام'],
+                    ['action' => 'update', 'expected_name' => 'نام', 'display_name' => 'نام', 'help_text' => 'راهنما'],
+                    ['action' => 'remove', 'expected_name' => 'نام', 'expected_help' => 'راهنما'],
+                ] as $change) {
+                    app(IdentityDocumentTypeTranslationService::class)->sync($document, [['locale_code' => 'fa-AF'] + $change]);
+                }
+
+                continue;
+            }
             foreach ([['نام', ''], ['نام', ''], ['نام', 'راهنما'], ['', '']] as [$name, $help]) {
                 app(TypeTranslations::class)->update($record, ['fa-AF' => ['display_name' => $name, 'help_text' => $help]]);
             }
@@ -270,5 +282,19 @@ class MasterDataAuditTest extends TestCase
     {
         return AuditLog::query()->where('action', 'not like', 'auth.%')->where('action', 'not like', 'permission%')
             ->orderBy('id')->pluck('action')->all();
+    }
+
+    /** A platform account holding the three country language permissions. */
+    private function grantCountryLocalesAndAreas(User $user): void
+    {
+        $role = DB::table('roles')->insertGetId(['code' => 'cl_'.$user->id, 'name' => 'Country languages '.$user->id, 'scope' => 'platform', 'is_system' => false]);
+        DB::table('user_roles')->insert(['user_id' => $user->id, 'role_id' => $role, 'assigned_at' => now()]);
+        foreach ([Permission::VIEW_COUNTRY_LOCALES, Permission::CREATE_COUNTRY_LOCALES, Permission::UPDATE_COUNTRY_LOCALES,
+            Permission::VIEW_ADMINISTRATIVE_AREAS, Permission::CREATE_ADMINISTRATIVE_AREAS, Permission::UPDATE_ADMINISTRATIVE_AREAS,
+            Permission::VIEW_ADMINISTRATIVE_AREA_TRANSLATIONS, Permission::CREATE_ADMINISTRATIVE_AREA_TRANSLATIONS,
+            Permission::UPDATE_ADMINISTRATIVE_AREA_TRANSLATIONS] as $code) {
+            $permission = Permission::where('code', $code)->first() ?? Permission::factory()->create(['code' => $code]);
+            DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => $permission->id]);
+        }
     }
 }

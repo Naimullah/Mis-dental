@@ -4,6 +4,7 @@ namespace App\Services\Clinics;
 
 use App\Enums\BranchStatus;
 use App\Enums\ClinicStatus;
+use App\Enums\EmployeeAssignmentStatus;
 use App\Models\Clinics\Clinic;
 use App\Models\Employees\Employee;
 use App\Models\Permissions\Permission;
@@ -23,22 +24,26 @@ use RuntimeException;
  */
 class EmployeeAssignments
 {
-    public const STATUSES = ['active', 'ended', 'cancelled'];
-
     public function __construct(private readonly AuditTrail $audit) {}
 
+    /** @return array<string, mixed> */
     public function filters(Request $request): array
     {
         return $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(self::STATUSES)],
+            'status' => ['nullable', Rule::enum(EmployeeAssignmentStatus::class)],
             'branch' => ['nullable', 'integer'],
             'sort' => ['sometimes', Rule::in(['starts_on', 'ends_on', 'status'])],
             'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]) + ['q' => null, 'status' => null, 'branch' => null, 'sort' => 'starts_on', 'direction' => 'desc'];
     }
 
-    /** One employee's assignments, or every assignment when none is given. */
+    /**
+     * One employee's assignments, or every assignment when none is given.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<array-key, covariant array<array-key, mixed>>
+     */
     public function paginate(?Employee $employee, array $filters): LengthAwarePaginator
     {
         $query = DB::table('employee_branch_assignments as a')
@@ -68,7 +73,11 @@ class EmployeeAssignments
 
         return $query->orderBy('a.'.$filters['sort'], $filters['direction'])->orderBy('a.id', $filters['direction'])
             ->paginate(20)->withQueryString()
-            ->through(fn (object $row): array => [...(array) $row, 'is_primary' => (bool) $row->is_primary]);
+            ->through(function (object $record): array {
+                $row = (array) $record;
+
+                return [...$row, 'is_primary' => (bool) $row['is_primary']];
+            });
     }
 
     /** @param array<string, mixed> $input */
@@ -84,7 +93,7 @@ class EmployeeAssignments
                 'starts_on' => $input['starts_on'],
                 'ends_on' => $input['ends_on'] ?? null,
                 'is_primary' => (bool) $input['is_primary'],
-                'status' => 'active',
+                'status' => EmployeeAssignmentStatus::Active->value,
             ];
             $this->ensurePosition($clinic, $row['position_id']);
             $this->ensureFits($row, null);
@@ -92,21 +101,25 @@ class EmployeeAssignments
         });
     }
 
-    /** Only the position, end date and primary flag of an active assignment can change. */
+    /**
+     * Only the position, end date and primary flag of an active assignment can change.
+     *
+     * @param  array<string, mixed>  $input
+     */
     public function update(User $actor, Clinic $clinic, int $employeeId, int $id, array $input): void
     {
         $this->write($actor, $clinic, $employeeId, function (Clinic $clinic, Employee $employee) use ($actor, $id, $input): void {
             $current = $this->locked($employee, $id);
-            $this->ensureChangeable($clinic, $employee, (int) $current->branch_id);
+            $this->ensureChangeable($clinic, $employee, (int) $current['branch_id']);
             $change = [
                 'position_id' => (int) $input['position_id'],
                 'ends_on' => $input['ends_on'] ?? null,
                 'is_primary' => (bool) $input['is_primary'],
             ];
-            if ((int) $current->position_id !== $change['position_id']) {
+            if ((int) $current['position_id'] !== $change['position_id']) {
                 $this->ensurePosition($clinic, $change['position_id']);
             }
-            $this->ensureFits([...(array) $current, ...$change], $id);
+            $this->ensureFits([...$current, ...$change], $id);
             if ($change['ends_on'] !== null) {
                 $this->ensureNoDentistWork($current, $change['ends_on']);
             }
@@ -120,13 +133,13 @@ class EmployeeAssignments
     {
         $this->write($actor, $clinic, $employeeId, function (Clinic $clinic, Employee $employee) use ($actor, $id, $date): void {
             $current = $this->locked($employee, $id);
-            if ($date < $current->starts_on) {
+            if ($date < $current['starts_on']) {
                 throw ValidationException::withMessages(['ends_on' => __('The end must not be before the start.')]);
             }
             $this->ensureNoDentistWork($current, null);
             // Shortening is always safe; extending must still not run into another assignment.
-            $this->ensureFits([...(array) $current, 'ends_on' => $date, 'is_primary' => false], $id);
-            DB::table('employee_branch_assignments')->where('id', $id)->update(['ends_on' => $date, 'status' => 'ended']);
+            $this->ensureFits([...$current, 'ends_on' => $date, 'is_primary' => false], $id);
+            DB::table('employee_branch_assignments')->where('id', $id)->update(['ends_on' => $date, 'status' => EmployeeAssignmentStatus::Ended->value]);
             $this->record('ended', $actor, $id, $clinic);
         });
     }
@@ -135,7 +148,7 @@ class EmployeeAssignments
     {
         $this->write($actor, $clinic, $employeeId, function (Clinic $clinic, Employee $employee) use ($actor, $id): void {
             $this->ensureNoDentistWork($this->locked($employee, $id), null);
-            DB::table('employee_branch_assignments')->where('id', $id)->update(['status' => 'cancelled']);
+            DB::table('employee_branch_assignments')->where('id', $id)->update(['status' => EmployeeAssignmentStatus::Cancelled->value]);
             $this->record('cancelled', $actor, $id, $clinic);
         });
     }
@@ -150,24 +163,29 @@ class EmployeeAssignments
         });
     }
 
-    private function locked(Employee $employee, int $id): object
+    /** @return array<array-key, mixed> */
+    private function locked(Employee $employee, int $id): array
     {
         $row = DB::table('employee_branch_assignments')->where('employee_id', $employee->id)->where('id', $id)->lockForUpdate()->first();
         abort_if($row === null, 404);
-        if ($row->status !== 'active') {
+        if ($row->status !== EmployeeAssignmentStatus::Active->value) {
             throw ValidationException::withMessages(['status' => __('This assignment is history and cannot be changed.')]);
         }
 
-        return $row;
+        return (array) $row;
     }
 
-    /** With $until, only dentist work reaching past that date blocks the change; without it, any open work does. */
-    private function ensureNoDentistWork(object $assignment, ?string $until): void
+    /**
+     * With $until, only dentist work reaching past that date blocks the change; without it, any open work does.
+     *
+     * @param  array<array-key, mixed>  $assignment
+     */
+    private function ensureNoDentistWork(array $assignment, ?string $until): void
     {
         $blocked = DB::table('dentist_branch_assignments as a')
             ->join('dentists as d', 'd.id', '=', 'a.dentist_id')
-            ->where('d.employee_id', $assignment->employee_id)
-            ->where('a.branch_id', $assignment->branch_id)
+            ->where('d.employee_id', $assignment['employee_id'])
+            ->where('a.branch_id', $assignment['branch_id'])
             ->where('a.status', 'active')
             ->when($until !== null, fn ($query) => $query->where(fn ($late) => $late->whereNull('a.ends_on')->orWhere('a.ends_on', '>', $until)))
             ->exists();

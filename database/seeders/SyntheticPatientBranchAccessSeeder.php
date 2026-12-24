@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\Clinics\Clinic;
 use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
 use App\Models\Patients\Patient;
 use App\Models\Patients\PatientBranchAccess;
 use App\Models\Permissions\Permission;

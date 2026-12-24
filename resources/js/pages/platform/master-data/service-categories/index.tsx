@@ -82,7 +82,7 @@ export default function ServiceCategories({
     const showActions = canManage || canManageTranslations;
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Service categories')} />
             <Heading title={t('Service categories')} />
             <form
@@ -245,7 +245,7 @@ export default function ServiceCategories({
                 </form>
             )}
             <InputError message={errors.is_active} />
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="border-b">

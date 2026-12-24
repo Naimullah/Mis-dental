@@ -23,6 +23,7 @@ type License = {
     issued_on: string;
     expires_on: string | null;
     verification_status: 'pending' | 'verified' | 'rejected';
+    deleted_at?: string | null;
 };
 type Filters = {
     q: string;
@@ -32,6 +33,7 @@ type Filters = {
     sort: string;
     dir: string;
     per_page: number;
+    lifecycle?: 'active' | 'removed';
 };
 const selectClass = 'h-9 rounded-md border bg-background px-2';
 
@@ -87,15 +89,22 @@ export default function BranchLicensesIndex({
         );
     }
 
+    function changeLifecycle(row: License, restore: boolean) {
+        if (!window.confirm(t(restore ? 'Restore this branch license?' : 'Remove this branch license?'))) return;
+        const options = { preserveScroll: true, onError: (errors: Record<string, string>) => setError(Object.values(errors).join(' ')) };
+        if (restore) router.post(`${url}/${row.id}/restore`, {}, options);
+        else router.delete(`${url}/${row.id}`, options);
+    }
+
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Branch licenses')} />
             <div className="flex flex-wrap justify-between gap-3">
                 <Heading
                     title={t('Branch licenses')}
                     description={`${clinic.name} / ${branch.name}`}
                 />
-                {canManage && eligible.length > 0 && (
+                {canManage && filters.lifecycle !== 'removed' && eligible.length > 0 && (
                     <Button onClick={() => setEditing('new')}>
                         {t('Add license')}
                     </Button>
@@ -193,6 +202,15 @@ export default function BranchLicensesIndex({
                         <option value="desc">{t('Descending')}</option>
                     </select>
                 </label>
+                {canManage && (
+                    <label className="grid gap-1">
+                        {t('License records')}
+                        <select name="lifecycle" defaultValue={filters.lifecycle ?? 'active'} className={selectClass}>
+                            <option value="active">{t('Active')}</option>
+                            <option value="removed">{t('Removed')}</option>
+                        </select>
+                    </label>
+                )}
                 <label className="grid gap-1">
                     {t('Rows per page')}
                     <select
@@ -210,7 +228,7 @@ export default function BranchLicensesIndex({
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
             <InputError message={error} />
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead className="bg-muted">
                         <tr>
@@ -262,6 +280,9 @@ export default function BranchLicensesIndex({
                                 </td>
                                 {hasActions && (
                                     <td className="p-3">
+                                        {filters.lifecycle === 'removed' ? (
+                                            canManage && <Button variant="outline" size="sm" onClick={() => changeLifecycle(row, true)}>{t('Restore')}</Button>
+                                        ) : <>
                                         {row.verification_status ===
                                             'pending' && (
                                             <div className="flex flex-wrap gap-2">
@@ -308,6 +329,8 @@ export default function BranchLicensesIndex({
                                                 )}
                                             </div>
                                         )}
+                                        {canManage && <Button variant="outline" size="sm" onClick={() => changeLifecycle(row, false)}>{t('Remove')}</Button>}
+                                        </>}
                                     </td>
                                 )}
                             </tr>
@@ -475,7 +498,7 @@ function LicenseEditor({
                                             date
                                                 ? undefined
                                                 : field === 'license_number'
-                                                  ? 120
+                                                  ? 40
                                                   : 160
                                         }
                                         value={form.data[field]}

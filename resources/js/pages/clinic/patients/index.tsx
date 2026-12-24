@@ -10,6 +10,8 @@ import { statusLabels } from './patient-fields';
 import type { Context, Patient } from './patient-fields';
 
 type Filters = {
+    section?: string;
+    pending_reviews?: string;
     q?: string;
     status?: string;
     sort?: string;
@@ -17,6 +19,8 @@ type Filters = {
 };
 
 type Props = Context & {
+    sectionTitle?: string;
+    canReview?: boolean;
     patients: {
         data: Patient[];
         prev_page_url: string | null;
@@ -31,6 +35,8 @@ export default function ClinicPatients({
     branchName,
     canCreate,
     canViewSensitive,
+    canReview = false,
+    sectionTitle = 'Patients',
     patients,
     filters,
     errors,
@@ -52,10 +58,10 @@ export default function ClinicPatients({
     }
 
     return (
-        <main className="space-y-5 p-4 md:p-6" dir={direction}>
-            <Head title={t('Patients')} />
+        <main className="module-index" dir={direction}>
+            <Head title={t(sectionTitle)} />
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <Heading title={t('Patients')} description={branchName} />
+                <Heading title={t(sectionTitle)} description={branchName} />
                 {canCreate && (
                     <Button asChild>
                         <Link href={`${base}/register`}>
@@ -64,7 +70,15 @@ export default function ClinicPatients({
                     </Button>
                 )}
             </div>
+            {filters.section && <p className="text-sm text-muted-foreground">{t('Select a patient')}</p>}
             <form className="flex flex-wrap items-end gap-3" onSubmit={search}>
+                {filters.section && <input type="hidden" name="section" value={filters.section} />}
+                {canReview && (
+                    <label className="flex items-center gap-2">
+                        <input type="checkbox" name="pending_reviews" value="1" defaultChecked={String(filters.pending_reviews) === '1'}/>
+                        {t('Pending duplicate reviews')}
+                    </label>
+                )}
                 <label className="grid gap-1">
                     {t(
                         canViewSensitive
@@ -148,7 +162,11 @@ export default function ClinicPatients({
                                     <td className="p-3">
                                         <Link
                                             className="underline"
-                                            href={`${base}/${patient.id}`}
+                                            href={`${base}/${patient.id}` + (
+                                                filters.section === 'medications'
+                                                    ? '/medications'
+                                                    : filters.section ? '?section=' + filters.section : ''
+                                            )}
                                         >
                                             <bdi>{patient.patient_no}</bdi>
                                         </Link>

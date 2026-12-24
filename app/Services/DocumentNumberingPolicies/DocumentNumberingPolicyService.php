@@ -224,11 +224,11 @@ final class DocumentNumberingPolicyService
         if (! Schema::hasTable('document_number_sequences')) {
             return false;
         }
-        if (! Schema::hasColumns('document_number_sequences', ['clinic_id', 'policy_id'])) {
+        if (! Schema::hasColumns('document_number_sequences', ['clinic_id', 'numbering_policy_id'])) {
             return true;
         }
 
-        return DB::table('document_number_sequences')->where('clinic_id', $policy->clinic_id)->where('policy_id', $policy->getKey())->exists();
+        return DB::table('document_number_sequences')->where('clinic_id', $policy->clinic_id)->where('numbering_policy_id', $policy->getKey())->exists();
     }
 
     /**

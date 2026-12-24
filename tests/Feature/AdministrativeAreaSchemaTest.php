@@ -32,7 +32,7 @@ class AdministrativeAreaSchemaTest extends TestCase
         $columns = collect(Schema::getColumns('administrative_areas'))->keyBy('name');
 
         $this->assertEqualsCanonicalizing(
-            ['id', 'country_code', 'parent_id', 'level_code', 'area_code', 'canonical_name', 'is_active'],
+            ['id', 'country_code', 'parent_id', 'level_code', 'area_code', 'canonical_name', 'is_active', 'deleted_at'],
             $columns->keys()->all(),
         );
         foreach (['parent_id', 'area_code'] as $nullable) {

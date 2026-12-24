@@ -64,5 +64,6 @@ describe('branch settings', () => {
         expect(html).toContain('<fieldset disabled=""');
         expect(html).not.toContain('>Save</button>');
         expect(html).not.toContain('Add print template');
+        expect(html).toContain('role="note"');
     });
 });

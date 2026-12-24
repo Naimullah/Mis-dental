@@ -112,7 +112,7 @@ export default function RolePermissions({
     const canReviewChange = canChange && review?.role_id === role.id;
 
     return (
-        <div className="space-y-5 p-4">
+        <div className="module-index">
             <Head title={t('Role permissions')} />
             <Heading title={t('Role permissions')} />
             <label className="grid w-fit gap-1 text-sm">
@@ -209,7 +209,7 @@ export default function RolePermissions({
                     {Object.entries(filter.errors).map(([key, error]) => (
                         <InputError key={key} message={error} />
                     ))}
-                    <div className="overflow-x-auto rounded-md border">
+                    <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50">
                                 <tr>

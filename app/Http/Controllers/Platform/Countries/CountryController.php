@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCountryRequest;
 use App\Http\Requests\UpdateCountryRequest;
 use App\Models\Countries\Country;
+use App\Policies\CountryLocalePolicy;
 use App\Services\CatalogTranslations\CatalogTranslations;
 use App\Services\Countries\CountryExporter;
 use App\Services\Countries\CountryQueryService;
@@ -51,7 +52,7 @@ class CountryController extends Controller
             'filters' => $filters,
             'canMutate' => $request->user()?->can('manage-countries') ?? false,
             'exportsAvailable' => ['xlsx' => false, 'pdf' => false],
-            'canManageCountryLocales' => $request->user()?->can('manage-master-data') ?? false,
+            'canManageCountryLocales' => $request->user() !== null && (app(CountryLocalePolicy::class)->allows($request->user(), 'create') || app(CountryLocalePolicy::class)->allows($request->user(), 'update')),
             // P01.04: languages panel for ?languages=ISO2.
             'countryLocales' => $request->filled('languages')
                 ? app(CountryLocaleService::class)->panel($request->query('languages'))

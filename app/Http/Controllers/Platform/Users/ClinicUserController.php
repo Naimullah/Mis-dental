@@ -101,6 +101,59 @@ class ClinicUserController extends Controller
         }
 
         $accounts = $query->orderBy($filters['sort'], $filters['direction'])->orderBy('id')->paginate(20)->withQueryString();
+        $accountIds = $accounts->getCollection()->modelKeys();
+        $branchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
+        $membershipRows = DB::table('user_branch_memberships')
+            ->leftJoin('clinics', 'clinics.id', '=', 'user_branch_memberships.clinic_id')
+            ->leftJoin('clinic_branches', 'clinic_branches.id', '=', 'user_branch_memberships.branch_id')
+            ->leftJoin('user_branch_roles', 'user_branch_roles.membership_id', '=', 'user_branch_memberships.id')
+            ->leftJoin('roles', 'roles.id', '=', 'user_branch_roles.role_id')
+            ->where('user_branch_memberships.clinic_id', $clinic->id)
+            ->whereIn('user_branch_memberships.user_id', $accountIds)
+            ->when($branchId !== null, fn ($memberships) => $memberships->where('user_branch_memberships.branch_id', $branchId))
+            ->orderBy('user_branch_memberships.is_primary', 'desc')
+            ->orderBy('user_branch_memberships.id')
+            ->orderBy('roles.code')
+            ->get([
+                'user_branch_memberships.user_id', 'user_branch_memberships.id as membership_id',
+                'user_branch_memberships.clinic_id', 'user_branch_memberships.branch_id',
+                'user_branch_memberships.status as membership_status', 'user_branch_memberships.is_primary',
+                'clinics.code as clinic_code', 'clinics.name as clinic_name',
+                'clinic_branches.code as branch_code', 'roles.code as role',
+            ])->groupBy('user_id');
+        $branches = ClinicBranch::query()->where('clinic_id', $clinic->id)
+            ->whereIn('id', $membershipRows->flatten(1)->pluck('branch_id')->unique())
+            ->get()->keyBy('id');
+        $branchAccess = app(BranchMembershipAccess::class);
+        $accounts->getCollection()->each(function (User $account) use ($membershipRows, $branches, $branchAccess, $request, $clinic): void {
+            $memberships = $membershipRows->get($account->id, collect())
+                ->groupBy('membership_id')
+                ->map(function ($rows) use ($branches, $branchAccess, $request, $clinic): array {
+                    $membership = $rows->first();
+                    $branch = $branches->get($membership->branch_id);
+                    $canViewMemberships = $branch !== null
+                        && in_array(Permission::VIEW_CLINIC_MEMBERSHIPS_SCOPED, $branchAccess->permissions($request->user(), $branch), true);
+                    $context = [$clinic->id, $membership->branch_id];
+
+                    return [
+                        ...(array) $membership,
+                        'roles' => $rows->pluck('role')->filter()->unique()->values()->all(),
+                        'memberships_url' => $canViewMemberships
+                            ? route('clinic.branches.memberships.index', $context, false)
+                            : null,
+                        'roles_url' => $canViewMemberships
+                            ? route('clinic.branches.memberships.roles.index', [...$context, $membership->membership_id], false)
+                            : null,
+                    ];
+                })->values()->all();
+            $primary = collect($memberships)->first();
+
+            $account->setAttribute('memberships', $memberships);
+            $account->setAttribute('clinic_name', $primary['clinic_name'] ?? null);
+            $account->setAttribute('branch_code', $primary['branch_code'] ?? null);
+            $account->setAttribute('membership_status', $primary['membership_status'] ?? null);
+            $account->setAttribute('system_role', $primary['role'] ?? null);
+        });
 
         return Inertia::render('platform/tenants/clinic-users/index', [
             'filters' => $filters,

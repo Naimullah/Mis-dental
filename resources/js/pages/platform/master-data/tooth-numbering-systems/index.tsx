@@ -79,7 +79,7 @@ export default function ToothNumberingSystemsIndex({
         <>
             <Head title={t('Tooth numbering systems')} />
 
-            <div className="flex flex-col gap-4 p-4">
+            <div className="module-index">
                 <Heading
                     title={t('Tooth numbering systems')}
                     description={t(
@@ -87,7 +87,7 @@ export default function ToothNumberingSystemsIndex({
                     )}
                 />
 
-                <div className="overflow-x-auto rounded-lg border">
+                <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-muted-foreground">
                             <tr>

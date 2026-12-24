@@ -64,7 +64,6 @@ type Props = {
     canViewAnnouncements?: boolean;
     canViewCrossBorderApprovals?: boolean;
     canViewSubscriptions?: boolean;
-    canViewUiTranslations?: boolean;
     canViewSupportedLocales?: boolean;
     canTranslate?: boolean;
     translationLocales?: ClinicTranslationLocale[];
@@ -97,7 +96,6 @@ export default function ClinicsIndex({
     canViewAnnouncements = false,
     canViewCrossBorderApprovals = false,
     canViewSubscriptions = false,
-    canViewUiTranslations = false,
     canViewSupportedLocales = false,
     canTranslate = false,
     translationLocales = [],
@@ -291,13 +289,6 @@ export default function ClinicsIndex({
                     </Link>
                 </Button>
             )}
-            {canViewUiTranslations && (
-                <Button variant="outline" size="sm" asChild>
-                    <Link href={`${CLINICS_URL}/${clinic.id}/ui-translations`}>
-                        {t('Interface translations')}
-                    </Link>
-                </Button>
-            )}
             {canViewSupportedLocales && (
                 <Button variant="outline" size="sm" asChild>
                     <Link
@@ -381,8 +372,8 @@ export default function ClinicsIndex({
         <>
             <Head title={t('Clinics')} />
 
-            <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="module-index">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                     <Heading
                         title={t('Clinics')}
                         description={t(
@@ -465,7 +456,7 @@ export default function ClinicsIndex({
                         {t('No clinics found.')}
                     </p>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border">
+                    <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-muted-foreground">
                                 <tr>

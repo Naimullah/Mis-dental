@@ -64,7 +64,7 @@ class PatientMedicationSchemaTest extends TestCase
             'ended_on', 'status', 'recorded_by', 'created_at', 'updated_at', 'updated_by',
         ], Schema::getColumnListing(self::TABLE));
 
-        $migration = require database_path('migrations/2026_12_16_040000_create_patient_medications_table.php');
+        $migration = require database_path('migrations/patients/2026_12_16_040000_create_patient_medications_table.php');
         $migration->down();
         $this->assertFalse(Schema::hasTable(self::TABLE));
         $migration->up();

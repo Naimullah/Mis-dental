@@ -6,8 +6,8 @@ use App\Models\Permissions\Permission;
 use App\Models\Roles\Role;
 use App\Models\Users\User;
 use App\Services\Access\PlatformAccess;
-use App\Services\Roles\RoleCatalog;
 use App\Services\Audit\AuditTrail;
+use App\Services\Roles\RoleCatalog;
 use App\Services\UserRoles\UserRoleAssignments;
 use App\Services\Users\PlatformAccounts;
 use Illuminate\Database\Seeder;
@@ -89,7 +89,6 @@ final class LocalAdminSeeder extends Seeder
                 Permission::VIEW_CLINIC_CONTACTS,
                 Permission::VIEW_CLINIC_LICENSES,
                 Permission::VIEW_CLINIC_LEGAL_ENTITIES,
-                Permission::VIEW_LEGAL_ENTITY_TAX_REGISTRATIONS,
             ]);
         });
     }

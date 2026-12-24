@@ -2,12 +2,12 @@
 
 namespace App\Concerns;
 
+use App\Models\AdministrativeAreas\AdministrativeArea;
 use App\Support\SafeText;
 use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
-use Illuminate\Validation\Rules\Unique;
 
 trait AdministrativeAreaValidationRules
 {
@@ -26,7 +26,7 @@ trait AdministrativeAreaValidationRules
         }
 
         if (is_string($input['area_code'] ?? null)) {
-            $code = Str::trim($input['area_code']);
+            $code = strtoupper(Str::trim($input['area_code']));
             $input['area_code'] = $code === '' ? null : $code;
         }
 
@@ -41,22 +41,30 @@ trait AdministrativeAreaValidationRules
      * Hierarchy rules (same country, no cycles, depth, activation) are checked by the
      * service under a country lock; these are the field rules.
      *
-     * @return array<string, list<string|Exists|Unique|Closure>>
+     * @return array<string, list<string|Exists|Closure>>
      */
     protected function areaRules(bool $creating, mixed $countryCode, ?int $areaId = null): array
     {
-        $areaCode = ['nullable', 'string', 'max:50', 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]*\z/'];
+        $areaCode = ['bail', 'nullable', 'string', 'max:50', 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]*\z/'];
 
         if (is_string($countryCode) && preg_match('/\A[A-Z]{2}\z/', $countryCode) === 1) {
-            $areaCode[] = Rule::unique('administrative_areas', 'area_code')
-                ->where('country_code', $countryCode)
-                ->ignore($areaId);
+            $areaCode[] = function (string $attribute, string $value, Closure $fail) use ($countryCode, $areaId): void {
+                // Older rows can contain lowercase codes. Archive does not free a code.
+                $existing = AdministrativeArea::withTrashed()->where('country_code', $countryCode)
+                    ->whereRaw('upper(area_code) = ?', [strtoupper($value)])->first(['id']);
+                if ($existing !== null && $existing->id !== $areaId) {
+                    $fail(__('This area code is already in use.'));
+                } elseif ($existing === null && $countryCode === 'AF' && in_array(strtoupper($value), AdministrativeArea::PROTECTED_AF_CODES, true)) {
+                    $fail(__('This province code is protected.'));
+                }
+            };
         }
 
         return [
             'country_code' => $creating
                 ? ['bail', 'required', 'string', 'regex:/\A[A-Z]{2}\z/', Rule::exists('countries', 'iso2')]
                 : ['missing'],
+            'deleted_at' => ['missing'],
             'parent_id' => ['nullable', 'integer', 'min:1'],
             'level_code' => ['required', 'string', 'max:40', 'regex:/\A[a-z][a-z0-9_-]*\z/'],
             'area_code' => $areaCode,

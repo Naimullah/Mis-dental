@@ -14,8 +14,12 @@ final class MasterDataAudit
 {
     public function __construct(private readonly AuditTrail $trail) {}
 
-    /** Saves the model and records what happened; an unchanged model records nothing. */
-    public function save(Model $model, string $entity, ?string $event = null): void
+    /**
+     * Saves the model and records what happened; an unchanged model records nothing.
+     *
+     * @param  array<string, array{0: string|null, 1: string|null}>|null  $changes  field => [old, new], stored with the event
+     */
+    public function save(Model $model, string $entity, ?string $event = null, ?array $changes = null): void
     {
         $changed = array_keys($model->getDirty());
         $event ??= match (true) {
@@ -31,7 +35,7 @@ final class MasterDataAudit
         }
 
         if ($write) {
-            $this->record($entity, $event, $model->getKey());
+            $this->record($entity, $event, $model->getKey(), $changes);
         }
     }
 

@@ -1,12 +1,14 @@
 import { Head, Link, router } from "@inertiajs/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Heading from "@/components/heading";
+import PatientRegistry, { type Registry } from "@/components/patients/patient-registry";
 import InputError from "@/components/input-error";
 import ContactMethods from "@/components/patients/contact-methods";
 import type {
     ContactFilters,
     ContactPage,
 } from "@/components/patients/contact-methods";
+import History, { type MedicalHistory } from "@/components/patients/medical-history";
 import PatientAllergies from "@/components/patients/patient-allergies";
 import type {
     PatientAllergyFilters,
@@ -36,6 +38,7 @@ export default function PatientProfile({
     isHomeBranch = true,
     branchAccessUrl,
     contactMethods,
+    registry,
     contactFilters = {},
     patientContacts,
     patientContactFilters = {},
@@ -44,12 +47,15 @@ export default function PatientProfile({
     canViewAllergies = false,
     canCreateAllergies = false,
     canUpdateAllergies = false,
+    medicalHistory,
+    section,
     medicationsUrl,
 }: Context & {
     patient: Patient;
     isHomeBranch?: boolean;
     branchAccessUrl?: string | null;
     contactMethods?: ContactPage;
+    registry?: Registry | null;
     contactFilters?: ContactFilters;
     patientContacts?: PatientContactPage;
     patientContactFilters?: PatientContactFilters;
@@ -58,12 +64,34 @@ export default function PatientProfile({
     canViewAllergies?: boolean;
     canCreateAllergies?: boolean;
     canUpdateAllergies?: boolean;
+    medicalHistory?: MedicalHistory | null;
+    section?: string | null;
     medicationsUrl?: string | null;
 }) {
     const { t, direction } = useTrans();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const path = `${base}/${patient.id}`;
+    useEffect(() => {
+        if (!section) return;
+        const headings: Record<string, string> = {
+            reviews: "patient-reviews-title",
+            addresses: "patient-addresses-title",
+            documents: "patient-documents-title",
+            methods: "contact-methods-title",
+            contacts: "patient-contacts-title",
+            conditions: "patient-conditions-title",
+            allergies: "patient-allergies-title",
+        };
+        const heading = document.getElementById(headings[section]);
+        if (!heading) return;
+        const frame = requestAnimationFrame(() => {
+            heading.tabIndex = -1;
+            heading.focus({ preventScroll: true });
+            heading.scrollIntoView({ block: "start" });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [path, section]);
     const mutable =
         patient.status === "active" || patient.status === "inactive";
 
@@ -181,10 +209,12 @@ export default function PatientProfile({
                 <ContactMethods
                     path={path}
                     contacts={contactMethods}
+                    canVerify={!!registry?.can.verify}
                     filters={contactFilters}
                     editable={canUpdate && mutable}
                 />
             )}
+            {canViewSensitive && registry && <PatientRegistry key={path} registry={registry} path={path} base={base} mutable={mutable} />}
             {canViewSensitive && patientContacts && (
                 <PatientContacts
                     path={path}
@@ -193,6 +223,7 @@ export default function PatientProfile({
                     editable={canUpdate && mutable}
                 />
             )}
+            {canViewSensitive && medicalHistory && <History key={path} path={path} history={medicalHistory} mutable={mutable} />}
             <PatientAllergies
                 path={path}
                 allergies={canViewAllergies ? patientAllergies : undefined}

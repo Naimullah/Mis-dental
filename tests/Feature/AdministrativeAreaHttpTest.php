@@ -63,18 +63,20 @@ class AdministrativeAreaHttpTest extends TestCase
 
     public function test_page_asks_for_a_country_first(): void
     {
-        $this->openAccess();
+        $this->asOwner();
 
         $this->get(self::BASE)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('platform/master-data/administrative-areas/index')
             ->where('areas', null)
             ->has('countries', 2)
-            ->where('translationLocales', fn ($locales): bool => collect($locales)->pluck('code')->all() === ['en', 'fa-AF']));
+            ->has('translationLocales', 2)
+            ->where('translationLocales.0.code', 'en')
+            ->where('translationLocales.1.code', 'fa-AF'));
     }
 
     public function test_lists_top_level_areas_then_drills_down(): void
     {
-        $this->openAccess();
+        $this->asOwner();
 
         $this->get(self::BASE.'?country=AF')->assertInertia(fn (Assert $page) => $page
             ->has('areas.data', 2)
@@ -93,7 +95,7 @@ class AdministrativeAreaHttpTest extends TestCase
 
     public function test_search_covers_the_whole_country_including_translations(): void
     {
-        $this->openAccess();
+        $this->asOwner();
 
         $this->get(self::BASE.'?country=AF&q='.urlencode('پغ'))->assertInertia(fn (Assert $page) => $page
             ->has('areas.data', 1)
@@ -106,7 +108,7 @@ class AdministrativeAreaHttpTest extends TestCase
 
     public function test_display_names_follow_the_interface_language(): void
     {
-        $this->openAccess();
+        $this->asOwner();
         $this->post('/locale', ['locale' => 'fa-AF']);
 
         $this->get(self::BASE."?country=AF&parent={$this->kabul}")->assertInertia(fn (Assert $page) => $page
@@ -116,7 +118,7 @@ class AdministrativeAreaHttpTest extends TestCase
 
     public function test_store_update_status_and_translations(): void
     {
-        $this->openAccess();
+        $this->asOwner();
 
         $this->post(self::BASE, ['country_code' => 'AF', 'parent_id' => $this->kabul, 'level_code' => 'district', 'area_code' => '', 'canonical_name' => 'Bagrami'])
             ->assertRedirect()->assertSessionHasNoErrors();
@@ -137,16 +139,16 @@ class AdministrativeAreaHttpTest extends TestCase
         $this->patch(self::BASE."/{$this->paghman}/status", ['is_active' => false])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('administrative_areas', ['id' => $this->paghman, 'is_active' => false]);
 
-        $this->put(self::BASE."/{$this->kabul}/translations", ['translations' => ['fa-AF' => 'کابل', 'en' => '']])
+        $this->put(self::BASE."/{$this->kabul}/translations", ['translations' => [['locale_code' => 'fa-AF', 'action' => 'create', 'display_name' => 'کابل']]])
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('administrative_area_translations', ['area_id' => $this->kabul, 'locale_code' => 'fa-AF', 'display_name' => 'کابل']);
-        $this->put(self::BASE."/{$this->kabul}/translations", ['translations' => ['de' => 'Kabul']])
-            ->assertSessionHasErrors(['translations.de']);
+        $this->put(self::BASE."/{$this->kabul}/translations", ['translations' => [['locale_code' => 'de', 'action' => 'create', 'display_name' => 'Kabul']]])
+            ->assertSessionHasErrors(['translations.0.locale_code']);
     }
 
     public function test_parent_picker_returns_same_country_areas_only(): void
     {
-        $this->openAccess();
+        $this->asOwner();
 
         $this->getJson(self::BASE.'/parents?country=AF&q=pag')->assertOk()->assertExactJson([
             ['id' => $this->paghman, 'path' => 'Kabul › Paghman', 'level_code' => 'district', 'is_active' => true],
@@ -158,7 +160,7 @@ class AdministrativeAreaHttpTest extends TestCase
 
     public function test_unknown_malformed_and_delete_requests(): void
     {
-        $this->openAccess();
+        $this->asOwner();
 
         $this->put(self::BASE.'/99999', ['level_code' => 'x', 'canonical_name' => 'X'])->assertNotFound();
         $this->put(self::BASE.'/abc', ['level_code' => 'x', 'canonical_name' => 'X'])->assertNotFound();
@@ -171,7 +173,7 @@ class AdministrativeAreaHttpTest extends TestCase
         if (! class_exists(Spreadsheet::class)) {
             $this->markTestSkipped('phpoffice/phpspreadsheet is not installed.');
         }
-        $this->openAccess();
+        $this->asOwner();
 
         $this->get(self::BASE.'/export/xlsx')->assertStatus(422);
 
@@ -186,10 +188,11 @@ class AdministrativeAreaHttpTest extends TestCase
         $this->assertNull($sheet->getCell('A3')->getValue());
     }
 
-    private function openAccess(): void
+    private function asOwner(): void
     {
-        config(['master_data.open_access' => true]);
-        $this->actingAs(User::factory()->create());
+        $owner = User::factory()->create();
+        config(['role-permissions.owner_user_id' => $owner->id]);
+        $this->actingAs($owner);
     }
 
     private function area(string $country, ?int $parent, string $name, string $level, ?string $code): int

@@ -58,7 +58,7 @@ export default function PlanEntitlements({
     }
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Entitlements')} />
             <Link href={planUrl} className="underline underline-offset-2">
                 {t('Subscription plans')}
@@ -200,7 +200,7 @@ export default function PlanEntitlements({
                     )}
                 </form>
             )}
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-start text-sm">
                     <thead>
                         <tr className="border-b">

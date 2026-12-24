@@ -1,3 +1,4 @@
+import ModuleTable from "@/components/module-table";
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -47,15 +48,7 @@ type Props = {
 
 type Editor = { mode: "create" } | { mode: "edit"; schedule: Schedule };
 
-const DAYS = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const blank = {
     dentist_id: "",
     weekday: "1",
@@ -88,8 +81,7 @@ export default function DentistSchedules({
     const select = "rounded border bg-background p-2";
     const canWrite = Object.values(abilities).some(Boolean);
     const formErrors = form.errors as Record<string, string | undefined>;
-    const order =
-        direction === "rtl" ? [6, 7, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6, 7];
+    const order = direction === "rtl" ? [6, 7, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6, 7];
     const day = (n: number) => t(DAYS[n - 1] ?? "");
     const archived = filters.status === "archived";
 
@@ -104,14 +96,11 @@ export default function DentistSchedules({
 
     function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const values = Object.fromEntries(
-            new FormData(event.currentTarget).entries(),
-        ) as Record<string, string>;
-        visit(
-            Object.fromEntries(
-                Object.entries(values).filter(([, value]) => value !== ""),
-            ),
-        );
+        const values = Object.fromEntries(new FormData(event.currentTarget).entries()) as Record<
+            string,
+            string
+        >;
+        visit(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== "")));
     }
 
     function open(next: Editor) {
@@ -164,10 +153,7 @@ export default function DentistSchedules({
         }
     }
 
-    function act(
-        schedule: Schedule,
-        action: "activate" | "deactivate" | "archive" | "restore",
-    ) {
+    function act(schedule: Schedule, action: "activate" | "deactivate" | "archive" | "restore") {
         setError("");
         router.patch(
             `${base}/${schedule.id}/${action}`,
@@ -188,26 +174,15 @@ export default function DentistSchedules({
         );
     }
 
-    const field = (name: keyof typeof blank) => (
-        <InputError message={formErrors[name]} />
-    );
+    const field = (name: keyof typeof blank) => <InputError message={formErrors[name]} />;
 
     return (
-        <main
-            className="space-y-5 p-4 md:p-6"
-            dir={direction}
-            aria-busy={loading}
-        >
+        <main className="module-index" dir={direction} aria-busy={loading}>
             <Head title={t("Dentist schedules")} />
-            <div className="flex flex-wrap items-start justify-between gap-2">
-                <Heading
-                    title={t("Dentist schedules")}
-                    description={branch.name}
-                />
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <Heading title={t("Dentist schedules")} description={branch.name} />
                 {abilities.create && editor === null && (
-                    <Button onClick={() => open({ mode: "create" })}>
-                        {t("Add schedule")}
-                    </Button>
+                    <Button onClick={() => open({ mode: "create" })}>{t("Add schedule")}</Button>
                 )}
             </div>
             {!canWrite && (
@@ -223,9 +198,7 @@ export default function DentistSchedules({
                     aria-busy={form.processing}
                 >
                     <h2 className="font-semibold">
-                        {editor.mode === "edit"
-                            ? t("Edit schedule")
-                            : t("Add schedule")}
+                        {editor.mode === "edit" ? t("Edit schedule") : t("Add schedule")}
                     </h2>
                     {editor.mode === "edit" ? (
                         <p>
@@ -245,20 +218,12 @@ export default function DentistSchedules({
                                     className={select}
                                     value={form.data.dentist_id}
                                     onChange={(event) =>
-                                        form.setData(
-                                            "dentist_id",
-                                            event.target.value,
-                                        )
+                                        form.setData("dentist_id", event.target.value)
                                     }
                                 >
-                                    <option value="">
-                                        {t("Select a dentist")}
-                                    </option>
+                                    <option value="">{t("Select a dentist")}</option>
                                     {options.dentists.map((dentist) => (
-                                        <option
-                                            key={dentist.id}
-                                            value={dentist.id}
-                                        >
+                                        <option key={dentist.id} value={dentist.id}>
                                             {dentist.name}
                                         </option>
                                     ))}
@@ -271,10 +236,7 @@ export default function DentistSchedules({
                                     className={select}
                                     value={form.data.weekday}
                                     onChange={(event) =>
-                                        form.setData(
-                                            "weekday",
-                                            event.target.value,
-                                        )
+                                        form.setData("weekday", event.target.value)
                                     }
                                 >
                                     {order.map((n) => (
@@ -295,10 +257,7 @@ export default function DentistSchedules({
                                 dir="ltr"
                                 value={form.data.starts_at_local}
                                 onChange={(event) =>
-                                    form.setData(
-                                        "starts_at_local",
-                                        event.target.value,
-                                    )
+                                    form.setData("starts_at_local", event.target.value)
                                 }
                             />
                             {field("starts_at_local")}
@@ -310,10 +269,7 @@ export default function DentistSchedules({
                                 dir="ltr"
                                 value={form.data.ends_at_local}
                                 onChange={(event) =>
-                                    form.setData(
-                                        "ends_at_local",
-                                        event.target.value,
-                                    )
+                                    form.setData("ends_at_local", event.target.value)
                                 }
                             />
                             {field("ends_at_local")}
@@ -328,10 +284,7 @@ export default function DentistSchedules({
                                 step={5}
                                 value={form.data.slot_minutes}
                                 onChange={(event) =>
-                                    form.setData(
-                                        "slot_minutes",
-                                        event.target.value,
-                                    )
+                                    form.setData("slot_minutes", event.target.value)
                                 }
                             />
                             {field("slot_minutes")}
@@ -345,10 +298,7 @@ export default function DentistSchedules({
                                 dir="ltr"
                                 value={form.data.effective_from}
                                 onChange={(event) =>
-                                    form.setData(
-                                        "effective_from",
-                                        event.target.value,
-                                    )
+                                    form.setData("effective_from", event.target.value)
                                 }
                             />
                             {field("effective_from")}
@@ -360,10 +310,7 @@ export default function DentistSchedules({
                                 dir="ltr"
                                 value={form.data.effective_to}
                                 onChange={(event) =>
-                                    form.setData(
-                                        "effective_to",
-                                        event.target.value,
-                                    )
+                                    form.setData("effective_to", event.target.value)
                                 }
                             />
                             {field("effective_to")}
@@ -374,9 +321,7 @@ export default function DentistSchedules({
                         <select
                             className={select}
                             value={form.data.room_id}
-                            onChange={(event) =>
-                                form.setData("room_id", event.target.value)
-                            }
+                            onChange={(event) => form.setData("room_id", event.target.value)}
                         >
                             <option value="">{t("No room")}</option>
                             {options.rooms.map((room) => (
@@ -388,21 +333,13 @@ export default function DentistSchedules({
                         {field("room_id")}
                     </label>
                     <InputError
-                        message={
-                            formErrors.schedule ??
-                            formErrors.request ??
-                            formErrors.status
-                        }
+                        message={formErrors.schedule ?? formErrors.request ?? formErrors.status}
                     />
                     <div className="flex gap-2">
                         <Button type="submit" disabled={form.processing}>
                             {editor.mode === "edit" ? t("Update") : t("Save")}
                         </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setEditor(null)}
-                        >
+                        <Button type="button" variant="outline" onClick={() => setEditor(null)}>
                             {t("Cancel")}
                         </Button>
                     </div>
@@ -417,18 +354,12 @@ export default function DentistSchedules({
                         dir="auto"
                         maxLength={180}
                         defaultValue={filters.q ?? ""}
-                        placeholder={t(
-                            "Search by dentist or registration number",
-                        )}
+                        placeholder={t("Search by dentist or registration number")}
                     />
                 </label>
                 <label className="grid gap-1">
                     {t("Status")}
-                    <select
-                        className={select}
-                        name="status"
-                        defaultValue={filters.status ?? "all"}
-                    >
+                    <select className={select} name="status" defaultValue={filters.status ?? "all"}>
                         <option value="all">{t("All unarchived")}</option>
                         <option value="active">{t("Active")}</option>
                         <option value="inactive">{t("Inactive")}</option>
@@ -437,11 +368,7 @@ export default function DentistSchedules({
                 </label>
                 <label className="grid gap-1">
                     {t("Weekday")}
-                    <select
-                        className={select}
-                        name="weekday"
-                        defaultValue={filters.weekday ?? ""}
-                    >
+                    <select className={select} name="weekday" defaultValue={filters.weekday ?? ""}>
                         <option value="">{t("All weekdays")}</option>
                         {order.map((n) => (
                             <option key={n} value={n}>
@@ -452,15 +379,9 @@ export default function DentistSchedules({
                 </label>
                 <label className="grid gap-1">
                     {t("Sort by")}
-                    <select
-                        className={select}
-                        name="sort"
-                        defaultValue={filters.sort ?? "weekday"}
-                    >
+                    <select className={select} name="sort" defaultValue={filters.sort ?? "weekday"}>
                         <option value="weekday">{t("Weekday")}</option>
-                        <option value="starts_at_local">
-                            {t("Start time")}
-                        </option>
+                        <option value="starts_at_local">{t("Start time")}</option>
                         <option value="effective_from">{t("Starts on")}</option>
                         <option value="status">{t("Status")}</option>
                         <option value="dentist">{t("Dentist")}</option>
@@ -468,22 +389,14 @@ export default function DentistSchedules({
                 </label>
                 <label className="grid gap-1">
                     {t("Order")}
-                    <select
-                        className={select}
-                        name="dir"
-                        defaultValue={filters.dir ?? "asc"}
-                    >
+                    <select className={select} name="dir" defaultValue={filters.dir ?? "asc"}>
                         <option value="asc">{t("Ascending")}</option>
                         <option value="desc">{t("Descending")}</option>
                     </select>
                 </label>
                 <label className="grid gap-1">
                     {t("Rows per page")}
-                    <select
-                        className={select}
-                        name="per_page"
-                        defaultValue={schedules.per_page}
-                    >
+                    <select className={select} name="per_page" defaultValue={schedules.per_page}>
                         {[10, 25, 50, 100].map((n) => (
                             <option key={n}>{n}</option>
                         ))}
@@ -510,53 +423,43 @@ export default function DentistSchedules({
                     {t("No dentist schedules found.")}
                 </p>
             ) : (
-                <ul className="divide-y rounded-xl border" aria-live="polite">
+                <ModuleTable headings={[t("Dentist"), t("Time"), t("Status"), t("Actions")]}>
                     {schedules.data.map((schedule) => (
-                        <li
-                            key={schedule.id}
-                            className="flex flex-wrap items-center justify-between gap-3 p-4"
-                        >
-                            <span className="space-y-1">
+                        <tr key={schedule.id}>
+                            <td>
                                 <b className="block" dir="auto">
                                     <bdi>
-                                        {schedule.dentist_first_name}{" "}
-                                        {schedule.dentist_last_name}
+                                        {schedule.dentist_first_name} {schedule.dentist_last_name}
                                     </bdi>
                                 </b>
+                            </td>
+                            <td>
                                 <span className="block text-sm">
                                     {day(schedule.weekday)} ·{" "}
                                     <bdi dir="ltr">
-                                        {schedule.starts_at_local}–
-                                        {schedule.ends_at_local}
+                                        {schedule.starts_at_local}–{schedule.ends_at_local}
                                     </bdi>{" "}
                                     ·{" "}
                                     {t("Slots of :minutes minutes", {
                                         minutes: schedule.slot_minutes,
                                     })}
                                 </span>
+                            </td>
+                            <td>
                                 <span className="block text-sm text-muted-foreground">
                                     {t("From :date", {
-                                        date: schedule.effective_from.slice(
-                                            0,
-                                            10,
-                                        ),
+                                        date: schedule.effective_from.slice(0, 10),
                                     })}{" "}
                                     ·{" "}
                                     {schedule.effective_to
                                         ? t("until :date", {
-                                              date: schedule.effective_to.slice(
-                                                  0,
-                                                  10,
-                                              ),
+                                              date: schedule.effective_to.slice(0, 10),
                                           })
                                         : t("No end date")}
                                     {schedule.room_code && (
                                         <>
                                             {" "}
-                                            ·{" "}
-                                            <bdi dir="ltr">
-                                                {schedule.room_code}
-                                            </bdi>
+                                            · <bdi dir="ltr">{schedule.room_code}</bdi>
                                         </>
                                     )}{" "}
                                     ·{" "}
@@ -566,76 +469,72 @@ export default function DentistSchedules({
                                           ? t("Active")
                                           : t("Inactive")}
                                 </span>
-                            </span>
-                            <span className="flex flex-wrap gap-2">
-                                {!schedule.deleted_at && abilities.update && (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() =>
-                                            open({ mode: "edit", schedule })
-                                        }
-                                    >
-                                        {t("Edit")}
-                                    </Button>
-                                )}
-                                {!schedule.deleted_at &&
-                                    abilities.update &&
-                                    (schedule.status === "inactive" ? (
+                            </td>
+                            <td>
+                                <span className="flex flex-wrap gap-2">
+                                    {!schedule.deleted_at && abilities.update && (
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            onClick={() =>
-                                                act(schedule, "activate")
-                                            }
+                                            onClick={() => open({ mode: "edit", schedule })}
                                         >
-                                            {t("Activate")}
-                                        </Button>
-                                    ) : (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() =>
-                                                act(schedule, "deactivate")
-                                            }
-                                        >
-                                            {t("Deactivate")}
-                                        </Button>
-                                    ))}
-                                {!schedule.deleted_at &&
-                                    abilities.archive &&
-                                    schedule.status === "inactive" && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => {
-                                                if (
-                                                    window.confirm(
-                                                        t(
-                                                            "Archive this schedule? It can be restored later as inactive.",
-                                                        ),
-                                                    )
-                                                ) {
-                                                    act(schedule, "archive");
-                                                }
-                                            }}
-                                        >
-                                            {t("Archive")}
+                                            {t("Edit")}
                                         </Button>
                                     )}
-                                {schedule.deleted_at && abilities.restore && (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => act(schedule, "restore")}
-                                    >
-                                        {t("Restore")}
-                                    </Button>
-                                )}
-                            </span>
-                        </li>
+                                    {!schedule.deleted_at &&
+                                        abilities.update &&
+                                        (schedule.status === "inactive" ? (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => act(schedule, "activate")}
+                                            >
+                                                {t("Activate")}
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => act(schedule, "deactivate")}
+                                            >
+                                                {t("Deactivate")}
+                                            </Button>
+                                        ))}
+                                    {!schedule.deleted_at &&
+                                        abilities.archive &&
+                                        schedule.status === "inactive" && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => {
+                                                    if (
+                                                        window.confirm(
+                                                            t(
+                                                                "Archive this schedule? It can be restored later as inactive.",
+                                                            ),
+                                                        )
+                                                    ) {
+                                                        act(schedule, "archive");
+                                                    }
+                                                }}
+                                            >
+                                                {t("Archive")}
+                                            </Button>
+                                        )}
+                                    {schedule.deleted_at && abilities.restore && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => act(schedule, "restore")}
+                                        >
+                                            {t("Restore")}
+                                        </Button>
+                                    )}
+                                </span>
+                            </td>
+                        </tr>
                     ))}
-                </ul>
+                </ModuleTable>
             )}
             {archived && schedules.data.length > 0 && (
                 <p className="text-sm text-muted-foreground">
@@ -643,13 +542,12 @@ export default function DentistSchedules({
                 </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-4">
                 <Button
-                    variant="outline"
+                    variant="link"
+                    className="px-0 text-base font-normal"
                     disabled={loading || schedules.current_page <= 1}
-                    onClick={() =>
-                        visit({ ...filters, page: schedules.current_page - 1 })
-                    }
+                    onClick={() => visit({ ...filters, page: schedules.current_page - 1 })}
                 >
                     {t("Previous")}
                 </Button>
@@ -660,13 +558,10 @@ export default function DentistSchedules({
                     })}
                 </span>
                 <Button
-                    variant="outline"
-                    disabled={
-                        loading || schedules.current_page >= schedules.last_page
-                    }
-                    onClick={() =>
-                        visit({ ...filters, page: schedules.current_page + 1 })
-                    }
+                    variant="link"
+                    className="px-0 text-base font-normal"
+                    disabled={loading || schedules.current_page >= schedules.last_page}
+                    onClick={() => visit({ ...filters, page: schedules.current_page + 1 })}
                 >
                     {t("Next")}
                 </Button>

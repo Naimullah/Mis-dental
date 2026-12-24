@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AdministrativeAreas\AdministrativeArea;
+use App\Models\Users\User;
 use App\Services\AdministrativeAreas\AdministrativeAreaService;
 use App\Services\AdministrativeAreas\AdministrativeAreaTranslationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,6 +38,9 @@ class AdministrativeAreaServiceTest extends TestCase
             ['code' => 'de', 'english_name' => 'German', 'text_direction' => 'LTR', 'is_active' => false],
         ]);
 
+        $owner = User::factory()->create();
+        config(['role-permissions.owner_user_id' => $owner->id]);
+        $this->actingAs($owner);
         $this->areas = new AdministrativeAreaService;
         $this->translations = new AdministrativeAreaTranslationService;
     }
@@ -53,6 +57,10 @@ class AdministrativeAreaServiceTest extends TestCase
         $this->assertSame($kabul->id, $child->parent_id);
     }
 
+    /**
+     * @param  array<string, mixed>  $fields
+     * @param  list<string>  $errors
+     */
     #[DataProvider('invalidFields')]
     public function test_invalid_fields_are_rejected(array $fields, array $errors): void
     {
@@ -66,6 +74,7 @@ class AdministrativeAreaServiceTest extends TestCase
         $this->assertDatabaseCount('administrative_areas', 0);
     }
 
+    /** @return array<string, array{array<string, mixed>, list<string>}> */
     public static function invalidFields(): array
     {
         return [
@@ -162,29 +171,38 @@ class AdministrativeAreaServiceTest extends TestCase
     {
         $kabul = $this->make('AF', null, 'Kabul');
 
-        $this->translations->sync($kabul, ['fa-AF' => '  کابل ', 'ps-AF' => 'کابل']);
+        $this->translations->sync($kabul, [
+            ['locale_code' => 'fa-AF', 'action' => 'create', 'display_name' => '  کابل '],
+            ['locale_code' => 'ps-AF', 'action' => 'create', 'display_name' => 'کابل'],
+        ]);
         $this->assertSame(['fa-AF' => 'کابل', 'ps-AF' => 'کابل'], $this->stored($kabul));
 
-        $this->translations->sync($kabul, ['fa-AF' => 'کابُل', 'ps-AF' => '']);
-        $this->assertSame(['fa-AF' => 'کابُل'], $this->stored($kabul), 'Blank removes; one row per locale.');
+        $this->translations->sync($kabul, [
+            ['locale_code' => 'fa-AF', 'action' => 'update', 'expected_name' => 'کابل', 'display_name' => 'کابُل'],
+            ['locale_code' => 'ps-AF', 'action' => 'remove', 'expected_name' => 'کابل'],
+        ]);
+        $this->assertSame(['fa-AF' => 'کابُل'], $this->stored($kabul), 'Explicit removal; one row per locale.');
 
-        $this->expectValidationError('translations.de', fn () => $this->translations->sync($kabul, ['de' => 'Kabul']));
-        $this->expectValidationError('translations.fa-AF', fn () => $this->translations->sync($kabul, ['fa-AF' => "کابل\u{202B}"]));
-        $this->expectValidationError('translations.fa-AF', fn () => $this->translations->sync($kabul, ['fa-AF' => str_repeat('ک', 181)]));
-        $this->expectValidationError('translations', fn () => $this->translations->sync($kabul, ['not a code' => 'x']));
+        $this->expectValidationError('translations.0.locale_code', fn () => $this->translations->sync($kabul, [['locale_code' => 'de', 'action' => 'create', 'display_name' => 'Kabul']]));
+        $this->expectValidationError('translations.0.display_name', fn () => $this->translations->sync($kabul, [['locale_code' => 'fa-AF', 'action' => 'create', 'display_name' => "کابل\u{202B}"]]));
+        $this->expectValidationError('translations.0.display_name', fn () => $this->translations->sync($kabul, [['locale_code' => 'fa-AF', 'action' => 'create', 'display_name' => str_repeat('ک', 181)]]));
+        $this->expectValidationError('translations.0.locale_code', fn () => $this->translations->sync($kabul, [['locale_code' => 'not a code', 'action' => 'create', 'display_name' => 'x']]));
 
         $this->assertSame(['fa-AF' => 'کابُل'], $this->stored($kabul));
     }
 
-    public function test_display_name_falls_back_to_base_language_then_canonical_name(): void
+    public function test_display_name_falls_back_to_base_language_then_app_default(): void
     {
         $herat = $this->make('AF', null, 'Herat');
-        $this->translations->sync($herat, ['fa' => 'هرات', 'en' => 'Herat (English)']);
+        $this->translations->sync($herat, [
+            ['locale_code' => 'fa', 'action' => 'create', 'display_name' => 'هرات'],
+            ['locale_code' => 'en', 'action' => 'create', 'display_name' => 'Herat (English)'],
+        ]);
 
         $this->assertSame('هرات', $herat->refresh()->displayName('fa-AF'), 'fa-AF falls back to fa.');
-        $this->assertSame('Herat', $herat->displayName('ps-AF'), 'No Pashto name: canonical, never English.');
+        $this->assertSame('Herat (English)', $herat->displayName('ps-AF'), 'Use the app fallback when the country has no default.');
 
-        $this->translations->sync($herat, ['fa-AF' => 'هرات (افغانستان)']);
+        $this->translations->sync($herat, [['locale_code' => 'fa-AF', 'action' => 'create', 'display_name' => 'هرات (افغانستان)']]);
         $this->assertSame('هرات (افغانستان)', $herat->refresh()->displayName('fa-AF'));
     }
 

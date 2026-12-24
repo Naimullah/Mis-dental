@@ -31,7 +31,7 @@ class LocaleQueryTest extends TestCase
         $this->assertSame(['main'], array_column($databases, 'name'));
         $this->assertSame([''], array_column($databases, 'file'));
 
-        $migration = require database_path('migrations/2026_11_21_000002_create_locales_table.php');
+        $migration = require database_path('migrations/reference-data/2026_11_21_000002_create_locales_table.php');
         $migration->up();
 
         // Test-only fields for sorting while the schema extension awaits approval.

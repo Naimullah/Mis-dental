@@ -17,6 +17,10 @@ class BranchLicenseQuery
                 'license_type_name',
             );
 
+        if (($filters['lifecycle'] ?? 'active') === 'removed') {
+            $query->withTrashed()->whereNotNull('branch_licenses.deleted_at');
+        }
+
         foreach (['type' => 'license_type_id', 'status' => 'verification_status'] as $filter => $column) {
             if ($filters[$filter] !== '') {
                 $query->where($column, $filters[$filter]);

@@ -28,6 +28,7 @@ final class PatientCommunicationMethodService
         private readonly BranchMembershipAccess $access,
         private readonly PatientBranchAccessPolicy $grantPolicy,
         private readonly AuditTrail $audit,
+        private readonly PatientVerification $verification,
     ) {}
 
     /** @return Builder<PatientCommunicationMethod> */
@@ -66,7 +67,7 @@ final class PatientCommunicationMethodService
             }
             // A changed address or number is no longer the one that was verified.
             if (array_intersect($changed, ['method_type', 'value', 'normalized_value']) !== []) {
-                $method->verified_at = null;
+                $this->verification->invalidate($method);
             }
             $this->demoteOthers($actor, $branch, $method);
             $this->save($method);
@@ -81,6 +82,7 @@ final class PatientCommunicationMethodService
         $this->write($actor, $branch, $patientId, function (ClinicBranch $branch, Patient $patient) use ($actor, $methodId) {
             $method = $this->owned($patient)->lockForUpdate()->findOrFail($methodId);
             // A removed row gives up "primary", so restoring it can never displace the current one.
+            $this->verification->invalidate($method);
             $method->is_primary = false;
             $this->save($method);
             if ($method->delete() !== true) {
@@ -121,7 +123,7 @@ final class PatientCommunicationMethodService
             }, 3);
         } catch (QueryException $exception) {
             // The database guard is the last word when two writers race; its message carries no value.
-            if (str_contains($exception->getMessage(), 'duplicate patient communication method')
+            if ((string) $exception->getCode() === '23505' || str_contains($exception->getMessage(), 'duplicate patient communication method')
                 || str_contains($exception->getMessage(), 'UNIQUE constraint failed: patient_communication_methods')) {
                 throw $this->duplicate();
             }
@@ -204,6 +206,41 @@ final class PatientCommunicationMethodService
             $other->is_primary = false;
             $this->save($other);
             $this->record($actor, $branch, $other, 'updated', ['is_primary']);
+        }
+    }
+
+    public function sendCode(User $actor, ClinicBranch $branch, int $patientId, int $methodId): void
+    {
+        $code = (string)random_int(100000,999999);
+        $method = $this->write($actor,$branch,$patientId,function (ClinicBranch $branch, Patient $patient) use ($actor,$methodId,$code) {
+            $this->authorize($actor,$branch,Permission::VERIFY_PATIENT_CONTACT);
+            $method = $this->owned($patient)->lockForUpdate()->findOrFail($methodId);
+            $this->verification->issue($method,$code);
+            $this->record($actor,$branch,$method,'verification_requested');
+            return $method;
+        });
+        $this->verification->deliver($method,$code);
+    }
+
+    public function confirmCode(User $actor, ClinicBranch $branch, int $patientId, int $methodId, string $code): void
+    {
+        $verified = false;
+        $this->write($actor,$branch,$patientId,function (ClinicBranch $branch, Patient $patient) use ($actor,$methodId,$code,&$verified) {
+            $this->authorize($actor,$branch,Permission::VERIFY_PATIENT_CONTACT);
+            $method = $this->owned($patient)->lockForUpdate()->findOrFail($methodId);
+            $verified = $this->verification->consume($method,$code);
+            if ($verified) {
+                $method->verified_at = now()->utc();
+                $this->save($method);
+                $this->record($actor,$branch,$method,'verified',['verified_at']);
+            } else {
+                $this->record($actor,$branch,$method,'verification_failed');
+            }
+            return $method;
+        });
+        // Commit the failed attempt before returning the validation error.
+        if (!$verified) {
+            throw ValidationException::withMessages(['verification_code'=>__('Invalid or expired verification code.')]);
         }
     }
 

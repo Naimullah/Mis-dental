@@ -217,8 +217,8 @@ export default function LicenseTypesIndex({
         <>
             <Head title={t('License types')} />
 
-            <div className="flex flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="module-index">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                     <Heading title={t('License types')} />
                     {licenseTypes && (
                         <div className="flex flex-wrap gap-2">
@@ -361,7 +361,7 @@ export default function LicenseTypesIndex({
                     </p>
                 ) : (
                     <>
-                        <div className="hidden overflow-x-auto rounded-lg border md:block">
+                        <div className="hidden overflow-x-auto md:block">
                             <table className="w-full text-sm">
                                 <thead className="bg-muted/50 text-muted-foreground">
                                     <tr>

@@ -5,6 +5,7 @@ namespace App\Models\Branches;
 use App\Enums\ClosurePhase;
 use App\Models\Clinics\Clinic;
 use App\Models\Users\User;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +13,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
+ * @property int $id
+ * @property int $clinic_id
+ * @property int $branch_id
+ * @property CarbonImmutable $starts_at
+ * @property CarbonImmutable $ends_at
+ * @property string $reason
+ * @property int $created_by
+ * @property CarbonImmutable $created_at
+ * @property-read string|null $creator_name Only set by BranchClosureQuery's listing select.
+ *
  * T02.06 branch closure: the branch is unavailable in [starts_at, ends_at). Times are UTC.
  * Closures are history: they are never deleted, and identity, owner and creator never change.
  * The database enforces the same rules; this class only fails earlier with a clearer error.

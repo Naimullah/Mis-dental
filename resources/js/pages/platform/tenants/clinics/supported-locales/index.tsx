@@ -96,7 +96,7 @@ export default function ClinicSupportedLocales({
     }
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={title} />
             <Heading
                 title={title}
@@ -170,7 +170,7 @@ export default function ClinicSupportedLocales({
             </form>
             <InputError message={error} />
             {message && <p role="status">{message}</p>}
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-start text-sm">
                     <thead>
                         <tr className="border-b">

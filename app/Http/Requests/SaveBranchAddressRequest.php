@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Branches\ClinicBranch;
 use App\Models\Permissions\Permission;
+use App\Services\Access\BranchMembershipAccess;
 use App\Support\SafeText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -12,7 +14,23 @@ class SaveBranchAddressRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can(Permission::MANAGE_BRANCH_ADDRESSES) ?? false;
+        $actor = $this->user();
+        if ($actor === null || ! $actor->is_active) {
+            return false;
+        }
+
+        if ($actor->scope === 'platform') {
+            return $actor->can(Permission::MANAGE_BRANCH_ADDRESSES);
+        }
+
+        $branch = $this->route('branch');
+
+        return $branch instanceof ClinicBranch
+            && in_array(
+                Permission::MANAGE_BRANCH_ADDRESSES_SCOPED,
+                app(BranchMembershipAccess::class)->permissions($actor, $branch),
+                true,
+            );
     }
 
     /**
@@ -115,7 +133,7 @@ class SaveBranchAddressRequest extends FormRequest
             'updated_at' => ['missing'],
 
             'administrative_area_id' => [
-                'nullable',
+                'required',
                 'integer',
                 'min:1',
                 Rule::exists(
@@ -151,19 +169,17 @@ class SaveBranchAddressRequest extends FormRequest
             ],
 
             'street_address' => [
-                'nullable',
+                'required',
                 'string',
                 'min:1',
-                'max:255',
                 SafeText::rule(),
-                'required_without_all:landmark,directions',
             ],
 
             'building_name' => [
                 'nullable',
                 'string',
                 'min:1',
-                'max:120',
+                'max:180',
                 SafeText::rule(),
             ],
 
@@ -171,7 +187,7 @@ class SaveBranchAddressRequest extends FormRequest
                 'nullable',
                 'string',
                 'min:1',
-                'max:20',
+                'max:40',
                 SafeText::rule(),
             ],
 
@@ -181,7 +197,6 @@ class SaveBranchAddressRequest extends FormRequest
                 'min:1',
                 'max:160',
                 SafeText::rule(),
-                'required_without_all:street_address,directions',
             ],
 
             'directions' => [
@@ -194,7 +209,6 @@ class SaveBranchAddressRequest extends FormRequest
                         $fail($problem);
                     }
                 },
-                'required_without_all:street_address,landmark',
             ],
 
             'latitude' => [

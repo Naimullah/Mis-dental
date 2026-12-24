@@ -1,3 +1,4 @@
+import ModuleTable from "@/components/module-table";
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import Heading from "@/components/heading";
@@ -43,9 +44,7 @@ const actions = {
     delete: "Archive",
     restore: "Restore",
 };
-type Editor =
-    | { action: "create" }
-    | { action: "update" | "delete" | "restore"; row: Row };
+type Editor = { action: "create" } | { action: "update" | "delete" | "restore"; row: Row };
 
 function ConditionDialog({
     editor,
@@ -75,9 +74,7 @@ function ConditionDialog({
         const options = { onSuccess: close, preserveScroll: true };
         form.transform(({ code, name, is_active }) => {
             if (!editing) return {};
-            return action === "create"
-                ? { code, name, is_active }
-                : { name, is_active };
+            return action === "create" ? { code, name, is_active } : { name, is_active };
         });
         if (action === "create") form.post(url, options);
         if (action === "update") form.put(url, options);
@@ -91,10 +88,7 @@ function ConditionDialog({
                 if (!open && !processing) close();
             }}
         >
-            <DialogContent
-                dir={direction}
-                className="max-h-[90dvh] overflow-y-auto"
-            >
+            <DialogContent dir={direction} className="max-h-[90dvh] overflow-y-auto">
                 <DialogHeader className="sm:text-start">
                     <DialogTitle>{t(actions[action])}</DialogTitle>
                     <DialogDescription>
@@ -125,17 +119,12 @@ function ConditionDialog({
                                     readOnly={!!row}
                                     value={data.code}
                                     onChange={(event) =>
-                                        setData(
-                                            "code",
-                                            event.target.value.toUpperCase(),
-                                        )
+                                        setData("code", event.target.value.toUpperCase())
                                     }
                                 />
                                 {!row && (
                                     <span className="text-sm text-muted-foreground">
-                                        {t(
-                                            "Use A-Z, 0-9 or underscores. Codes are permanent.",
-                                        )}
+                                        {t("Use A-Z, 0-9 or underscores. Codes are permanent.")}
                                     </span>
                                 )}
                                 <InputError message={errors.code} />
@@ -147,9 +136,7 @@ function ConditionDialog({
                                     required
                                     maxLength={180}
                                     value={data.name}
-                                    onChange={(event) =>
-                                        setData("name", event.target.value)
-                                    }
+                                    onChange={(event) => setData("name", event.target.value)}
                                 />
                                 <InputError message={errors.name} />
                             </label>
@@ -157,12 +144,7 @@ function ConditionDialog({
                                 <input
                                     type="checkbox"
                                     checked={data.is_active}
-                                    onChange={(event) =>
-                                        setData(
-                                            "is_active",
-                                            event.target.checked,
-                                        )
-                                    }
+                                    onChange={(event) => setData("is_active", event.target.checked)}
                                 />
                                 {t("Active")}
                             </label>
@@ -181,9 +163,7 @@ function ConditionDialog({
                             <bdi>{row?.code}</bdi> · <bdi>{row?.name}</bdi>
                         </p>
                     )}
-                    {!editing && (
-                        <InputError message={Object.values(errors)[0]} />
-                    )}
+                    {!editing && <InputError message={Object.values(errors)[0]} />}
                     <DialogFooter>
                         <Button
                             type="button"
@@ -195,17 +175,9 @@ function ConditionDialog({
                         </Button>
                         <Button
                             disabled={processing}
-                            variant={
-                                action === "delete" ? "destructive" : "default"
-                            }
+                            variant={action === "delete" ? "destructive" : "default"}
                         >
-                            {t(
-                                processing
-                                    ? "Saving..."
-                                    : editing
-                                      ? "Save"
-                                      : actions[action],
-                            )}
+                            {t(processing ? "Saving..." : editing ? "Save" : actions[action])}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -237,11 +209,7 @@ export default function MedicalConditions({
     }
     const select = "h-9 rounded-md border bg-background px-2 text-sm";
     return (
-        <main
-            dir={direction}
-            className="min-w-0 space-y-5 p-4 sm:p-6"
-            aria-busy={loading}
-        >
+        <main dir={direction} className="module-index" aria-busy={loading}>
             <Head title={title} />
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <Heading
@@ -264,8 +232,7 @@ export default function MedicalConditions({
                     event.preventDefault();
                     const query: Record<string, string> = {};
                     new FormData(event.currentTarget).forEach((value, key) => {
-                        if (typeof value === "string" && value)
-                            query[key] = value;
+                        if (typeof value === "string" && value) query[key] = value;
                     });
                     visit(query);
                 }}
@@ -335,88 +302,85 @@ export default function MedicalConditions({
                     {t("Reset")}
                 </Button>
             </form>
-            <section className="divide-y rounded-xl border" aria-live="polite">
+            <section aria-live="polite">
                 {loading || !conditions.data.length ? (
                     <p className="p-8 text-center text-muted-foreground">
-                        {t(
-                            loading
-                                ? "Loading..."
-                                : "No medical conditions found.",
-                        )}
+                        {t(loading ? "Loading..." : "No medical conditions found.")}
                     </p>
                 ) : (
-                    conditions.data.map((row) => (
-                        <article
-                            key={row.id}
-                            className="flex flex-wrap items-center gap-3 p-4"
-                        >
-                            <div className="min-w-0 flex-1 basis-48 wrap-anywhere">
-                                <h3 className="font-medium">
-                                    <bdi>{row.name}</bdi>
-                                </h3>
-                                <code
-                                    className="text-xs text-muted-foreground"
-                                    dir="ltr"
-                                >
-                                    {row.code}
-                                </code>
-                            </div>
-                            <span className="rounded-full bg-muted px-3 py-1 text-xs">
-                                {t(
-                                    archived
-                                        ? "Archived"
-                                        : row.is_active
-                                          ? "Active"
-                                          : "Inactive",
-                                )}
-                            </span>
-                            {!archived && abilities.update && (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        setEditor({ action: "update", row })
-                                    }
-                                >
-                                    {t("Edit")}
-                                </Button>
-                            )}
-                            {!archived &&
-                                abilities.delete &&
-                                !row.is_active &&
-                                !protectedCodes.includes(row.code) && (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() =>
-                                            setEditor({ action: "delete", row })
-                                        }
-                                    >
-                                        {t("Archive")}
-                                    </Button>
-                                )}
-                            {archived && abilities.restore && (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        setEditor({ action: "restore", row })
-                                    }
-                                >
-                                    {t("Restore")}
-                                </Button>
-                            )}
-                        </article>
-                    ))
+                    <ModuleTable headings={[t("Name"), t("Code"), t("Status"), t("Actions")]}>
+                        {conditions.data.map((row) => (
+                            <tr key={row.id}>
+                                <td>
+                                    <h3 className="font-medium">
+                                        <bdi>{row.name}</bdi>
+                                    </h3>
+                                </td>
+                                <td>
+                                    <code className="text-xs text-muted-foreground" dir="ltr">
+                                        {row.code}
+                                    </code>
+                                </td>
+                                <td>
+                                    <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                                        {t(
+                                            archived
+                                                ? "Archived"
+                                                : row.is_active
+                                                  ? "Active"
+                                                  : "Inactive",
+                                        )}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div className="flex flex-wrap gap-2">
+                                        {!archived && abilities.update && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setEditor({ action: "update", row })}
+                                            >
+                                                {t("Edit")}
+                                            </Button>
+                                        )}
+                                        {!archived &&
+                                            abilities.delete &&
+                                            !row.is_active &&
+                                            !protectedCodes.includes(row.code) && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setEditor({ action: "delete", row })
+                                                    }
+                                                >
+                                                    {t("Archive")}
+                                                </Button>
+                                            )}
+                                        {archived && abilities.restore && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() =>
+                                                    setEditor({ action: "restore", row })
+                                                }
+                                            >
+                                                {t("Restore")}
+                                            </Button>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </ModuleTable>
                 )}
             </section>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-4">
                 <Button
-                    variant="outline"
+                    variant="link"
+                    className="px-0 text-base font-normal"
                     disabled={loading || conditions.current_page <= 1}
-                    onClick={() =>
-                        visit({ ...filters, page: conditions.current_page - 1 })
-                    }
+                    onClick={() => visit({ ...filters, page: conditions.current_page - 1 })}
                 >
                     {t("Previous")}
                 </Button>
@@ -427,14 +391,10 @@ export default function MedicalConditions({
                     })}
                 </span>
                 <Button
-                    variant="outline"
-                    disabled={
-                        loading ||
-                        conditions.current_page >= conditions.last_page
-                    }
-                    onClick={() =>
-                        visit({ ...filters, page: conditions.current_page + 1 })
-                    }
+                    variant="link"
+                    className="px-0 text-base font-normal"
+                    disabled={loading || conditions.current_page >= conditions.last_page}
+                    onClick={() => visit({ ...filters, page: conditions.current_page + 1 })}
                 >
                     {t("Next")}
                 </Button>

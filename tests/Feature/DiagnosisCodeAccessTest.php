@@ -1,0 +1,356 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Audit\AuditLog;
+use App\Models\Branches\ClinicBranch;
+use App\Models\DiagnosisCodes\DiagnosisCode;
+use App\Models\Permissions\Permission;
+use App\Models\Users\User;
+use App\Services\Audit\AuditTrail;
+use App\Services\Permissions\PermissionCatalog;
+use Database\Seeders\DiagnosisCodes\DiagnosisCodeSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class DiagnosisCodeAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const URL = '/platform/master-data/diagnosis-codes';
+
+    private const GRANTS = [
+        Permission::VIEW_DIAGNOSIS_CODES, Permission::CREATE_DIAGNOSIS_CODES, Permission::UPDATE_DIAGNOSIS_CODES,
+        Permission::DELETE_DIAGNOSIS_CODES, Permission::RESTORE_DIAGNOSIS_CODES,
+    ];
+
+    protected function beforeRefreshingDatabase(): void
+    {
+        $this->assertTrue(app()->environment('testing'));
+        $this->assertFalse(app()->configurationIsCached());
+        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app(PermissionCatalog::class)->sync(true);
+    }
+
+    /** @param list<string> $grants */
+    private function platform(array $grants = self::GRANTS): User
+    {
+        $user = User::factory()->create();
+        $role = DB::table('roles')->insertGetId(['code' => 'catalog_'.$user->id, 'name' => 'Test staff', 'scope' => 'platform', 'is_system' => false]);
+        $user->roles()->attach($role, ['assigned_at' => now(), 'assigned_by' => User::factory()->create()->id]);
+        foreach (Permission::whereIn('code', $grants)->pluck('id') as $id) {
+            DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => $id]);
+        }
+
+        return $user;
+    }
+
+    /** @return array<string, mixed> */
+    private function draft(string $code = 'CHECK_06', string $name = 'Draft label', bool $active = false): array
+    {
+        return ['code' => $code, 'english_name' => $name, 'is_active' => $active];
+    }
+
+    private function events(string $action): int
+    {
+        return AuditLog::where('action', 'diagnosis_code.'.$action)->count();
+    }
+
+    public function test_default_deny_and_each_action_needs_its_own_permission(): void
+    {
+        $row = DiagnosisCode::factory()->create();
+        $archived = DiagnosisCode::factory()->create();
+        DB::table('diagnosis_codes')->where('id', $archived->id)->update(['deleted_at' => now()->format('Y-m-d H:i:s')]);
+
+        $this->getJson(self::URL)->assertUnauthorized();
+        $this->actingAs(User::factory()->create())->getJson(self::URL)->assertForbidden();
+        $this->postJson(self::URL, $this->draft())->assertForbidden();
+
+        $viewer = $this->platform([Permission::VIEW_DIAGNOSIS_CODES]);
+        $this->actingAs($viewer)->getJson(self::URL)->assertOk();
+        $this->postJson(self::URL, $this->draft())->assertForbidden();
+        $this->putJson(self::URL.'/'.$row->id, ['english_name' => 'X', 'is_active' => false])->assertForbidden();
+        $this->deleteJson(self::URL.'/'.$row->id)->assertForbidden();
+        $this->patchJson(self::URL.'/'.$archived->id.'/restore')->assertForbidden();
+
+        foreach ([
+            [Permission::CREATE_DIAGNOSIS_CODES, fn () => $this->postJson(self::URL, $this->draft('ONLY_CREATE'))],
+            [Permission::UPDATE_DIAGNOSIS_CODES, fn () => $this->putJson(self::URL.'/'.$row->id, ['english_name' => $row->english_name, 'is_active' => false])],
+            [Permission::DELETE_DIAGNOSIS_CODES, fn () => $this->deleteJson(self::URL.'/'.$row->id)],
+            [Permission::RESTORE_DIAGNOSIS_CODES, fn () => $this->patchJson(self::URL.'/'.$archived->id.'/restore')],
+        ] as [$only, $call]) {
+            $this->actingAs($this->platform([$only]))->getJson(self::URL)->assertForbidden();
+            $this->actingAs($this->platform([Permission::VIEW_DIAGNOSIS_CODES, $only]));
+            $this->assertNotSame(403, $call()->getStatusCode(), $only);
+        }
+        $this->assertSame(0, $this->events('updated'));
+    }
+
+    public function test_lifecycle_is_audited_and_the_clinical_review_rule_guards_activation_and_renaming(): void
+    {
+        $actor = $this->platform();
+        $this->actingAs($actor);
+
+        $this->postJson(self::URL, $this->draft())->assertRedirect();
+        $row = DiagnosisCode::sole();
+        $this->assertFalse($row->is_active);
+        $this->assertSame(1, $this->events('created'));
+        $created = AuditLog::where('action', 'diagnosis_code.created')->sole();
+        $this->assertSame($actor->id, $created->actor_id);
+        $this->assertSame((string) $row->id, $created->entity_id);
+        $this->assertTrue(app(AuditTrail::class)->verify($created));
+        $this->assertSame(['code' => 'CHECK_06', 'english_name' => 'Draft label', 'is_active' => '0'],
+            DB::table('audit_log_changes')->where('audit_log_id', $created->id)->pluck('new_value', 'field')->all());
+
+        // A duplicate (case and spaces ignored) changes nothing and is not audited.
+        $this->postJson(self::URL, $this->draft(' check_06 ', 'Other'))->assertStatus(422)->assertJsonValidationErrors('code');
+        $this->assertSame(1, DiagnosisCode::count());
+        $this->assertSame(1, $this->events('created'));
+
+        // Not reviewed: cannot be activated or renamed.
+        $this->putJson(self::URL.'/'.$row->id, ['english_name' => 'Draft label', 'is_active' => true])->assertStatus(422)->assertJsonValidationErrors('english_name');
+        $this->putJson(self::URL.'/'.$row->id, ['english_name' => 'New label', 'is_active' => false])->assertStatus(422)->assertJsonValidationErrors('english_name');
+        $this->assertFalse($row->fresh()->is_active);
+        $this->assertSame(0, $this->events('updated'));
+
+        config(['diagnosis-codes.reviewed_labels' => ['CHECK_06' => 'Reviewed label']]);
+        $this->putJson(self::URL.'/'.$row->id, ['english_name' => 'Reviewed label', 'is_active' => true])->assertRedirect();
+        $this->assertTrue($row->fresh()->is_active);
+        $update = AuditLog::where('action', 'diagnosis_code.updated')->sole();
+        $this->assertSame(['english_name' => 'Reviewed label', 'is_active' => '1'],
+            DB::table('audit_log_changes')->where('audit_log_id', $update->id)->pluck('new_value', 'field')->all());
+
+        // The same values again: no change, no event.
+        $this->putJson(self::URL.'/'.$row->id, ['english_name' => 'Reviewed label', 'is_active' => true])->assertRedirect();
+        $this->assertSame(1, $this->events('updated'));
+
+        $this->deleteJson(self::URL.'/'.$row->id)->assertStatus(422)->assertJsonValidationErrors('diagnosis');
+        $this->putJson(self::URL.'/'.$row->id, ['english_name' => 'Reviewed label', 'is_active' => false])->assertRedirect();
+        $this->deleteJson(self::URL.'/'.$row->id)->assertRedirect();
+        $this->assertSoftDeleted('diagnosis_codes', ['id' => $row->id]);
+        $this->patchJson(self::URL.'/'.$row->id.'/restore')->assertRedirect();
+        $this->assertFalse($row->fresh()->is_active);
+        $this->patchJson(self::URL.'/'.$row->id.'/restore')->assertNotFound();
+        foreach (['archived', 'restored'] as $event) {
+            $this->assertSame(1, $this->events($event), $event);
+        }
+        $this->assertSame(2, $this->events('updated'));
+    }
+
+    public function test_validation_rejects_bad_codes_names_and_forbidden_fields(): void
+    {
+        $this->actingAs($this->platform());
+        foreach ([
+            ['code', ''], ['code', null], ['code', str_repeat('A', 41)], ['code', 'BAD-CODE'], ['code', '.K02'], ['code', 'K02.'], ['code', 'K02..1'], ['code', 'K 02'], ['code', 'BAD CODE'], ['code', 'ÄB'], ['code', ['A']],
+            ['english_name', ''], ['english_name', null], ['english_name', str_repeat('X', 161)], ['english_name', "bad\0name"], ['english_name', "ab\u{202E}cd"],
+            ['is_active', null], ['is_active', 'maybe'], ['id', 5], ['deleted_at', '2026-01-01'],
+        ] as [$field, $value]) {
+            $this->postJson(self::URL, [...$this->draft('OK_CODE'), $field => $value])->assertStatus(422)->assertJsonValidationErrors($field);
+        }
+        $this->assertSame(0, DiagnosisCode::count());
+        $this->postJson(self::URL, $this->draft('lower_ok', '  Tooth  '))->assertRedirect();
+        $this->assertSame(['LOWER_OK', 'Tooth'], [DiagnosisCode::sole()->code, DiagnosisCode::sole()->english_name]);
+
+        $row = DiagnosisCode::sole();
+        config(['diagnosis-codes.reviewed_labels' => ['LOWER_OK' => 'Tooth']]);
+        $this->putJson(self::URL.'/'.$row->id, ['english_name' => 'Tooth', 'is_active' => false, 'code' => 'CHANGED'])->assertStatus(422)->assertJsonValidationErrors('code');
+        $this->putJson(self::URL.'/'.$row->id, ['english_name' => 'Tooth', 'is_active' => false, 'id' => 9])->assertStatus(422)->assertJsonValidationErrors('id');
+        $this->assertSame('LOWER_OK', $row->fresh()->code);
+    }
+
+    public function test_archive_guard_checks_the_later_diagnoses_table_and_fails_closed(): void
+    {
+        $this->actingAs($this->platform());
+        $free = DiagnosisCode::factory()->create();
+        $used = DiagnosisCode::factory()->create();
+        $odd = DiagnosisCode::factory()->create();
+
+        // Replace the real tables (migration 075) with a minimal stand-in of the shape the guard reads.
+        DB::unprepared('DROP TABLE diagnosis_events');
+        DB::unprepared('DROP TABLE diagnoses');
+        DB::unprepared('CREATE TABLE diagnoses (id INTEGER PRIMARY KEY, diagnosis_code VARCHAR(40) NOT NULL)');
+        DB::table('diagnoses')->insert(['diagnosis_code' => $used->code]);
+        $this->deleteJson(self::URL.'/'.$used->id)->assertStatus(422)->assertJsonValidationErrors('diagnosis');
+        $this->deleteJson(self::URL.'/'.$free->id)->assertRedirect();
+
+        DB::unprepared('DROP TABLE diagnoses');
+        DB::unprepared('CREATE TABLE diagnoses (id INTEGER PRIMARY KEY, something_else TEXT)');
+        $this->deleteJson(self::URL.'/'.$odd->id)->assertStatus(422);
+        $this->assertNull($odd->fresh()->deleted_at);
+    }
+
+    public function test_protected_seeded_codes_cannot_be_archived(): void
+    {
+        $this->seed(DiagnosisCodeSeeder::class);
+        $this->actingAs($this->platform());
+        foreach (DiagnosisCode::PROTECTED_CODES as $code) {
+            $id = DiagnosisCode::where('code', $code)->value('id');
+            $this->deleteJson(self::URL.'/'.$id)->assertStatus(422)->assertJsonValidationErrors('diagnosis');
+        }
+        $this->assertSame(3, DiagnosisCode::count());
+    }
+
+    public function test_listing_searches_filters_sorts_pages_and_flags_review_and_protection(): void
+    {
+        $this->seed(DiagnosisCodeSeeder::class);
+        DiagnosisCode::factory()->create(['code' => 'ZEBRA_ONE', 'english_name' => '50% crown_x']);
+        $gone = DiagnosisCode::factory()->create(['code' => 'OLD_CODE', 'english_name' => 'Retired']);
+        DB::table('diagnosis_codes')->where('id', $gone->id)->update(['deleted_at' => now()->format('Y-m-d H:i:s')]);
+        config(['diagnosis-codes.reviewed_labels' => ['DENTAL_CARIES' => 'Dental caries', 'PULPITIS' => 'Wrong label']]);
+        DB::table('diagnosis_codes')->where('code', 'DENTAL_CARIES')->update(['is_active' => 1]);
+        $this->actingAs($this->platform([Permission::VIEW_DIAGNOSIS_CODES]));
+
+        $list = fn (string $query = '') => $this->getJson(self::URL.($query === '' ? '' : '?'.$query))->assertOk()->json();
+        $codes = fn (array $json) => array_column($json['data'], 'code');
+
+        $this->assertSame(['DENTAL_CARIES', 'GINGIVITIS', 'PULPITIS', 'ZEBRA_ONE'], $codes($list()));
+        $this->assertSame(['OLD_CODE'], $codes($list('status=archived')));
+        $this->assertSame(['DENTAL_CARIES'], $codes($list('status=active')));
+        $this->assertSame(['GINGIVITIS', 'PULPITIS', 'ZEBRA_ONE'], $codes($list('status=inactive')));
+        $this->assertSame(['GINGIVITIS', 'PULPITIS', 'ZEBRA_ONE'], $codes($list('status=pending_review')));
+        $this->assertSame(['ZEBRA_ONE'], $codes($list('q=50%25')));
+        $this->assertSame(['ZEBRA_ONE'], $codes($list('q=crown_x')));
+        $this->assertSame(['ZEBRA_ONE'], $codes($list('q=%25')));
+        $this->assertSame([], $codes($list('q=%25%25')));
+        $this->assertSame(['DENTAL_CARIES'], $codes($list('q=carie')));
+        $this->assertSame(['ZEBRA_ONE', 'PULPITIS', 'GINGIVITIS', 'DENTAL_CARIES'], $codes($list('sort=code&dir=desc')));
+        $this->assertSame(['ZEBRA_ONE', 'DENTAL_CARIES', 'GINGIVITIS', 'PULPITIS'], $codes($list('sort=english_name&dir=asc')));
+        $page = $list('per_page=10&page=1');
+        $this->assertSame(4, $page['total']);
+        $first = $page['data'][0];
+        $this->assertSame([true, true], [$first['reviewed'], $first['protected']]);
+        $this->assertSame([false, true], [$page['data'][1]['reviewed'], $page['data'][1]['protected']]);
+        $this->assertSame([false, false], [$page['data'][3]['reviewed'], $page['data'][3]['protected']]);
+        foreach (['per_page=7', 'status=gone', 'sort=id', 'dir=up', 'page=0'] as $bad) {
+            $this->getJson(self::URL.'?'.$bad)->assertStatus(422);
+        }
+    }
+
+    /** @return array{0: User, 1: ClinicBranch} */
+    private function branchUser(int $clinic, bool $granted = true): array
+    {
+        $this->ensureClinic($clinic);
+        $branch = ClinicBranch::query()->findOrFail(DB::table('clinic_branches')->insertGetId(['clinic_id' => $clinic, 'code' => 'B'.random_int(10, 99999), 'name' => 'Test branch', 'status' => 'draft']));
+        $user = User::factory()->create(['scope' => 'clinic']);
+        $member = DB::table('user_branch_memberships')->insertGetId(['clinic_id' => $clinic, 'branch_id' => $branch->id, 'user_id' => $user->id,
+            'starts_at' => now()->subDay()->utc()->format('Y-m-d H:i:s'), 'status' => 'active']);
+        $role = DB::table('roles')->insertGetId(['code' => 'fc_'.$member, 'name' => 'Finding reader', 'scope' => 'clinic', 'clinic_id' => $clinic, 'is_system' => false]);
+        if ($granted) {
+            DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => Permission::where('code', Permission::VIEW_BRANCH_DIAGNOSIS_CODES)->value('id')]);
+        }
+        DB::table('user_branch_roles')->insert(['membership_id' => $member, 'role_id' => $role, 'assigned_by' => User::factory()->create()->id]);
+
+        return [$user, $branch];
+    }
+
+    public function test_branch_list_shows_only_active_reviewed_codes_and_is_read_only(): void
+    {
+        $this->seed(DiagnosisCodeSeeder::class);
+        DB::table('diagnosis_codes')->whereIn('code', ['DENTAL_CARIES', 'PULPITIS'])->update(['is_active' => 1]);
+        config(['diagnosis-codes.reviewed_labels' => ['DENTAL_CARIES' => 'Dental caries', 'GINGIVITIS' => 'Gingivitis']]);
+        [$user, $branch] = $this->branchUser(41);
+        $url = "/clinics/41/branches/{$branch->id}/diagnosis-codes";
+
+        $this->getJson($url)->assertUnauthorized();
+        $this->actingAs($user);
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'DENTAL_CARIES')
+            ->assertJsonMissingPath('data.0.is_active')->assertJsonMissingPath('data.0.deleted_at')->assertHeader('Cache-Control', 'no-store, private');
+
+        // A label that changes after review leaves clinical use at once.
+        DB::table('diagnosis_codes')->where('code', 'DENTAL_CARIES')->update(['english_name' => 'Dental caries (edited)']);
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($url.'?q=zzz&sort=code&dir=desc&per_page=10')->assertOk();
+        $this->getJson($url.'?per_page=7')->assertStatus(422);
+
+        foreach (['postJson', 'putJson', 'patchJson', 'deleteJson'] as $verb) {
+            $this->{$verb}($url, [])->assertStatus(405);
+        }
+        $this->getJson("/clinics/42/branches/{$branch->id}/diagnosis-codes")->assertNotFound();
+
+        [$nobody, $other] = $this->branchUser(41, false);
+        $this->actingAs($nobody)->getJson("/clinics/41/branches/{$other->id}/diagnosis-codes")->assertForbidden();
+        $this->actingAs($nobody)->getJson($url)->assertForbidden();
+        $this->actingAs($this->platform())->getJson($url)->assertForbidden();
+    }
+
+    public function test_an_audit_failure_rolls_the_change_back(): void
+    {
+        $this->actingAs($this->platform());
+        $row = DiagnosisCode::factory()->create();
+        DB::unprepared("CREATE TRIGGER fail_finding_audit BEFORE INSERT ON audit_logs
+            WHEN NEW.action LIKE 'diagnosis_code.%' BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END");
+        $this->withoutExceptionHandling();
+
+        foreach ([
+            fn () => $this->postJson(self::URL, $this->draft('NEW_CODE')),
+            fn () => $this->deleteJson(self::URL.'/'.$row->id),
+        ] as $call) {
+            try {
+                $call();
+                $this->fail('Expected audit failure.');
+            } catch (\Throwable) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->assertSame(1, DiagnosisCode::withTrashed()->count());
+        $this->assertNull($row->fresh()->deleted_at);
+    }
+
+    public function test_browser_screen_passes_rows_filters_abilities_and_the_sidebar_flag(): void
+    {
+        $this->withoutVite();
+        $this->seed(DiagnosisCodeSeeder::class);
+        config(['diagnosis-codes.reviewed_labels' => ['DENTAL_CARIES' => 'Dental caries']]);
+        $this->actingAs(User::factory()->create())->get(self::URL)->assertForbidden()
+            ->assertInertia(fn ($page) => $page->component('errors/forbidden'));
+
+        $this->actingAs($this->platform([Permission::VIEW_DIAGNOSIS_CODES]))
+            ->get(self::URL.'?q=i&status=inactive&sort=code&dir=desc&per_page=10')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('diagnosis-codes/index')
+                ->where('base', self::URL)->where('filters.status', 'inactive')->where('filters.per_page', '10')
+                ->where('abilities', ['create' => false, 'update' => false, 'delete' => false, 'restore' => false])
+                ->where('codes.total', 3)->where('codes.data.0.code', 'PULPITIS')
+                ->where('codes.data.0.reviewed', false)->where('codes.data.0.protected', true)
+                ->where('codes.data.1.code', 'GINGIVITIS')->where('codes.data.1.reviewed', false)->where('codes.data.2.code', 'DENTAL_CARIES')->where('codes.data.2.reviewed', true)
+                ->where('can.viewDiagnosisCodes', true));
+
+        $this->actingAs($this->platform())->get(self::URL)
+            ->assertInertia(fn ($page) => $page->where('abilities', ['create' => true, 'update' => true, 'delete' => true, 'restore' => true]));
+    }
+
+    public function test_every_new_screen_and_server_message_has_dari_and_pashto_text(): void
+    {
+        $source = file_get_contents(resource_path('js/pages/diagnosis-codes/index.tsx'));
+        $source .= file_get_contents(app_path('Http/Requests/DiagnosisCodes/DiagnosisCodeRequest.php'))
+            .file_get_contents(app_path('Services/DiagnosisCodes/DiagnosisCodeCatalog.php'));
+        preg_match_all('/\bt\(\s*"((?:[^"\\\\]|\\\\.)*)"|__\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'/', $source, $found);
+        $keys = array_unique(array_filter([...$found[1], ...$found[2]]));
+        $this->assertGreaterThan(30, count($keys));
+        foreach (['fa-AF', 'ps-AF'] as $locale) {
+            $strings = json_decode(file_get_contents(base_path("lang/$locale.json")), true, 512, JSON_THROW_ON_ERROR);
+            foreach ($keys as $key) {
+                $this->assertNotEmpty($strings[stripcslashes($key)] ?? '', "$locale is missing: $key");
+            }
+        }
+    }
+
+    public function test_permissions_are_registered_with_the_right_sensitivity(): void
+    {
+        $definitions = collect(config('permissions.definitions'));
+        foreach ([Permission::VIEW_DIAGNOSIS_CODES, Permission::VIEW_BRANCH_DIAGNOSIS_CODES] as $code) {
+            $this->assertSame('low', $definitions->firstWhere('code', $code)['sensitivity']);
+        }
+        foreach ([Permission::CREATE_DIAGNOSIS_CODES, Permission::UPDATE_DIAGNOSIS_CODES, Permission::DELETE_DIAGNOSIS_CODES, Permission::RESTORE_DIAGNOSIS_CODES] as $code) {
+            $this->assertSame('high', $definitions->firstWhere('code', $code)['sensitivity']);
+        }
+        $this->assertTrue(str_starts_with(Permission::VIEW_BRANCH_DIAGNOSIS_CODES, 'clinic.'));
+        $this->assertTrue(str_starts_with(Permission::VIEW_DIAGNOSIS_CODES, 'platform.'));
+    }
+}

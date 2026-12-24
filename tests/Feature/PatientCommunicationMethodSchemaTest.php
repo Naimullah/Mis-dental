@@ -42,7 +42,7 @@ class PatientCommunicationMethodSchemaTest extends TestCase
             'verified_at', 'created_at', 'updated_at', 'deleted_at',
         ], Schema::getColumnListing(self::TABLE));
 
-        $migration = require database_path('migrations/2026_12_12_000000_create_patient_communication_methods_table.php');
+        $migration = require database_path('migrations/patients/2026_12_12_000000_create_patient_communication_methods_table.php');
         $migration->down();
         $this->assertFalse(Schema::hasTable(self::TABLE));
         $migration->up();

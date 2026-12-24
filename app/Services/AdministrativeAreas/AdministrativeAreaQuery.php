@@ -11,11 +11,11 @@ class AdministrativeAreaQuery
 {
     public const SORTS = ['canonical_name', 'area_code', 'level_code', 'is_active'];
 
-    public const STATUSES = ['all', 'active', 'inactive'];
+    public const STATUSES = ['all', 'active', 'inactive', 'archived'];
 
     public const PER_PAGE = [10, 25, 50, 100];
 
-    /** @return array{country: string, parent: int|null, q: string, level: string, status: string, sort: string, dir: string, per_page: int} */
+    /** @return array{country: string, parent: int|null, q: string, level: string, status: string, sort: string, dir: 'asc'|'desc', per_page: int} */
     public function filters(Request $request): array
     {
         $country = $request->query('country');
@@ -42,26 +42,32 @@ class AdministrativeAreaQuery
      * Without a search, lists the children of `parent` (top-level areas when null).
      * With a search, looks across the whole country (canonical name, code, translations).
      *
-     * @param  array{country: string, parent: int|null, q: string, level: string, status: string, sort: string, dir: string}  $filters
+     * @param  array{country: string, parent: int|null, q: string, level: string, status: string, sort: string, dir: 'asc'|'desc'}  $filters
      * @return Builder<AdministrativeArea>
      */
-    public function build(array $filters): Builder
+    public function build(array $filters, bool $searchTranslations = false): Builder
     {
         $query = AdministrativeArea::query()
             ->where('country_code', $filters['country'])
             ->withCount('children')
-            ->with('translations');
+            ->with(['translations', 'countryDefault']);
+
+        if ($filters['status'] === 'archived') {
+            $query->onlyTrashed();
+        }
 
         if ($filters['q'] !== '') {
             $term = '%'.addcslashes(mb_strtolower($filters['q']), '\\%_').'%';
 
-            $query->where(function (Builder $where) use ($term): void {
+            $query->where(function (Builder $where) use ($term, $searchTranslations): void {
                 $where->whereRaw("LOWER(canonical_name) LIKE ? ESCAPE '\\'", [$term])
-                    ->orWhereRaw("LOWER(area_code) LIKE ? ESCAPE '\\'", [$term])
-                    ->orWhereHas('translations', fn (Builder $translation) => $translation
+                    ->orWhereRaw("LOWER(area_code) LIKE ? ESCAPE '\\'", [$term]);
+                if ($searchTranslations) {
+                    $where->orWhereHas('translations', fn (Builder $translation) => $translation
                         ->whereRaw("LOWER(display_name) LIKE ? ESCAPE '\\'", [$term]));
+                }
             });
-        } else {
+        } elseif ($filters['status'] !== 'archived') {
             $query->where('parent_id', $filters['parent']);
         }
 
@@ -69,7 +75,7 @@ class AdministrativeAreaQuery
             $query->where('level_code', $filters['level']);
         }
 
-        if ($filters['status'] !== 'all') {
+        if (in_array($filters['status'], ['active', 'inactive'], true)) {
             $query->where('is_active', $filters['status'] === 'active');
         }
 
@@ -86,7 +92,7 @@ class AdministrativeAreaQuery
         $path = [];
 
         while ($areaId !== null && count($path) <= AdministrativeArea::MAX_DEPTH) {
-            $area = AdministrativeArea::query()->with('translations')->where('country_code', $country)->find($areaId);
+            $area = AdministrativeArea::query()->with(['translations', 'countryDefault'])->where('country_code', $country)->find($areaId);
             if ($area === null) {
                 return [];
             }

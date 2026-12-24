@@ -50,6 +50,7 @@ final class AdministratorBaseline
             Permission::VIEW_CLINIC_BRANCHES_SCOPED,
             Permission::VIEW_CLINIC_MEMBERSHIPS_SCOPED,
             Permission::MANAGE_CLINIC_MEMBERSHIPS_SCOPED,
+            Permission::MANAGE_CLINIC_MEMBERSHIP_ROLES_SCOPED,
             Permission::VIEW_CLINIC_SETTINGS_SCOPED,
             Permission::UPDATE_CLINIC_SETTINGS_SCOPED,
             Permission::VIEW_BRANCH_GENDERS,

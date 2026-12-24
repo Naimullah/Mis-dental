@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import dari from '../../lang/fa-AF.json';
 import pashto from '../../lang/ps-AF.json';
 import { translate } from '@/lib/i18n';
-import TaxRegistrationsIndex from '@/pages/platform/tenants/legal-entity-tax-registrations/index';
+import TaxRegistrationsIndex from '@/pages/clinic/legal-entity-tax-registrations/index';
 
 const page = vi.hoisted(() => ({
     props: { translations: {}, direction: 'ltr' },
@@ -43,7 +43,7 @@ describe('legal entity tax registrations', () => {
             };
             const html = renderToStaticMarkup(
                 <TaxRegistrationsIndex
-                    clinics={[clinic]}
+                    clinic={clinic}
                     eligibleEntities={[entity]}
                     registrations={{
                         data: [
@@ -61,13 +61,16 @@ describe('legal entity tax registrations', () => {
                     }}
                     filters={{
                         q: '',
-                        clinic: '',
                         status: '',
                         sort: 'valid_from',
                         dir: 'desc',
                         per_page: 25,
                     }}
-                    canManage={canManage}
+                    abilities={{
+                        view: true,
+                        create: canManage,
+                        update: canManage,
+                    }}
                 />,
             );
             expect(html).toContain(`dir="${direction}"`);

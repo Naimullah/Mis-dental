@@ -70,11 +70,13 @@ class ClinicBranch extends Model
             ->using(BranchSupportedLocale::class)->withPivot('clinic_id', 'is_enabled', 'is_default');
     }
 
+    /** @return HasOne<BranchSetting, $this> */
     public function settings(): HasOne
     {
         return $this->hasOne(BranchSetting::class, 'branch_id');
     }
 
+    /** @return BelongsTo<Locale, $this> */
     public function locale(): BelongsTo
     {
         return $this->belongsTo(Locale::class, 'default_locale_code', 'code');
@@ -85,6 +87,7 @@ class ClinicBranch extends Model
         return $this->belongsTo(ClinicLegalEntity::class);
     }
 
+    /** @return HasMany<BranchContact, $this> */
     public function contacts(): HasMany
     {
         return $this->hasMany(BranchContact::class, 'branch_id');
@@ -105,6 +108,7 @@ class ClinicBranch extends Model
         return $this->hasMany(BranchTranslation::class, 'branch_id');
     }
 
+    /** @return HasMany<BranchClosure, $this> */
     public function closures(): HasMany
     {
         return $this->hasMany(BranchClosure::class, 'branch_id');

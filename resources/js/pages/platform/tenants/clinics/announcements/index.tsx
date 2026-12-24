@@ -107,7 +107,7 @@ export default function Announcements({
         iso ? new Date(iso).toLocaleString(locale) : '—';
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Announcements')} />
             <Link
                 className="underline underline-offset-2"
@@ -321,7 +321,7 @@ export default function Announcements({
                 </label>
             )}
             <InputError message={errors.status ?? errors.expires_at} />
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="border-b">

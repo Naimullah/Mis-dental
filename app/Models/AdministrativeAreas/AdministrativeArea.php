@@ -3,12 +3,18 @@
 namespace App\Models\AdministrativeAreas;
 
 use App\Models\Countries\Country;
+use App\Models\Countries\CountryLocale;
+use App\Models\Scopes\HidesRemoved;
+use Database\Factories\AdministrativeAreas\AdministrativeAreaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -16,7 +22,17 @@ use LogicException;
 #[Fillable(['parent_id', 'level_code', 'area_code', 'canonical_name', 'is_active'])]
 class AdministrativeArea extends Model
 {
+    /** @use HasFactory<AdministrativeAreaFactory> */
+    use HasFactory, SoftDeletes;
+
     public const MAX_DEPTH = 6;
+
+    public const PROTECTED_AF_CODES = ['BDS', 'BDG', 'BGL', 'BAL', 'BAM', 'DAY', 'FRA', 'FYB', 'GHA', 'GHO', 'HEL', 'HER', 'JOW', 'KAB', 'KAN', 'KAP', 'KHO', 'KNR', 'KDZ', 'LAG', 'LOG', 'NAN', 'NIM', 'NUR', 'PIA', 'PKA', 'PAN', 'PAR', 'SAM', 'SAR', 'TAK', 'URU', 'WAR', 'ZAB'];
+
+    public function protectedCode(): bool
+    {
+        return $this->country_code === 'AF' && in_array(strtoupper((string) $this->area_code), self::PROTECTED_AF_CODES, true);
+    }
 
     public $timestamps = false;
 
@@ -60,7 +76,21 @@ class AdministrativeArea extends Model
     /** @return HasMany<AdministrativeAreaTranslation, $this> */
     public function translations(): HasMany
     {
-        return $this->hasMany(AdministrativeAreaTranslation::class, 'area_id');
+        return $this->hasMany(AdministrativeAreaTranslation::class, 'area_id')
+            ->whereHas('locale', fn (Builder $q) => $q->where('is_active', true));
+    }
+
+    /** @return HasMany<AdministrativeAreaTranslation, $this> */
+    public function removedTranslations(): HasMany
+    {
+        return $this->translations()->withoutGlobalScope(HidesRemoved::class)->whereNotNull('deleted_at');
+    }
+
+    /** @return HasOne<CountryLocale, $this> */
+    public function countryDefault(): HasOne
+    {
+        return $this->hasOne(CountryLocale::class, 'country_code', 'country_code')
+            ->where('is_default', true)->whereHas('locale', fn (Builder $q) => $q->where('is_active', true));
     }
 
     /** @param Builder<AdministrativeArea> $query */
@@ -69,10 +99,7 @@ class AdministrativeArea extends Model
         $query->where('is_active', true);
     }
 
-    /**
-     * P01.06 fallback: exact locale (fa-AF) → base language (fa) → canonical name.
-     * Uses loaded translations when available.
-     */
+    /** Requested locale and base, country default, application fallback, canonical name. */
     public function displayName(?string $locale = null): string
     {
         $locale ??= app()->getLocale();
@@ -80,8 +107,9 @@ class AdministrativeArea extends Model
             ? $this->translations->pluck('display_name', 'locale_code')
             : $this->translations()->pluck('display_name', 'locale_code');
 
-        foreach (self::nameChain($locale) as $code) {
-            if (isset($names[$code]) && $names[$code] !== '') {
+        $codes = [...self::nameChain($locale), $this->countryDefault?->locale_code, config('app.fallback_locale')];
+        foreach ($codes as $code) {
+            if (is_string($code) && isset($names[$code]) && $names[$code] !== '') {
                 return $names[$code];
             }
         }

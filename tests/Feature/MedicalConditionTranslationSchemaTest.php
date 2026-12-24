@@ -37,7 +37,7 @@ class MedicalConditionTranslationSchemaTest extends TestCase
 
     public function test_empty_replay_columns_composite_key_and_populated_rollback_guard(): void
     {
-        $migration = require database_path('migrations/2026_12_16_000100_create_medical_condition_translations_table.php');
+        $migration = require database_path('migrations/medical-conditions/2026_12_16_000100_create_medical_condition_translations_table.php');
         $migration->down();
         $this->assertFalse(Schema::hasTable('medical_condition_translations'));
         $migration->up();

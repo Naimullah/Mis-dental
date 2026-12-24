@@ -3,15 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\Branches\BranchAddress;
+use App\Models\Permissions\Permission;
 use App\Models\Users\User;
-use App\Services\Clinics\ClinicService;
 use App\Services\Clinics\BranchAddressService;
-use Illuminate\Validation\ValidationException;
+use App\Services\Clinics\ClinicService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use LogicException;
 use Tests\TestCase;
 
@@ -25,14 +27,19 @@ class BranchAddressTest extends TestCase
     use RefreshDatabase;
 
     private int $clinicId;
+
     private User $owner;
+
     private int $otherClinicId;
 
     private int $branchId;
+
     private int $secondBranchId;
+
     private int $otherBranchId;
 
     private int $afAreaId;
+
     private int $pkAreaId;
 
     protected function setUp(): void
@@ -140,64 +147,151 @@ class BranchAddressTest extends TestCase
     {
         $path = "/platform/tenants/clinics/{$this->clinicId}/branches/{$this->branchId}/addresses";
         $otherPath = "/platform/tenants/clinics/{$this->clinicId}/branches/{$this->secondBranchId}/addresses";
-        $input = ['address_type' => 'operating', 'city_or_locality' => 'Kabul', 'street_address' => 'Garden Street'];
+        $input = ['address_type' => 'operating', 'administrative_area_id' => $this->afAreaId, 'city_or_locality' => 'Kabul', 'street_address' => 'Garden Street'];
         $this->get($path)->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create())->get($path)->assertForbidden();
+        $clinicUser = User::factory()->create();
+        DB::table('users')->where('id', $clinicUser->id)->update(['scope' => 'clinic']);
+        $clinicUser->refresh();
+        $clinicPath = "/clinic/{$this->clinicId}/branches/{$this->branchId}/addresses";
+        $this->actingAs($clinicUser)->get($clinicPath)->assertForbidden();
+        $this->post($clinicPath, $input)->assertForbidden();
         $this->actingAs($this->owner)->from($path);
         $this->postJson($path, [...$input, 'unknown' => true])->assertUnprocessable()->assertJsonValidationErrors('unknown');
+        $this->postJson($path, ['address_type' => 'operating', 'city_or_locality' => 'Kabul', 'street_address' => 'Garden Street'])
+            ->assertUnprocessable()->assertJsonValidationErrors('administrative_area_id');
+        $this->postJson($path, ['address_type' => 'operating', 'administrative_area_id' => $this->afAreaId, 'city_or_locality' => 'Kabul'])
+            ->assertUnprocessable()->assertJsonValidationErrors('street_address');
         $this->postJson($path, [...$input, 'latitude' => '34.5'])->assertUnprocessable()->assertJsonValidationErrors('longitude');
-        $this->post($path, [...$input, 'administrative_area_id' => $this->afAreaId, 'is_primary' => true])->assertRedirect($path)->assertSessionHasNoErrors();
+        $this->post($path, [...$input, 'is_primary' => true])->assertRedirect($path)->assertSessionHasNoErrors();
         $id = BranchAddress::sole()->id;
         $this->post($otherPath, $input)->assertSessionHasNoErrors();
         $this->putJson($otherPath.'/'.$id, $input)->assertNotFound();
         $this->get("/platform/tenants/clinics/{$this->otherClinicId}/branches/{$this->branchId}/addresses")->assertNotFound();
-        $this->delete($path.'/'.$id)->assertStatus(405);
+        $this->delete($path.'/'.$id)->assertRedirect($path);
+        $this->assertSoftDeleted('branch_addresses', ['id' => $id]);
+        $this->get($path.'?state=deleted')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('addresses.total', 1)->where('addresses.data.0.deleted_at', fn ($value) => $value !== null));
+        $this->post($path.'/'.$id.'/restore')->assertRedirect($path);
+        $this->assertDatabaseHas('branch_addresses', ['id' => $id, 'deleted_at' => null]);
 
         for ($row = 1; $row <= 11; $row++) {
             DB::table('branch_addresses')->insert($this->row(['city_or_locality' => sprintf('Place %02d', $row), 'is_primary' => false]));
         }
         $this->get($path.'?q=Garden&primary=yes&type=operating&area='.$this->afAreaId)
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('platform/tenants/clinics/branches/addresses/index')
                 ->has('addresses.data', 1)->where('addresses.data.0.id', $id)
                 ->where('branchAddressesUrl', $path));
         $this->get($path.'?q=Place&primary=no&sort=city_or_locality&dir=desc&per_page=10&page=2')
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('addresses.total', 11)->has('addresses.data', 1)
                 ->where('addresses.data.0.city_or_locality', 'Place 01')
                 ->where('addresses.prev_page_url', fn ($url) => str_contains($url, 'primary=no')));
     }
 
-    public function test_country_guard_migration_rolls_back_without_rewriting_addresses(): void
+    public function test_clinic_branch_permission_grants_only_the_assigned_branch(): void
     {
-        $migration = require database_path('migrations/2026_11_29_100300_require_inherited_branch_address_country.php');
-        $address = DB::table('branch_addresses')->insertGetId($this->row(['administrative_area_id' => null]));
-        $branch = DB::table('clinic_branches')->where('id', $this->branchId);
-        $migration->down();
-        $branch->update(['country_iso2' => 'PK']);
-        $branch->update(['country_iso2' => 'AF']);
-        $migration->up();
+        $clinicUser = User::factory()->create();
+        DB::table('users')->where('id', $clinicUser->id)->update(['scope' => 'clinic']);
+        $clinicUser->refresh();
+        $roleId = DB::table('roles')->insertGetId([
+            'clinic_id' => $this->clinicId,
+            'code' => 'branch_address_manager',
+            'name' => 'Branch address manager',
+            'scope' => 'clinic',
+            'is_system' => false,
+        ]);
+        $viewId = DB::table('permissions')->insertGetId([
+            'code' => Permission::VIEW_BRANCH_ADDRESSES_SCOPED,
+            'description' => 'View branch addresses in permitted branches.',
+            'sensitivity' => 'high',
+        ]);
+        $manageId = DB::table('permissions')->insertGetId([
+            'code' => Permission::MANAGE_BRANCH_ADDRESSES_SCOPED,
+            'description' => 'Manage branch addresses in permitted branches.',
+            'sensitivity' => 'high',
+        ]);
+        DB::table('role_permissions')->insert([
+            ['role_id' => $roleId, 'permission_id' => $viewId],
+            ['role_id' => $roleId, 'permission_id' => $manageId],
+        ]);
+        $membershipId = DB::table('user_branch_memberships')->insertGetId([
+            'clinic_id' => $this->clinicId,
+            'branch_id' => $this->branchId,
+            'user_id' => $clinicUser->id,
+            'starts_at' => now()->subMinute(),
+            'ends_at' => null,
+            'status' => 'active',
+            'is_primary' => false,
+            'created_at' => now(),
+        ]);
+        DB::table('user_branch_roles')->insert([
+            'membership_id' => $membershipId,
+            'role_id' => $roleId,
+            'assigned_by' => $this->owner->id,
+            'assigned_at' => now(),
+        ]);
 
-        foreach ([
-            fn () => $branch->update(['country_iso2' => 'PK']),
-            fn () => DB::table('branch_addresses')->insert($this->row([
-                'branch_id' => $this->makeBranch($this->clinicId, 'NO-COUNTRY', null),
-                'administrative_area_id' => null,
-            ])),
-        ] as $write) {
-            try {
-                DB::transaction($write);
-                $this->fail('Expected the inherited-country guard to reject the write.');
-            } catch (QueryException) {
-                $this->assertDatabaseHas('branch_addresses', ['id' => $address, 'branch_id' => $this->branchId]);
-            }
+        $path = "/clinic/{$this->clinicId}/branches/{$this->branchId}/addresses";
+        $input = ['address_type' => 'operating', 'administrative_area_id' => $this->afAreaId,
+            'city_or_locality' => 'Kabul', 'street_address' => 'Garden Street'];
+        $this->actingAs($clinicUser)->get($path)->assertOk();
+        $this->post($path, $input)->assertRedirect($path)->assertSessionHasNoErrors();
+        $address = BranchAddress::query()->sole();
+        $this->put($path.'/'.$address->id, [...$input, 'street_address' => 'Market Street'])
+            ->assertRedirect($path)->assertSessionHasNoErrors();
+        $this->assertSame('Market Street', $address->fresh()->street_address);
+
+        $otherBranchPath = "/clinic/{$this->clinicId}/branches/{$this->secondBranchId}/addresses";
+        $this->get($otherBranchPath)->assertForbidden();
+        $this->put($otherBranchPath.'/'.$address->id, $input)->assertNotFound();
+    }
+
+    public function test_factory_uses_the_supplied_tenant_branch_and_area(): void
+    {
+        $address = BranchAddress::factory()
+            ->forBranch($this->clinicId, $this->branchId)
+            ->inAdministrativeArea($this->afAreaId)
+            ->create();
+
+        $this->assertSame($this->clinicId, $address->clinic_id);
+        $this->assertSame($this->branchId, $address->branch_id);
+        $this->assertSame($this->afAreaId, $address->administrative_area_id);
+    }
+
+    public function test_restore_rejects_a_conflicting_primary_address(): void
+    {
+        $service = app(BranchAddressService::class);
+        $input = ['address_type' => 'operating', 'administrative_area_id' => $this->afAreaId,
+            'city_or_locality' => 'Kabul', 'street_address' => 'First Street', 'is_primary' => true];
+        $removed = $service->create($this->owner, $this->clinicId, $this->branchId, $input);
+        $service->delete($this->owner, $this->clinicId, $this->branchId, $removed->id);
+        $current = $service->create($this->owner, $this->clinicId, $this->branchId, [...$input, 'street_address' => 'Second Street']);
+
+        try {
+            $service->restore($this->owner, $this->clinicId, $this->branchId, $removed->id);
+            $this->fail('Expected restore to reject a conflicting primary address.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_primary', $exception->errors());
         }
+
+        $this->assertSoftDeleted('branch_addresses', ['id' => $removed->id]);
+        $this->assertTrue($current->fresh()->is_primary);
+    }
+
+    public function test_country_guard_rejects_parent_country_changes_without_rewriting_addresses(): void
+    {
+        $address = DB::table('branch_addresses')->insertGetId($this->row());
+        $branch = DB::table('clinic_branches')->where('id', $this->branchId);
+        $this->assertRejected(fn () => $branch->update(['country_iso2' => 'PK']), 'changing branch country with an address');
+        $this->assertDatabaseHas('branch_addresses', ['id' => $address, 'branch_id' => $this->branchId, 'administrative_area_id' => $this->afAreaId]);
     }
 
     public function test_service_replaces_details_and_keeps_primary_and_audit_writes_atomic(): void
     {
         $service = app(BranchAddressService::class);
-        $input = ['address_type' => 'operating', 'city_or_locality' => '  Kabul  ', 'street_address' => 'Private address text', 'is_primary' => true];
+        $input = ['address_type' => 'operating', 'administrative_area_id' => $this->afAreaId, 'city_or_locality' => '  Kabul  ', 'street_address' => 'Private address text', 'is_primary' => true];
         $first = $service->create($this->owner, $this->clinicId, $this->branchId, [...$input, 'postal_code' => '123']);
         $second = $service->create($this->owner, $this->clinicId, $this->branchId, [...$input, 'administrative_area_id' => $this->afAreaId]);
         $other = $service->create($this->owner, $this->clinicId, $this->secondBranchId, $input);
@@ -205,9 +299,9 @@ class BranchAddressTest extends TestCase
         $this->assertFalse($first->fresh()->is_primary);
         $this->assertTrue($second->is_primary);
         $this->assertTrue($other->is_primary);
-        $service->update($this->owner, $this->clinicId, $this->branchId, $second->id, $input);
-        $service->update($this->owner, $this->clinicId, $this->branchId, $second->id, $input);
-        $this->assertNull($second->fresh()->administrative_area_id);
+        $service->update($this->owner, $this->clinicId, $this->branchId, $second->id, [...$input, 'street_address' => 'Changed Street']);
+        $service->update($this->owner, $this->clinicId, $this->branchId, $second->id, [...$input, 'street_address' => 'Changed Street']);
+        $this->assertSame($this->afAreaId, $second->fresh()->administrative_area_id);
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'branch.address_updated')->where('entity_id', (string) $second->id)->count());
         $this->assertDatabaseHas('audit_logs', ['action' => 'branch.address_created', 'actor_id' => $this->owner->id,
             'clinic_id' => $this->clinicId, 'entity_id' => (string) $second->id]);
@@ -227,7 +321,7 @@ class BranchAddressTest extends TestCase
     public function test_service_rejects_invalid_state_and_scopes_identity(): void
     {
         $service = app(BranchAddressService::class);
-        $data = ['address_type' => 'delivery', 'city_or_locality' => 'Kabul', 'landmark' => 'Green Gate'];
+        $data = ['address_type' => 'delivery', 'administrative_area_id' => $this->afAreaId, 'city_or_locality' => 'Kabul', 'street_address' => 'Green Gate Road', 'landmark' => 'Green Gate'];
         $address = $service->create($this->owner, $this->clinicId, $this->branchId, $data);
         foreach ([
             fn () => $service->create($this->owner, $this->otherClinicId, $this->branchId, $data),
@@ -255,9 +349,10 @@ class BranchAddressTest extends TestCase
             }
         }
         DB::table('administrative_areas')->where('id', $this->afAreaId)->update(['is_active' => false]);
+        $activeAreaId = $this->makeArea('AF', 'Kandahar');
         foreach ([
             [fn () => $service->create($this->owner, $this->clinicId, $this->branchId, [...$data, 'administrative_area_id' => $this->afAreaId]), 'administrative_area_id'],
-            [fn () => $service->create($this->owner, $this->clinicId, $this->makeBranch($this->clinicId, 'NO-COUNTRY', null), $data), 'branch_id'],
+            [fn () => $service->create($this->owner, $this->clinicId, $this->makeBranch($this->clinicId, 'NO-COUNTRY', null), [...$data, 'administrative_area_id' => $activeAreaId]), 'branch_id'],
         ] as [$write, $field]) {
             try {
                 $write();
@@ -266,6 +361,7 @@ class BranchAddressTest extends TestCase
                 $this->assertArrayHasKey($field, $exception->errors());
             }
         }
+        DB::table('administrative_areas')->where('id', $this->afAreaId)->update(['is_active' => true]);
         DB::table('clinic_branches')->where('id', $this->branchId)->update(['status' => 'closed']);
         DB::table('clinics')->where('id', $this->otherClinicId)->update(['status' => 'closed']);
         foreach ([[$this->clinicId, $this->branchId], [$this->otherClinicId, $this->otherBranchId]] as [$clinic, $branch]) {
@@ -273,7 +369,7 @@ class BranchAddressTest extends TestCase
                 $service->create($this->owner, $clinic, $branch, $data);
                 $this->fail('Expected a closed record to reject the write.');
             } catch (ValidationException $exception) {
-                $this->assertArrayHasKey('status', $exception->errors());
+                $this->assertArrayHasKey('status', $exception->errors(), json_encode($exception->errors()));
             }
         }
         $this->assertDatabaseCount('branch_addresses', 1);
@@ -353,7 +449,7 @@ class BranchAddressTest extends TestCase
         );
     }
 
-    public function test_schema_has_exactly_17_columns(): void
+    public function test_schema_has_17_proposed_columns_and_soft_delete_marker(): void
     {
         $this->assertSame([
             'id',
@@ -373,6 +469,7 @@ class BranchAddressTest extends TestCase
             'is_primary',
             'created_at',
             'updated_at',
+            'deleted_at',
         ], Schema::getColumnListing('branch_addresses'));
 
         if (DB::getDriverName() === 'sqlite') {
@@ -381,6 +478,10 @@ class BranchAddressTest extends TestCase
         $foreignKey = collect(Schema::getForeignKeys('branch_addresses'))->firstWhere('foreign_table', 'clinic_branches');
         $this->assertSame(['clinic_id', 'branch_id'], $foreignKey['columns']);
         $this->assertSame(['clinic_id', 'id'], $foreignKey['foreign_columns']);
+
+        $tenantAreaIndex = collect(Schema::getIndexes('branch_addresses'))
+            ->firstWhere('name', 'branch_addresses_clinic_branch_area_idx');
+        $this->assertSame(['clinic_id', 'branch_id', 'administrative_area_id'], $tenantAreaIndex['columns']);
 
         $this->assertContains(
             'branch_addresses_primary_unique',
@@ -627,8 +728,7 @@ class BranchAddressTest extends TestCase
     public function test_all_approved_address_types_are_accepted(): void
     {
         foreach (
-            ['operating', 'entrance', 'delivery']
-            as $type
+            ['operating', 'entrance', 'delivery'] as $type
         ) {
             DB::table('branch_addresses')->insert(
                 $this->row([
