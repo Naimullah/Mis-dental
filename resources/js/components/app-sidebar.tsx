@@ -344,6 +344,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.suppliers
+                  ? [
+                        {
+                            title: t("Suppliers"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/suppliers`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.stockLocations
                   ? [
                         {

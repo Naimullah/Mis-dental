@@ -164,6 +164,12 @@ class Permission extends Model
 
     public const UPDATE_INVENTORY_ITEM_UNITS = 'clinic.inventory_item_units.update';
 
+    public const VIEW_SUPPLIERS = 'clinic.suppliers.view';
+
+    public const CREATE_SUPPLIERS = 'clinic.suppliers.create';
+
+    public const UPDATE_SUPPLIERS = 'clinic.suppliers.update';
+
     /** Table 125 stock locations, branch scoped. */
     public const VIEW_STOCK_LOCATIONS = 'clinic.stock_locations.view';
 
