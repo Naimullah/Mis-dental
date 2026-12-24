@@ -66,6 +66,10 @@ class MeasurementUnits
             if ($archived && $this->inUse($code)) {
                 throw ValidationException::withMessages(['archived' => __('Items use this unit, so it cannot be archived.')]);
             }
+            // Table 124: a unit an item is also counted in stays available. Archived rows count.
+            if ($archived && DB::table('inventory_item_units')->where('unit_code', $code)->exists()) {
+                throw ValidationException::withMessages(['archived' => __('Items use this unit, so it cannot be archived.')]);
+            }
             if (! ($archived ? $unit->delete() : $unit->restore())) {
                 throw new RuntimeException('The measurement unit write was cancelled.');
             }

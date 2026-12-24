@@ -334,6 +334,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.inventoryItemUnits
+                  ? [
+                        {
+                            title: t("Item units"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/inventory-item-units`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.stockLocations
                   ? [
                         {

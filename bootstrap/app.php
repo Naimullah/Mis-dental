@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/expense-categories.php',
             __DIR__.'/../routes/inventory-categories.php',
             __DIR__.'/../routes/inventory-items.php',
+            __DIR__.'/../routes/inventory-item-units.php',
             __DIR__.'/../routes/stock-locations.php',
             __DIR__.'/../routes/accounting-periods.php',
             __DIR__.'/../routes/document-templates.php',
@@ -132,7 +133,7 @@ return Application::configure(basePath: dirname(__DIR__))
         );
         // The permissions, user account and clinic screens show a translated access-denied page; the status stays 403.
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
-            if ($response->getStatusCode() === 403 && $request->routeIs('clinic.inventory-categories.*', 'clinic.inventory-items.*', 'clinic.stock-locations.*', 'clinic.accounting-periods.*', 'clinic.salary-structures.*', 'clinic.tax-registrations.*', 'clinic.expense-categories.*', 'clinic.document-templates.*', 'platform.tenants.clinics.employees.documents.*', 'platform.master-data.administrative-areas.*', 'clinic.examinations.*', 'clinic.dental_findings.*', 'clinic.diagnoses.*', 'clinic.treatment_plans.*', 'clinic.treatment_plan_items.*', 'clinic.treatment_sessions.*', 'clinic.session_procedures.*', 'clinic.procedure_teeth.*', 'clinic.financial_accounts.*', 'clinic.patient_payments.*', 'clinic.payment_allocations.*', 'clinic.invoices.*', 'platform.master-data.country-languages.*', 'platform.master-data.identity-document-types.*', 'platform.master-data.public-holidays.*', 'platform.master-data.specialties.*', 'platform.master-data.measurement-units.*', 'clinic.invoice_items.*', 'clinic.invoice_item_teeth.*', 'platform.payment_methods.*', 'clinic.payment_methods.*')
+            if ($response->getStatusCode() === 403 && $request->routeIs('clinic.inventory-categories.*', 'clinic.inventory-items.*', 'clinic.inventory-item-units.*', 'clinic.stock-locations.*', 'clinic.accounting-periods.*', 'clinic.salary-structures.*', 'clinic.tax-registrations.*', 'clinic.expense-categories.*', 'clinic.document-templates.*', 'platform.tenants.clinics.employees.documents.*', 'platform.master-data.administrative-areas.*', 'clinic.examinations.*', 'clinic.dental_findings.*', 'clinic.diagnoses.*', 'clinic.treatment_plans.*', 'clinic.treatment_plan_items.*', 'clinic.treatment_sessions.*', 'clinic.session_procedures.*', 'clinic.procedure_teeth.*', 'clinic.financial_accounts.*', 'clinic.patient_payments.*', 'clinic.payment_allocations.*', 'clinic.invoices.*', 'platform.master-data.country-languages.*', 'platform.master-data.identity-document-types.*', 'platform.master-data.public-holidays.*', 'platform.master-data.specialties.*', 'platform.master-data.measurement-units.*', 'clinic.invoice_items.*', 'clinic.invoice_item_teeth.*', 'platform.payment_methods.*', 'clinic.payment_methods.*')
                 && $request->user() && ($request->inertia() || ! $request->expectsJson())) {
                 return Inertia::render('errors/forbidden')->toResponse($request)->setStatusCode(403);
             }

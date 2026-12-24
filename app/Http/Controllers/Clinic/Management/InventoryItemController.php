@@ -7,6 +7,7 @@ use App\Http\Requests\InventoryItemRequest;
 use App\Models\Clinics\Clinic;
 use App\Models\Inventory\InventoryItem;
 use App\Policies\InventoryItemPolicy;
+use App\Policies\InventoryItemUnitPolicy;
 use App\Services\Inventory\InventoryItems;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
@@ -72,6 +73,7 @@ class InventoryItemController extends Controller
             'clinic' => $clinic->only(['id', 'name']),
             'filters' => $filters,
             'abilities' => $this->policy->abilities($request->user(), $clinic),
+            'viewUnits' => app(InventoryItemUnitPolicy::class)->allows($request->user(), $clinic, 'view'),
             'items' => $query->orderBy($column, $filters['dir'])->orderBy('inventory_items.id')->paginate(25)->withQueryString()
                 ->through(fn (InventoryItem $item): array => [
                     ...$item->only(['id', 'sku', 'name', 'category_id', 'base_unit_code', 'lot_tracking', 'expiry_tracking', 'is_active']),

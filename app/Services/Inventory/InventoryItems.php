@@ -5,6 +5,7 @@ namespace App\Services\Inventory;
 use App\Models\Clinics\Clinic;
 use App\Models\Finance\InventoryCategory;
 use App\Models\Inventory\InventoryItem;
+use App\Models\Inventory\InventoryItemUnit;
 use App\Models\Inventory\MeasurementUnit;
 use App\Models\Users\User;
 use App\Policies\InventoryItemPolicy;
@@ -59,6 +60,11 @@ class InventoryItems
         DB::transaction(function () use ($actor, $clinic, $id, $data): void {
             $item = $this->scoped($clinic)->lockForUpdate()->findOrFail($id);
             $item->fill(array_intersect_key($data, array_flip(InventoryItem::EDITABLE)));
+            // Table 124: unit quantities are counted in the base unit, so it is settled once a row exists.
+            if ($item->isDirty('base_unit_code') && InventoryItemUnit::withTrashed()
+                ->where('clinic_id', $clinic->id)->where('item_id', $item->id)->exists()) {
+                throw ValidationException::withMessages(['base_unit_code' => __('An item with units must keep its base unit.')]);
+            }
             $changes = [];
             foreach (InventoryItem::EDITABLE as $field) {
                 if ($item->isDirty($field)) {

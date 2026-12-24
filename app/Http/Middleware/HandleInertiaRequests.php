@@ -12,6 +12,7 @@ use App\Policies\DocumentTemplatePolicy;
 use App\Policies\ExpenseCategoryPolicy;
 use App\Policies\InventoryCategoryPolicy;
 use App\Policies\InventoryItemPolicy;
+use App\Policies\InventoryItemUnitPolicy;
 use App\Policies\AccountingPeriodPolicy;
 use App\Policies\LegalEntityTaxRegistrationPolicy;
 use App\Services\Access\BranchMembershipAccess;
@@ -187,6 +188,7 @@ class HandleInertiaRequests extends Middleware
                     'expenseCategories' => app(ExpenseCategoryPolicy::class)->allows($user, $clinic, 'view'),
                     'inventoryCategories' => app(InventoryCategoryPolicy::class)->allows($user, $clinic, 'view'),
                     'inventoryItems' => app(InventoryItemPolicy::class)->allows($user, $clinic, 'view'),
+                    'inventoryItemUnits' => app(InventoryItemUnitPolicy::class)->allows($user, $clinic, 'view'),
                     'stockLocations' => in_array(Permission::VIEW_STOCK_LOCATIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
                     'accountingPeriods' => app(AccountingPeriodPolicy::class)->allows($user, $clinic, 'view'),
                     'documentTemplates' => app(DocumentTemplatePolicy::class)->allows($user, $clinic, 'view'),

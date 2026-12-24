@@ -280,4 +280,17 @@ describe("inventory items page", () => {
         expect(dialog().textContent).toContain("already has an item");
         expect(buttons("Saving…")[0].disabled).toBe(true);
     });
+
+    it("links each item to its units for a reader who may see them", () => {
+        const div = mount({
+            viewUnits: true,
+            abilities: { view: true, create: false, update: false },
+        });
+        expect(
+            div.querySelector(
+                `a[href="/clinic/50/inventory-item-units?item=1"]`,
+            )?.textContent,
+        ).toBe("Units");
+        expect(buttons("Edit")).toHaveLength(0);
+    });
 });

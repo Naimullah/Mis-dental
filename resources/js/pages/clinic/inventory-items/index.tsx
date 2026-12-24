@@ -49,6 +49,8 @@ type Props = {
     categories: Category[];
     units: Unit[];
     abilities: { view: boolean; create: boolean; update: boolean };
+    /** Whether the reader may open the item's units (table 124). */
+    viewUnits?: boolean;
 };
 
 export default function InventoryItems({
@@ -58,6 +60,7 @@ export default function InventoryItems({
     categories,
     units,
     abilities,
+    viewUnits = false,
 }: Props) {
     const { t, direction } = useTrans();
     const [editor, setEditor] = useState<Item | "new" | null>(null);
@@ -264,7 +267,7 @@ export default function InventoryItems({
                             <th scope="col" className="p-3 text-start">
                                 {t("Tracking")}
                             </th>
-                            {abilities.update && (
+                            {(abilities.update || viewUnits) && (
                                 <th scope="col" className="p-3 text-start">
                                     {t("Actions")}
                                 </th>
@@ -304,45 +307,66 @@ export default function InventoryItems({
                                               : "None",
                                     )}
                                 </td>
-                                {abilities.update && (
+                                {(abilities.update || viewUnits) && (
                                     <td className="flex gap-2 p-3">
-                                        {!item.archived && (
-                                            <>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        setEditor(item)
-                                                    }
+                                        {viewUnits && (
+                                            <Button
+                                                asChild
+                                                variant="outline"
+                                                size="sm"
+                                            >
+                                                <Link
+                                                    href={`/clinic/${clinic.id}/inventory-item-units?item=${item.id}`}
                                                 >
-                                                    {t("Edit")}
-                                                </Button>
+                                                    {t("Units")}
+                                                </Link>
+                                            </Button>
+                                        )}
+                                        {abilities.update && (
+                                            <>
+                                                {!item.archived && (
+                                                    <>
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setEditor(item)
+                                                            }
+                                                        >
+                                                            {t("Edit")}
+                                                        </Button>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            disabled={saving}
+                                                            onClick={() =>
+                                                                toggle(item)
+                                                            }
+                                                        >
+                                                            {t(
+                                                                item.is_active
+                                                                    ? "Deactivate"
+                                                                    : "Activate",
+                                                            )}
+                                                        </Button>
+                                                    </>
+                                                )}
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
                                                     disabled={saving}
-                                                    onClick={() => toggle(item)}
+                                                    onClick={() =>
+                                                        archive(item)
+                                                    }
                                                 >
                                                     {t(
-                                                        item.is_active
-                                                            ? "Deactivate"
-                                                            : "Activate",
+                                                        item.archived
+                                                            ? "Restore"
+                                                            : "Archive",
                                                     )}
                                                 </Button>
                                             </>
                                         )}
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            disabled={saving}
-                                            onClick={() => archive(item)}
-                                        >
-                                            {t(
-                                                item.archived
-                                                    ? "Restore"
-                                                    : "Archive",
-                                            )}
-                                        </Button>
                                     </td>
                                 )}
                             </tr>
