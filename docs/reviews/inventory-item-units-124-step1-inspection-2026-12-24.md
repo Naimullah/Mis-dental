@@ -77,3 +77,11 @@ The owner approved it ("Back up and apply").
 ## Step 7: closed (24 December 2026)
 
 The owner said "Close table 124". Open at closing, outside this table: no role has been granted the item-unit permissions; table 127 is not yet applied to the dev database; the build was not yet committed.
+
+## Role grant (24 December 2026)
+
+The owner asked: "grant the item unit permissions to clinic admin". This changes the earlier "no role grants" state.
+
+- Granted `clinic.inventory_item_units.view`, `.create` and `.update` to the system role `clinic_admin` in the dev database. No other role and no other permission.
+- Done with the local grant service (`RolePermissionMatrixSync`), limited to these three. It does not go through the owner-approval screen; the audit records show source `console`.
+- Backup: `database/database.sqlite.before-item-units-grant-20261224_052719` (time in UTC), SHA-256 `412b7167d947013a32c52d2d3e6d9e047d3f6be15fbeef93ea3b5539ef7cbcd3`.
