@@ -61,3 +61,12 @@ On 24 December 2026 the project owner wrote **“I sign off table 126”**. All 
 - [x] 24 Close
 
 **Table 126 is closed.** Table 127 has not started.
+
+## Development database apply
+
+On 24 December 2026, at the owner's request, only `2026_12_24_120000_create_suppliers_table` was applied to the local development database (batch 31), after a rehearsal (migrate, rollback, migrate) on a copy.
+
+- Backup: `database/database.sqlite.before-suppliers-126-20261224_073020`, SHA-256 `6a8ed6f89c9235c590cd4ec6496bcbd879f8ac896aaf25d3915ae089fcb6e7e2`.
+- After apply: integrity ok, no foreign key errors, `suppliers` empty, no other row counts changed except `migrations`.
+- No permission or role changes. `clinic_admin` and `clinic_sub_admin` already held the three supplier permissions.
+- The screen was not opened against this database.
