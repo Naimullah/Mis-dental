@@ -9,6 +9,7 @@ use App\Policies\InventoryCategoryPolicy;
 use App\Services\Finance\InventoryCategories;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,20 +34,23 @@ final class InventoryCategoryController extends Controller
             'clinic' => $clinic->only(['id', 'name']),
             'filters' => $filters,
             'abilities' => $this->policy->abilities($request->user(), $clinic),
+            'locales' => DB::table('clinic_supported_locales as supported')->join('locales', 'locales.code', '=', 'supported.locale_code')
+                ->where('supported.clinic_id', $clinic->id)->where('supported.is_enabled', true)->orderBy('locales.code')
+                ->get(['locales.code', 'locales.native_name']),
             'categories' => $this->categories->listing($request->user(), $clinic, $filters['q'], $filters['status'], $filters['sort'], $filters['dir']),
         ]);
     }
 
     public function store(InventoryCategoryRequest $request, Clinic $clinic): RedirectResponse
     {
-        $this->categories->create($request->user(), $clinic, $request->validated('code'), $request->validated('name'));
+        $this->categories->create($request->user(), $clinic, $request->validated('code'), $request->validated('name'), $request->validated('translations') ?? []);
 
         return back();
     }
 
     public function update(InventoryCategoryRequest $request, Clinic $clinic, int $category): RedirectResponse
     {
-        $this->categories->update($request->user(), $clinic, $category, $request->validated('code'), $request->validated('name'));
+        $this->categories->update($request->user(), $clinic, $category, $request->validated('code'), $request->validated('name'), $request->validated('translations') ?? []);
 
         return back();
     }

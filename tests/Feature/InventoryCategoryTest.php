@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Audit\AuditLog;
 use App\Models\Finance\InventoryCategory;
+use App\Models\Finance\InventoryCategoryTranslation;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
@@ -154,5 +155,124 @@ final class InventoryCategoryTest extends TestCase
         $this->seed(InventoryCategorySeeder::class);
         $this->assertSame(11, DB::table('inventory_categories')->count());
         $this->assertSame(10, AuditLog::query()->where('action', 'clinic.inventory_category_created')->where('source', 'console')->count());
+    }
+
+    // Table 128 inventory_category_translations.
+    private function languages(string ...$codes): void
+    {
+        foreach ($codes as $code) {
+            DB::table('locales')->insertOrIgnore(['code' => $code, 'english_name' => $code, 'text_direction' => $code === 'en' ? 'LTR' : 'RTL', 'is_active' => true]);
+            DB::table('clinic_supported_locales')->updateOrInsert(['clinic_id' => 50, 'locale_code' => $code], ['is_enabled' => true, 'is_default' => $code === 'en']);
+        }
+    }
+
+    public function test_translations_are_added_changed_removed_restored_and_audited(): void
+    {
+        $this->languages('en', 'fa-AF');
+        $this->post(self::URL, ['code' => 'GLOVES', 'name' => 'Gloves', 'translations' => ['fa-AF' => '  دستکش ', 'en' => '']])->assertSessionHasNoErrors();
+        $category = InventoryCategory::query()->where('clinic_id', 50)->sole();
+        $url = self::URL.'/'.$category->id;
+        $names = fn () => DB::table('inventory_category_translations')->whereNull('deleted_at')->pluck('display_name', 'locale_code')->all();
+        $this->assertSame(['fa-AF' => 'دستکش'], $names());
+
+        // Only the translation changes: the category itself gets no update record.
+        $this->put($url, ['code' => 'GLOVES', 'name' => 'Gloves', 'translations' => ['fa-AF' => 'دستکش طبی']])->assertSessionHasNoErrors();
+        // Leaving the languages out touches nothing.
+        $this->put($url, ['code' => 'GLOVES', 'name' => 'Gloves'])->assertSessionHasNoErrors();
+        $this->assertSame(['fa-AF' => 'دستکش طبی'], $names());
+        $this->put($url, ['code' => 'GLOVES', 'name' => 'Gloves', 'translations' => ['fa-AF' => '']])->assertSessionHasNoErrors();
+        $this->assertSame([], $names());
+        $this->put($url, ['code' => 'GLOVES', 'name' => 'Gloves', 'translations' => ['fa-AF' => 'دستکش']])->assertSessionHasNoErrors();
+        $this->assertSame(['fa-AF' => 'دستکش'], $names());
+        $this->assertDatabaseCount('inventory_category_translations', 1);
+        $this->assertSame(0, AuditLog::query()->where('action', 'clinic.inventory_category_updated')->count());
+
+        $logs = AuditLog::query()->where('entity_type', 'inventory_category_translation')->orderBy('id')->get();
+        $this->assertSame(['created', 'updated', 'removed', 'created'], $logs->map(fn (AuditLog $log): string => str_replace('clinic.inventory_category_translation_', '', $log->action))->all());
+        foreach ($logs as $log) {
+            $this->assertSame(50, (int) $log->clinic_id);
+            $this->assertTrue(app(AuditTrail::class)->verify($log));
+        }
+    }
+
+    public function test_a_missing_translation_falls_back_and_names_are_searched_and_sorted(): void
+    {
+        $this->languages('en', 'fa-AF', 'ps-AF');
+        DB::table('clinics')->where('id', 50)->update(['default_locale_code' => 'fa-AF']);
+        $this->post(self::URL, ['code' => 'GLOVES', 'name' => 'Gloves', 'translations' => ['fa-AF' => 'دستکش']])->assertSessionHasNoErrors();
+        $this->post(self::URL, ['code' => 'MASKS', 'name' => 'Masks'])->assertSessionHasNoErrors();
+
+        // The reader's language (en) has none: the default language is used, then the category's own name.
+        $this->get(self::URL.'?sort=code')->assertInertia(fn (Assert $page) => $page
+            ->where('categories.data.0.display_name', 'دستکش')
+            ->where('categories.data.0.name', 'Gloves')
+            ->where('categories.data.0.translations', ['fa-AF' => 'دستکش'])
+            ->where('categories.data.1.display_name', 'Masks')
+            ->has('locales', 3));
+        $this->get(self::URL.'?q='.urlencode('دست'))->assertInertia(fn (Assert $page) => $page->where('categories.total', 1));
+        $this->get(self::URL.'?sort=name&dir=desc')->assertInertia(fn (Assert $page) => $page->where('categories.data.0.code', 'GLOVES'));
+
+        DB::table('inventory_category_translations')->update(['deleted_at' => now()]);
+        $this->get(self::URL.'?sort=code')->assertInertia(fn (Assert $page) => $page->where('categories.data.0.display_name', 'Gloves'));
+        $this->get(self::URL.'?q='.urlencode('دست'))->assertInertia(fn (Assert $page) => $page->where('categories.total', 0));
+    }
+
+    public function test_translations_are_refused_for_other_languages_clinics_and_users(): void
+    {
+        $this->languages('en', 'fa-AF');
+        DB::table('clinic_supported_locales')->where(['clinic_id' => 50, 'locale_code' => 'ps-AF'])->delete();
+        $input = ['code' => 'GLOVES', 'name' => 'Gloves'];
+        foreach (['ps-AF', 'zz'] as $locale) {
+            $this->post(self::URL, [...$input, 'translations' => [$locale => 'x']])->assertSessionHasErrors('translations');
+        }
+        $this->post(self::URL, [...$input, 'translations' => ['fa-AF' => str_repeat('a', 161)]])->assertSessionHasErrors('translations.fa-AF');
+        $this->post(self::URL, [...$input, 'translations' => 'x'])->assertSessionHasErrors('translations');
+        $this->assertDatabaseMissing('inventory_categories', ['clinic_id' => 50]);
+
+        InventoryCategoryTranslation::factory()->create(['clinic_id' => 51, 'category_id' => $this->otherClinicCategory]);
+        $this->put(self::URL.'/'.$this->otherClinicCategory, [...$input, 'translations' => ['fa-AF' => 'x']])->assertNotFound();
+        $this->put('/clinic/51/inventory-categories/'.$this->otherClinicCategory, [...$input, 'translations' => ['en' => 'x']])->assertForbidden();
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->has('categories.data', 0));
+        $this->assertDatabaseCount('inventory_category_translations', 1);
+
+        $mine = InventoryCategory::factory()->create(['clinic_id' => 50]);
+        $this->revoke(Permission::UPDATE_INVENTORY_CATEGORIES);
+        $this->put(self::URL.'/'.$mine->id, ['code' => $mine->code, 'name' => $mine->name, 'translations' => ['fa-AF' => 'x']])->assertForbidden();
+        $this->assertDatabaseCount('inventory_category_translations', 1);
+    }
+
+    public function test_the_database_guards_translations_and_an_audit_failure_rolls_back(): void
+    {
+        $this->languages('en', 'fa-AF');
+        $mine = InventoryCategory::factory()->create(['clinic_id' => 50]);
+        $row = ['clinic_id' => 50, 'category_id' => $mine->id, 'locale_code' => 'fa-AF', 'display_name' => 'x'];
+        DB::table('inventory_category_translations')->insert($row);
+        foreach ([
+            fn () => DB::table('inventory_category_translations')->insert($row),
+            fn () => DB::table('inventory_category_translations')->insert([...$row, 'locale_code' => 'en', 'category_id' => $this->otherClinicCategory]),
+            fn () => DB::table('inventory_category_translations')->insert([...$row, 'locale_code' => 'zz']),
+            fn () => DB::table('inventory_category_translations')->insert([...$row, 'locale_code' => 'en', 'display_name' => ' ']),
+            fn () => DB::table('inventory_category_translations')->update(['locale_code' => 'en']),
+            fn () => DB::table('inventory_category_translations')->delete(),
+        ] as $write) {
+            try {
+                DB::transaction($write);
+                $this->fail('The database accepted an invalid translation.');
+            } catch (QueryException) {
+                $this->assertDatabaseCount('inventory_category_translations', 1);
+            }
+        }
+
+        DB::unprepared("CREATE TRIGGER stop_translation_audit BEFORE INSERT ON audit_logs WHEN NEW.entity_type = 'inventory_category_translation' BEGIN SELECT RAISE(ABORT, 'test'); END");
+        $this->post(self::URL, ['code' => 'ROLLED', 'name' => 'Rolled', 'translations' => ['fa-AF' => 'x']])->assertServerError();
+        $this->assertDatabaseMissing('inventory_categories', ['code' => 'ROLLED']);
+    }
+
+    public function test_the_seeder_adds_translations_once_for_enabled_languages(): void
+    {
+        $this->languages('en', 'fa-AF', 'ps-AF');
+        $this->seed(InventoryCategorySeeder::class);
+        $this->seed(InventoryCategorySeeder::class);
+        $this->assertSame(15, DB::table('inventory_category_translations')->where('clinic_id', 50)->count());
     }
 }

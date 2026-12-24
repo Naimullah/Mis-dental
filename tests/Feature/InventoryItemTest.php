@@ -245,4 +245,16 @@ class InventoryItemTest extends TestCase
         $this->seed(InventoryItemSeeder::class);
         $this->assertSame(count(InventoryItemSeeder::ITEMS), DB::table('inventory_items')->where('clinic_id', 50)->count());
     }
+
+    public function test_the_category_is_shown_and_sorted_by_its_translated_name(): void
+    {
+        DB::table('locales')->insertOrIgnore(['code' => 'fa-AF', 'english_name' => 'Dari', 'text_direction' => 'RTL', 'is_active' => true]);
+        DB::table('clinics')->where('id', 50)->update(['default_locale_code' => 'fa-AF']);
+        DB::table('inventory_category_translations')->insert(['clinic_id' => 50, 'category_id' => $this->category, 'locale_code' => 'fa-AF', 'display_name' => 'مواد مصرفی']);
+        $this->item(50, $this->category);
+
+        $this->get(self::URL.'?sort=category')->assertInertia(fn (Assert $page) => $page
+            ->where('items.data.0.category_name', 'مواد مصرفی')
+            ->where('categories.0.name', 'مواد مصرفی'));
+    }
 }
