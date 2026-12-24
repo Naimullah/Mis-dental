@@ -354,6 +354,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.inventoryReorderPolicies
+                  ? [
+                        {
+                            title: t("Reorder policies"),
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/inventory-reorder-policies`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.accountingPeriods
                   ? [
                         {

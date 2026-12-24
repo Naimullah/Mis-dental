@@ -6,6 +6,7 @@ use App\Enums\BranchStatus;
 use App\Enums\StockLocationStatus;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
+use App\Models\Inventory\InventoryReorderPolicy;
 use App\Models\Inventory\StockLocation;
 use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
@@ -74,6 +75,9 @@ final class StockLocations
             $location = $this->scope($clinic, $branch)->lockForUpdate()->findOrFail($id);
             if ($location->status !== StockLocationStatus::Inactive) {
                 throw ValidationException::withMessages(['status' => __('Deactivate the stock location before archiving it.')]);
+            }
+            if (InventoryReorderPolicy::where('clinic_id', $clinic->id)->where('stock_location_id', $id)->exists()) {
+                throw ValidationException::withMessages(['status' => __('Archive the reorder policies first.')]);
             }
             $location->delete();
             $this->record($actor, $clinic, 'archived', $location, ['deleted_at' => [null, now()->toISOString()]]);

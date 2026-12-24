@@ -23,9 +23,6 @@ final class StockLocationFactory extends Factory
 
     public function forBranch(int $clinicId, int $branchId): static
     {
-        return $this->state(['clinic_id' => $clinicId, 'branch_id' => $branchId])
-            ->afterMaking(fn (StockLocation $location, array $attributes) => $location->forceFill([
-                'clinic_id' => $attributes['clinic_id'], 'branch_id' => $attributes['branch_id'],
-            ]));
+        return $this->state(['clinic_id' => $clinicId, 'branch_id' => $branchId]);
     }
 }

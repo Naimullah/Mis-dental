@@ -171,6 +171,12 @@ class Permission extends Model
 
     public const UPDATE_STOCK_LOCATIONS = 'clinic.stock_locations.update';
 
+    public const VIEW_INVENTORY_REORDER_POLICIES = 'clinic.inventory_reorder_policies.view';
+
+    public const CREATE_INVENTORY_REORDER_POLICIES = 'clinic.inventory_reorder_policies.create';
+
+    public const UPDATE_INVENTORY_REORDER_POLICIES = 'clinic.inventory_reorder_policies.update';
+
     public const VIEW_ACCOUNTING_PERIODS = 'clinic.accounting_periods.view';
 
     public const CREATE_ACCOUNTING_PERIODS = 'clinic.accounting_periods.create';

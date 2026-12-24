@@ -20,10 +20,10 @@ const locale = vi.hoisted(() => ({ messages: {} as Record<string, string>, direc
 vi.mock("@/lib/i18n", () => ({ useTrans: () => ({ direction: locale.direction, t: (key: string) => locale.messages[key] ?? key }) }));
 
 const roots: (() => void)[] = [];
-function mount() {
+function mount(errors?: { status?: string }) {
     const element = document.createElement("div"); document.body.append(element);
     const root = createRoot(element); roots.push(() => act(() => root.unmount()));
-    act(() => root.render(<StockLocations clinic={{ id: 1, name: "Clinic" }} branch={{ id: 2, name: "Branch" }}
+    act(() => root.render(<StockLocations errors={errors} clinic={{ id: 1, name: "Clinic" }} branch={{ id: 2, name: "Branch" }}
         filters={{ q: "", status: "all", sort: "name", dir: "asc" }} abilities={{ create: true, update: true }}
         locations={{ data: [], current_page: 1, last_page: 1, from: null, to: null, total: 0, per_page: 25, prev_page_url: null, next_page_url: null, links: [] }} />));
     return element;
@@ -31,6 +31,10 @@ function mount() {
 afterEach(() => { roots.splice(0).forEach((unmount) => unmount()); document.body.innerHTML = ""; vi.clearAllMocks(); locale.messages = {}; locale.direction = "ltr"; });
 
 describe("stock locations RTL screen", () => {
+    it("explains why a location with a reorder policy cannot be archived", () => {
+        const status = "Archive the reorder policies first.";
+        expect(mount({ status }).querySelector('[role="alert"]')?.textContent).toBe(status);
+    });
     it.each(["fa-AF", "ps-AF"])("renders %s with right to left direction and translated labels", (language) => {
         locale.messages = JSON.parse(readFileSync(`lang/${language}.json`, "utf8")); locale.direction = "rtl";
         const element = mount();
