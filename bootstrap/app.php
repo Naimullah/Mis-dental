@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Http\Middleware\AuditAuthentication;
 use App\Http\Middleware\AuditRefusedClinicWrites;
