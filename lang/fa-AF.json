@@ -2462,5 +2462,8 @@
     "This clinic already uses that barcode. An archived row can be restored.": "این کلینیک از قبل این بارکد را استفاده کرده است. سطر بایگانی‌شده را می‌توان بازیابی کرد.",
     "Enter a quantity greater than zero, with up to 10 whole digits and 4 decimal places.": "مقدار بیشتر از صفر با حداکثر ۱۰ رقم صحیح و ۴ رقم اعشار وارد کنید.",
     "A barcode cannot contain spaces.": "بارکد نمی‌تواند فاصله داشته باشد.",
-    "An item with units must keep its base unit.": "واحد اصلی قلمی که واحدهای دیگر دارد تغییر داده نمی‌شود."
+    "An item with units must keep its base unit.": "واحد اصلی قلمی که واحدهای دیگر دارد تغییر داده نمی‌شود.",
+    "Short label": "مخفف",
+    "Leave both empty to use the English name and the unit code.": "برای استفاده از نام انگلیسی و کد واحد، هر دو را خالی بگذارید.",
+    "Enter both the name and the short label, or leave both empty.": "هم نام و هم مخفف را وارد کنید، یا هر دو را خالی بگذارید."
 }

@@ -257,4 +257,17 @@ class InventoryItemTest extends TestCase
             ->where('items.data.0.category_name', 'مواد مصرفی')
             ->where('categories.0.name', 'مواد مصرفی'));
     }
+
+    public function test_the_unit_is_shown_and_sorted_by_its_translated_name(): void
+    {
+        app()->setLocale('fa-AF');
+        DB::table('locales')->insertOrIgnore(['code' => 'fa-AF', 'english_name' => 'Dari', 'text_direction' => 'RTL', 'is_active' => true]);
+        $this->actor->forceFill(['locale_code' => 'fa-AF'])->save();
+        DB::table('measurement_unit_translations')->insert(['unit_code' => 'pcs', 'locale_code' => 'fa-AF', 'display_name' => 'عدد', 'short_label' => 'عدد']);
+        $this->item(50, $this->category);
+
+        $this->get(self::URL.'?sort=unit')->assertInertia(fn (Assert $page) => $page
+            ->where('items.data.0.unit_name', 'عدد')
+            ->where('units', fn ($units): bool => collect($units)->firstWhere('code', 'pcs')['name'] === 'عدد'));
+    }
 }

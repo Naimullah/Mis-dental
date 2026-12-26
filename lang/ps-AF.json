@@ -2462,5 +2462,8 @@
     "This clinic already uses that barcode. An archived row can be restored.": "دا کلینیک دا بارکوډ له مخکې کاروي. ارشیف شوې کرښه بېرته راوړل کېدای شي.",
     "Enter a quantity greater than zero, with up to 10 whole digits and 4 decimal places.": "له صفر څخه لوړه اندازه ولیکئ، تر ۱۰ بشپړو رقمونو او ۴ اعشاري ځایونو پورې.",
     "A barcode cannot contain spaces.": "بارکوډ تشه نه شي لرلی.",
-    "An item with units must keep its base unit.": "د هغه توکي اصلي واحد چې نور واحدونه لري نه شي بدلېدای."
+    "An item with units must keep its base unit.": "د هغه توکي اصلي واحد چې نور واحدونه لري نه شي بدلېدای.",
+    "Short label": "لنډ نوم",
+    "Leave both empty to use the English name and the unit code.": "د انګلیسي نوم او د واحد کوډ کارولو لپاره دواړه خالي پریږدئ.",
+    "Enter both the name and the short label, or leave both empty.": "نوم او لنډ نوم دواړه دننه کړئ، یا دواړه خالي پریږدئ."
 }

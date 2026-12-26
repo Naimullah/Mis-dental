@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\InventoryItemUnitRequest;
 use App\Models\Clinics\Clinic;
 use App\Models\Inventory\InventoryItemUnit;
+use App\Models\Inventory\MeasurementUnitTranslation;
 use App\Policies\InventoryItemUnitPolicy;
 use App\Services\Inventory\InventoryItemUnits;
 use Illuminate\Database\Query\JoinClause;
@@ -45,7 +46,11 @@ class InventoryItemUnitController extends Controller
                 ->on('item.id', '=', 'inventory_item_units.item_id')->on('item.clinic_id', '=', 'inventory_item_units.clinic_id'))
             ->join('measurement_units as unit', 'unit.code', '=', 'inventory_item_units.unit_code')
             ->join('measurement_units as base', 'base.code', '=', 'item.base_unit_code')
-            ->select('inventory_item_units.*', 'item.sku', 'item.name as item_name', 'unit.name as unit_name', 'base.name as base_unit_name');
+            ->select('inventory_item_units.*', 'item.sku', 'item.name as item_name');
+        // Table 129: both units are named, and the unit sorted, in the reader's language.
+        $unitName = MeasurementUnitTranslation::joinDisplayName($query, 'unit');
+        $baseName = MeasurementUnitTranslation::joinDisplayName($query, 'base');
+        $query->selectRaw("$unitName AS unit_name")->selectRaw("$baseName AS base_unit_name");
         if ($filters['archived'] === 'yes') {
             $query->onlyTrashed();
         }
@@ -62,11 +67,16 @@ class InventoryItemUnitController extends Controller
             $query->where('inventory_item_units.unit_code', $filters['unit']);
         }
 
+        $items = DB::table('inventory_items as item')->join('measurement_units as base', 'base.code', '=', 'item.base_unit_code');
+        $itemBaseName = MeasurementUnitTranslation::joinDisplayName($items, 'base');
+        $units = DB::table('measurement_units')->whereNull('measurement_units.deleted_at');
+        $unitOption = MeasurementUnitTranslation::joinDisplayName($units, 'measurement_units');
+
         return Inertia::render('clinic/inventory-item-units/index', [
             'clinic' => $clinic->only(['id', 'name']),
             'filters' => $filters,
             'abilities' => $this->policy->abilities($request->user(), $clinic),
-            'rows' => $query->orderBy(self::SORTS[$filters['sort']], $filters['dir'])->orderBy('inventory_item_units.id')
+            'rows' => $query->orderBy($filters['sort'] === 'unit' ? DB::raw($unitName) : self::SORTS[$filters['sort']], $filters['dir'])->orderBy('inventory_item_units.id')
                 ->paginate(25)->withQueryString()
                 ->through(fn (InventoryItemUnit $row): array => [
                     ...$row->only(['id', 'item_id', 'unit_code', 'base_units_per_unit', 'barcode']),
@@ -76,10 +86,10 @@ class InventoryItemUnitController extends Controller
                     'base_unit_name' => $row->getAttribute('base_unit_name'),
                     'archived' => $row->trashed(),
                 ]),
-            'items' => DB::table('inventory_items as item')->join('measurement_units as base', 'base.code', '=', 'item.base_unit_code')
-                ->where('item.clinic_id', $clinic->id)->whereNull('item.deleted_at')->orderBy('item.name')->orderBy('item.id')
-                ->get(['item.id', 'item.sku', 'item.name', 'item.base_unit_code', 'base.name as base_unit_name']),
-            'units' => DB::table('measurement_units')->whereNull('deleted_at')->orderBy('name')->get(['code', 'name']),
+            'items' => $items->where('item.clinic_id', $clinic->id)->whereNull('item.deleted_at')->orderBy('item.name')->orderBy('item.id')
+                ->select('item.id', 'item.sku', 'item.name', 'item.base_unit_code')->selectRaw("$itemBaseName AS base_unit_name")->get(),
+            'units' => $units->select('measurement_units.code')->selectRaw("$unitOption AS name")
+                ->orderByRaw($unitOption)->orderBy('measurement_units.code')->get(),
         ]);
     }
 

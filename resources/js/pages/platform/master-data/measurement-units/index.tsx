@@ -25,9 +25,13 @@ const dimensionLabels: Record<string, string> = {
     length: "Length",
 };
 
+type Locale = { code: string; native_name: string };
+type Names = { display_name: string; short_label: string };
 type Unit = {
     code: string;
     name: string;
+    display_name: string;
+    translations: Record<string, Names>;
     dimension: string;
     precision: number;
     archived: boolean;
@@ -41,6 +45,7 @@ type Filters = {
     per_page: number;
 };
 type Props = {
+    locales: Locale[];
     filters: Filters;
     units: Paginated<Unit>;
     dimensions: string[];
@@ -48,6 +53,7 @@ type Props = {
 };
 
 export default function MeasurementUnits({
+    locales,
     filters,
     units,
     dimensions,
@@ -230,7 +236,7 @@ export default function MeasurementUnits({
                                     <bdi dir="ltr">{unit.code}</bdi>
                                 </td>
                                 <td className="p-3">
-                                    <bdi>{unit.name}</bdi>
+                                    <bdi>{unit.display_name}</bdi>
                                 </td>
                                 <td className="p-3">
                                     {t(dimensionLabels[unit.dimension])}
@@ -300,6 +306,7 @@ export default function MeasurementUnits({
                 <UnitForm
                     key={editor === "new" ? "" : editor.code}
                     unit={editor === "new" ? null : editor}
+                    locales={locales}
                     dimensions={dimensions}
                     close={() => setEditor(null)}
                 />
@@ -310,10 +317,12 @@ export default function MeasurementUnits({
 
 function UnitForm({
     unit,
+    locales,
     dimensions,
     close,
 }: {
     unit: Unit | null;
+    locales: Locale[];
     dimensions: string[];
     close: () => void;
 }) {
@@ -323,7 +332,22 @@ function UnitForm({
         name: unit?.name ?? "",
         dimension: unit?.dimension ?? "count",
         precision: String(unit?.precision ?? 0),
+        translations: Object.fromEntries(
+            locales.map(({ code }) => [
+                code,
+                unit?.translations[code] ?? {
+                    display_name: "",
+                    short_label: "",
+                },
+            ]),
+        ) as Record<string, Names>,
     });
+    const errors = form.errors as Partial<Record<string, string>>;
+    const setName = (locale: string, field: keyof Names, value: string) =>
+        form.setData("translations", {
+            ...form.data.translations,
+            [locale]: { ...form.data.translations[locale], [field]: value },
+        });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -348,7 +372,7 @@ function UnitForm({
 
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
-            <DialogContent>
+            <DialogContent className="max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>
                         {t(unit ? "Edit unit" : "Add unit")}
@@ -422,6 +446,69 @@ function UnitForm({
                         />
                         <InputError message={form.errors.precision} />
                     </label>
+                    <fieldset className="space-y-3">
+                        <legend className="text-sm font-medium">
+                            {t("Names in other languages")}
+                        </legend>
+                        <p className="text-sm text-muted-foreground">
+                            {t(
+                                "Leave both empty to use the English name and the unit code.",
+                            )}
+                        </p>
+                        {locales.map((locale) => {
+                            const rtl = /^(fa|ps|ar|ur)\b/.test(locale.code);
+
+                            return (
+                                <div
+                                    key={locale.code}
+                                    className="grid gap-2 sm:grid-cols-2"
+                                >
+                                    {(
+                                        [
+                                            ["display_name", "Display name", 120],
+                                            ["short_label", "Short label", 30],
+                                        ] as const
+                                    ).map(([field, label, max]) => (
+                                        <label
+                                            key={field}
+                                            className="block space-y-1 text-sm"
+                                        >
+                                            <span>
+                                                {t(label)} ·{" "}
+                                                <bdi>{locale.native_name}</bdi>
+                                            </span>
+                                            <Input
+                                                name={`${locale.code}.${field}`}
+                                                lang={locale.code}
+                                                dir={rtl ? "rtl" : "ltr"}
+                                                maxLength={max}
+                                                value={
+                                                    form.data.translations[
+                                                        locale.code
+                                                    ][field]
+                                                }
+                                                onChange={(event) =>
+                                                    setName(
+                                                        locale.code,
+                                                        field,
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors[
+                                                        `translations.${locale.code}.${field}`
+                                                    ]
+                                                }
+                                            />
+                                        </label>
+                                    ))}
+                                </div>
+                            );
+                        })}
+                        <InputError message={errors.translations} />
+                    </fieldset>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={close}>
                             {t("Cancel")}

@@ -308,4 +308,18 @@ class InventoryItemUnitTest extends TestCase
         $this->seed(InventoryItemUnitSeeder::class);
         $this->assertSame(count(InventoryItemUnitSeeder::ROWS), DB::table('inventory_item_units')->where('clinic_id', 50)->count());
     }
+
+    public function test_both_units_are_shown_and_sorted_by_their_translated_names(): void
+    {
+        app()->setLocale('fa-AF');
+        DB::table('locales')->insertOrIgnore(['code' => 'fa-AF', 'english_name' => 'Dari', 'text_direction' => 'RTL', 'is_active' => true]);
+        $this->actor->forceFill(['locale_code' => 'fa-AF'])->save();
+        DB::table('measurement_unit_translations')->insert(['unit_code' => 'pcs', 'locale_code' => 'fa-AF', 'display_name' => 'عدد', 'short_label' => 'عدد']);
+        $this->row(50, $this->item);
+
+        $this->get(self::URL.'?sort=unit')->assertInertia(fn (Assert $page) => $page
+            ->where('rows.data.0.base_unit_name', 'عدد')
+            ->where('items.0.base_unit_name', 'عدد')
+            ->where('units', fn ($units): bool => collect($units)->firstWhere('code', 'pcs')['name'] === 'عدد'));
+    }
 }

@@ -6,10 +6,12 @@ use App\Enums\MeasurementDimension;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MeasurementUnitRequest;
 use App\Models\Inventory\MeasurementUnit;
+use App\Models\Inventory\MeasurementUnitTranslation;
 use App\Policies\MeasurementUnitPolicy;
 use App\Services\Inventory\MeasurementUnits;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,27 +39,41 @@ class MeasurementUnitController extends Controller
         ];
 
         $query = MeasurementUnit::withTrashed();
+        // Table 129: units are shown, searched and sorted by their name in the reader's language.
+        $display = MeasurementUnitTranslation::joinDisplayName($query, 'measurement_units');
+        $query->select('measurement_units.*')->selectRaw("$display AS display_name");
         if ($filters['q'] !== '') {
             $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(fn ($match) => $match->whereRaw("LOWER(code) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$term]));
+                ->orWhereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$term])
+                ->orWhereExists(fn ($found) => $found->from('measurement_unit_translations as found')
+                    ->whereColumn('found.unit_code', 'measurement_units.code')->whereNull('found.deleted_at')
+                    ->where(fn ($text) => $text->whereRaw("LOWER(found.display_name) LIKE ? ESCAPE '!'", [$term])
+                        ->orWhereRaw("LOWER(found.short_label) LIKE ? ESCAPE '!'", [$term]))));
         }
         if ($filters['dimension'] !== '') {
             $query->where('dimension', $filters['dimension']);
         }
         if ($filters['status'] !== 'all') {
-            $filters['status'] === 'archived' ? $query->whereNotNull('deleted_at') : $query->whereNull('deleted_at');
+            $filters['status'] === 'archived' ? $query->whereNotNull('measurement_units.deleted_at') : $query->whereNull('measurement_units.deleted_at');
         }
+
+        $units = $query->orderBy($filters['sort'] === 'name' ? DB::raw($display) : $filters['sort'], $filters['dir'])->orderBy('code')
+            ->paginate($filters['per_page'])->withQueryString();
+        $translations = MeasurementUnitTranslation::query()->whereIn('unit_code', $units->getCollection()->modelKeys())
+            ->get()->groupBy('unit_code');
 
         return Inertia::render('platform/master-data/measurement-units/index', [
             'filters' => $filters,
             'abilities' => $this->policy->abilities($request->user()),
-            'units' => $query->orderBy($filters['sort'], $filters['dir'])->orderBy('code')
-                ->paginate($filters['per_page'])->withQueryString()
-                ->through(fn (MeasurementUnit $unit): array => [
-                    'code' => $unit->code, 'name' => $unit->name, 'dimension' => $unit->dimension,
-                    'precision' => $unit->precision, 'archived' => $unit->trashed(),
-                ]),
+            'locales' => DB::table('locales')->where('is_active', true)->orderBy('code')->get(['code', 'native_name']),
+            'units' => $units->through(fn (MeasurementUnit $unit): array => [
+                'code' => $unit->code, 'name' => $unit->name, 'display_name' => $unit->getAttribute('display_name'),
+                'dimension' => $unit->dimension, 'precision' => $unit->precision, 'archived' => $unit->trashed(),
+                'translations' => (object) ($translations->get($unit->code)?->mapWithKeys(fn (MeasurementUnitTranslation $row): array => [
+                    $row->locale_code => ['display_name' => $row->display_name, 'short_label' => $row->short_label],
+                ])->all() ?? []),
+            ]),
             'dimensions' => array_column(MeasurementDimension::cases(), 'value'),
         ]);
     }

@@ -53,6 +53,10 @@ const rows = [
     {
         code: "ml",
         name: "Millilitre",
+        display_name: "میلی‌لیتر",
+        translations: {
+            "fa-AF": { display_name: "میلی‌لیتر", short_label: "مل" },
+        },
         dimension: "volume",
         precision: 3,
         archived: false,
@@ -60,6 +64,8 @@ const rows = [
     {
         code: "old",
         name: "Old",
+        display_name: "Old",
+        translations: {},
         dimension: "count",
         precision: 0,
         archived: true,
@@ -99,6 +105,10 @@ function mount(over: Record<string, unknown> = {}) {
                 }}
                 abilities={{ view: true, create: true, update: true }}
                 units={paged(rows)}
+                locales={[
+                    { code: "en", native_name: "English" },
+                    { code: "fa-AF", native_name: "دری" },
+                ]}
                 dimensions={["count", "mass", "volume", "length"]}
                 {...over}
             />,
@@ -180,6 +190,18 @@ describe("measurement units page", () => {
                 expect(lang.messages[key], `${locale}: ${key}`).toBeTruthy();
         },
     );
+
+    it("shows the translated name and fills the fields of each language", () => {
+        const div = mount();
+        expect(div.querySelector("tbody")?.textContent).toContain("میلی‌لیتر");
+        click(buttons("Edit")[0]);
+        const field = (name: string) =>
+            dialog().querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+        expect(field("fa-AF.short_label").value).toBe("مل");
+        expect(field("fa-AF.display_name").getAttribute("dir")).toBe("rtl");
+        expect(field("en.display_name").value).toBe("");
+        expect(field("en.display_name").getAttribute("dir")).toBe("ltr");
+    });
 
     it("creates, and edits without sending the read-only code", () => {
         mount();

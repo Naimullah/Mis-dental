@@ -7,6 +7,7 @@ use App\Http\Requests\InventoryItemRequest;
 use App\Models\Clinics\Clinic;
 use App\Models\Finance\InventoryCategoryTranslation;
 use App\Models\Inventory\InventoryItem;
+use App\Models\Inventory\MeasurementUnitTranslation;
 use App\Policies\InventoryItemPolicy;
 use App\Policies\InventoryItemUnitPolicy;
 use App\Services\Inventory\InventoryItems;
@@ -46,7 +47,10 @@ class InventoryItemController extends Controller
             ->join('inventory_categories as category', fn (JoinClause $join) => $join
                 ->on('category.id', '=', 'inventory_items.category_id')->on('category.clinic_id', '=', 'inventory_items.clinic_id'))
             ->join('measurement_units as unit', 'unit.code', '=', 'inventory_items.base_unit_code')
-            ->select('inventory_items.*', 'unit.name as unit_name');
+            ->select('inventory_items.*');
+        // Table 129: the unit is shown, listed and sorted by its name in the reader's language.
+        $unitName = MeasurementUnitTranslation::joinDisplayName($query, 'unit');
+        $query->selectRaw("$unitName AS unit_name");
         // Table 128: the category is shown, listed and sorted by its name in the reader's language.
         $categoryName = InventoryCategoryTranslation::joinDisplayName($query, $clinic, 'category');
         $query->selectRaw("$categoryName AS category_name");
@@ -71,11 +75,14 @@ class InventoryItemController extends Controller
             $query->where('inventory_items.lot_tracking', $filters['lot'] === 'yes');
         }
         $column = ['sku' => 'inventory_items.sku', 'name' => 'inventory_items.name', 'category' => DB::raw($categoryName),
-            'unit' => 'unit.name', 'is_active' => 'inventory_items.is_active'][$filters['sort']];
+            'unit' => DB::raw($unitName), 'is_active' => 'inventory_items.is_active'][$filters['sort']];
 
         $categories = DB::table('inventory_categories')->where('inventory_categories.clinic_id', $clinic->id)
             ->whereNull('inventory_categories.deleted_at');
         $optionName = InventoryCategoryTranslation::joinDisplayName($categories, $clinic, 'inventory_categories');
+
+        $units = DB::table('measurement_units')->whereNull('measurement_units.deleted_at');
+        $unitOption = MeasurementUnitTranslation::joinDisplayName($units, 'measurement_units');
 
         return Inertia::render('clinic/inventory-items/index', [
             'clinic' => $clinic->only(['id', 'name']),
@@ -91,7 +98,8 @@ class InventoryItemController extends Controller
                 ]),
             'categories' => $categories->select('inventory_categories.id', 'inventory_categories.is_active')
                 ->selectRaw("$optionName AS name")->orderByRaw($optionName)->orderBy('inventory_categories.id')->get(),
-            'units' => DB::table('measurement_units')->whereNull('deleted_at')->orderBy('name')->get(['code', 'name']),
+            'units' => $units->select('measurement_units.code')->selectRaw("$unitOption AS name")
+                ->orderByRaw($unitOption)->orderBy('measurement_units.code')->get(),
         ]);
     }
 
