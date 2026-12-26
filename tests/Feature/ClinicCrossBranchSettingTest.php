@@ -33,7 +33,7 @@ final class ClinicCrossBranchSettingTest extends TestCase
 
     public function test_sqlite_migration_rebuilds_and_rolls_back_without_losing_settings_or_guards(): void
     {
-        $migration = require database_path('migrations/2026_12_08_040000_allow_clinic_cross_branch_patient_access.php');
+        $migration = require database_path('migrations/patients/2026_12_08_040000_allow_clinic_cross_branch_patient_access.php');
         $migration->down();
         $this->ensureClinic(60);
         $this->ensureClinic(61);

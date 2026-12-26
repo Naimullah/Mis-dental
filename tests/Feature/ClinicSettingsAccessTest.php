@@ -39,10 +39,10 @@ class ClinicSettingsAccessTest extends TestCase
     {
         $this->ensureClinic(60);
         $this->ensureClinic(61);
-        $migration = require database_path('migrations/2026_11_29_020000_create_clinic_settings_table.php');
+        $migration = require database_path('migrations/clinics/2026_11_29_020000_create_clinic_settings_table.php');
         $migration->down();
         $migration->up();
-        $guard = require database_path('migrations/2026_11_29_030000_protect_clinic_settings_identity.php');
+        $guard = require database_path('migrations/clinics/2026_11_29_030000_protect_clinic_settings_identity.php');
         $guard->up();
 
         $id = (int) DB::table('clinic_settings')->where('clinic_id', 60)->value('id');

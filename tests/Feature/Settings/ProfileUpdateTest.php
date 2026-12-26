@@ -45,7 +45,7 @@ class ProfileUpdateTest extends TestCase
     {
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
-        $migration = require database_path('migrations/2026_12_03_030000_add_user_presentation_preferences.php');
+        $migration = require database_path('migrations/users/2026_12_03_030000_add_user_presentation_preferences.php');
         $migration->down();
 
         $user = User::factory()->create();

@@ -28,7 +28,7 @@ class ClinicSettingsTest extends TestCase
     public function test_backfill_and_database_constraints(): void
     {
         $this->ensureClinic(50);
-        $migration = require database_path('migrations/2026_11_29_020000_create_clinic_settings_table.php');
+        $migration = require database_path('migrations/clinics/2026_11_29_020000_create_clinic_settings_table.php');
         $migration->down();
         $migration->up();
 

@@ -18,7 +18,7 @@ class PermissionCatalogGuardMigrationTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
 
         $migration = require database_path(
-            'migrations/2026_12_02_071335_protect_permission_catalog_integrity.php'
+            'migrations/access/2026_12_02_071335_protect_permission_catalog_integrity.php'
         );
 
         DB::table('permissions')->insert([

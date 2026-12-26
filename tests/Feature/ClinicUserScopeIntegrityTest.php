@@ -116,7 +116,7 @@ class ClinicUserScopeIntegrityTest extends TestCase
         $installed = $triggers->pluck('name')->all();
         $this->assertContains('users_linked_clinic_scope_guard', $installed);
 
-        $migration = require database_path('migrations/'.self::MIGRATION);
+        $migration = require database_path('migrations/users/'.self::MIGRATION);
         $migration->down();
 
         $this->assertSame(

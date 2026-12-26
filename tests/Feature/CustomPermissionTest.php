@@ -348,7 +348,7 @@ class CustomPermissionTest extends TestCase
 
     public function test_audit_detail_replacement_guard_preserves_signed_rows_and_existing_guards(): void
     {
-        $migration = require database_path('migrations/2026_12_03_000000_protect_audit_log_changes_from_replacement.php');
+        $migration = require database_path('migrations/audit/2026_12_03_000000_protect_audit_log_changes_from_replacement.php');
         $recursiveTriggers = (int) DB::scalar('PRAGMA recursive_triggers');
         DB::statement('PRAGMA recursive_triggers = OFF');
 

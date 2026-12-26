@@ -95,7 +95,7 @@ class UserDeletionGuardTest extends TestCase
     public function test_guard_rolls_back_and_reapplies_without_touching_records(): void
     {
         $user = User::factory()->create();
-        $migration = require database_path('migrations/2026_12_03_020000_protect_users_from_deletion.php');
+        $migration = require database_path('migrations/users/2026_12_03_020000_protect_users_from_deletion.php');
         $triggers = fn (): array => DB::table('sqlite_master')->where('type', 'trigger')->orderBy('name')->pluck('sql', 'name')->all();
         $original = $triggers();
 
