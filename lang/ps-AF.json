@@ -2511,5 +2511,22 @@
     "Invalid commission amount, rate or currency.": "د کمېشن اندازه، سلنه یا اسعار ناسم دي.",
     "A positive commission basis is required.": "د کمېشن بنسټ باید له صفر څخه زیات وي.",
     "Unexpected commission field.": "د کمېشن ناڅاپي ساحه.",
-    "Reverse the commission before correcting this allocation.": "د دې تخصیص له سمولو مخکې کمېشن بېرته وګرځوئ."
+    "Reverse the commission before correcting this allocation.": "د دې تخصیص له سمولو مخکې کمېشن بېرته وګرځوئ.",
+    "Payroll periods": "د معاش دورې",
+    "Open period": "پرانیستې دوره",
+    "Add payroll period": "د معاش دوره اضافه کړئ",
+    "Edit payroll period": "د معاش دوره سمول",
+    "No payroll periods found.": "د معاش هیڅ دوره ونه موندل شوه.",
+    "Payment due on": "د تادیې نېټه",
+    "Processing": "د پروسس په حال کې",
+    "Start processing": "پروسس پیل کړئ",
+    "Return to open": "بېرته پرانیستي حالت ته",
+    "Close this payroll period? A closed period cannot be reopened.": "د معاش دا دوره وتړل شي؟ تړل شوې دوره بیا نه پرانیستل کېږي.",
+    "No registered legal entity is available.": "هیڅ ثبت شوی حقوقي شخص شتون نه لري.",
+    "Select a registered legal entity of this clinic.": "د همدې کلینیک یو ثبت شوی حقوقي شخص وټاکئ.",
+    "Payroll periods for a legal entity cannot overlap.": "د یوه حقوقي شخص د معاش دورې سره نه شي تداخل کولی.",
+    "Only open payroll periods can be edited.": "یوازې د معاش پرانیستې دورې سمېدای شي.",
+    "Only open payroll periods can be archived.": "یوازې د معاش پرانیستې دورې آرشیف کېدای شي.",
+    "This payroll period is not archived.": "د معاش دا دوره آرشیف شوې نه ده.",
+    "That payroll period state change is not allowed.": "د معاش د دورې د حالت دا بدلون اجازه نه لري."
 }

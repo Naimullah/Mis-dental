@@ -2511,5 +2511,22 @@
     "Invalid commission amount, rate or currency.": "مبلغ، فیصدی یا اسعار کمیشن نامعتبر است.",
     "A positive commission basis is required.": "مبنای کمیشن باید بیشتر از صفر باشد.",
     "Unexpected commission field.": "فیلد غیرمنتظره در کمیشن.",
-    "Reverse the commission before correcting this allocation.": "پیش از اصلاح این تخصیص، کمیشن را برگشت دهید."
+    "Reverse the commission before correcting this allocation.": "پیش از اصلاح این تخصیص، کمیشن را برگشت دهید.",
+    "Payroll periods": "دوره‌های معاش",
+    "Open period": "دورهٔ باز",
+    "Add payroll period": "افزودن دوره معاش",
+    "Edit payroll period": "ویرایش دوره معاش",
+    "No payroll periods found.": "هیچ دوره معاش یافت نشد.",
+    "Payment due on": "تاریخ پرداخت",
+    "Processing": "در حال پردازش",
+    "Start processing": "شروع پردازش",
+    "Return to open": "بازگشت به حالت باز",
+    "Close this payroll period? A closed period cannot be reopened.": "این دوره معاش بسته شود؟ دوره بسته‌شده دوباره باز نمی‌شود.",
+    "No registered legal entity is available.": "هیچ شخص حقوقی ثبت‌شده موجود نیست.",
+    "Select a registered legal entity of this clinic.": "یک شخص حقوقی ثبت‌شدهٔ همین کلینیک را انتخاب کنید.",
+    "Payroll periods for a legal entity cannot overlap.": "دوره‌های معاش یک شخص حقوقی نمی‌توانند هم‌پوشانی داشته باشند.",
+    "Only open payroll periods can be edited.": "فقط دوره‌های باز معاش قابل ویرایش هستند.",
+    "Only open payroll periods can be archived.": "فقط دوره‌های باز معاش قابل بایگانی هستند.",
+    "This payroll period is not archived.": "این دوره معاش بایگانی نشده است.",
+    "That payroll period state change is not allowed.": "این تغییر وضعیت دوره معاش مجاز نیست."
 }

@@ -16,6 +16,7 @@ use App\Policies\InventoryItemUnitPolicy;
 use App\Policies\InventoryReorderPolicyPolicy;
 use App\Policies\SupplierPolicy;
 use App\Policies\AccountingPeriodPolicy;
+use App\Policies\PayrollPeriodPolicy;
 use App\Policies\LegalEntityTaxRegistrationPolicy;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Patients\PatientNavigation;
@@ -196,6 +197,7 @@ class HandleInertiaRequests extends Middleware
                     'suppliers' => app(SupplierPolicy::class)->allows($user, $clinic, 'view'),
                     'stockLocations' => in_array(Permission::VIEW_STOCK_LOCATIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
                     'accountingPeriods' => app(AccountingPeriodPolicy::class)->allows($user, $clinic, 'view'),
+                    'payrollPeriods' => app(PayrollPeriodPolicy::class)->allows($user, $clinic, 'view'),
                     'documentTemplates' => app(DocumentTemplatePolicy::class)->allows($user, $clinic, 'view'),
                     'uiTranslations' => app(ClinicUiTranslationOverridePolicy::class)->abilities($user, $clinic)['view'],
                     'taxRegistrations' => app(LegalEntityTaxRegistrationPolicy::class)->abilities($user, $clinic)['view'],

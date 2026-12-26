@@ -195,6 +195,12 @@ class Permission extends Model
 
     public const UPDATE_ACCOUNTING_PERIODS = 'clinic.accounting_periods.update';
 
+    public const VIEW_PAYROLL_PERIODS = 'clinic.payroll_periods.view';
+
+    public const CREATE_PAYROLL_PERIODS = 'clinic.payroll_periods.create';
+
+    public const UPDATE_PAYROLL_PERIODS = 'clinic.payroll_periods.update';
+
     public const VIEW_DOCUMENT_TEMPLATES = 'clinic.document_templates.view';
 
     public const CREATE_DOCUMENT_TEMPLATES = 'clinic.document_templates.create';
