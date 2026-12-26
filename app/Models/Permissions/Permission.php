@@ -614,6 +614,18 @@ class Permission extends Model
 
     public const BRANCH_VIEW_PAYMENT_METHODS = 'clinic.payment_methods.view';
 
+    public const VIEW_DOCTOR_COMMISSION_ENTRIES = 'clinic.doctor_commission_entries.view';
+
+    public const CREATE_DOCTOR_COMMISSION_ENTRIES = 'clinic.doctor_commission_entries.create';
+
+    public const UPDATE_DOCTOR_COMMISSION_ENTRIES = 'clinic.doctor_commission_entries.update';
+
+    public const APPROVE_DOCTOR_COMMISSION_ENTRIES = 'clinic.doctor_commission_entries.approve';
+
+    public const PAY_DOCTOR_COMMISSION_ENTRIES = 'clinic.doctor_commission_entries.pay';
+
+    public const REVERSE_DOCTOR_COMMISSION_ENTRIES = 'clinic.doctor_commission_entries.reverse';
+
     public const VIEW_PAYMENT_ALLOCATIONS = 'clinic.payment_allocations.view';
 
     public const CREATE_PAYMENT_ALLOCATIONS = 'clinic.payment_allocations.create';

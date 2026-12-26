@@ -201,6 +201,7 @@ export function AppSidebar() {
         paymentMethodsUrl,
         patientPaymentsUrl,
         patientNavigation,
+        doctorCommissionsUrl,
         paymentAllocationsUrl,
         invoicesUrl,
         examinationsUrl,
@@ -456,6 +457,14 @@ export function AppSidebar() {
         clinicFinanceItems.push({
             title: t("Patient payments"),
             href: patientPaymentsUrl,
+            icon: ReceiptText,
+            prefetch: false,
+        });
+    }
+    if (doctorCommissionsUrl) {
+        clinicFinanceItems.push({
+            title: t("Doctor commissions"),
+            href: doctorCommissionsUrl,
             icon: ReceiptText,
             prefetch: false,
         });

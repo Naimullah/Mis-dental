@@ -164,6 +164,7 @@ class HandleInertiaRequests extends Middleware
             'financialAccountsUrl' => fn (): ?string => $financeLinks()['accounts'] ?? null,
             'patientNavigation' => $patients,
             'patientPaymentsUrl' => fn (): ?string => $financeLinks()['payments'] ?? null,
+            'doctorCommissionsUrl' => fn (): ?string => $financeLinks()['commissions'] ?? null,
             'paymentAllocationsUrl' => fn (): ?string => $financeLinks()['allocations'] ?? null,
             'invoicesUrl' => fn (): ?string => $financeLinks()['invoices'] ?? null,
             'clinicContext' => function () use ($request): ?array {
@@ -303,7 +304,7 @@ class HandleInertiaRequests extends Middleware
         return null;
     }
 
-    /** @return array{accounts?: string, methods?: string, payments?: string, invoices?: string, allocations?: string} */
+    /** @return array{accounts?: string, methods?: string, payments?: string, invoices?: string, allocations?: string, commissions?: string} */
     private function financeLinks(Request $request): array
     {
         $user = $request->user();
@@ -335,7 +336,10 @@ class HandleInertiaRequests extends Middleware
             if (in_array(Permission::VIEW_PAYMENT_ALLOCATIONS, $permissions, true)) {
                 $links['allocations'] ??= route('clinic.payment_allocations.index', $params, false);
             }
-            if (isset($links['payments'], $links['accounts'], $links['methods'], $links['invoices'], $links['allocations'])) {
+            if (in_array(Permission::VIEW_DOCTOR_COMMISSION_ENTRIES, $permissions, true)) {
+                $links['commissions'] ??= route('clinic.doctor_commission_entries.index', $params, false);
+            }
+            if (isset($links['commissions'], $links['payments'], $links['accounts'], $links['methods'], $links['invoices'], $links['allocations'])) {
                 break;
             }
         }

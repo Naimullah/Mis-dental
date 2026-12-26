@@ -132,6 +132,12 @@ final class PaymentAllocationService
                 return;
             }
 
+            if ($id !== null && DB::getSchemaBuilder()->hasTable('doctor_commission_entries')
+                && DB::table('doctor_commission_entries')->where(['clinic_id' => $clinic, 'branch_id' => $branch->id, 'payment_allocation_id' => $id])
+                    ->where('status', '<>', 'reversed')->exists()) {
+                throw ValidationException::withMessages(['applied_amount' => __('Reverse the commission before correcting this allocation.')]);
+            }
+
             $now = now()->utc();
             if ($id === null) {
                 $allocationId = DB::table('payment_allocations')->insertGetId([

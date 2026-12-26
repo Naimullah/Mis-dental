@@ -233,6 +233,8 @@ class ClinicRoomAccessTest extends TestCase
 
         // The real treatment_sessions table now exists (078, retained rows): stand in a plain table of the same name so this test can
         // still insert and delete rows and rename its column. The real table is covered by the treatment session tests.
+        // The commission source guard (131) reads the tables dropped here, and SQLite checks every trigger on a rename.
+        DB::statement('DROP TRIGGER commission_source');
         DB::statement('DROP TABLE invoice_item_teeth');
         DB::statement('DROP TABLE invoice_items');
         DB::statement('DROP TABLE procedure_teeth');

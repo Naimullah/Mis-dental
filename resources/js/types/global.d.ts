@@ -23,6 +23,7 @@ declare module "@inertiajs/core" {
                 links: Record<string, { title: string; url: string }>;
                 active: string | null;
             } | null;
+            doctorCommissionsUrl?: string | null;
             paymentAllocationsUrl?: string | null;
             invoicesUrl?: string | null;
             can: {
