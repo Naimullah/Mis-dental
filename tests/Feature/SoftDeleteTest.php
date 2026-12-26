@@ -128,7 +128,7 @@ class SoftDeleteTest extends TestCase
 
     public function test_the_migration_reverses_without_losing_contacts_and_refuses_to_revive_removed_rows(): void
     {
-        $migration = require database_path('migrations/2026_12_08_000000_add_soft_delete_to_removable_records.php');
+        $migration = require database_path('migrations/core/2026_12_08_000000_add_soft_delete_to_removable_records.php');
         $contacts = app(ClinicContactService::class);
         $clinic = Clinic::query()->findOrFail(50);
         foreach (['+93700000001', '+93700000002'] as $number) {
@@ -137,8 +137,18 @@ class SoftDeleteTest extends TestCase
         $last = (int) ClinicContact::query()->max('id');
         DB::table('clinic_contacts')->where('id', $last)->delete();
 
+        // Later migrations put triggers on the removal column, so they are rolled back first, as a real rollback would.
+        $later = array_map(fn (string $name) => require database_path('migrations/reference-data/'.$name.'.php'), [
+            '2026_12_22_233000_protect_identity_document_type_translations', '2026_12_22_200000_protect_administrative_area_translations',
+        ]);
+        foreach ($later as $newer) {
+            $newer->down();
+        }
         $migration->down();
         $migration->up();
+        foreach (array_reverse($later) as $newer) {
+            $newer->up();
+        }
 
         $this->assertSame(['+93700000001'], ClinicContact::query()->pluck('normalized_value')->all());
         $contacts->save($this->owner, $clinic, null, ['contact_type' => 'phone', 'contact_value' => '+93700000003']);

@@ -173,9 +173,9 @@ class BranchTest extends TestCase
 
     public function test_migration_preserves_an_existing_active_branch_for_explicit_assignment(): void
     {
-        $migration = require database_path('migrations/2026_11_29_100000_link_clinic_branches_to_legal_entities.php');
+        $migration = require database_path('migrations/clinics/2026_11_29_100000_link_clinic_branches_to_legal_entities.php');
         $addressMigrations = array_map(
-            static fn (string $file) => require database_path('migrations/'.$file.'.php'),
+            static fn (string $file) => require database_path('migrations/clinics/'.$file.'.php'),
             [
                 '2026_11_29_100100_create_branch_addresses_table',
                 '2026_11_29_100200_protect_branch_address_identity',
@@ -189,6 +189,14 @@ class BranchTest extends TestCase
                 '2026_11_29_160000_create_branch_supported_locales_table',
             ],
         );
+        // Later migrations add columns to document_templates, so they are rolled back first, as a real rollback would.
+        array_push($addressMigrations,
+            require database_path('migrations/clinics/2026_12_23_190000_extend_document_templates.php'),
+            require database_path('migrations/clinics/2026_12_23_200000_restrict_branch_print_templates.php'),
+        );
+        // The branch table is rebuilt by renaming a copy, and SQLite then re-checks every trigger in the schema,
+        // including later ones that name tables missing at this point. Legacy rename skips that check.
+        DB::statement('PRAGMA legacy_alter_table = ON');
         foreach (array_reverse($addressMigrations) as $dependent) {
             $dependent->down();
         }
@@ -197,6 +205,11 @@ class BranchTest extends TestCase
         $migration->up();
         foreach ($addressMigrations as $dependent) {
             $dependent->up();
+        }
+        DB::statement('PRAGMA legacy_alter_table = OFF');
+        // These two are forward-only, so there is nothing to roll back; the tables they change were just recreated.
+        foreach (['2026_12_22_235000_align_branch_address_contract_and_soft_deletes', '2026_12_23_000000_align_branch_license_contract_and_soft_deletes'] as $file) {
+            (require database_path('migrations/clinics/'.$file.'.php'))->up();
         }
 
         $this->assertDatabaseHas('clinic_branches', ['id' => 41, 'status' => 'active', 'is_main_branch' => true, 'legal_entity_id' => null]);
