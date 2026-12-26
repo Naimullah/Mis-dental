@@ -201,6 +201,20 @@ class Permission extends Model
 
     public const UPDATE_PAYROLL_PERIODS = 'clinic.payroll_periods.update';
 
+    public const VIEW_PAYROLLS = 'clinic.payrolls.view';
+
+    public const VIEW_SENSITIVE_PAYROLLS = 'clinic.payrolls.view_sensitive';
+
+    public const CREATE_PAYROLLS = 'clinic.payrolls.create';
+
+    public const UPDATE_PAYROLLS = 'clinic.payrolls.update';
+
+    public const APPROVE_PAYROLLS = 'clinic.payrolls.approve';
+
+    public const PAY_PAYROLLS = 'clinic.payrolls.pay';
+
+    public const REVERSE_PAYROLLS = 'clinic.payrolls.reverse';
+
     public const VIEW_DOCUMENT_TEMPLATES = 'clinic.document_templates.view';
 
     public const CREATE_DOCUMENT_TEMPLATES = 'clinic.document_templates.create';

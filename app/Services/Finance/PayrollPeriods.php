@@ -10,12 +10,13 @@ use App\Policies\PayrollPeriodPolicy;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
- * Writes for payroll periods. Table 133 (payrolls) must add here: no return to open and
- * no archive once payrolls exist, and no close while a payroll is unfinished.
+ * Writes for payroll periods. A period with payrolls never returns to open (so it is never
+ * archived), and it cannot close while a payroll is a draft or approved.
  */
 final class PayrollPeriods
 {
@@ -122,6 +123,12 @@ final class PayrollPeriods
             if ($period->status !== $from) {
                 return 'That payroll period state change is not allowed.';
             }
+            if ($to === PayrollPeriodStatus::Open && $this->hasPayrolls($period)) {
+                return 'A period with payrolls cannot return to open.';
+            }
+            if ($to === PayrollPeriodStatus::Closed && $this->hasPayrolls($period, ['draft', 'approved'])) {
+                return 'Pay or reverse every payroll before closing the period.';
+            }
             $period->status = $to;
             $this->persist($period);
             $this->record($actor, $period, $event, ['status' => [$from->value, $to->value]]);
@@ -152,6 +159,14 @@ final class PayrollPeriods
             $this->audit->record('clinic.payroll_period_'.$event.'_refused', 'payroll_period', $id, $actor, 'failure', clinicId: $clinic->id);
             throw ValidationException::withMessages(['period' => __($refusal)]);
         }
+    }
+
+    /** @param list<string> $statuses any status when empty */
+    private function hasPayrolls(PayrollPeriod $period, array $statuses = []): bool
+    {
+        // Table 133 may not be migrated yet on an existing database.
+        return Schema::hasTable('payrolls') && DB::table('payrolls')->where('clinic_id', $period->clinic_id)->where('period_id', $period->id)
+            ->when($statuses !== [], fn ($query) => $query->whereIn('status', $statuses))->exists();
     }
 
     private function lock(Clinic $clinic): void

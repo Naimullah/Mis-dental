@@ -123,6 +123,7 @@ declare module "@inertiajs/core" {
                 inventoryReorderPolicies?: boolean;
                 accountingPeriods?: boolean;
                 payrollPeriods?: boolean;
+                payrolls?: boolean;
                 documentTemplates?: boolean;
                 uiTranslations?: boolean;
                 taxRegistrations?: boolean;
