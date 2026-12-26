@@ -2602,5 +2602,21 @@
     "This branch already has a recurring expense with that title.": "این شعبه قبلاً مصرف تکراری با همین عنوان دارد.",
     "Restore the recurring expense before editing it.": "پیش از ویرایش، مصرف تکراری را بازیابی کنید.",
     "This recurring expense is already archived.": "این مصرف تکراری قبلاً بایگانی شده است.",
-    "This recurring expense is not archived.": "این مصرف تکراری بایگانی نشده است."
+    "This recurring expense is not archived.": "این مصرف تکراری بایگانی نشده است.",
+    "Payroll allocations": "تقسیم معاشات",
+    "Split a draft payroll between branches. Shares must total 100 and are fixed once the payroll is approved.": "معاش مسوده را میان شعبه‌ها تقسیم کنید. مجموع سهم‌ها باید ۱۰۰ باشد و پس از تأیید معاش تغییر نمی‌کند.",
+    "Search by employee": "جستجو بر اساس کارمند",
+    "Allocation": "تقسیم",
+    "Allocated": "تقسیم‌شده",
+    "Unallocated": "تقسیم‌نشده",
+    "Gross": "ناخالص",
+    "Net": "خالص",
+    "Other branches are hidden.": "شعبه‌های دیگر پنهان هستند.",
+    "Allocate": "تقسیم کردن",
+    "Allocate payroll": "تقسیم معاش",
+    "No branch qualifies for this payroll.": "هیچ شعبه‌ای برای این معاش واجد شرایط نیست.",
+    "Only a draft payroll can be allocated.": "فقط معاش مسوده قابل تقسیم است.",
+    "Choose only branches of this clinic where the employee is assigned in the period.": "فقط شعبه‌هایی از همین کلینیک را انتخاب کنید که کارمند در این دوره به آن‌ها گماشته شده است.",
+    "Each share must be greater than zero.": "هر سهم باید بیشتر از صفر باشد.",
+    "The shares must total exactly 100.": "مجموع سهم‌ها باید دقیقاً ۱۰۰ باشد."
 }

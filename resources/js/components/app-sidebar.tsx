@@ -395,6 +395,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.payrollAllocations
+                  ? [
+                        {
+                            title: t("Payroll allocations"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/payroll-allocations`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.recurringExpenses
                   ? [
                         {

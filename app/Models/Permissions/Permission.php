@@ -227,6 +227,12 @@ class Permission extends Model
 
     public const UPDATE_RECURRING_EXPENSES = 'clinic.recurring_expenses.update';
 
+    public const VIEW_PAYROLL_BRANCH_ALLOCATIONS = 'clinic.payroll_branch_allocations.view';
+
+    public const CREATE_PAYROLL_BRANCH_ALLOCATIONS = 'clinic.payroll_branch_allocations.create';
+
+    public const UPDATE_PAYROLL_BRANCH_ALLOCATIONS = 'clinic.payroll_branch_allocations.update';
+
     public const VIEW_DOCUMENT_TEMPLATES = 'clinic.document_templates.view';
 
     public const CREATE_DOCUMENT_TEMPLATES = 'clinic.document_templates.create';

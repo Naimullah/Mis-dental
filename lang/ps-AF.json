@@ -2602,5 +2602,21 @@
     "This branch already has a recurring expense with that title.": "دا څانګه له مخکې په همدې عنوان تکراري لګښت لري.",
     "Restore the recurring expense before editing it.": "له سمولو مخکې تکراري لګښت بیا راوګرځوئ.",
     "This recurring expense is already archived.": "دا تکراري لګښت له مخکې آرشیف شوی دی.",
-    "This recurring expense is not archived.": "دا تکراري لګښت آرشیف شوی نه دی."
+    "This recurring expense is not archived.": "دا تکراري لګښت آرشیف شوی نه دی.",
+    "Payroll allocations": "د معاشونو وېش",
+    "Split a draft payroll between branches. Shares must total 100 and are fixed once the payroll is approved.": "د مسودې معاش د څانګو ترمنځ ووېشئ. د ونډو مجموعه باید ۱۰۰ وي او د معاش له تایید وروسته نه بدلېږي.",
+    "Search by employee": "د کارکوونکي له مخې پلټنه",
+    "Allocation": "وېش",
+    "Allocated": "وېشل شوی",
+    "Unallocated": "نه دی وېشل شوی",
+    "Gross": "ناخالص",
+    "Net": "خالص",
+    "Other branches are hidden.": "نورې څانګې پټې دي.",
+    "Allocate": "ووېشئ",
+    "Allocate payroll": "د معاش وېش",
+    "No branch qualifies for this payroll.": "د دې معاش لپاره هیڅ څانګه شرایط نه لري.",
+    "Only a draft payroll can be allocated.": "یوازې د مسودې معاش وېشل کېدای شي.",
+    "Choose only branches of this clinic where the employee is assigned in the period.": "یوازې د همدې کلینیک هغه څانګې وټاکئ چې کارکوونکی په دې دوره کې پکې ګمارل شوی.",
+    "Each share must be greater than zero.": "هره ونډه باید له صفر څخه زیاته وي.",
+    "The shares must total exactly 100.": "د ونډو مجموعه باید سمه ۱۰۰ وي."
 }
