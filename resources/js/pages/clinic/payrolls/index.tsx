@@ -1,4 +1,4 @@
-import { Head, router, useForm } from "@inertiajs/react";
+import { Head, Link, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import Heading from "@/components/heading";
 import InputError from "@/components/input-error";
@@ -12,7 +12,7 @@ type Payroll = { id: number; status: Status; currency_code: string; employee_no:
 type Period = { id: number; start_date: string; end_date: string; status: string; legal_name: string };
 type Employee = { id: number; employee_no: string; first_name: string; last_name: string };
 type Filters = { q: string; status: string; period: number; sort: "start_date" | "employee_no" | "status"; dir: "asc" | "desc" };
-type Abilities = Record<"view" | "view_sensitive" | "create" | "update" | "approve" | "pay" | "reverse", boolean>;
+type Abilities = Record<"view" | "view_sensitive" | "create" | "update" | "approve" | "pay" | "reverse" | "lines", boolean>;
 type Move = { payroll: Payroll; name: "pay" | "void" | "reverse" };
 
 const statusLabels: Record<string, string> = { all: "All", draft: "Draft", approved: "Approved", paid: "Paid", reversed: "Reversed" };
@@ -22,43 +22,34 @@ const selectClass = "h-9 rounded-md border bg-background px-3 text-sm";
 
 export default function Payrolls({ clinic, payrolls, periods, employees, filters, abilities }: { clinic: { id: number; name: string }; payrolls: Paginated<Payroll>; periods: Period[]; employees: Employee[]; filters: Filters; abilities: Abilities }) {
     const { t, direction } = useTrans();
-    const [editing, setEditing] = useState<Payroll | null>(null);
     const [move, setMove] = useState<Move | null>(null);
     const [loading, setLoading] = useState(false);
     const [actionError, setActionError] = useState("");
     const processing = periods.filter((period) => period.status === "processing");
-    const form = useForm({ period_id: processing[0]?.id ?? 0, employee_id: 0, deduction_snapshot: "" });
+    const form = useForm({ period_id: processing[0]?.id ?? 0, employee_id: 0 });
     const moveForm = useForm({ reason: "", reference: "" });
     const base = `/clinic/${clinic.id}/payrolls`;
     const visit = (changes: Partial<Filters>) => router.get(base, { ...filters, ...changes }, { preserveScroll: true, onStart: () => setLoading(true), onFinish: () => setLoading(false) });
 
-    const openEditor = (payroll?: Payroll) => {
-        setEditing(payroll ?? null);
-        setMove(null);
-        form.setData({ period_id: processing[0]?.id ?? 0, employee_id: 0, deduction_snapshot: payroll?.deduction_snapshot ?? "" });
-        form.clearErrors();
-    };
     const openMove = (payroll: Payroll, name: Move["name"]) => {
         setMove({ payroll, name });
         setActionError("");
         moveForm.setData({ reason: "", reference: "" });
         moveForm.clearErrors();
     };
+    const openCreate = () => {
+        setMove(null);
+        form.setData({ period_id: processing[0]?.id ?? 0, employee_id: 0 });
+        form.clearErrors();
+    };
     const save = (event: React.FormEvent) => {
         event.preventDefault();
-        const options = { preserveScroll: true, onSuccess: () => { form.reset(); setEditing(null); }, onError: (errors: Record<string, string>) => setActionError(errors.payroll ?? errors.period_id ?? "") };
         setActionError("");
-        if (editing) {
-            form.transform((data) => ({ deduction_snapshot: data.deduction_snapshot }));
-            form.put(`${base}/${editing.id}`, options);
-        } else {
-            form.transform((data) => data);
-            form.post(base, options);
-        }
+        form.post(base, { preserveScroll: true, onSuccess: () => form.reset(), onError: (errors: Record<string, string>) => setActionError(errors.payroll ?? errors.amount ?? "") });
     };
-    const approve = (payroll: Payroll) => {
-        router.visit(`${base}/${payroll.id}/approve`, {
-            method: "post",
+    const run = (payroll: Payroll, path: "approve" | "") => {
+        router.visit(path ? `${base}/${payroll.id}/${path}` : `${base}/${payroll.id}`, {
+            method: path ? "post" : "put",
             preserveScroll: true,
             onStart: () => { setActionError(""); setLoading(true); },
             onFinish: () => setLoading(false),
@@ -75,14 +66,14 @@ export default function Payrolls({ clinic, payrolls, periods, employees, filters
         });
     };
     const name = (row: { first_name: string; last_name: string }) => `${row.first_name} ${row.last_name}`;
-    const canAct = abilities.update || abilities.approve || abilities.pay || abilities.reverse;
+    const canAct = abilities.lines || abilities.update || abilities.approve || abilities.pay || abilities.reverse;
 
     return (
         <div dir={direction} aria-busy={loading} className="module-index space-y-5">
             <Head title={t("Payrolls")} />
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <Heading title={t("Payrolls")} description={clinic.name} />
-                {abilities.create && <Button onClick={() => openEditor()}>{t("Add payroll")}</Button>}
+                {abilities.create && <Button onClick={openCreate}>{t("Add payroll")}</Button>}
             </div>
             <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); const q = new FormData(event.currentTarget).get("q"); visit({ q: typeof q === "string" ? q : "" }); }}>
                 <Input name="q" type="search" dir="auto" defaultValue={filters.q} aria-label={t("Search by employee name or number")} placeholder={t("Search by employee name or number")} />
@@ -126,8 +117,9 @@ export default function Payrolls({ clinic, payrolls, periods, employees, filters
                                     {canAct && (
                                         <td className="p-2">
                                             <div className="flex flex-wrap gap-2">
-                                                {payroll.status === "draft" && abilities.update && <Button size="sm" variant="outline" onClick={() => openEditor(payroll)}>{t("Edit")}</Button>}
-                                                {payroll.status === "draft" && abilities.approve && <Button size="sm" onClick={() => approve(payroll)}>{t("Approve")}</Button>}
+                                                {abilities.lines && <Button size="sm" variant="outline" asChild><Link href={`${base}/${payroll.id}/items`}>{t("Lines")}</Link></Button>}
+                                                {payroll.status === "draft" && abilities.update && <Button size="sm" variant="outline" onClick={() => run(payroll, "")}>{t("Recalculate")}</Button>}
+                                                {payroll.status === "draft" && abilities.approve && <Button size="sm" onClick={() => run(payroll, "approve")}>{t("Approve")}</Button>}
                                                 {payroll.status === "draft" && abilities.reverse && <Button size="sm" variant="ghost" onClick={() => openMove(payroll, "void")}>{t("Void")}</Button>}
                                                 {payroll.status === "approved" && abilities.pay && <Button size="sm" onClick={() => openMove(payroll, "pay")}>{t("Mark paid")}</Button>}
                                                 {(payroll.status === "approved" || payroll.status === "paid") && abilities.reverse && <Button size="sm" variant="ghost" onClick={() => openMove(payroll, "reverse")}>{t("Reverse")}</Button>}
@@ -171,12 +163,11 @@ export default function Payrolls({ clinic, payrolls, periods, employees, filters
                     </div>
                 </form>
             )}
-            {!move && ((abilities.create && !editing) || (editing && abilities.update)) && (
+            {!move && abilities.create && (
                 <form onSubmit={save} className="space-y-3 rounded-lg border p-4">
-                    <h2 className="font-semibold">{t(editing ? "Edit payroll" : "Add payroll")}{editing && <>: <bdi>{name(editing)}</bdi></>}</h2>
-                    <p role="note" className="text-sm text-muted-foreground">{t("Gross pay comes from the approved salary structure. Salaries are not prorated.")}</p>
-                    {!editing && processing.length === 0 && <p role="note">{t("No payroll period is being processed.")}</p>}
-                    {!editing && (
+                    <h2 className="font-semibold">{t("Add payroll")}</h2>
+                    <p role="note" className="text-sm text-muted-foreground">{t("Gross pay comes from the approved salary structure. Salaries are not prorated.")} {t("Add earnings and deductions on the payroll's lines.")}</p>
+                    {processing.length === 0 && <p role="note">{t("No payroll period is being processed.")}</p>}
                         <div className="grid gap-2 sm:grid-cols-2">
                             <label className="block space-y-1 text-sm">
                                 {t("Period")}
@@ -195,15 +186,8 @@ export default function Payrolls({ clinic, payrolls, periods, employees, filters
                                 <InputError message={form.errors.employee_id} />
                             </label>
                         </div>
-                    )}
-                    <label className="block space-y-1 text-sm">
-                        {t("Deduction")}
-                        <Input name="deduction_snapshot" dir="ltr" inputMode="decimal" placeholder="0" value={form.data.deduction_snapshot} onChange={(event) => form.setData("deduction_snapshot", event.target.value)} />
-                        <InputError message={form.errors.deduction_snapshot} />
-                    </label>
                     <div className="flex gap-2">
-                        <Button disabled={form.processing || (!editing && processing.length === 0)}>{t("Save")}</Button>
-                        {editing && <Button type="button" variant="outline" onClick={() => openEditor()}>{t("Cancel")}</Button>}
+                        <Button disabled={form.processing || processing.length === 0}>{t("Save")}</Button>
                     </div>
                 </form>
             )}

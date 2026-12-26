@@ -12,7 +12,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
-use SensitiveParameter;
 use stdClass;
 
 /**
@@ -24,17 +23,18 @@ final class Payrolls
     public function __construct(
         private readonly PayrollPolicy $policy,
         private readonly PayrollAmounts $amounts,
+        private readonly PayrollCommissions $commissions,
         private readonly AuditTrail $audit,
     ) {}
 
-    public function create(User $actor, Clinic $clinic, int $periodId, int $employeeId, #[SensitiveParameter] string $deduction): Payroll
+    public function create(User $actor, Clinic $clinic, int $periodId, int $employeeId): Payroll
     {
         $this->policy->authorize($actor, $clinic, 'create');
 
-        return $this->guarded(fn (): Payroll => DB::transaction(function () use ($actor, $clinic, $periodId, $employeeId, $deduction): Payroll {
+        return $this->guarded(fn (): Payroll => DB::transaction(function () use ($actor, $clinic, $periodId, $employeeId): Payroll {
             $this->lock($clinic);
             $period = $this->processingPeriod($clinic, $periodId);
-            $values = $this->amounts->calculate($clinic, $period, $employeeId, $deduction);
+            $values = $this->amounts->calculate($clinic, $period, $employeeId);
             if (Payroll::query()->where(['clinic_id' => $clinic->id, 'period_id' => $periodId, 'employee_id' => $employeeId])
                 ->where('status', '<>', PayrollStatus::Reversed->value)->exists()) {
                 throw ValidationException::withMessages(['employee_id' => __('This employee already has a payroll for this period.')]);
@@ -53,16 +53,16 @@ final class Payrolls
         }));
     }
 
-    /** Saving a draft reads the salary again and makes the actor its preparer. */
-    public function update(User $actor, Clinic $clinic, int $id, #[SensitiveParameter] string $deduction): void
+    /** Recalculating a draft reads the salary and lines again and makes the actor its preparer. */
+    public function update(User $actor, Clinic $clinic, int $id): void
     {
-        $this->write($actor, $clinic, $id, 'update', 'update', function (Payroll $payroll) use ($actor, $clinic, $deduction): ?string {
+        $this->write($actor, $clinic, $id, 'update', 'update', function (Payroll $payroll) use ($actor, $clinic): ?string {
             if ($payroll->status !== PayrollStatus::Draft) {
                 return 'Only draft payrolls can be edited.';
             }
             $period = $this->processingPeriod($clinic, $payroll->period_id);
             $preparer = $payroll->prepared_by;
-            $payroll->forceFill($this->amounts->calculate($clinic, $period, $payroll->employee_id, $deduction) + ['prepared_by' => $actor->id]);
+            $payroll->forceFill($this->amounts->calculate($clinic, $period, $payroll->employee_id, $payroll->id) + ['prepared_by' => $actor->id]);
             $this->persist($payroll);
             $this->record($actor, $payroll, 'updated', ['prepared_by' => [(string) $preparer, (string) $actor->id]]);
 
@@ -80,9 +80,9 @@ final class Payrolls
                 return 'Another administrator must approve a payroll you prepared.';
             }
             $period = $this->processingPeriod($clinic, $payroll->period_id);
-            $current = $this->amounts->calculate($clinic, $period, $payroll->employee_id, $payroll->deduction_snapshot);
+            $current = $this->amounts->calculate($clinic, $period, $payroll->employee_id, $payroll->id);
             if ($current['gross_snapshot'] !== $payroll->gross_snapshot || $current['currency_code'] !== $payroll->currency_code) {
-                return 'The salary structure has changed. Save the draft again before approving it.';
+                return 'The salary structure has changed. Recalculate the draft before approving it.';
             }
             $payroll->forceFill(['status' => PayrollStatus::Approved, 'approved_by' => $actor->id, 'approved_at' => now()->utc()]);
             $this->persist($payroll);
@@ -94,12 +94,16 @@ final class Payrolls
 
     public function pay(User $actor, Clinic $clinic, int $id, string $reference): void
     {
-        $this->write($actor, $clinic, $id, 'pay', 'pay', function (Payroll $payroll) use ($actor, $reference): ?string {
+        $this->write($actor, $clinic, $id, 'pay', 'pay', function (Payroll $payroll) use ($actor, $clinic, $reference): ?string {
             if ($payroll->status !== PayrollStatus::Approved) {
                 return 'Only an approved payroll can be marked paid.';
             }
+            if (! $this->commissions->payable($clinic, $payroll->id)) {
+                return 'An open accounting period is required to pay the commissions on this payroll.';
+            }
             $payroll->status = PayrollStatus::Paid;
             $this->persist($payroll);
+            $this->commissions->markPaid($actor, $clinic, $payroll->id, $reference);
             $this->record($actor, $payroll, 'paid', ['status' => ['approved', 'paid'], 'reference' => [null, $reference]]);
 
             return null;

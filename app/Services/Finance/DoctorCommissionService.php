@@ -146,6 +146,9 @@ final class DoctorCommissionService
             if (($action === 'pay' || $before === DoctorCommissionStatus::Paid) && trim($evidence ?? '') === '') {
                 throw ValidationException::withMessages(['evidence' => __('Provide a payment or recovery reference.')]);
             }
+            if (Schema::hasTable('payroll_items') && app(PayrollCommissions::class)->held($branch->clinic_id, $id)) {
+                throw ValidationException::withMessages(['commission' => __('This commission is on an unfinished payroll. Remove it there first.')]);
+            }
             $this->scoped($branch)->whereKey($id)->update(['status' => $next->value]);
             $log = $this->audit->record('doctor_commission.'.$action, 'doctor_commission_entry', $id, $actor, clinicId: $branch->clinic_id);
             $this->audit->recordChanges($log, ['status' => [$before->value, $next->value],

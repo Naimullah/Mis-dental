@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\PayrollRequest;
 use App\Models\Clinics\Clinic;
 use App\Models\Finance\Payroll;
+use App\Policies\PayrollItemPolicy;
 use App\Policies\PayrollPolicy;
 use App\Services\Finance\Payrolls;
 use Illuminate\Http\RedirectResponse;
@@ -61,7 +62,7 @@ final class PayrollController extends Controller
             });
 
         return Inertia::render('clinic/payrolls/index', [
-            'clinic' => $clinic->only(['id', 'name']), 'filters' => $filters, 'abilities' => $can, 'payrolls' => $rows,
+            'clinic' => $clinic->only(['id', 'name']), 'filters' => $filters, 'abilities' => $can + ['lines' => app(PayrollItemPolicy::class)->allows($request->user(), $clinic, 'view')], 'payrolls' => $rows,
             'periods' => DB::table('payroll_periods as p')
                 ->join('clinic_legal_entities as l', fn ($join) => $join->on('l.clinic_id', '=', 'p.clinic_id')->on('l.id', '=', 'p.legal_entity_id'))
                 ->where('p.clinic_id', $clinic->id)->whereNull('p.deleted_at')->orderByDesc('p.start_date')
@@ -75,14 +76,14 @@ final class PayrollController extends Controller
     public function store(PayrollRequest $request, Clinic $clinic): RedirectResponse
     {
         $data = $request->validated();
-        $this->payrolls->create($request->user(), $clinic, (int) $data['period_id'], (int) $data['employee_id'], (string) ($data['deduction_snapshot'] ?? '0'));
+        $this->payrolls->create($request->user(), $clinic, (int) $data['period_id'], (int) $data['employee_id']);
 
         return back();
     }
 
     public function update(PayrollRequest $request, Clinic $clinic, int $payroll): RedirectResponse
     {
-        $this->payrolls->update($request->user(), $clinic, $payroll, (string) ($request->validated()['deduction_snapshot'] ?? '0'));
+        $this->payrolls->update($request->user(), $clinic, $payroll);
 
         return back();
     }

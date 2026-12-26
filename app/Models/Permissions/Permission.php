@@ -215,6 +215,12 @@ class Permission extends Model
 
     public const REVERSE_PAYROLLS = 'clinic.payrolls.reverse';
 
+    public const VIEW_PAYROLL_ITEMS = 'clinic.payroll_items.view';
+
+    public const CREATE_PAYROLL_ITEMS = 'clinic.payroll_items.create';
+
+    public const UPDATE_PAYROLL_ITEMS = 'clinic.payroll_items.update';
+
     public const VIEW_DOCUMENT_TEMPLATES = 'clinic.document_templates.view';
 
     public const CREATE_DOCUMENT_TEMPLATES = 'clinic.document_templates.create';

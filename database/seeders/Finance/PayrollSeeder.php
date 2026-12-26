@@ -35,7 +35,7 @@ final class PayrollSeeder extends Seeder
                     continue;
                 }
                 try {
-                    $values = $amounts->calculate($clinic, $period, (int) $employee, '0');
+                    $values = $amounts->calculate($clinic, $period, (int) $employee);
                 } catch (ValidationException) {
                     continue;
                 }

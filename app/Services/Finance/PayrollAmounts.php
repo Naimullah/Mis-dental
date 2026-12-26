@@ -7,17 +7,19 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use SensitiveParameter;
 use stdClass;
 
-/** Who can be paid for a period, and how much. Gross always comes from the approved salary structure. */
+/**
+ * Who can be paid for a period, and how much. Gross is the approved salary structure plus the
+ * earning lines; the deduction is the sum of the deduction lines. Neither total is typed.
+ */
 final class PayrollAmounts
 {
     /**
      * @param  stdClass  $period  a payroll_periods row of this clinic
      * @return array{currency_code: string, gross_snapshot: string, deduction_snapshot: string, net_snapshot: string}
      */
-    public function calculate(Clinic $clinic, stdClass $period, int $employeeId, #[SensitiveParameter] string $deduction): array
+    public function calculate(Clinic $clinic, stdClass $period, int $employeeId, ?int $payrollId = null): array
     {
         $employee = DB::table('employees')->where('clinic_id', $clinic->id)->where('id', $employeeId)->first(['status']);
         if (! $employee) {
@@ -49,18 +51,28 @@ final class PayrollAmounts
         if ($scale < 0 || $scale > 4) {
             $this->fail('employee_id', 'The salary currency is not available.');
         }
-        if (! preg_match('/\A[0-9]{1,15}(?:\.[0-9]{1,12})?\z/', $deduction)) {
-            $this->fail('deduction_snapshot', 'Enter a deduction of zero or more.');
-        }
 
         $round = fn (string $value): BigDecimal => BigDecimal::of($value)->toScale($scale, RoundingMode::HalfUp);
         $gross = $round($salary->base)->plus($round($salary->allowance));
-        $less = $round($deduction);
+        $less = $round('0');
+        $lines = $payrollId === null ? [] : DB::table('payroll_items')->where('clinic_id', $clinic->id)->where('payroll_id', $payrollId)
+            ->get(['item_type', 'commission_entry_id', DB::raw('CAST(amount AS TEXT) as value')]);
+        foreach ($lines as $line) {
+            if ($line->commission_entry_id !== null
+                && DB::table('doctor_commission_entries')->where('id', $line->commission_entry_id)->value('currency_code') !== $salary->currency_code) {
+                $this->fail('employee_id', 'A commission line is in another currency than the salary.');
+            }
+            if ($line->item_type === 'deduction') {
+                $less = $less->plus($round($line->value));
+            } else {
+                $gross = $gross->plus($round($line->value));
+            }
+        }
         if ($gross->isGreaterThanOrEqualTo('1000000000000000')) {
             $this->fail('employee_id', 'The salary is too large to record.');
         }
         if ($less->isGreaterThan($gross)) {
-            $this->fail('deduction_snapshot', 'The deduction cannot be more than the gross pay.');
+            $this->fail('amount', 'The deduction cannot be more than the gross pay.');
         }
 
         return [

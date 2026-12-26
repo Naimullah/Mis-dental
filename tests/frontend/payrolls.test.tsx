@@ -17,6 +17,9 @@ const inertia = vi.hoisted(() => ({
 }));
 vi.mock("@inertiajs/react", () => ({
     Head: () => null,
+    Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
+        <a href={href} {...props}>{children}</a>
+    ),
     router: inertia.router,
     useForm: (data: Record<string, unknown>) => ({
         data,
@@ -43,7 +46,7 @@ vi.mock("@/lib/i18n", () => ({
 }));
 
 const roots: (() => void)[] = [];
-const all = { view: true, view_sensitive: true, create: true, update: true, approve: true, pay: true, reverse: true };
+const all = { view: true, view_sensitive: true, create: true, update: true, approve: true, pay: true, reverse: true, lines: true };
 
 const payroll = (id: number, status: string) => ({
     id,
@@ -102,11 +105,11 @@ describe("payrolls page", () => {
         expect(div.textContent).toContain(lang.messages["Payrolls"]);
         expect(div.textContent).toContain(lang.messages["No payrolls found."]);
         const source = readFileSync("resources/js/pages/clinic/payrolls/index.tsx", "utf8");
-        const php = ["Payrolls", "PayrollAmounts", "PayrollPeriods"].map((file) => readFileSync(`app/Services/Finance/${file}.php`, "utf8")).join("\n");
+        const php = ["Payrolls", "PayrollAmounts", "PayrollPeriods", "PayrollItems"].map((file) => readFileSync(`app/Services/Finance/${file}.php`, "utf8")).join("\n");
         const keys = [
             ...[...source.matchAll(/\bt\(\s*"([^"]+)"/g)].map((match) => match[1]),
             ...[...php.matchAll(/(?:__\(|return |fail\('[a-z_]+', )'([A-Z][^']+\.)'/g)].map((match) => match[1]),
-            "All", "Draft", "Approved", "Paid", "Reversed", "Gross pay", "Deduction", "Net pay", "Mark paid", "Void", "Reverse", "Employee", "Period", "Edit payroll", "Add payroll",
+            "All", "Draft", "Approved", "Paid", "Reversed", "Gross pay", "Deduction", "Net pay", "Mark paid", "Void", "Reverse", "Employee", "Period", "Add payroll", "Lines", "Recalculate",
         ];
         expect(keys.length).toBeGreaterThan(50);
         for (const key of keys) expect(lang.messages[key], `${locale}: ${key}`).toBeTruthy();
@@ -115,7 +118,7 @@ describe("payrolls page", () => {
     it("offers only the moves allowed in each state", () => {
         const div = mount([payroll(1, "draft"), payroll(2, "approved"), payroll(3, "paid"), payroll(4, "reversed")]);
         const rows = [...div.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("button")].map((b) => b.textContent));
-        expect(rows).toEqual([["Edit", "Approve", "Void"], ["Mark paid", "Reverse"], ["Reverse"], []]);
+        expect(rows).toEqual([["Recalculate", "Approve", "Void"], ["Mark paid", "Reverse"], ["Reverse"], []]);
 
         expect(div.textContent).toContain("990.00 AFN");
 
@@ -148,9 +151,9 @@ describe("payrolls page", () => {
         expect(div.textContent).toContain("This employee already has a payroll for this period.");
         submit(div.querySelectorAll("form")[1]);
         expect(inertia.post).toHaveBeenCalledWith("/clinic/50/payrolls", expect.anything());
-        click(button(div, "Edit"));
-        submit(div.querySelectorAll("form")[1]);
-        expect(inertia.put).toHaveBeenCalledWith("/clinic/50/payrolls/1", expect.anything());
+        click(button(div, "Recalculate"));
+        expect(inertia.router.visit).toHaveBeenLastCalledWith("/clinic/50/payrolls/1", expect.objectContaining({ method: "put" }));
+        expect(div.querySelector('a[href="/clinic/50/payrolls/1/items"]')?.textContent).toBe("Lines");
 
         click(button(div, "Employee"));
         const [url, query, options] = inertia.router.get.mock.calls[0];
@@ -160,7 +163,7 @@ describe("payrolls page", () => {
     });
 
     it("hides amounts and writes without the sensitive permission", () => {
-        const none = { view: true, view_sensitive: false, create: false, update: false, approve: false, pay: false, reverse: false };
+        const none = { view: true, view_sensitive: false, create: false, update: false, approve: false, pay: false, reverse: false, lines: false };
         const div = mount([payroll(1, "draft")], none);
         expect(div.textContent).not.toContain("990.00");
         expect(div.textContent).not.toContain("Net pay");

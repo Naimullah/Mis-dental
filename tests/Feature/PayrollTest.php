@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Models\Audit\AuditLog;
 use App\Models\Finance\Payroll;
 use App\Models\Users\User;
+use App\Policies\PayrollItemPolicy;
 use App\Policies\PayrollPolicy;
 use App\Services\Audit\AuditTrail;
 use Database\Seeders\Finance\PayrollSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -31,7 +33,7 @@ final class PayrollTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         $this->actor = $this->clinicUiAdmin();
-        $this->grant(...array_values(PayrollPolicy::ACTIONS));
+        $this->grant(...array_values(PayrollPolicy::ACTIONS), ...array_values(PayrollItemPolicy::ACTIONS));
         $this->grant('clinic.payroll_periods.view', 'clinic.payroll_periods.create', 'clinic.payroll_periods.update');
         $this->actingAs($this->actor);
         $this->employee = $this->employee(50, 'E-101');
@@ -109,14 +111,22 @@ final class PayrollTest extends TestCase
     /** @return array<string, mixed> */
     private function input(array $overrides = []): array
     {
-        return $overrides + ['period_id' => $this->period, 'employee_id' => $this->employee, 'deduction_snapshot' => '45.675'];
+        return $overrides + ['period_id' => $this->period, 'employee_id' => $this->employee];
     }
 
     private function draft(): Payroll
     {
         $this->post(self::URL, $this->input())->assertSessionHasNoErrors();
 
-        return Payroll::query()->where('clinic_id', 50)->latest('id')->firstOrFail();
+        $payroll = Payroll::query()->where('clinic_id', 50)->latest('id')->firstOrFail();
+        $this->deduct($payroll, '45.675')->assertSessionHasNoErrors();
+
+        return $payroll->refresh();
+    }
+
+    private function deduct(Payroll $payroll, string $amount): TestResponse
+    {
+        return $this->post($this->url($payroll, 'items'), ['item_type' => 'deduction', 'amount' => $amount, 'description' => 'Absence']);
     }
 
     private function url(Payroll $payroll, string $move = ''): string
@@ -133,7 +143,8 @@ final class PayrollTest extends TestCase
         $this->assertArrayNotHasKey('net_snapshot', $payroll->toArray());
         $this->assertSame($this->actor->id, $payroll->prepared_by);
 
-        $this->put($this->url($payroll), ['deduction_snapshot' => '445.68'])->assertSessionHasNoErrors();
+        $this->deduct($payroll, '400')->assertSessionHasNoErrors();
+        $this->put($this->url($payroll))->assertSessionHasNoErrors();
         $this->assertSame('12000.0000', $payroll->fresh()->net_snapshot);
         // The only administrator may approve what they prepared.
         $this->post($this->url($payroll, 'approve'))->assertSessionHasNoErrors();
@@ -164,7 +175,7 @@ final class PayrollTest extends TestCase
         $this->post($this->url($payroll, 'reverse'), ['reason' => 'x'])->assertSessionHasErrors('payroll');
         $this->post($this->url($payroll, 'approve'))->assertSessionHasNoErrors();
         $this->post($this->url($payroll, 'approve'))->assertSessionHasErrors('payroll');
-        $this->put($this->url($payroll), ['deduction_snapshot' => '0'])->assertSessionHasErrors('payroll');
+        $this->put($this->url($payroll))->assertSessionHasErrors('payroll');
         $this->post($this->url($payroll, 'void'), ['reason' => 'x'])->assertSessionHasErrors('payroll');
         $this->post($this->url($payroll, 'pay'), ['reference' => 'R1'])->assertSessionHasNoErrors();
         $this->post($this->url($payroll, 'pay'), ['reference' => 'R2'])->assertSessionHasErrors('payroll');
@@ -209,10 +220,7 @@ final class PayrollTest extends TestCase
     {
         $this->post(self::URL, [])->assertSessionHasErrors(['period_id', 'employee_id']);
         $this->post(self::URL, $this->input(['gross_snapshot' => '1', 'clinic_id' => 51, 'status' => 'paid']))->assertSessionHasErrors(['gross_snapshot', 'clinic_id', 'status']);
-        foreach (['-1', 'abc', '1e3'] as $bad) {
-            $this->post(self::URL, $this->input(['deduction_snapshot' => $bad]))->assertSessionHasErrors('deduction_snapshot');
-        }
-        $this->post(self::URL, $this->input(['deduction_snapshot' => '999999']))->assertSessionHasErrors('deduction_snapshot');
+        $this->post(self::URL, $this->input(['deduction_snapshot' => '1']))->assertSessionHasErrors('deduction_snapshot');
 
         $refused = [
             $this->employee(50, 'E-SUSPENDED', status: 'suspended'),
@@ -235,7 +243,7 @@ final class PayrollTest extends TestCase
         $payroll = $this->draft();
         DB::table('employee_salary_structures')->where('employee_id', $this->employee)->update(['base_salary' => '20000.0000']);
         $this->post($this->url($payroll, 'approve'))->assertSessionHasErrors('payroll');
-        $this->put($this->url($payroll), ['deduction_snapshot' => '45.68'])->assertSessionHasNoErrors();
+        $this->put($this->url($payroll))->assertSessionHasNoErrors();
         $this->assertSame('20100.0000', $payroll->fresh()->gross_snapshot);
         $this->post($this->url($payroll, 'approve'))->assertSessionHasNoErrors();
     }
@@ -248,7 +256,7 @@ final class PayrollTest extends TestCase
         $other = Payroll::factory()->create(['clinic_id' => 51, 'period_id' => $foreignPeriod, 'employee_id' => $foreign, 'prepared_by' => $this->actor->id]);
         $this->post(self::URL, $this->input(['employee_id' => $foreign]))->assertSessionHasErrors('employee_id');
         $this->post(self::URL, $this->input(['period_id' => $foreignPeriod]))->assertSessionHasErrors('period_id');
-        $this->put(self::URL.'/'.$other->id, ['deduction_snapshot' => '1'])->assertNotFound();
+        $this->put(self::URL.'/'.$other->id)->assertNotFound();
         $this->post(self::URL.'/'.$other->id.'/approve')->assertNotFound();
         $this->post(self::URL.'/'.$other->id.'/pay', ['reference' => 'R'])->assertNotFound();
         $this->post(self::URL.'/'.$other->id.'/void', ['reason' => 'R'])->assertNotFound();
@@ -267,7 +275,7 @@ final class PayrollTest extends TestCase
             ->missing('payrolls.data.0.gross_snapshot')->missing('payrolls.data.0.net_snapshot')->missing('payrolls.data.0.deduction_snapshot')
             ->where('abilities.view', true)->where('abilities.create', false)->where('abilities.approve', false)->has('employees', 0));
         $this->post(self::URL, $this->input())->assertForbidden();
-        $this->put($this->url($payroll), ['deduction_snapshot' => '1'])->assertForbidden();
+        $this->put($this->url($payroll))->assertForbidden();
         foreach (['approve', 'pay', 'void', 'reverse'] as $move) {
             $this->post($this->url($payroll, $move), ['reason' => 'r', 'reference' => 'r'])->assertForbidden();
         }

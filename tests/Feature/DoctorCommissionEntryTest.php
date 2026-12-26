@@ -10,13 +10,18 @@ use App\Models\Finance\InvoiceItem;
 use App\Models\Finance\PatientPayment;
 use App\Models\Finance\PaymentAllocation;
 use App\Models\Finance\PaymentMethod;
+use App\Models\Finance\Payroll;
 use App\Models\Permissions\Permission;
 use App\Models\TreatmentPlans\SessionProcedure;
 use App\Models\TreatmentPlans\TreatmentSession;
 use App\Models\Users\User;
 use App\Policies\DoctorCommissionEntryPolicy;
+use App\Policies\PayrollItemPolicy;
+use App\Policies\PayrollPolicy;
 use App\Services\Audit\AuditTrail;
 use App\Services\Finance\CommissionCalculator;
+use App\Services\Permissions\PermissionCatalog;
+use App\Services\Roles\RoleCatalog;
 use Database\Seeders\Finance\DemoDoctorCommissionEntrySeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -116,6 +121,100 @@ class DoctorCommissionEntryTest extends TestCase
         DB::table('invoice_events')->insert($event + ['from_status' => 'draft', 'to_status' => 'issued']);
 
         return $invoice->id;
+    }
+
+    /** An approved commission plus a clinic administrator with a draft payroll for the dentist's employee. */
+    private function commissionPayroll(array $f): array
+    {
+        app(PermissionCatalog::class)->sync(true);
+        app(RoleCatalog::class)->sync(true);
+        $this->postJson($f['path'].'/accrue', $f['input'])->assertStatus(303);
+        $f['entry'] = DoctorCommissionEntry::where('clinic_id', $f['clinic'])->sole()->id;
+        $this->postJson($f['path']."/{$f['entry']}/approve")->assertStatus(303);
+
+        $admin = User::factory()->create(['scope' => 'clinic']);
+        DB::table('clinics')->where('id', $f['clinic'])->update(['status' => 'active']);
+        $membership = DB::table('user_branch_memberships')->insertGetId(['clinic_id' => $f['clinic'], 'branch_id' => $f['branch'],
+            'user_id' => $admin->id, 'starts_at' => now()->subDay()->utc()->toDateTimeString(), 'status' => 'active']);
+        $role = DB::table('roles')->where(['scope' => 'clinic', 'code' => 'clinic_admin'])->value('id');
+        DB::table('user_branch_roles')->insert(['membership_id' => $membership, 'role_id' => $role, 'assigned_by' => $f['user']]);
+        foreach ([...array_values(PayrollPolicy::ACTIONS), ...array_values(PayrollItemPolicy::ACTIONS)] as $code) {
+            DB::table('role_permissions')->insertOrIgnore(['role_id' => $role, 'permission_id' => Permission::where('code', $code)->value('id')]);
+        }
+
+        $employee = DB::table('dentists')->where('id', $f['dentist'])->value('employee_id');
+        DB::table('employees')->where('id', $employee)->update(['status' => 'active']);
+        DB::table('employee_branch_assignments')->where('employee_id', $employee)->delete();
+        DB::table('employee_branch_assignments')->insert(['clinic_id' => $f['clinic'], 'employee_id' => $employee, 'branch_id' => $f['branch'],
+            'position_id' => DB::table('employees')->where('id', $employee)->value('position_id'), 'starts_on' => '2025-01-01', 'is_primary' => true, 'status' => 'active']);
+        DB::table('employee_salary_structures')->insert(['clinic_id' => $f['clinic'], 'employee_id' => $employee, 'base_salary' => '0',
+            'fixed_allowance' => '0', 'currency_code' => 'AFN', 'effective_from' => '2025-01-01', 'approved_by' => $f['user']]);
+        $period = DB::table('payroll_periods')->insertGetId(['clinic_id' => $f['clinic'], 'legal_entity_id' => $f['entity'],
+            'start_date' => now()->startOfMonth()->toDateString(), 'end_date' => now()->endOfMonth()->toDateString(),
+            'payment_due_on' => now()->endOfMonth()->toDateString(), 'status' => 'open']);
+        DB::table('payroll_periods')->where('id', $period)->update(['status' => 'processing']);
+
+        $this->actingAs($admin);
+        $f['payrolls'] = "/clinic/{$f['clinic']}/payrolls";
+        $this->post($f['payrolls'], ['period_id' => $period, 'employee_id' => $employee])->assertSessionHasNoErrors();
+        $f['payroll'] = Payroll::where('clinic_id', $f['clinic'])->sole()->id;
+        $f['lines'] = $f['payrolls']."/{$f['payroll']}/items";
+        $f['line'] = ['item_type' => 'commission', 'commission_entry_id' => $f['entry']];
+        $f['admin'] = $admin;
+
+        return $f;
+    }
+
+    public function test_a_commission_on_a_payroll_is_held_and_paid_only_once_by_it(): void
+    {
+        $f = $this->commissionPayroll($this->office());
+        $this->get($f['lines'])->assertInertia(fn (AssertableInertia $page) => $page->has('commissions', 1));
+        $this->post($f['lines'], $f['line'])->assertSessionHasNoErrors();
+        $this->assertSame('0.7100', Payroll::sole()->gross_snapshot);
+        $this->post($f['lines'], $f['line'])->assertSessionHasErrors('commission_entry_id');
+        $this->get($f['lines'])->assertInertia(fn (AssertableInertia $page) => $page->has('commissions', 0));
+
+        $screen = $f['path']."/{$f['entry']}";
+        $this->actingAs($f['actor'])->postJson("$screen/pay", ['evidence' => 'P1'])->assertJsonValidationErrors('commission');
+        $this->postJson("$screen/reverse", ['reason' => 'x'])->assertJsonValidationErrors('commission');
+
+        $this->actingAs($f['admin'])->post($f['payrolls']."/{$f['payroll']}/approve")->assertSessionHasNoErrors();
+        DB::table('accounting_periods')->where('clinic_id', $f['clinic'])->update(['status' => 'closed', 'closed_by' => $f['user'], 'closed_at' => now()]);
+        $this->post($f['payrolls']."/{$f['payroll']}/pay", ['reference' => 'SAL-1'])->assertSessionHasErrors('payroll');
+        $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'approved']);
+        $this->assertDatabaseHas('payrolls', ['id' => $f['payroll'], 'status' => 'approved']);
+        DB::table('accounting_periods')->where('clinic_id', $f['clinic'])->update(['status' => 'open', 'closed_by' => null, 'closed_at' => null]);
+        $this->post($f['payrolls']."/{$f['payroll']}/pay", ['reference' => 'SAL-1'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'paid']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'doctor_commission.pay', 'entity_id' => $f['entry']]);
+
+        // Reversing the paid payroll leaves the commission paid, so it cannot be added again.
+        $this->post($f['payrolls']."/{$f['payroll']}/reverse", ['reason' => 'Wrong', 'reference' => 'R1'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'paid']);
+    }
+
+    public function test_voiding_a_payroll_releases_its_commission_and_the_database_keeps_one_holder(): void
+    {
+        $f = $this->commissionPayroll($this->office());
+        $this->post($f['lines'], $f['line'])->assertSessionHasNoErrors();
+        $row = (array) DB::table('payroll_items')->first();
+        unset($row['id']);
+        foreach ([
+            fn () => DB::table('payroll_items')->insert($row),
+            fn () => DB::table('payroll_items')->update(['amount' => '99']),
+            fn () => DB::table('doctor_commission_entries')->where('id', $f['entry'])->update(['status' => 'paid']),
+        ] as $write) {
+            try {
+                $write();
+                $this->fail('The database accepted a second use of the commission.');
+            } catch (QueryException) {
+                $this->assertDatabaseCount('payroll_items', 1);
+            }
+        }
+
+        $this->post($f['payrolls']."/{$f['payroll']}/void", ['reason' => 'Mistake'])->assertSessionHasNoErrors();
+        $this->actingAs($f['actor'])->postJson($f['path']."/{$f['entry']}/pay", ['evidence' => 'P1'])->assertStatus(303);
+        $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'paid']);
     }
 
     public function test_accrue_approve_pay_recover_and_replace_exactly_once(): void
