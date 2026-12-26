@@ -395,6 +395,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.recurringExpenses
+                  ? [
+                        {
+                            title: t("Recurring expenses"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/recurring-expenses`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.accountingPeriods
                   ? [
                         {
