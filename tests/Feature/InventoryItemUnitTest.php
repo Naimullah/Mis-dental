@@ -322,4 +322,17 @@ class InventoryItemUnitTest extends TestCase
             ->where('items.0.base_unit_name', 'عدد')
             ->where('units', fn ($units): bool => collect($units)->firstWhere('code', 'pcs')['name'] === 'عدد'));
     }
+
+    public function test_item_translation_is_visible_in_search_results_and_choices_only_with_permission(): void
+    {
+        $this->grant(Permission::VIEW_INVENTORY_ITEM_TRANSLATIONS);
+        $this->row(50, $this->item);
+        $id = $this->item;
+        $url = self::URL.'?sort=name&q=Local';
+        $list = 'rows';
+        DB::table('inventory_item_translations')->insert(['clinic_id' => 50, 'item_id' => $id, 'locale_code' => 'en', 'display_name' => 'Local item']);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where($list.'.data.0.item_name', 'Local item')->where('items.0.name', 'Local item'));
+        DB::table('role_permissions')->where('permission_id', DB::table('permissions')->where('code', Permission::VIEW_INVENTORY_ITEM_TRANSLATIONS)->value('id'))->delete();
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->has($list.'.data', 0)->where('items.0.name', 'Gloves'));
+    }
 }

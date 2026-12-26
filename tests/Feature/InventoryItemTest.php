@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Audit\AuditLog;
 use App\Models\Finance\InventoryCategory;
 use App\Models\Inventory\InventoryItem;
+use App\Models\Inventory\InventoryItemTranslation;
 use App\Models\Inventory\MeasurementUnit;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
@@ -12,6 +13,7 @@ use App\Services\Audit\AuditTrail;
 use App\Services\Inventory\MeasurementUnits;
 use Database\Seeders\Finance\InventoryCategorySeeder;
 use Database\Seeders\Inventory\InventoryItemSeeder;
+use Database\Seeders\Inventory\InventoryItemTranslationSeeder;
 use Database\Seeders\Reference\MeasurementUnitSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -269,5 +271,160 @@ class InventoryItemTest extends TestCase
         $this->get(self::URL.'?sort=unit')->assertInertia(fn (Assert $page) => $page
             ->where('items.data.0.unit_name', 'عدد')
             ->where('units', fn ($units): bool => collect($units)->firstWhere('code', 'pcs')['name'] === 'عدد'));
+    }
+
+    private function translationAccess(): void
+    {
+        $this->grant(Permission::VIEW_INVENTORY_ITEM_TRANSLATIONS, Permission::CREATE_INVENTORY_ITEM_TRANSLATIONS, Permission::UPDATE_INVENTORY_ITEM_TRANSLATIONS);
+        foreach (['en', 'fa-AF', 'ps-AF'] as $code) {
+            DB::table('locales')->insertOrIgnore(['code' => $code, 'english_name' => $code, 'text_direction' => $code === 'en' ? 'LTR' : 'RTL', 'is_active' => true]);
+            DB::table('clinic_supported_locales')->updateOrInsert(['clinic_id' => 50, 'locale_code' => $code], ['is_enabled' => true, 'is_default' => $code === 'en']);
+        }
+    }
+
+    public function test_item_translations_are_audited_and_restored_in_place(): void
+    {
+        $this->translationAccess();
+        $row = ['locale_code' => 'fa-AF', 'display_name' => '  دستکش ', 'description' => "line one\nline two"];
+        $this->post(self::URL, $this->input(['translations' => [$row]]))->assertSessionHasNoErrors();
+        $item = $this->mine();
+        $url = self::URL.'/'.$item->id;
+        $edit = fn (array $translation) => $this->put($url, $this->input(['translations' => [$translation]], false));
+        $this->assertSame('دستکش', InventoryItemTranslation::sole()->display_name);
+        $row['description'] = 'updated';
+        $edit($row)->assertSessionHasNoErrors();
+        $edit($row)->assertSessionHasNoErrors();
+        $this->assertSame('updated', InventoryItemTranslation::sole()->description);
+        $edit(['locale_code' => 'fa-AF', 'display_name' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(0, InventoryItemTranslation::count());
+        $edit([...$row, 'state' => 'new'])->assertSessionHasErrors('translations.0.display_name');
+        $edit([...$row, 'state' => 'archived'])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('inventory_item_translations', 1);
+        $this->assertSame('updated', InventoryItemTranslation::sole()->description);
+        $logs = AuditLog::where('entity_type', 'inventory_item_translation')->orderBy('id')->get();
+        $this->assertSame(['created', 'updated', 'archived', 'restored'], $logs->map(fn ($log) => str_replace('clinic.inventory_item_translation_', '', $log->action))->all());
+        foreach ($logs as $log) {
+            $this->assertSame($item->id.':fa-AF', $log->entity_id);
+            $this->assertTrue(app(AuditTrail::class)->verify($log));
+        }
+        $this->assertDatabaseHas('audit_log_changes', ['audit_log_id' => $logs[1]->id, 'field' => 'description', 'old_value' => "line one\nline two", 'new_value' => 'updated']);
+    }
+
+    public function test_item_translation_validation_and_tenant_boundaries(): void
+    {
+        $this->translationAccess();
+        $row = ['locale_code' => 'fa-AF', 'display_name' => 'Name'];
+        DB::table('clinic_supported_locales')->where('locale_code', 'ps-AF')->update(['is_enabled' => false]);
+        foreach ([
+            [[$row, $row], '1.locale_code'],
+            [[[...$row, 'locale_code' => 'ps-AF']], '0.locale_code'],
+            [[[...$row, 'display_name' => str_repeat('x', 201)]], '0.display_name'],
+            [[[...$row, 'display_name' => ' ', 'description' => 'test']], '0.display_name'],
+            [[[...$row, 'description' => "\u{202e}"]], '0.description'],
+            [[[...$row, 'item_id' => $this->foreign]], '0'],
+            [[[...$row, 'clinic_id' => 51]], '0'],
+        ] as [$rows, $error]) {
+            $this->post(self::URL, $this->input(['translations' => $rows]))->assertSessionHasErrors('translations.'.$error);
+        }
+        $this->assertDatabaseMissing('inventory_items', ['clinic_id' => 50]);
+        InventoryItemTranslation::factory()->create(['clinic_id' => 51, 'item_id' => $this->foreign, 'display_name' => 'Foreign']);
+        $this->get(self::URL.'?q=Foreign')->assertInertia(fn (Assert $page) => $page->has('items.data', 0));
+        $this->get('/clinic/51/inventory-items')->assertForbidden();
+        $input = $this->input(['translations' => [$row]], false);
+        $this->put(self::URL.'/'.$this->foreign, $input)->assertNotFound();
+        $this->put('/clinic/51/inventory-items/'.$this->foreign, $input)->assertForbidden();
+        $this->assertSame('Foreign', InventoryItemTranslation::sole()->display_name);
+    }
+
+    public function test_translation_permissions_are_independent_and_default_deny(): void
+    {
+        $row = ['locale_code' => 'en', 'display_name' => 'Private'];
+        $this->post(self::URL, $this->input(['translations' => [$row]]))->assertForbidden();
+        $this->assertDatabaseMissing('inventory_items', ['clinic_id' => 50]);
+        $this->translationAccess();
+        $this->post(self::URL, $this->input(['translations' => [$row]]))->assertSessionHasNoErrors();
+        $url = self::URL.'/'.$this->mine()->id;
+        $revoke = fn (string $code) => DB::table('role_permissions')->where('permission_id', DB::table('permissions')->where('code', $code)->value('id'))->delete();
+        $revoke(Permission::CREATE_INVENTORY_ITEM_TRANSLATIONS);
+        $this->put($url, $this->input(['translations' => [[...$row, 'locale_code' => 'ps-AF']]], false))->assertForbidden();
+        $revoke(Permission::UPDATE_INVENTORY_ITEM_TRANSLATIONS);
+        $this->put($url, $this->input(['name' => 'Changed', 'translations' => [[...$row, 'display_name' => null]]], false))->assertForbidden();
+        $this->assertSame('Gloves', $this->mine()->name);
+        $revoke(Permission::VIEW_INVENTORY_ITEM_TRANSLATIONS);
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('items.data.0.display_name', 'Gloves')->has('items.data.0.translations', 0));
+        $this->get(self::URL.'?q=Private')->assertInertia(fn (Assert $page) => $page->has('items.data', 0));
+    }
+
+    public function test_restoring_an_archived_translation_requires_update_and_an_enabled_language(): void
+    {
+        $this->translationAccess();
+        $row = ['locale_code' => 'ps-AF', 'display_name' => 'Original'];
+        $this->post(self::URL, $this->input(['translations' => [$row]]))->assertSessionHasNoErrors();
+        $url = self::URL.'/'.$this->mine()->id;
+        $this->put($url, $this->input(['translations' => [[...$row, 'display_name' => null]]], false))->assertSessionHasNoErrors();
+        $input = $this->input(['translations' => [[...$row, 'state' => 'archived']]], false);
+        DB::table('role_permissions')->where('permission_id', DB::table('permissions')->where('code', Permission::UPDATE_INVENTORY_ITEM_TRANSLATIONS)->value('id'))->delete();
+        $this->put($url, $input)->assertForbidden();
+        $this->grant(Permission::UPDATE_INVENTORY_ITEM_TRANSLATIONS);
+        DB::table('clinic_supported_locales')->where(['clinic_id' => 50, 'locale_code' => 'ps-AF'])->update(['is_enabled' => false]);
+        $this->put($url, $input)->assertSessionHasErrors('translations.0.locale_code');
+        $this->assertSame(0, InventoryItemTranslation::count());
+        $this->assertDatabaseCount('inventory_item_translations', 1);
+    }
+
+    public function test_translation_fallback_is_per_field_and_names_are_searchable_and_sorted(): void
+    {
+        $this->translationAccess();
+        DB::table('clinics')->where('id', 50)->update(['default_locale_code' => 'fa-AF']);
+        $this->actor->forceFill(['locale_code' => 'en'])->save();
+        $this->post(self::URL, $this->input(['translations' => [
+            ['locale_code' => 'fa-AF', 'display_name' => 'Standard', 'description' => 'Fallback'],
+            ['locale_code' => 'en', 'display_name' => 'Zulu'],
+        ]]))->assertSessionHasNoErrors();
+        $this->item(50, $this->category, ['name' => 'Middle']);
+        $this->get(self::URL.'?sort=name')->assertInertia(fn (Assert $page) => $page->has('languages', 3)
+            ->where('items.data.0.display_name', 'Middle')->where('items.data.1.display_name', 'Zulu')->where('items.data.1.description', 'Fallback'));
+        $this->get(self::URL.'?q=Standard')->assertInertia(fn (Assert $page) => $page->has('items.data', 1));
+        InventoryItemTranslation::where('locale_code', 'en')->delete();
+        $this->get(self::URL.'?q=GLOVE')->assertInertia(fn (Assert $page) => $page->where('items.data.0.display_name', 'Standard'));
+        InventoryItemTranslation::where('locale_code', 'fa-AF')->delete();
+        $this->get(self::URL.'?q=GLOVE')->assertInertia(fn (Assert $page) => $page->where('items.data.0.display_name', 'Gloves')->where('items.data.0.description', null));
+    }
+
+    public function test_translation_constraints_and_atomic_audit(): void
+    {
+        $this->translationAccess();
+        $id = $this->item(50, $this->category, ['sku' => 'SKU1']);
+        $row = ['item_id' => $id, 'clinic_id' => 50, 'locale_code' => 'en', 'display_name' => 'Name'];
+        $table = DB::table('inventory_item_translations');
+        $table->insert($row);
+        foreach ([
+            fn () => $table->insert($row),
+            fn () => $table->insert([...$row, 'item_id' => $this->foreign]),
+            fn () => $table->insert([...$row, 'locale_code' => 'zz']),
+            fn () => $table->insert([...$row, 'locale_code' => 'fa-AF', 'display_name' => ' ']),
+            fn () => $table->update(['locale_code' => 'fa-AF']),
+            fn () => $table->delete(),
+        ] as $invalid) {
+            try {
+                $invalid();
+                $this->fail('Invalid item translation accepted');
+            } catch (QueryException) {
+                $this->assertDatabaseCount('inventory_item_translations', 1);
+            }
+        }
+        DB::unprepared("CREATE TRIGGER stop_translation_audit BEFORE INSERT ON audit_logs WHEN NEW.entity_type = 'inventory_item_translation' BEGIN SELECT RAISE(ABORT, 'test'); END");
+        $this->post(self::URL, $this->input(['translations' => [['locale_code' => 'en', 'display_name' => 'Name']]]))->assertServerError();
+        $this->assertDatabaseMissing('inventory_items', ['clinic_id' => 50, 'sku' => 'GLOVE']);
+        $this->assertDatabaseCount('inventory_item_translations', 1);
+    }
+
+    public function test_item_translation_seeder_is_repeatable(): void
+    {
+        $this->translationAccess();
+        $this->seed([MeasurementUnitSeeder::class, InventoryCategorySeeder::class, InventoryItemSeeder::class]);
+        $this->seed(InventoryItemTranslationSeeder::class);
+        $this->seed(InventoryItemTranslationSeeder::class);
+        $this->assertSame(12, InventoryItemTranslation::where('clinic_id', 50)->count());
     }
 }

@@ -158,6 +158,12 @@ class Permission extends Model
 
     public const UPDATE_INVENTORY_ITEMS = 'clinic.inventory_items.update';
 
+    public const VIEW_INVENTORY_ITEM_TRANSLATIONS = 'clinic.inventory_item_translations.view';
+
+    public const CREATE_INVENTORY_ITEM_TRANSLATIONS = 'clinic.inventory_item_translations.create';
+
+    public const UPDATE_INVENTORY_ITEM_TRANSLATIONS = 'clinic.inventory_item_translations.update';
+
     public const VIEW_INVENTORY_ITEM_UNITS = 'clinic.inventory_item_units.view';
 
     public const CREATE_INVENTORY_ITEM_UNITS = 'clinic.inventory_item_units.create';

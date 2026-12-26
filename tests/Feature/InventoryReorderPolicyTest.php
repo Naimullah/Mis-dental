@@ -282,4 +282,18 @@ final class InventoryReorderPolicyTest extends TestCase
         $this->assertDatabaseCount(self::TABLE, 1);
         $this->assertDatabaseHas('audit_logs', ['clinic_id' => 50, 'action' => 'clinic.reorder_policy_seeded']);
     }
+
+    public function test_item_translation_is_visible_in_search_results_and_choices_only_with_permission(): void
+    {
+        $role = DB::table('roles')->where(['scope' => 'clinic', 'code' => 'clinic_admin'])->value('id');
+        DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => DB::table('permissions')->where('code', Permission::VIEW_INVENTORY_ITEM_TRANSLATIONS)->value('id')]);
+        $this->createPolicy();
+        $id = $this->item->id;
+        $url = $this->url.'?sort=item&q=Local';
+        $list = 'policies';
+        DB::table('inventory_item_translations')->insert(['clinic_id' => 50, 'item_id' => $id, 'locale_code' => 'en', 'display_name' => 'Local item']);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where($list.'.data.0.item_name', 'Local item')->where('items.0.name', 'Local item'));
+        DB::table('role_permissions')->where('permission_id', DB::table('permissions')->where('code', Permission::VIEW_INVENTORY_ITEM_TRANSLATIONS)->value('id'))->delete();
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->has($list.'.data', 0)->where('items.0.name', 'Dental gel'));
+    }
 }

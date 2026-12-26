@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from "@inertiajs/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Heading from "@/components/heading";
 import InputError from "@/components/input-error";
@@ -18,7 +18,19 @@ import type { Paginated } from "@/types/currency";
 
 const selectStyle = "h-9 rounded-md border bg-background px-3 text-sm";
 
+type Language = { code: string; native_name: string | null; text_direction: string };
+type Translation = {
+    locale_code: string;
+    state: "new" | "active" | "archived";
+    display_name: string | null;
+    description: string | null;
+};
+type TranslationAccess = { view: boolean; create: boolean; update: boolean };
+
 type Item = {
+    display_name?: string;
+    description?: string | null;
+    translations?: Translation[];
     id: number;
     sku: string;
     name: string;
@@ -51,6 +63,8 @@ type Props = {
     abilities: { view: boolean; create: boolean; update: boolean };
     /** Whether the reader may open the item's units (table 124). */
     viewUnits?: boolean;
+    languages?: Language[];
+    translationAbilities?: TranslationAccess;
 };
 
 export default function InventoryItems({
@@ -61,6 +75,8 @@ export default function InventoryItems({
     units,
     abilities,
     viewUnits = false,
+    languages = [],
+    translationAbilities = { view: false, create: false, update: false },
 }: Props) {
     const { t, direction } = useTrans();
     const [editor, setEditor] = useState<Item | "new" | null>(null);
@@ -281,7 +297,15 @@ export default function InventoryItems({
                                     <bdi dir="ltr">{item.sku}</bdi>
                                 </td>
                                 <td className="p-3">
-                                    <bdi>{item.name}</bdi>
+                                    <bdi>{item.display_name ?? item.name}</bdi>
+                                    {item.description && (
+                                        <p
+                                            dir="auto"
+                                            className="max-w-xs whitespace-pre-wrap break-words text-xs text-muted-foreground"
+                                        >
+                                            {item.description}
+                                        </p>
+                                    )}
                                 </td>
                                 <td className="p-3">
                                     <bdi>{item.category_name}</bdi>
@@ -406,6 +430,8 @@ export default function InventoryItems({
                     item={editor === "new" ? null : editor}
                     categories={categories}
                     units={units}
+                    languages={languages}
+                    access={translationAbilities}
                     close={() => setEditor(null)}
                 />
             )}
@@ -418,16 +444,30 @@ function ItemForm({
     item,
     categories,
     units,
+    languages,
+    access,
     close,
 }: {
     url: string;
     item: Item | null;
     categories: Category[];
     units: Unit[];
+    languages: Language[];
+    access: TranslationAccess;
     close: () => void;
 }) {
     const { t, direction } = useTrans();
+    const translations = languages.map(({ code }) => {
+        const saved = item?.translations?.find((row) => row.locale_code === code);
+        return {
+            locale_code: code,
+            state: saved?.state ?? "new",
+            display_name: saved?.display_name ?? "",
+            description: saved?.description ?? "",
+        };
+    });
     const form = useForm({
+        translations,
         sku: item?.sku ?? "",
         name: item?.name ?? "",
         category_id: item ? String(item.category_id) : "",
@@ -435,6 +475,17 @@ function ItemForm({
         lot_tracking: item?.lot_tracking ?? false,
         expiry_tracking: item?.expiry_tracking ?? false,
     });
+    // Only changed languages are sent. Keep server error indexes tied to the submitted locales.
+    const submitted = useRef<string[]>([]);
+    const errors = form.errors as Record<string, string>;
+    const change = (index: number, field: "description" | "display_name", value: string) => {
+        form.setData(
+            "translations",
+            form.data.translations.map((row, i) =>
+                i === index ? { ...row, [field]: value } : row,
+            ),
+        );
+    };
     // An item keeps a category that has since been deactivated; others are not offered.
     const offered = categories.filter(
         (category) => category.is_active || category.id === item?.category_id,
@@ -444,6 +495,17 @@ function ItemForm({
         event.preventDefault();
         // The server refuses a SKU on an update.
         form.transform((data) => {
+            if (data.translations) {
+                data = {
+                    ...data,
+                    translations: data.translations.filter(
+                        (row, i) =>
+                            row.display_name !== translations[i].display_name ||
+                            row.description !== translations[i].description,
+                    ),
+                };
+                submitted.current = data.translations.map((row) => row.locale_code);
+            }
             if (!item) {
                 return data;
             }
@@ -463,7 +525,7 @@ function ItemForm({
 
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto">
+            <DialogContent dir={direction} className="max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>
                         {t(item ? "Edit item" : "Add item")}
@@ -581,6 +643,85 @@ function ItemForm({
                         </span>
                     </label>
                     <InputError message={form.errors.expiry_tracking} />
+                    <section className="space-y-3 border-t pt-4 text-sm">
+                        <h3 className="font-semibold">{t("Item translations")}</h3>
+                        {!access.view ? (
+                            <p role="note">{t("You do not have access to item translations.")}</p>
+                        ) : languages.length === 0 ? (
+                            <p role="status">{t("No languages are enabled for this clinic.")}</p>
+                        ) : (
+                            <>
+                                <p className="text-muted-foreground">
+                                    {t(
+                                        "Clear both fields to archive a translation. Enter a name again to restore it.",
+                                    )}
+                                </p>
+                                {languages.map((language, i) => {
+                                    const row = form.data.translations[i];
+                                    const writable =
+                                        row.state === "new" ? access.create : access.update;
+                                    const dir =
+                                        language.text_direction.toLowerCase() === "rtl"
+                                            ? "rtl"
+                                            : "ltr";
+                                    const index = submitted.current.indexOf(language.code);
+                                    const error = (field: string) =>
+                                        errors["translations." + index + "." + field];
+                                    return (
+                                        <fieldset
+                                            key={language.code}
+                                            disabled={!writable || form.processing}
+                                            className="grid min-w-0 gap-2 rounded-md border p-3 disabled:opacity-75"
+                                        >
+                                            <legend className="px-1 font-medium">
+                                                <bdi>{language.native_name || language.code}</bdi>
+                                            </legend>
+                                            {!writable && (
+                                                <p role="note">
+                                                    {t("You cannot edit this translation.")}
+                                                </p>
+                                            )}
+                                            <InputError message={error("locale_code")} />
+                                            <label className="grid gap-1">
+                                                {t("Translated name")}
+                                                <Input
+                                                    lang={language.code}
+                                                    dir={dir}
+                                                    name={"display_name_" + language.code}
+                                                    maxLength={200}
+                                                    value={row.display_name}
+                                                    onChange={(event) =>
+                                                        change(
+                                                            i,
+                                                            "display_name",
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </label>
+                                            <InputError message={error("display_name")} />
+                                            <label className="grid gap-1">
+                                                {t("Translated description (optional)")}
+                                                <textarea
+                                                    rows={2}
+                                                    className="w-full rounded-md border bg-background px-3 py-2"
+                                                    name={"description_" + language.code}
+                                                    lang={language.code}
+                                                    dir={dir}
+                                                    value={row.description}
+                                                    onChange={(event) =>
+                                                        change(i, "description", event.target.value)
+                                                    }
+                                                />
+                                            </label>
+                                            <InputError message={error("description")} />
+                                        </fieldset>
+                                    );
+                                })}
+                            </>
+                        )}
+                        <InputError message={errors.translations} />
+                    </section>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={close}>
                             {t("Cancel")}

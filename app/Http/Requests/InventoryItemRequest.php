@@ -18,6 +18,18 @@ class InventoryItemRequest extends FormRequest
         if (is_string($this->input('name'))) {
             $clean['name'] = SafeText::normalize($this->input('name'));
         }
+        $rows = $this->input('translations');
+        if (is_array($rows)) {
+            foreach ($rows as $i => $row) {
+                foreach (['display_name', 'description'] as $field) {
+                    if (is_array($row) && is_string($row[$field] ?? null)) {
+                        $text = SafeText::normalize($row[$field]);
+                        $rows[$i][$field] = $text === '' ? null : $text;
+                    }
+                }
+            }
+            $clean['translations'] = $rows;
+        }
         $this->merge($clean);
     }
 
@@ -32,6 +44,17 @@ class InventoryItemRequest extends FormRequest
             'base_unit_code' => ['required', 'string', 'max:40'],
             'lot_tracking' => ['required', 'boolean'],
             'expiry_tracking' => ['required', 'boolean'],
+            'translations' => ['sometimes', 'array', 'list'],
+            'translations.*' => ['array:locale_code,display_name,description,state'],
+            'translations.*.locale_code' => ['required', 'string', 'max:20', 'distinct:strict'],
+            'translations.*.state' => ['sometimes', 'in:new,active,archived'],
+            'translations.*.display_name' => ['bail', 'present', 'required_with:translations.*.description', 'nullable', 'string', 'max:200', SafeText::rule()],
+            'translations.*.description' => ['nullable', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && ($problem = SafeText::problem(str_replace(["\r", "\n"], '', $value))) !== null) {
+                    $fail($problem);
+                }
+            }],
+            'item_id' => ['missing'],
             'clinic_id' => ['missing'],
             'is_active' => ['missing'],
             'deleted_at' => ['missing'],
@@ -42,6 +65,10 @@ class InventoryItemRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['sku.regex' => __('Use up to 160 capital letters, digits, hyphens, underscores, dots or slashes.')];
+        return [
+            'translations.*.display_name.required_with' => __('Enter a translated name for this description.'),
+            'translations.*.locale_code.distinct' => __('Each language can appear only once.'),
+            'sku.regex' => __('Use up to 160 capital letters, digits, hyphens, underscores, dots or slashes.'),
+        ];
     }
 }

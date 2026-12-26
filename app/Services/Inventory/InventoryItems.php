@@ -23,7 +23,7 @@ use RuntimeException;
  */
 class InventoryItems
 {
-    public function __construct(private readonly InventoryItemPolicy $policy, private readonly AuditTrail $audit) {}
+    public function __construct(private readonly InventoryItemPolicy $policy, private readonly AuditTrail $audit, private readonly InventoryItemTranslations $translations) {}
 
     /** @param array<string, mixed> $data validated by InventoryItemRequest */
     public function create(User $actor, Clinic $clinic, array $data): void
@@ -38,7 +38,7 @@ class InventoryItems
 
         try {
             DB::transaction(function () use ($actor, $clinic, $data): void {
-                $item = new InventoryItem($data);
+                $item = new InventoryItem(array_intersect_key($data, array_flip(['sku', ...InventoryItem::EDITABLE])));
                 $item->clinic_id = $clinic->id;
                 $this->check($clinic, $item);
                 $this->persist($item);
@@ -47,6 +47,7 @@ class InventoryItems
                     $changes[$field] = [null, $this->text($item->getAttribute($field))];
                 }
                 $this->record($actor, $item, 'created', $changes);
+                $this->translations->apply($actor, $clinic, $item, $data['translations'] ?? []);
             });
         } catch (UniqueConstraintViolationException) {
             $this->skuTaken();
@@ -76,12 +77,12 @@ class InventoryItems
                     $changes[$field] = [$this->text($item->getOriginal($field)), $this->text($item->getAttribute($field))];
                 }
             }
-            if ($changes === []) {
-                return;
+            if ($changes !== []) {
+                $this->check($clinic, $item);
+                $this->persist($item);
+                $this->record($actor, $item, 'updated', $changes);
             }
-            $this->check($clinic, $item);
-            $this->persist($item);
-            $this->record($actor, $item, 'updated', $changes);
+            $this->translations->apply($actor, $clinic, $item, $data['translations'] ?? []);
         });
     }
 

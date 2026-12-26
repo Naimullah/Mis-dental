@@ -220,6 +220,10 @@ return [
         ['code' => Permission::VIEW_INVENTORY_ITEMS, 'description' => 'View inventory items in the authorized clinic.', 'sensitivity' => PermissionSensitivity::Medium->value],
         ['code' => Permission::CREATE_INVENTORY_ITEMS, 'description' => 'Create inventory items in the authorized clinic.', 'sensitivity' => PermissionSensitivity::High->value],
         ['code' => Permission::UPDATE_INVENTORY_ITEMS, 'description' => 'Update, activate, deactivate, archive and restore inventory items in the authorized clinic.', 'sensitivity' => PermissionSensitivity::High->value],
+
+        ['code' => Permission::VIEW_INVENTORY_ITEM_TRANSLATIONS, 'description' => 'View inventory item translations in the authorized clinic.', 'sensitivity' => PermissionSensitivity::Medium->value],
+        ['code' => Permission::CREATE_INVENTORY_ITEM_TRANSLATIONS, 'description' => 'Create inventory item translations in the authorized clinic.', 'sensitivity' => PermissionSensitivity::High->value],
+        ['code' => Permission::UPDATE_INVENTORY_ITEM_TRANSLATIONS, 'description' => 'Update, archive and restore inventory item translations in the authorized clinic.', 'sensitivity' => PermissionSensitivity::High->value],
         ['code' => Permission::VIEW_INVENTORY_ITEM_UNITS, 'description' => 'View inventory item units and barcodes in the authorized clinic.', 'sensitivity' => PermissionSensitivity::Medium->value],
         ['code' => Permission::CREATE_INVENTORY_ITEM_UNITS, 'description' => 'Create inventory item units in the authorized clinic.', 'sensitivity' => PermissionSensitivity::High->value],
         ['code' => Permission::UPDATE_INVENTORY_ITEM_UNITS, 'description' => 'Edit, archive and restore inventory item units in the authorized clinic.', 'sensitivity' => PermissionSensitivity::High->value],

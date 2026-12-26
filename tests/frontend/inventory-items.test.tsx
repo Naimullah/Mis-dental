@@ -293,4 +293,56 @@ describe("inventory items page", () => {
         ).toBe("Units");
         expect(buttons("Edit")).toHaveLength(0);
     });
+    it("keeps the original name while showing translated names, descriptions and field directions", () => {
+        lang.direction = "rtl";
+        const translations = [
+            { locale_code: "fa-AF", display_name: "دستکش", description: "Sample", state: "active" },
+        ];
+        const div = mount({
+            items: paged([row({ display_name: "دستکش", description: "Sample", translations })]),
+            translationAbilities: { view: true, create: false, update: true },
+            languages: [
+                { code: "en", native_name: "English", text_direction: "LTR" },
+                { code: "fa-AF", native_name: "دری", text_direction: "RTL" },
+                { code: "ps-AF", native_name: "پښتو", text_direction: "RTL" },
+            ],
+        });
+        expect(div.textContent).toContain("دستکش");
+        expect(div.textContent).toContain("Sample");
+        click(buttons("Edit")[0]);
+        const fields = dialog().querySelectorAll("fieldset");
+        expect(fields).toHaveLength(3);
+        expect(fields[0].disabled).toBe(true);
+        expect(fields[1].disabled).toBe(false);
+        expect(fields[0].querySelector("input")!.dir).toBe("ltr");
+        expect(fields[1].querySelector("input")!.value).toBe("دستکش");
+        expect(fields[1].querySelector("textarea")!.value).toBe("Sample");
+        expect(fields[2].querySelector("textarea")!.dir).toBe("rtl");
+        submit(dialog().querySelector("form")!);
+        const send = inertia.transform.mock.calls.at(-1)![0];
+        expect(
+            send({
+                sku: "GLOVE",
+                name: "Gloves",
+                translations: [
+                    { locale_code: "en", display_name: "", description: "" },
+                    { ...translations[0], description: "Changed" },
+                ],
+            }),
+        ).toEqual({
+            name: "Gloves",
+            translations: [{ ...translations[0], description: "Changed" }],
+        });
+    });
+
+    it("shows a translation access message or an empty language list", () => {
+        mount();
+        click(buttons("Edit")[0]);
+        expect(dialog().textContent).toContain("You do not have access to item translations.");
+        expect(dialog().querySelector("fieldset")).toBeNull();
+        unmountAll();
+        mount({ translationAbilities: { view: true, create: true, update: true } });
+        click(buttons("Add item")[0]);
+        expect(dialog().textContent).toContain("No languages are enabled for this clinic.");
+    });
 });

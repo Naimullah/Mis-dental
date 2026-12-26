@@ -2465,5 +2465,14 @@
     "An item with units must keep its base unit.": "د هغه توکي اصلي واحد چې نور واحدونه لري نه شي بدلېدای.",
     "Short label": "لنډ نوم",
     "Leave both empty to use the English name and the unit code.": "د انګلیسي نوم او د واحد کوډ کارولو لپاره دواړه خالي پریږدئ.",
-    "Enter both the name and the short label, or leave both empty.": "نوم او لنډ نوم دواړه دننه کړئ، یا دواړه خالي پریږدئ."
+    "Enter both the name and the short label, or leave both empty.": "نوم او لنډ نوم دواړه دننه کړئ، یا دواړه خالي پریږدئ.",
+    "Item translations": "د توکي ژباړې",
+    "You do not have access to item translations.": "تاسو د توکي ژباړو ته لاسرسی نه لرئ.",
+    "No languages are enabled for this clinic.": "د دې کلینیک لپاره هېڅ ژبه فعاله نه ده.",
+    "Clear both fields to archive a translation. Enter a name again to restore it.": "د ژباړې د زېرمه کولو لپاره دواړه خانې تشې کړئ. د بېرته راګرځولو لپاره نوم بیا ولیکئ.",
+    "You cannot edit this translation.": "تاسو دا ژباړه نه شئ سمولای.",
+    "Translated description (optional)": "ژباړل شوی تشریح (اختیاري)",
+    "Enter a translated name for this description.": "د دې تشریح لپاره ژباړل شوی نوم ولیکئ.",
+    "Each language can appear only once.": "هره ژبه یوازې یو ځل دننه کړئ.",
+    "This translation changed. Reload the item and try again.": "دا ژباړه بدله شوې ده. توکی بیا پرانیزئ او بیا هڅه وکړئ."
 }

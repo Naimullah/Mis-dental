@@ -2465,5 +2465,14 @@
     "An item with units must keep its base unit.": "واحد اصلی قلمی که واحدهای دیگر دارد تغییر داده نمی‌شود.",
     "Short label": "مخفف",
     "Leave both empty to use the English name and the unit code.": "برای استفاده از نام انگلیسی و کد واحد، هر دو را خالی بگذارید.",
-    "Enter both the name and the short label, or leave both empty.": "هم نام و هم مخفف را وارد کنید، یا هر دو را خالی بگذارید."
+    "Enter both the name and the short label, or leave both empty.": "هم نام و هم مخفف را وارد کنید، یا هر دو را خالی بگذارید.",
+    "Item translations": "ترجمه‌های قلم",
+    "You do not have access to item translations.": "به ترجمه‌های قلم دسترسی ندارید.",
+    "No languages are enabled for this clinic.": "هیچ زبانی برای این کلینیک فعال نیست.",
+    "Clear both fields to archive a translation. Enter a name again to restore it.": "برای بایگانی ترجمه هر دو خانه را خالی کنید. برای بازیابی، نام را دوباره وارد کنید.",
+    "You cannot edit this translation.": "اجازهٔ ویرایش این ترجمه را ندارید.",
+    "Translated description (optional)": "توضیحات ترجمه‌شده (اختیاری)",
+    "Enter a translated name for this description.": "برای این توضیحات نام ترجمه‌شده را وارد کنید.",
+    "Each language can appear only once.": "هر زبان را فقط یک بار وارد کنید.",
+    "This translation changed. Reload the item and try again.": "این ترجمه تغییر کرده است. قلم را دوباره بارگیری و تلاش کنید."
 }
