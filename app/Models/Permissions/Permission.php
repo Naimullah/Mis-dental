@@ -182,6 +182,12 @@ class Permission extends Model
 
     public const UPDATE_DENTAL_LABORATORIES = 'clinic.dental_laboratories.update';
 
+    public const VIEW_LABORATORY_SERVICES = 'clinic.laboratory_service_catalog.view';
+
+    public const CREATE_LABORATORY_SERVICES = 'clinic.laboratory_service_catalog.create';
+
+    public const UPDATE_LABORATORY_SERVICES = 'clinic.laboratory_service_catalog.update';
+
     /** Table 125 stock locations, branch scoped. */
     public const VIEW_STOCK_LOCATIONS = 'clinic.stock_locations.view';
 

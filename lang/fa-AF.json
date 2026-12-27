@@ -2801,5 +2801,22 @@
     "Deactivate the laboratory before archiving it.": "پیش از بایگانی، لابراتوار را غیرفعال کنید.",
     "This laboratory is protected or in use.": "این لابراتوار محافظت شده یا در حال استفاده است.",
     "This laboratory code is already reserved in this clinic.": "این کود لابراتوار در این کلینیک از قبل گرفته شده است.",
-    "Address": "نشانی"
+    "Address": "نشانی",
+    "Laboratory services": "خدمات لابراتوار",
+    "What each laboratory charges the clinic.": "آنچه هر لابراتوار از کلینیک می‌گیرد.",
+    "Edit service": "ویرایش خدمت",
+    "Laboratory": "لابراتوار",
+    "All laboratories": "همه لابراتوارها",
+    "Choose a laboratory": "یک لابراتوار انتخاب کنید",
+    "Price": "قیمت",
+    "Decimal places allowed: :count": "تعداد ارقام اعشاری مجاز: :count",
+    "No matching services.": "خدمت مطابقی یافت نشد.",
+    "No laboratory services yet.": "هنوز خدمت لابراتواری ثبت نشده است.",
+    "Choose an active laboratory of this clinic.": "یک لابراتوار فعال این کلینیک را انتخاب کنید.",
+    "This service status change is not allowed.": "این تغییر وضعیت خدمت مجاز نیست.",
+    "Deactivate the service before archiving it.": "پیش از بایگانی، خدمت را غیرفعال کنید.",
+    "This service is protected or in use.": "این خدمت محافظت شده یا در حال استفاده است.",
+    "This service code is already reserved in this clinic.": "این کود خدمت در این کلینیک از قبل گرفته شده است.",
+    "This price cannot be stored exactly.": "این قیمت دقیقاً ذخیره نمی‌شود.",
+    "Enter a price of zero or more, with up to four decimals.": "قیمتی برابر یا بزرگتر از صفر با حداکثر چهار رقم اعشاری وارد کنید."
 }

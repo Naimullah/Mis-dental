@@ -365,6 +365,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.laboratoryServices
+                  ? [
+                        {
+                            title: t("Laboratory services"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/laboratory-services`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.stockLocations
                   ? [
                         {

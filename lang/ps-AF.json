@@ -2801,5 +2801,22 @@
     "Deactivate the laboratory before archiving it.": "له آرشیف کولو مخکې لابراتوار غیر فعال کړئ.",
     "This laboratory is protected or in use.": "دا لابراتوار خوندي دی یا کارول کېږي.",
     "This laboratory code is already reserved in this clinic.": "د لابراتوار دا کوډ په دې کلینیک کې مخکې نیول شوی دی.",
-    "Address": "پته"
+    "Address": "پته",
+    "Laboratory services": "د لابراتوار خدمتونه",
+    "What each laboratory charges the clinic.": "هغه چې هر لابراتوار یې له کلینیک څخه اخلي.",
+    "Edit service": "خدمت سمول",
+    "Laboratory": "لابراتوار",
+    "All laboratories": "ټول لابراتوارونه",
+    "Choose a laboratory": "یو لابراتوار وټاکئ",
+    "Price": "بیه",
+    "Decimal places allowed: :count": "اجازه شوي اعشاري ځایونه: :count",
+    "No matching services.": "سمون خوړونکی خدمت ونه موندل شو.",
+    "No laboratory services yet.": "تر اوسه د لابراتوار هېڅ خدمت نه دی ثبت شوی.",
+    "Choose an active laboratory of this clinic.": "د دې کلینیک یو فعال لابراتوار وټاکئ.",
+    "This service status change is not allowed.": "د خدمت دا حالت بدلون اجازه نه لري.",
+    "Deactivate the service before archiving it.": "له آرشیف کولو مخکې خدمت غیر فعال کړئ.",
+    "This service is protected or in use.": "دا خدمت خوندي دی یا کارول کېږي.",
+    "This service code is already reserved in this clinic.": "د خدمت دا کوډ په دې کلینیک کې مخکې نیول شوی دی.",
+    "This price cannot be stored exactly.": "دا بیه په دقیق ډول نه شي ساتل کېدای.",
+    "Enter a price of zero or more, with up to four decimals.": "له صفر یا ډېره بیه تر څلورو اعشاري ځایونو پورې ولیکئ."
 }

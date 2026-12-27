@@ -18,6 +18,7 @@ use App\Policies\InventoryItemUnitPolicy;
 use App\Policies\InventoryReorderPolicyPolicy;
 use App\Policies\FinancialTransferPolicy;
 use App\Policies\JournalEntryPolicy;
+use App\Policies\LaboratoryServicePolicy;
 use App\Policies\SupplierPolicy;
 use App\Policies\AccountingPeriodPolicy;
 use App\Policies\PayrollPaymentPolicy;
@@ -205,6 +206,7 @@ class HandleInertiaRequests extends Middleware
                     'inventoryReorderPolicies' => app(InventoryReorderPolicyPolicy::class)->abilities($user, $clinic, $branch)['view'],
                     'suppliers' => app(SupplierPolicy::class)->allows($user, $clinic, 'view'),
                     'dentalLaboratories' => app(DentalLaboratoryPolicy::class)->allows($user, $clinic, 'view'),
+                    'laboratoryServices' => app(LaboratoryServicePolicy::class)->allows($user, $clinic, 'view'),
                     'stockLocations' => in_array(Permission::VIEW_STOCK_LOCATIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
                     'accountingPeriods' => app(AccountingPeriodPolicy::class)->allows($user, $clinic, 'view'),
                     'payrollPeriods' => app(PayrollPeriodPolicy::class)->allows($user, $clinic, 'view'),
