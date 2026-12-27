@@ -9,6 +9,7 @@ use App\Models\Permissions\Permission;
 use App\Policies\ClinicUiTranslationOverridePolicy;
 use App\Policies\EmployeeSalaryStructurePolicy;
 use App\Policies\DocumentTemplatePolicy;
+use App\Policies\ExpensePolicy;
 use App\Policies\ExpenseCategoryPolicy;
 use App\Policies\InventoryCategoryPolicy;
 use App\Policies\InventoryItemPolicy;
@@ -205,6 +206,7 @@ class HandleInertiaRequests extends Middleware
                     'payrollPeriods' => app(PayrollPeriodPolicy::class)->allows($user, $clinic, 'view'),
                     'payrolls' => app(PayrollPolicy::class)->allows($user, $clinic, 'view'),
                     'payrollPayments' => app(PayrollPaymentPolicy::class)->allows($user, $clinic, 'view'),
+                    'expenses' => app(ExpensePolicy::class)->access($user, $clinic)['view'] !== [],
                     'recurringExpenses' => app(RecurringExpensePolicy::class)->allows($user, $clinic, 'view'),
                     'payrollAllocations' => app(PayrollBranchAllocationPolicy::class)->allows($user, $clinic, 'view'),
                     'journalEntries' => app(JournalEntryPolicy::class)->allows($user, $clinic, 'view'),
