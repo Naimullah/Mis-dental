@@ -115,3 +115,30 @@ Next table on the sheet: 145 `exchange_rates`, not started.
 ## Commit | 27 December 2026
 
 The owner replied **"commit table 144"**. Not pushed.
+
+## Permission sync | 27 December 2026
+
+The owner replied **"sync the transfer permissions"**.
+
+- Backup: `database/backups/database-before-transfer-permission-sync-20261227-114642.sqlite` (integrity ok). Rehearsed on a copy first.
+- The app's `PermissionCatalog` service was given only the five `clinic.financial_transfers.*` definitions: 5 added, none updated, with their audit records.
+- After: integrity ok, foreign key errors 0, permissions 421 to 426, role grants 754 unchanged.
+- **Still to do:** run the table 144 migration, then grant the permissions. The table is not in the development database, so the page must not be granted to a role before the migration.
+
+## Development database migration | 27 December 2026
+
+The owner replied **"Back up and apply"**.
+
+- Backup: `database/backups/database-before-144-financial-transfers-20261227-114755.sqlite` (integrity ok). Migration and rollback rehearsed on a copy first.
+- Only the table 144 migration was run; the other pending migrations were left.
+- After: integrity ok, foreign key errors 0, `financial_transfers` present with no rows, permissions 426 and role grants 754 unchanged.
+- **Still to do:** grant the five permissions to a role.
+
+## Role grant | 27 December 2026
+
+The owner replied **"Grant to clinic admin"**.
+
+- Backup: `database/backups/database-before-transfer-role-grant-20261227-114829.sqlite` (integrity ok). Rehearsed on a copy first.
+- The app's local `RolePermissionMatrixSync` service was given only the transfer pattern for `clinic_admin`: 5 grants, no revokes, with their audit records.
+- After: integrity ok, foreign key errors 0, role grants 754 to 759. The role is shared by the administrators of every clinic.
+- The development database has no financial accounts yet, so there is nothing to transfer between.
