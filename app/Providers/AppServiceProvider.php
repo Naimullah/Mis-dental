@@ -943,6 +943,11 @@ class AppServiceProvider extends ServiceProvider
             Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
         }
 
+        // Exchange rates (table 145): the platform owner or a role grant for each permission; the open-access switch never applies.
+        foreach ([Permission::VIEW_EXCHANGE_RATES, Permission::CREATE_EXCHANGE_RATES, Permission::UPDATE_EXCHANGE_RATES, Permission::ARCHIVE_EXCHANGE_RATES, Permission::RESTORE_EXCHANGE_RATES] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+
         // Specialties (table 109): the platform owner or a role grant for each permission; the open-access switch never applies.
         foreach ([Permission::VIEW_SPECIALTIES, Permission::CREATE_SPECIALTIES, Permission::UPDATE_SPECIALTIES] as $ability) {
             Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));

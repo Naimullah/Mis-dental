@@ -30,6 +30,7 @@ declare module "@inertiajs/core" {
                 viewAdministrativeAreas: boolean;
                 viewIdentityDocumentTypes?: boolean;
                 viewPublicHolidays?: boolean;
+                viewExchangeRates?: boolean;
                 viewSpecialties?: boolean;
                 viewMeasurementUnits?: boolean;
                 manageMasterData: boolean;

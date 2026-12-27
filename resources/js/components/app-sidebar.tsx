@@ -741,6 +741,14 @@ export function AppSidebar() {
         });
     }
 
+    if (can?.viewExchangeRates) {
+        masterDataItems.push({
+            title: t("Exchange rates"),
+            href: "/platform/master-data/exchange-rates",
+            icon: Coins,
+        });
+    }
+
     if (can?.viewMeasurementUnits) {
         masterDataItems.push({
             title: t("Measurement units"),

@@ -695,6 +695,16 @@ class Permission extends Model
 
     public const CANCEL_PUBLIC_HOLIDAYS = 'platform.public_holidays.cancel';
 
+    public const VIEW_EXCHANGE_RATES = 'platform.exchange_rates.view';
+
+    public const CREATE_EXCHANGE_RATES = 'platform.exchange_rates.create';
+
+    public const UPDATE_EXCHANGE_RATES = 'platform.exchange_rates.update';
+
+    public const ARCHIVE_EXCHANGE_RATES = 'platform.exchange_rates.archive';
+
+    public const RESTORE_EXCHANGE_RATES = 'platform.exchange_rates.restore';
+
     public const VIEW_SPECIALTIES = 'platform.specialties.view';
 
     public const CREATE_SPECIALTIES = 'platform.specialties.create';

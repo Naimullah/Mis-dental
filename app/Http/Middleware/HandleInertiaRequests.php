@@ -156,6 +156,7 @@ class HandleInertiaRequests extends Middleware
                 'viewCountryLocales' => fn (): bool => $request->user()?->can(Permission::VIEW_COUNTRY_LOCALES) ?? false,
                 'viewIdentityDocumentTypes' => fn (): bool => $request->user()?->can(Permission::VIEW_IDENTITY_DOCUMENT_TYPES) ?? false,
                 'viewPublicHolidays' => fn (): bool => $request->user()?->can(Permission::VIEW_PUBLIC_HOLIDAYS) ?? false,
+                'viewExchangeRates' => fn (): bool => $request->user()?->can(Permission::VIEW_EXCHANGE_RATES) ?? false,
                 'viewSpecialties' => fn (): bool => $request->user()?->can(Permission::VIEW_SPECIALTIES) ?? false,
                 'viewMeasurementUnits' => fn (): bool => $request->user()?->can(Permission::VIEW_MEASUREMENT_UNITS) ?? false,
                 'financialAccountsView' => fn (): bool => isset($financeLinks()['accounts']),
