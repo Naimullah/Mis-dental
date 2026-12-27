@@ -163,3 +163,22 @@ The owner replied **"Back up and apply"**.
 ## Commit | 27 December 2026
 
 The owner replied **"commit tables 142 and 143"**. Committed together with table 142, as they share files. Not pushed.
+
+## Journal permission sync | 27 December 2026
+
+The owner replied **"sync the journal permissions"**.
+
+- Backup: `database/backups/database-before-journal-permission-sync-20261227-110945.sqlite` (integrity ok). Rehearsed on a copy first.
+- A plain `permissions:sync --apply` would have added 29 permissions. Instead the app's `PermissionCatalog` service was given only the journal definitions: 8 added (five `clinic.journal_entries.*`, three `clinic.journal_entry_lines.*`), none updated, with their audit records.
+- After: integrity ok, foreign key errors 0, permissions 413 to 421, role grants 718 unchanged.
+- The other 21 unsynced permissions (payroll payments, expenses, expense payments, documents and allocations) were left as they were.
+- **Still to do:** grant the journal permissions to a role. Until then nobody can use the journal pages.
+
+## Journal role grant | 27 December 2026
+
+The owner replied **"Grant to clinic admin"**.
+
+- Backup: `database/backups/database-before-journal-role-grant-20261227-111027.sqlite` (integrity ok). Rehearsed on a copy first.
+- The app's local `RolePermissionMatrixSync` service was given only the journal patterns for `clinic_admin`: 8 grants, no revokes, with their audit records.
+- After: integrity ok, foreign key errors 0, role grants 718 to 726. The role is shared by the administrators of every clinic; 2 users hold it.
+- The development database has no accounts and no accounting periods yet. An entry can be drafted, but lines need accounts and posting needs an open period.
