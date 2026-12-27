@@ -395,6 +395,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.journalEntries
+                  ? [
+                        {
+                            title: t("Journal entries"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/journal-entries`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.payrollAllocations
                   ? [
                         {

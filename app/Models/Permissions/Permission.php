@@ -233,6 +233,16 @@ class Permission extends Model
 
     public const UPDATE_PAYROLL_BRANCH_ALLOCATIONS = 'clinic.payroll_branch_allocations.update';
 
+    public const VIEW_JOURNAL_ENTRIES = 'clinic.journal_entries.view';
+
+    public const CREATE_JOURNAL_ENTRIES = 'clinic.journal_entries.create';
+
+    public const UPDATE_JOURNAL_ENTRIES = 'clinic.journal_entries.update';
+
+    public const POST_JOURNAL_ENTRIES = 'clinic.journal_entries.post';
+
+    public const REVERSE_JOURNAL_ENTRIES = 'clinic.journal_entries.reverse';
+
     public const VIEW_DOCUMENT_TEMPLATES = 'clinic.document_templates.view';
 
     public const CREATE_DOCUMENT_TEMPLATES = 'clinic.document_templates.create';
