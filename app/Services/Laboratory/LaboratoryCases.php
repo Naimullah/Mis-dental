@@ -142,6 +142,7 @@ final class LaboratoryCases
             // A laboratory or dentist retired later stays; only a newly chosen one is checked.
             if ($case->isDirty('laboratory_id')) {
                 $this->assertLaboratory($branch, $case->laboratory_id);
+                $this->assertNoLines($case);
             }
             if ($case->isDirty('dentist_id')) {
                 $this->assertDentist($branch, $case->dentist_id);
@@ -275,6 +276,15 @@ final class LaboratoryCases
         if (! DB::table('dental_laboratories')->where(['id' => $laboratoryId, 'clinic_id' => $branch->clinic_id, 'status' => 'active'])
             ->whereNull('deleted_at')->sharedLock()->first()) {
             $this->fail($field, 'Choose an active laboratory of this clinic.');
+        }
+    }
+
+    /** Lines name services of one laboratory, so they would not follow the case to another. */
+    private function assertNoLines(LaboratoryCase $case): void
+    {
+        if (DB::table('laboratory_case_items')->where(['clinic_id' => $case->clinic_id, 'case_id' => $case->id])
+            ->whereNull('deleted_at')->exists()) {
+            $this->fail('laboratory_id', 'Remove the case lines before changing the laboratory.');
         }
     }
 

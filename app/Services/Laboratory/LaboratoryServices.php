@@ -21,8 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class LaboratoryServices
 {
-    /** Later tables that keep a service from being archived, keyed by clinic_id and laboratory_service_id. */
-    private const CONSUMERS = ['laboratory_case_items'];
+    /** Later tables that keep a service from being archived, as table => service column. */
+    private const CONSUMERS = ['laboratory_case_items' => 'lab_service_id'];
 
     public function __construct(private readonly LaboratoryServicePolicy $policy, private readonly AuditTrail $audit) {}
 
@@ -148,9 +148,9 @@ final class LaboratoryServices
 
     private function inUse(LaboratoryService $service): bool
     {
-        foreach (self::CONSUMERS as $table) {
+        foreach (self::CONSUMERS as $table => $column) {
             if (Schema::hasTable($table) && DB::table($table)->where('clinic_id', $service->clinic_id)
-                ->where('laboratory_service_id', $service->id)->exists()) {
+                ->where($column, $service->id)->exists()) {
                 return true;
             }
         }

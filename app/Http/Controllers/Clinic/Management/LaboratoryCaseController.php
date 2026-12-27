@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LaboratoryCaseRequest;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Laboratory\LaboratoryCase;
+use App\Policies\LaboratoryCaseItemPolicy;
 use App\Policies\LaboratoryCasePolicy;
 use App\Services\Laboratory\LaboratoryCases;
 use Carbon\CarbonInterface;
@@ -105,7 +106,8 @@ final class LaboratoryCaseController extends Controller
                 'selectable' => $row->status === 'active' && $row->deleted_at === null]),
             'locales' => DB::table('locales')->where('is_active', true)->orderBy('code')->get(['code', 'english_name', 'native_name'])
                 ->map(fn (object $row): array => ['code' => $row->code, 'name' => $row->native_name ?: $row->english_name]),
-            'abilities' => ['create' => $can('create'), 'update' => $can('update'), 'notes' => $mayNotes, 'planItems' => $can('plan_items')],
+            'abilities' => ['create' => $can('create'), 'update' => $can('update'), 'notes' => $mayNotes, 'planItems' => $can('plan_items'),
+                'items' => app(LaboratoryCaseItemPolicy::class)->allows($actor, $branch, 'view')],
         ]);
     }
 

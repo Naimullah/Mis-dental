@@ -55,7 +55,7 @@ type Props = {
     dentists: Choice[];
     laboratories: Choice[];
     locales: { code: string; name: string }[];
-    abilities: { create: boolean; update: boolean; notes: boolean; planItems: boolean };
+    abilities: { create: boolean; update: boolean; notes: boolean; planItems: boolean; items?: boolean };
 };
 type Options = { patients: { id: number; patient_no: string; name: string }[]; plan_items: { id: number; name: string }[] };
 
@@ -182,6 +182,7 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
                                     <td className="p-3"><span className="rounded-md bg-muted px-2 py-1 text-xs whitespace-nowrap">{t(statusLabels[row.status])}</span></td>
                                     <td className="p-2">
                                         <div className="flex flex-wrap gap-1">
+                                            {abilities.items && <Button variant="outline" size="sm" disabled={loading} onClick={() => router.get(`${base}/${row.id}/items`)}>{t("Case lines")}</Button>}
                                             {abilities.update && caseActions(row.status, row.patient_closed).map((action) => {
                                                 if (action === "edit") return <Button key={action} variant="outline" size="sm" disabled={loading} onClick={() => setEditor(row)}>{t("Edit")}</Button>;
                                                 if (action === "remake") return abilities.create && <Button key={action} size="sm" variant="ghost" disabled={loading} onClick={() => setRemaking(row)}>{t("Request remake")}</Button>;

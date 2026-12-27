@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Audit\AuditLog;
 use App\Models\Laboratory\DentalLaboratory;
+use App\Models\Laboratory\LaboratoryCase;
+use App\Models\Laboratory\LaboratoryCaseItem;
 use App\Models\Laboratory\LaboratoryService;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
@@ -19,7 +21,7 @@ use Tests\TestCase;
 /** Table 147: the laboratory service catalog. */
 final class LaboratoryServiceTest extends TestCase
 {
-    use BuildsClinicUiAdmin, RefreshDatabase;
+    use BuildsClinicUiAdmin, BuildsExaminationFixtures, RefreshDatabase;
 
     private const URL = '/clinic/50/laboratory-services';
 
@@ -51,6 +53,15 @@ final class LaboratoryServiceTest extends TestCase
     {
         return $change + ['code' => 'CROWN', 'laboratory_id' => $this->lab->id, 'name' => 'Zirconia crown',
             'default_price' => '1500.50', 'currency_code' => 'AFN'];
+    }
+
+    /** A real case line (table 149) that uses the service. */
+    private function lineFor(int $service): void
+    {
+        $f = $this->fixture(50, branchCode: 'LABLINE');
+        $case = LaboratoryCase::factory()->create(['clinic_id' => 50, 'branch_id' => $f['branch'], 'patient_id' => $f['patient'],
+            'dentist_id' => $f['dentist'], 'laboratory_id' => $this->lab->id]);
+        LaboratoryCaseItem::factory()->create(['clinic_id' => 50, 'case_id' => $case->id, 'lab_service_id' => $service]);
     }
 
     private function createService(): string
@@ -157,9 +168,7 @@ final class LaboratoryServiceTest extends TestCase
         config(['laboratory_services.held_ids' => [], 'laboratory_services.protected_codes.50' => ['CROWN']]);
         $this->delete($url)->assertSessionHasErrors('status');
         config(['laboratory_services.protected_codes.50' => []]);
-        // Stand-in for a later table; it rolls back with the test.
-        DB::statement('CREATE TABLE laboratory_case_items (clinic_id BIGINT, laboratory_service_id BIGINT)');
-        DB::table('laboratory_case_items')->insert(['clinic_id' => 50, 'laboratory_service_id' => $id]);
+        $this->lineFor($id);
         $this->delete($url)->assertSessionHasErrors('status');
         $this->assertDatabaseHas('laboratory_service_catalog', ['deleted_at' => null]);
     }
