@@ -110,6 +110,7 @@ declare module "@inertiajs/core" {
             dentalFindingsUrl?: string | null;
             diagnosesUrl?: string | null;
             treatmentPlansUrl?: string | null;
+            laboratoryCasesUrl?: string | null;
             treatmentSessionsUrl?: string | null;
             clinicContext?: {
                 consentTemplates?: boolean;

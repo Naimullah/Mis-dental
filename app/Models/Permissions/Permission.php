@@ -188,6 +188,12 @@ class Permission extends Model
 
     public const UPDATE_LABORATORY_SERVICES = 'clinic.laboratory_service_catalog.update';
 
+    public const VIEW_LABORATORY_CASES = 'clinic.laboratory_cases.view';
+
+    public const CREATE_LABORATORY_CASES = 'clinic.laboratory_cases.create';
+
+    public const UPDATE_LABORATORY_CASES = 'clinic.laboratory_cases.update';
+
     /** Table 125 stock locations, branch scoped. */
     public const VIEW_STOCK_LOCATIONS = 'clinic.stock_locations.view';
 

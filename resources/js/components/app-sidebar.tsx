@@ -209,6 +209,7 @@ export function AppSidebar() {
         diagnosesUrl,
         treatmentPlansUrl,
         treatmentSessionsUrl,
+        laboratoryCasesUrl,
         clinicContext,
         auth,
     } = usePage().props;
@@ -1231,6 +1232,16 @@ export function AppSidebar() {
                               title: t("Treatment plans"),
                               href: treatmentPlansUrl,
                               icon: ListChecks,
+                              prefetch: false,
+                          },
+                      ]
+                    : []),
+                ...(laboratoryCasesUrl
+                    ? [
+                          {
+                              title: t("Laboratory cases"),
+                              href: laboratoryCasesUrl,
+                              icon: ClipboardCheck,
                               prefetch: false,
                           },
                       ]

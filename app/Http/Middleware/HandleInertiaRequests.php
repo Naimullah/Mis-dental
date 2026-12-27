@@ -171,6 +171,7 @@ class HandleInertiaRequests extends Middleware
             'diagnosesUrl' => fn (): ?string => $this->diagnosesUrl($request),
             'treatmentPlansUrl' => fn (): ?string => $this->treatmentPlansUrl($request),
             'treatmentSessionsUrl' => fn (): ?string => $this->treatmentSessionsUrl($request),
+            'laboratoryCasesUrl' => fn (): ?string => $this->laboratoryCasesUrl($request),
             'paymentMethodsUrl' => fn (): ?string => $financeLinks()['methods'] ?? null,
             'financialAccountsUrl' => fn (): ?string => $financeLinks()['accounts'] ?? null,
             'patientNavigation' => $patients,
@@ -320,6 +321,25 @@ class HandleInertiaRequests extends Middleware
         foreach ($branches->sortByDesc(fn ($branch) => $current instanceof ClinicBranch && $current->is($branch)) as $branch) {
             if (array_diff([Permission::VIEW_PATIENTS, Permission::VIEW_TREATMENT_SESSIONS], $access->permissions($user, $branch)) === []) {
                 return route('clinic.treatment_sessions.index', [$branch->clinic_id, $branch->id], false);
+            }
+        }
+
+        return null;
+    }
+
+    private function laboratoryCasesUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return null;
+        }
+        $current = $request->route('branch');
+        $branches = ClinicBranch::whereHas('memberships', fn ($query) => $query->where('user_id', $user->id)
+            ->where('status', 'active'))->orderByDesc('is_main_branch')->orderBy('id')->get();
+        $access = app(BranchMembershipAccess::class);
+        foreach ($branches->sortByDesc(fn ($branch) => $current instanceof ClinicBranch && $current->is($branch)) as $branch) {
+            if (array_diff([Permission::VIEW_PATIENTS, Permission::VIEW_LABORATORY_CASES], $access->permissions($user, $branch)) === []) {
+                return route('clinic.laboratory-cases.index', [$branch->clinic_id, $branch->id], false);
             }
         }
 

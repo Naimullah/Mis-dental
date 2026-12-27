@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Audit\AuditLog;
 use App\Models\Inventory\Supplier;
 use App\Models\Laboratory\DentalLaboratory;
+use App\Models\Laboratory\LaboratoryCase;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
@@ -18,7 +19,7 @@ use Tests\TestCase;
 /** Table 146: a clinic's dental laboratories. */
 final class DentalLaboratoryTest extends TestCase
 {
-    use BuildsClinicUiAdmin, RefreshDatabase;
+    use BuildsClinicUiAdmin, BuildsExaminationFixtures, RefreshDatabase;
 
     private const URL = '/clinic/50/dental-laboratories';
 
@@ -135,11 +136,17 @@ final class DentalLaboratoryTest extends TestCase
         config(['dental_laboratories.held_ids' => [], 'dental_laboratories.protected_codes.50' => ['DEMO']]);
         $this->delete($url)->assertSessionHasErrors('status');
         config(['dental_laboratories.protected_codes.50' => []]);
-        // Stand-in for a later table; it rolls back with the test.
-        DB::statement('CREATE TABLE laboratory_cases (clinic_id BIGINT, laboratory_id BIGINT)');
-        DB::table('laboratory_cases')->insert(['clinic_id' => 50, 'laboratory_id' => $id]);
+        // A case of table 148 keeps its laboratory.
+        $this->caseFor($id);
         $this->delete($url)->assertSessionHasErrors('status');
         $this->assertDatabaseHas('dental_laboratories', ['deleted_at' => null]);
+    }
+
+    private function caseFor(int $laboratory): void
+    {
+        $f = $this->fixture(50, branchCode: 'LABCASE');
+        LaboratoryCase::factory()->create(['clinic_id' => 50, 'branch_id' => $f['branch'], 'patient_id' => $f['patient'],
+            'dentist_id' => $f['dentist'], 'laboratory_id' => $laboratory]);
     }
 
     public function test_permissions_and_clinic_isolation(): void
