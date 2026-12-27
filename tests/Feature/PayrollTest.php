@@ -6,11 +6,13 @@ use App\Models\Audit\AuditLog;
 use App\Models\Finance\Payroll;
 use App\Models\Users\User;
 use App\Policies\PayrollItemPolicy;
+use App\Policies\PayrollPaymentPolicy;
 use App\Policies\PayrollPolicy;
 use App\Services\Audit\AuditTrail;
 use Database\Seeders\Finance\PayrollSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -134,6 +136,24 @@ final class PayrollTest extends TestCase
         return self::URL.'/'.$payroll->id.($move === '' ? '' : '/'.$move);
     }
 
+    /** Pays an approved payroll through its payment (table 138) and returns the payment's address. */
+    private function pay(Payroll $payroll): string
+    {
+        $this->grant(...array_values(PayrollPaymentPolicy::ACTIONS));
+        $now = now()->utc()->format('Y-m-d H:i:s');
+        $account = DB::table('financial_accounts')->insertGetId([
+            'clinic_id' => 50, 'legal_entity_id' => DB::table('payroll_periods')->where('id', $this->period)->value('legal_entity_id'), 'code' => 'SALARY',
+            'account_name' => 'Salary account', 'account_type' => 'bank', 'currency_code' => 'AFN', 'account_identifier_encrypted' => Crypt::encryptString('1'),
+            'allow_negative' => true, 'created_by' => $this->actor->id, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $this->post('/clinic/50/payroll-payments', ['payroll_id' => $payroll->id, 'financial_account_id' => $account,
+            'paid_on' => '2026-01-28', 'idempotency_key' => 'pay-'.$payroll->id])->assertSessionHasNoErrors();
+        $payment = '/clinic/50/payroll-payments/'.DB::table('payroll_payments')->max('id');
+        $this->post("$payment/post")->assertSessionHasNoErrors();
+
+        return $payment;
+    }
+
     public function test_create_edit_approve_and_pay_round_to_the_currency_and_audit_no_amounts(): void
     {
         $payroll = $this->draft();
@@ -148,8 +168,7 @@ final class PayrollTest extends TestCase
         $this->assertSame('12000.0000', $payroll->fresh()->net_snapshot);
         // The only administrator may approve what they prepared.
         $this->post($this->url($payroll, 'approve'))->assertSessionHasNoErrors();
-        $this->post($this->url($payroll, 'pay'), [])->assertSessionHasErrors('reference');
-        $this->post($this->url($payroll, 'pay'), ['reference' => 'BANK-77'])->assertSessionHasNoErrors();
+        $this->pay($payroll);
 
         $payroll->refresh();
         $this->assertSame('paid', $payroll->status->value);
@@ -161,7 +180,7 @@ final class PayrollTest extends TestCase
             $this->assertSame(50, (int) $log->clinic_id);
             $this->assertTrue(app(AuditTrail::class)->verify($log));
         }
-        $this->assertDatabaseHas('audit_log_changes', ['field' => 'reference', 'new_value' => 'BANK-77']);
+        $this->assertDatabaseHas('audit_log_changes', ['field' => 'payment_no', 'new_value' => 'PP-000001']);
         $changes = json_encode(DB::table('audit_log_changes')->whereIn('audit_log_id', $logs->pluck('id'))->pluck('new_value'), JSON_THROW_ON_ERROR);
         foreach (['12445', '12400', '12000', '445.6'] as $amount) {
             $this->assertStringNotContainsString($amount, $changes);
@@ -171,22 +190,22 @@ final class PayrollTest extends TestCase
     public function test_a_payroll_cannot_be_paid_twice_and_invalid_moves_are_refused_and_audited(): void
     {
         $payroll = $this->draft();
-        $this->post($this->url($payroll, 'pay'), ['reference' => 'R1'])->assertSessionHasErrors('payroll');
         $this->post($this->url($payroll, 'reverse'), ['reason' => 'x'])->assertSessionHasErrors('payroll');
         $this->post($this->url($payroll, 'approve'))->assertSessionHasNoErrors();
         $this->post($this->url($payroll, 'approve'))->assertSessionHasErrors('payroll');
         $this->put($this->url($payroll))->assertSessionHasErrors('payroll');
         $this->post($this->url($payroll, 'void'), ['reason' => 'x'])->assertSessionHasErrors('payroll');
-        $this->post($this->url($payroll, 'pay'), ['reference' => 'R1'])->assertSessionHasNoErrors();
-        $this->post($this->url($payroll, 'pay'), ['reference' => 'R2'])->assertSessionHasErrors('payroll');
+        $payment = $this->pay($payroll);
+        $this->post("$payment/post")->assertSessionHasErrors('payment');
         $this->assertSame(1, AuditLog::query()->where('action', 'clinic.payroll_paid')->count());
-        $this->post($this->url($payroll, 'reverse'), ['reason' => 'Wrong'])->assertSessionHasErrors('reference');
-        $this->post($this->url($payroll, 'reverse'), ['reference' => 'R3'])->assertSessionHasErrors('reason');
-        $this->post($this->url($payroll, 'reverse'), ['reason' => 'Wrong', 'reference' => 'R3'])->assertSessionHasNoErrors();
-        $this->post($this->url($payroll, 'pay'), ['reference' => 'R4'])->assertSessionHasErrors('payroll');
+        $this->post($this->url($payroll, 'reverse'), ['reason' => 'Wrong', 'reference' => 'R3'])->assertSessionHasErrors('payroll');
+        $this->post("$payment/reverse", ['reason' => 'Wrong', 'reference' => 'R3'])->assertSessionHasNoErrors();
+        $this->post($this->url($payroll, 'reverse'), [])->assertSessionHasErrors('reason');
+        $this->post($this->url($payroll, 'reverse'), ['reason' => 'Wrong'])->assertSessionHasNoErrors();
+        $this->post($this->url($payroll, 'approve'))->assertSessionHasErrors('payroll');
 
         $this->assertSame('reversed', $payroll->fresh()->status->value);
-        $this->assertSame(7, AuditLog::query()->where('entity_type', 'payroll')->where('result', 'failure')->count());
+        $this->assertSame(6, AuditLog::query()->where('entity_type', 'payroll')->where('result', 'failure')->count());
     }
 
     public function test_one_live_payroll_per_employee_and_period_and_a_void_frees_it(): void
@@ -258,7 +277,6 @@ final class PayrollTest extends TestCase
         $this->post(self::URL, $this->input(['period_id' => $foreignPeriod]))->assertSessionHasErrors('period_id');
         $this->put(self::URL.'/'.$other->id)->assertNotFound();
         $this->post(self::URL.'/'.$other->id.'/approve')->assertNotFound();
-        $this->post(self::URL.'/'.$other->id.'/pay', ['reference' => 'R'])->assertNotFound();
         $this->post(self::URL.'/'.$other->id.'/void', ['reason' => 'R'])->assertNotFound();
         $this->post(self::URL.'/'.$other->id.'/reverse', ['reason' => 'R'])->assertNotFound();
         $this->get('/clinic/51/payrolls')->assertForbidden()->assertInertia(fn (Assert $page) => $page->component('errors/forbidden')->missing('payrolls'));
@@ -276,7 +294,7 @@ final class PayrollTest extends TestCase
             ->where('abilities.view', true)->where('abilities.create', false)->where('abilities.approve', false)->has('employees', 0));
         $this->post(self::URL, $this->input())->assertForbidden();
         $this->put($this->url($payroll))->assertForbidden();
-        foreach (['approve', 'pay', 'void', 'reverse'] as $move) {
+        foreach (['approve', 'void', 'reverse'] as $move) {
             $this->post($this->url($payroll, $move), ['reason' => 'r', 'reference' => 'r'])->assertForbidden();
         }
         $this->revoke('view');
@@ -307,10 +325,11 @@ final class PayrollTest extends TestCase
         $this->post($period.'/close')->assertSessionHasErrors('period');
         $this->post($this->url($payroll, 'approve'))->assertSessionHasNoErrors();
         $this->post($period.'/close')->assertSessionHasErrors('period');
-        $this->post($this->url($payroll, 'pay'), ['reference' => 'R1'])->assertSessionHasNoErrors();
+        $payment = $this->pay($payroll);
         $this->post($period.'/close')->assertSessionHasNoErrors();
         // A reversal is still possible after closing, a replacement is not.
-        $this->post($this->url($payroll, 'reverse'), ['reason' => 'Wrong', 'reference' => 'R2'])->assertSessionHasNoErrors();
+        $this->post("$payment/reverse", ['reason' => 'Wrong', 'reference' => 'R2'])->assertSessionHasNoErrors();
+        $this->post($this->url($payroll, 'reverse'), ['reason' => 'Wrong'])->assertSessionHasNoErrors();
         $this->post(self::URL, $this->input())->assertSessionHasErrors('period_id');
     }
 

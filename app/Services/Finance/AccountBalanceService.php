@@ -9,6 +9,7 @@ use Brick\Math\BigDecimal;
 use DomainException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
@@ -62,6 +63,30 @@ final class AccountBalanceService
     }
 
     /**
+     * @internal PayrollPayments owns authorization, state checks, the transaction and the audit.
+     * Adds a signed amount; an account without a balance yet starts at zero.
+     */
+    public function adjust(int $clinicId, int $accountId, BigDecimal $delta, bool $allowNegative): void
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException('A balance change requires a transaction.');
+        }
+        $key = ['clinic_id' => $clinicId, 'financial_account_id' => $accountId];
+        $current = $this->stored(DB::table('account_balances')->where($key));
+        $next = ($current ?? BigDecimal::zero())->plus($delta);
+        if (! $allowNegative && $next->isNegative()) {
+            throw ValidationException::withMessages(['payment' => __('The account balance is too low for this payment.')]);
+        }
+        $this->checkPrecision($next);
+        $values = ['balance' => (string) $next, 'updated_at' => now()->utc()];
+        if ($current === null) {
+            DB::table('account_balances')->insert($key + $values);
+        } else {
+            DB::table('account_balances')->where($key)->update($values);
+        }
+    }
+
+    /**
      * Restore a missing snapshot or verify an existing one. An opening amount outside
      * payment history cannot be distinguished from corruption without owner review.
      */
@@ -79,6 +104,12 @@ final class AccountBalanceService
                 ->selectRaw('CAST(amount AS TEXT) AS amount')->cursor();
             foreach ($posted as $payment) {
                 $total = $total->plus($payment->amount);
+            }
+            if (Schema::hasTable('payroll_payments')) {
+                $paid = DB::table('payroll_payments')->where($key)->where('status', 'posted')->selectRaw('CAST(amount AS TEXT) AS amount')->cursor();
+                foreach ($paid as $payment) {
+                    $total = $total->minus($payment->amount);
+                }
             }
             $this->checkPrecision($total);
 

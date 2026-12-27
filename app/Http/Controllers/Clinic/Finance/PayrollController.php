@@ -95,14 +95,6 @@ final class PayrollController extends Controller
         return back();
     }
 
-    public function pay(Request $request, Clinic $clinic, int $payroll): RedirectResponse
-    {
-        $data = $request->validate(['reference' => ['required', 'string', 'max:100']]);
-        $this->payrolls->pay($request->user(), $clinic, $payroll, $data['reference']);
-
-        return back();
-    }
-
     public function voidDraft(Request $request, Clinic $clinic, int $payroll): RedirectResponse
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);

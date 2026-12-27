@@ -109,7 +109,7 @@ describe("payrolls page", () => {
         const keys = [
             ...[...source.matchAll(/\bt\(\s*"([^"]+)"/g)].map((match) => match[1]),
             ...[...php.matchAll(/(?:__\(|return |fail\('[a-z_]+', )'([A-Z][^']+\.)'/g)].map((match) => match[1]),
-            "All", "Draft", "Approved", "Paid", "Reversed", "Gross pay", "Deduction", "Net pay", "Mark paid", "Void", "Reverse", "Employee", "Period", "Add payroll", "Lines", "Recalculate",
+            "All", "Draft", "Approved", "Paid", "Reversed", "Gross pay", "Deduction", "Net pay", "Void", "Reverse", "Employee", "Period", "Add payroll", "Lines", "Recalculate",
         ];
         expect(keys.length).toBeGreaterThan(50);
         for (const key of keys) expect(lang.messages[key], `${locale}: ${key}`).toBeTruthy();
@@ -118,7 +118,7 @@ describe("payrolls page", () => {
     it("offers only the moves allowed in each state", () => {
         const div = mount([payroll(1, "draft"), payroll(2, "approved"), payroll(3, "paid"), payroll(4, "reversed")]);
         const rows = [...div.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("button")].map((b) => b.textContent));
-        expect(rows).toEqual([["Recalculate", "Approve", "Void"], ["Mark paid", "Reverse"], ["Reverse"], []]);
+        expect(rows).toEqual([["Recalculate", "Approve", "Void"], ["Reverse"], ["Reverse"], []]);
 
         expect(div.textContent).toContain("990.00 AFN");
 
@@ -126,7 +126,7 @@ describe("payrolls page", () => {
         expect(inertia.router.visit).toHaveBeenLastCalledWith("/clinic/50/payrolls/1/approve", expect.objectContaining({ method: "post" }));
     });
 
-    it("asks for a reason or reference before voiding, paying and reversing", () => {
+    it("asks for a reason or reference before voiding and reversing", () => {
         const div = mount([payroll(1, "draft"), payroll(2, "approved"), payroll(3, "paid")]);
         const inputs = () => [...div.querySelectorAll("form[aria-label] input")].map((input) => input.getAttribute("name"));
 
@@ -135,11 +135,7 @@ describe("payrolls page", () => {
         submit(div.querySelector("form[aria-label]")!);
         expect(inertia.post).toHaveBeenLastCalledWith("/clinic/50/payrolls/1/void", expect.anything());
 
-        click(button(div, "Mark paid"));
-        expect(inputs()).toEqual(["reference"]);
-        expect(div.textContent).toContain("No money is moved.");
-        submit(div.querySelector("form[aria-label]")!);
-        expect(inertia.post).toHaveBeenLastCalledWith("/clinic/50/payrolls/2/pay", expect.anything());
+        expect(button(div, "Mark paid")).toBeUndefined();
 
         click([...div.querySelectorAll("tbody tr")][2].querySelector("button")!);
         expect(inputs()).toEqual(["reason", "reference"]);

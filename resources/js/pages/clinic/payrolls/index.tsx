@@ -13,11 +13,11 @@ type Period = { id: number; start_date: string; end_date: string; status: string
 type Employee = { id: number; employee_no: string; first_name: string; last_name: string };
 type Filters = { q: string; status: string; period: number; sort: "start_date" | "employee_no" | "status"; dir: "asc" | "desc" };
 type Abilities = Record<"view" | "view_sensitive" | "create" | "update" | "approve" | "pay" | "reverse" | "lines", boolean>;
-type Move = { payroll: Payroll; name: "pay" | "void" | "reverse" };
+type Move = { payroll: Payroll; name: "void" | "reverse" };
 
 const statusLabels: Record<string, string> = { all: "All", draft: "Draft", approved: "Approved", paid: "Paid", reversed: "Reversed" };
 const amounts = [["gross_snapshot", "Gross pay"], ["deduction_snapshot", "Deduction"], ["net_snapshot", "Net pay"]] as const;
-const moveLabels = { pay: "Mark paid", void: "Void", reverse: "Reverse" };
+const moveLabels = { void: "Void", reverse: "Reverse" };
 const selectClass = "h-9 rounded-md border bg-background px-3 text-sm";
 
 export default function Payrolls({ clinic, payrolls, periods, employees, filters, abilities }: { clinic: { id: number; name: string }; payrolls: Paginated<Payroll>; periods: Period[]; employees: Employee[]; filters: Filters; abilities: Abilities }) {
@@ -66,7 +66,7 @@ export default function Payrolls({ clinic, payrolls, periods, employees, filters
         });
     };
     const name = (row: { first_name: string; last_name: string }) => `${row.first_name} ${row.last_name}`;
-    const canAct = abilities.lines || abilities.update || abilities.approve || abilities.pay || abilities.reverse;
+    const canAct = abilities.lines || abilities.update || abilities.approve || abilities.reverse;
 
     return (
         <div dir={direction} aria-busy={loading} className="module-index space-y-5">
@@ -121,7 +121,6 @@ export default function Payrolls({ clinic, payrolls, periods, employees, filters
                                                 {payroll.status === "draft" && abilities.update && <Button size="sm" variant="outline" onClick={() => run(payroll, "")}>{t("Recalculate")}</Button>}
                                                 {payroll.status === "draft" && abilities.approve && <Button size="sm" onClick={() => run(payroll, "approve")}>{t("Approve")}</Button>}
                                                 {payroll.status === "draft" && abilities.reverse && <Button size="sm" variant="ghost" onClick={() => openMove(payroll, "void")}>{t("Void")}</Button>}
-                                                {payroll.status === "approved" && abilities.pay && <Button size="sm" onClick={() => openMove(payroll, "pay")}>{t("Mark paid")}</Button>}
                                                 {(payroll.status === "approved" || payroll.status === "paid") && abilities.reverse && <Button size="sm" variant="ghost" onClick={() => openMove(payroll, "reverse")}>{t("Reverse")}</Button>}
                                             </div>
                                         </td>
@@ -142,15 +141,12 @@ export default function Payrolls({ clinic, payrolls, periods, employees, filters
             {move && (
                 <form onSubmit={confirmMove} aria-label={t(moveLabels[move.name])} className="space-y-3 rounded-lg border p-4">
                     <h2 className="font-semibold">{t(moveLabels[move.name])}: <bdi>{name(move.payroll)}</bdi></h2>
-                    {move.name === "pay" && <p role="note">{t("Marking paid records the reference only. No money is moved.")}</p>}
-                    {move.name !== "pay" && (
-                        <label className="block space-y-1 text-sm">
+                                            <label className="block space-y-1 text-sm">
                             {t("Reason")}
                             <Input name="reason" dir="auto" required maxLength={500} value={moveForm.data.reason} onChange={(event) => moveForm.setData("reason", event.target.value)} />
                             <InputError message={moveForm.errors.reason} />
                         </label>
-                    )}
-                    {(move.name === "pay" || (move.name === "reverse" && move.payroll.status === "paid")) && (
+                    {move.name === "reverse" && move.payroll.status === "paid" && (
                         <label className="block space-y-1 text-sm">
                             {t("Payment reference")}
                             <Input name="reference" dir="auto" required maxLength={100} value={moveForm.data.reference} onChange={(event) => moveForm.setData("reference", event.target.value)} />

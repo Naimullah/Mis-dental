@@ -395,6 +395,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.payrollPayments
+                  ? [
+                        {
+                            title: t("Salary payments"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/payroll-payments`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.journalEntries
                   ? [
                         {

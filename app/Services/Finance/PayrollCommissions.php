@@ -39,13 +39,8 @@ final class PayrollCommissions
             if ($entry->status !== 'approved' || $entry->accrued_on > $today) {
                 return false;
             }
-            foreach (array_unique([$entry->accrued_on, $today]) as $day) {
-                $statuses = DB::table('accounting_periods')->where('clinic_id', $clinic->id)->where('legal_entity_id', $entry->legal_entity_id)
-                    ->whereNull('deleted_at')->where('starts_on', '<=', $day)
-                    ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $day))->lockForUpdate()->pluck('status');
-                if ($statuses->all() !== ['open']) {
-                    return false;
-                }
+            if (! $this->open($clinic, (int) $entry->legal_entity_id, [$entry->accrued_on, $today])) {
+                return false;
             }
         }
 
@@ -61,6 +56,47 @@ final class PayrollCommissions
             $this->audit->recordChanges($log, ['status' => ['approved', 'paid'], 'evidence' => [null, $reference],
                 'branch_id' => [null, (string) $entry->branch_id], 'payroll_id' => [null, (string) $payrollId]]);
         }
+    }
+
+    /** Whether the accounting periods allow this payroll's paid commissions to go back to approved. */
+    public function returnable(Clinic $clinic, int $payrollId): bool
+    {
+        foreach ($this->linked($clinic, $payrollId) as $entry) {
+            if ($entry->status === 'paid' && ! $this->open($clinic, (int) $entry->legal_entity_id, [$entry->accrued_on])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** Call inside the reversal, before the payroll itself leaves paid. */
+    public function markUnpaid(User $actor, Clinic $clinic, int $payrollId, string $reference): void
+    {
+        foreach ($this->linked($clinic, $payrollId) as $entry) {
+            if ($entry->status !== 'paid') {
+                continue;
+            }
+            DB::table('doctor_commission_entries')->where('clinic_id', $clinic->id)->where('id', $entry->id)->update(['status' => 'approved']);
+            $log = $this->audit->record('doctor_commission.pay_reversed', 'doctor_commission_entry', $entry->id, $actor, clinicId: $clinic->id);
+            $this->audit->recordChanges($log, ['status' => ['paid', 'approved'], 'evidence' => [null, $reference],
+                'branch_id' => [null, (string) $entry->branch_id], 'payroll_id' => [null, (string) $payrollId]]);
+        }
+    }
+
+    /** @param array<int, string> $days each must fall in exactly one accounting period, and it open */
+    private function open(Clinic $clinic, int $entity, array $days): bool
+    {
+        foreach (array_unique($days) as $day) {
+            $statuses = DB::table('accounting_periods')->where('clinic_id', $clinic->id)->where('legal_entity_id', $entity)
+                ->whereNull('deleted_at')->where('starts_on', '<=', $day)
+                ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $day))->lockForUpdate()->pluck('status');
+            if ($statuses->all() !== ['open']) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** True while a draft or approved payroll holds the entry. */

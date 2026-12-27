@@ -17,6 +17,7 @@ use App\Policies\InventoryReorderPolicyPolicy;
 use App\Policies\JournalEntryPolicy;
 use App\Policies\SupplierPolicy;
 use App\Policies\AccountingPeriodPolicy;
+use App\Policies\PayrollPaymentPolicy;
 use App\Policies\PayrollPeriodPolicy;
 use App\Policies\PayrollBranchAllocationPolicy;
 use App\Policies\PayrollPolicy;
@@ -203,6 +204,7 @@ class HandleInertiaRequests extends Middleware
                     'accountingPeriods' => app(AccountingPeriodPolicy::class)->allows($user, $clinic, 'view'),
                     'payrollPeriods' => app(PayrollPeriodPolicy::class)->allows($user, $clinic, 'view'),
                     'payrolls' => app(PayrollPolicy::class)->allows($user, $clinic, 'view'),
+                    'payrollPayments' => app(PayrollPaymentPolicy::class)->allows($user, $clinic, 'view'),
                     'recurringExpenses' => app(RecurringExpensePolicy::class)->allows($user, $clinic, 'view'),
                     'payrollAllocations' => app(PayrollBranchAllocationPolicy::class)->allows($user, $clinic, 'view'),
                     'journalEntries' => app(JournalEntryPolicy::class)->allows($user, $clinic, 'view'),

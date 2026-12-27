@@ -16,14 +16,13 @@ use stdClass;
 
 /**
  * Writes for payrolls. Audit records name the move, the reason and the reference, never an amount.
- * "Mark paid" moves no money; table 138 (payroll_payments) takes it over.
+ * A payroll becomes paid only by posting its payment (PayrollPayments).
  */
 final class Payrolls
 {
     public function __construct(
         private readonly PayrollPolicy $policy,
         private readonly PayrollAmounts $amounts,
-        private readonly PayrollCommissions $commissions,
         private readonly AuditTrail $audit,
     ) {}
 
@@ -92,24 +91,6 @@ final class Payrolls
         });
     }
 
-    public function pay(User $actor, Clinic $clinic, int $id, string $reference): void
-    {
-        $this->write($actor, $clinic, $id, 'pay', 'pay', function (Payroll $payroll) use ($actor, $clinic, $reference): ?string {
-            if ($payroll->status !== PayrollStatus::Approved) {
-                return 'Only an approved payroll can be marked paid.';
-            }
-            if (! $this->commissions->payable($clinic, $payroll->id)) {
-                return 'An open accounting period is required to pay the commissions on this payroll.';
-            }
-            $payroll->status = PayrollStatus::Paid;
-            $this->persist($payroll);
-            $this->commissions->markPaid($actor, $clinic, $payroll->id, $reference);
-            $this->record($actor, $payroll, 'paid', ['status' => ['approved', 'paid'], 'reference' => [null, $reference]]);
-
-            return null;
-        });
-    }
-
     public function voidDraft(User $actor, Clinic $clinic, int $id, string $reason): void
     {
         $this->write($actor, $clinic, $id, 'reverse', 'void', function (Payroll $payroll) use ($actor, $reason): ?string {
@@ -130,6 +111,10 @@ final class Payrolls
             $from = $payroll->status;
             if ($from !== PayrollStatus::Approved && $from !== PayrollStatus::Paid) {
                 return 'Only an approved or paid payroll can be reversed.';
+            }
+            if (DB::table('payroll_payments')->where('clinic_id', $payroll->clinic_id)->where('payroll_id', $payroll->id)
+                ->where('status', '<>', 'reversed')->exists()) {
+                return 'Reverse or cancel the payment of this payroll first.';
             }
             if ($from === PayrollStatus::Paid && ($reference === null || $reference === '')) {
                 throw ValidationException::withMessages(['reference' => __('Enter the reference for reversing a paid payroll.')]);

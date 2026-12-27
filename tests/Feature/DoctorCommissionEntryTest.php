@@ -25,6 +25,7 @@ use App\Services\Roles\RoleCatalog;
 use Database\Seeders\Finance\DemoDoctorCommissionEntrySeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
@@ -179,18 +180,36 @@ class DoctorCommissionEntryTest extends TestCase
         $this->postJson("$screen/reverse", ['reason' => 'x'])->assertJsonValidationErrors('commission');
 
         $this->actingAs($f['admin'])->post($f['payrolls']."/{$f['payroll']}/approve")->assertSessionHasNoErrors();
+        // The payroll becomes paid only by posting its payment (table 138).
+        DB::table('role_permissions')->insertOrIgnore(Permission::where('code', 'like', 'clinic.payroll_payments.%')->pluck('id')->map(fn ($id) => [
+            'role_id' => DB::table('roles')->where(['scope' => 'clinic', 'code' => 'clinic_admin'])->value('id'), 'permission_id' => $id,
+        ])->all());
+        $account = DB::table('financial_accounts')->insertGetId(['clinic_id' => $f['clinic'], 'legal_entity_id' => $f['entity'], 'code' => 'SALARY',
+            'account_name' => 'Salary account', 'account_type' => 'bank', 'currency_code' => 'AFN', 'account_identifier_encrypted' => Crypt::encryptString('1'),
+            'allow_negative' => true, 'created_by' => $f['user'], 'created_at' => now()->utc()->toDateTimeString(), 'updated_at' => now()->utc()->toDateTimeString()]);
+        $payments = "/clinic/{$f['clinic']}/payroll-payments";
+        $this->post($payments, ['payroll_id' => $f['payroll'], 'financial_account_id' => $account, 'paid_on' => now()->subDay()->toDateString(), 'idempotency_key' => 'k1'])
+            ->assertSessionHasNoErrors();
+        $payment = $payments.'/'.DB::table('payroll_payments')->value('id');
+
         DB::table('accounting_periods')->where('clinic_id', $f['clinic'])->update(['status' => 'closed', 'closed_by' => $f['user'], 'closed_at' => now()]);
-        $this->post($f['payrolls']."/{$f['payroll']}/pay", ['reference' => 'SAL-1'])->assertSessionHasErrors('payroll');
+        $this->post("$payment/post")->assertSessionHasErrors('payment');
         $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'approved']);
         $this->assertDatabaseHas('payrolls', ['id' => $f['payroll'], 'status' => 'approved']);
         DB::table('accounting_periods')->where('clinic_id', $f['clinic'])->update(['status' => 'open', 'closed_by' => null, 'closed_at' => null]);
-        $this->post($f['payrolls']."/{$f['payroll']}/pay", ['reference' => 'SAL-1'])->assertSessionHasNoErrors();
+        $this->post("$payment/post")->assertSessionHasNoErrors();
         $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'paid']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'doctor_commission.pay', 'entity_id' => $f['entry']]);
+        $this->post($f['payrolls']."/{$f['payroll']}/reverse", ['reason' => 'Wrong', 'reference' => 'R1'])->assertSessionHasErrors('payroll');
 
-        // Reversing the paid payroll leaves the commission paid, so it cannot be added again.
-        $this->post($f['payrolls']."/{$f['payroll']}/reverse", ['reason' => 'Wrong', 'reference' => 'R1'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'paid']);
+        $this->post("$payment/reverse", ['reason' => 'Bounced', 'reference' => 'R1'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'approved']);
+        $this->assertDatabaseHas('payrolls', ['id' => $f['payroll'], 'status' => 'approved']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'doctor_commission.pay_reversed', 'entity_id' => $f['entry']]);
+
+        // Reversing the payroll afterwards releases the commission for a later payroll.
+        $this->post($f['payrolls']."/{$f['payroll']}/reverse", ['reason' => 'Wrong'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'approved']);
     }
 
     public function test_voiding_a_payroll_releases_its_commission_and_the_database_keeps_one_holder(): void
