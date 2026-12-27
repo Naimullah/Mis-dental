@@ -176,6 +176,12 @@ class Permission extends Model
 
     public const UPDATE_SUPPLIERS = 'clinic.suppliers.update';
 
+    public const VIEW_DENTAL_LABORATORIES = 'clinic.dental_laboratories.view';
+
+    public const CREATE_DENTAL_LABORATORIES = 'clinic.dental_laboratories.create';
+
+    public const UPDATE_DENTAL_LABORATORIES = 'clinic.dental_laboratories.update';
+
     /** Table 125 stock locations, branch scoped. */
     public const VIEW_STOCK_LOCATIONS = 'clinic.stock_locations.view';
 

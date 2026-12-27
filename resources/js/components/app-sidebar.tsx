@@ -355,6 +355,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.dentalLaboratories
+                  ? [
+                        {
+                            title: t("Dental laboratories"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/dental-laboratories`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.stockLocations
                   ? [
                         {

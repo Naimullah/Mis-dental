@@ -2788,5 +2788,18 @@
     "Enter a rate above zero.": "نرخی بزرگتر از صفر وارد کنید.",
     "A rate cannot be dated in the future.": "تاریخ نرخ نمی‌تواند در آینده باشد.",
     "Enter the source of this rate.": "منبع این نرخ را وارد کنید.",
-    "This rate cannot be stored exactly.": "این نرخ دقیقاً ذخیره نمی‌شود."
+    "This rate cannot be stored exactly.": "این نرخ دقیقاً ذخیره نمی‌شود.",
+    "Dental laboratories": "لابراتوارهای دندان",
+    "Add laboratory": "افزودن لابراتوار",
+    "Edit laboratory": "ویرایش لابراتوار",
+    "All countries": "همه کشورها",
+    "All suppliers": "همه تأمین‌کنندگان",
+    "No supplier": "بدون تأمین‌کننده",
+    "No matching laboratories.": "لابراتوار مطابقی یافت نشد.",
+    "No laboratories yet.": "هنوز لابراتواری ثبت نشده است.",
+    "This laboratory status change is not allowed.": "این تغییر وضعیت لابراتوار مجاز نیست.",
+    "Deactivate the laboratory before archiving it.": "پیش از بایگانی، لابراتوار را غیرفعال کنید.",
+    "This laboratory is protected or in use.": "این لابراتوار محافظت شده یا در حال استفاده است.",
+    "This laboratory code is already reserved in this clinic.": "این کود لابراتوار در این کلینیک از قبل گرفته شده است.",
+    "Address": "نشانی"
 }

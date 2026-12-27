@@ -2788,5 +2788,18 @@
     "Enter a rate above zero.": "له صفر څخه لوړ نرخ ولیکئ.",
     "A rate cannot be dated in the future.": "د نرخ نېټه نه شي کېدای په راتلونکې کې وي.",
     "Enter the source of this rate.": "د دې نرخ سرچینه ولیکئ.",
-    "This rate cannot be stored exactly.": "دا نرخ په دقیق ډول نه شي ساتل کېدای."
+    "This rate cannot be stored exactly.": "دا نرخ په دقیق ډول نه شي ساتل کېدای.",
+    "Dental laboratories": "د غاښونو لابراتوارونه",
+    "Add laboratory": "لابراتوار زیاتول",
+    "Edit laboratory": "لابراتوار سمول",
+    "All countries": "ټول هېوادونه",
+    "All suppliers": "ټول عرضه کوونکي",
+    "No supplier": "بې عرضه کوونکي",
+    "No matching laboratories.": "سمون خوړونکی لابراتوار ونه موندل شو.",
+    "No laboratories yet.": "تر اوسه هېڅ لابراتوار نه دی ثبت شوی.",
+    "This laboratory status change is not allowed.": "د لابراتوار دا حالت بدلون اجازه نه لري.",
+    "Deactivate the laboratory before archiving it.": "له آرشیف کولو مخکې لابراتوار غیر فعال کړئ.",
+    "This laboratory is protected or in use.": "دا لابراتوار خوندي دی یا کارول کېږي.",
+    "This laboratory code is already reserved in this clinic.": "د لابراتوار دا کوډ په دې کلینیک کې مخکې نیول شوی دی.",
+    "Address": "پته"
 }
