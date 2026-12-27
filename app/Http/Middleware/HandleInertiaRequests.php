@@ -208,6 +208,7 @@ class HandleInertiaRequests extends Middleware
                     'payrollPayments' => app(PayrollPaymentPolicy::class)->allows($user, $clinic, 'view'),
                     'expenses' => app(ExpensePolicy::class)->access($user, $clinic)['view'] !== [],
                     'recurringExpenses' => app(RecurringExpensePolicy::class)->allows($user, $clinic, 'view'),
+                    'expenseAllocations' => app(ExpensePolicy::class)->access($user, $clinic)['allocations'] !== [],
                     'payrollAllocations' => app(PayrollBranchAllocationPolicy::class)->allows($user, $clinic, 'view'),
                     'journalEntries' => app(JournalEntryPolicy::class)->allows($user, $clinic, 'view'),
                     'documentTemplates' => app(DocumentTemplatePolicy::class)->allows($user, $clinic, 'view'),

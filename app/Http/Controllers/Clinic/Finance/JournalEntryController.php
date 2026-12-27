@@ -8,6 +8,7 @@ use App\Models\Clinics\Clinic;
 use App\Models\Finance\JournalEntry;
 use App\Policies\JournalEntryPolicy;
 use App\Services\Finance\JournalEntries;
+use App\Services\Finance\JournalLineRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ final class JournalEntryController extends Controller
     {
         $actor = $request->user();
         $can = [];
-        foreach (['view', 'create', 'update', 'post', 'reverse'] as $action) {
+        foreach (['view', 'create', 'update', 'post', 'reverse', 'view_lines'] as $action) {
             $can[$action] = ['branches' => $this->policy->branchIds($actor, $clinic, $action), 'whole' => $this->policy->wholeClinic($actor, $clinic, $action)];
         }
         $viewable = $can['view']['branches'];
@@ -65,6 +66,7 @@ final class JournalEntryController extends Controller
                 ->orWhereRaw("lower(coalesce(description, '')) LIKE ? ESCAPE '!'", [$term]));
         }
 
+        $lines = JournalLineRules::available();
         $rows = $query->orderBy($filters['sort'], $filters['dir'])->orderByDesc('id')->paginate(20)->withQueryString()
             ->through(fn (JournalEntry $entry): array => [
                 ...$entry->only(['id', 'legal_entity_id', 'branch_id', 'journal_no', 'accounting_date', 'currency_code', 'description']),
@@ -72,6 +74,7 @@ final class JournalEntryController extends Controller
                 'can_update' => $may('update', $entry->branch_id),
                 'can_post' => $may('post', $entry->branch_id),
                 'can_reverse' => $may('reverse', $entry->branch_id),
+                'can_lines' => $lines && $may('view_lines', $entry->branch_id),
             ]);
 
         $named = array_unique([...$viewable, ...$can['create']['branches'], ...$can['update']['branches']]);
@@ -119,7 +122,8 @@ final class JournalEntryController extends Controller
 
     public function reverse(Request $request, Clinic $clinic, int $entry): RedirectResponse
     {
-        $this->entries->reverse($request->user(), $clinic, $entry);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500'], 'accounting_date' => ['required', 'date_format:Y-m-d']]);
+        $this->entries->reverse($request->user(), $clinic, $entry, $data['accounting_date'], $data['reason']);
 
         return back();
     }

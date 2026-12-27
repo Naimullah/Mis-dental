@@ -143,8 +143,9 @@ final class JournalEntryTest extends TestCase
     {
         $entry = $this->entry();
         $url = self::URL.'/'.$entry->id;
-        $this->post("$url/post")->assertSessionHasErrors(['entry' => 'Journal lines are not available yet, so an entry cannot be posted.']);
-        $this->post("$url/reverse")->assertSessionHasErrors('entry');
+        $this->post("$url/post")->assertSessionHasErrors(['entry' => 'An entry needs at least two lines before it is posted.']);
+        $this->post("$url/reverse")->assertSessionHasErrors(['reason', 'accounting_date']);
+        $this->post("$url/reverse", ['reason' => 'No', 'accounting_date' => '2026-01-15'])->assertSessionHasErrors('entry');
         $this->post("$url/void")->assertSessionHasErrors('reason');
         $this->post("$url/void", ['reason' => 'Entered twice'])->assertSessionHasNoErrors();
         $this->assertSame('reversed', $entry->fresh()->status->value);
@@ -172,7 +173,7 @@ final class JournalEntryTest extends TestCase
             $this->put($url, $this->input())->assertForbidden();
             $this->post("$url/void", ['reason' => 'No'])->assertForbidden();
             $this->post("$url/post")->assertForbidden();
-            $this->post("$url/reverse")->assertForbidden();
+            $this->post("$url/reverse", ['reason' => 'No', 'accounting_date' => '2026-01-15'])->assertForbidden();
         }
         $this->post(self::URL, $this->input(['branch_id' => $this->second]))->assertForbidden();
         $this->post(self::URL, $this->input(['branch_id' => null]))->assertForbidden();

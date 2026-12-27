@@ -5,9 +5,12 @@ namespace App\Services\Finance;
 use App\Enums\JournalEntryStatus;
 use App\Models\Clinics\Clinic;
 use App\Models\Finance\JournalEntry;
+use App\Models\Finance\JournalEntryLine;
 use App\Models\Users\User;
 use App\Policies\JournalEntryPolicy;
 use App\Services\Audit\AuditTrail;
+use Brick\Math\BigDecimal;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -15,13 +18,17 @@ use RuntimeException;
 
 /**
  * Writes for journal headers. Every state change is a named action; nothing is deleted.
- * Posting and reversal wait for the journal lines of table 143.
+ * A posted entry is never edited: it is corrected by a posted entry that mirrors its lines.
  */
 final class JournalEntries
 {
     private const FIELDS = ['legal_entity_id', 'branch_id', 'accounting_date', 'currency_code', 'description'];
 
-    public function __construct(private readonly JournalEntryPolicy $policy, private readonly AuditTrail $audit) {}
+    public function __construct(
+        private readonly JournalEntryPolicy $policy,
+        private readonly AuditTrail $audit,
+        private readonly JournalLineRules $rules,
+    ) {}
 
     /** @param array<string, mixed> $data */
     public function create(User $actor, Clinic $clinic, array $data): JournalEntry
@@ -65,6 +72,7 @@ final class JournalEntries
                 $this->fail('entry', 'Only a draft entry can be edited.');
             }
             $values = $this->validated($clinic, $data, $entry);
+            $this->assertLinesFit($entry, $values);
             $changes = [];
             foreach (self::FIELDS as $field) {
                 $old = $this->text($entry->getAttribute($field));
@@ -98,28 +106,167 @@ final class JournalEntries
         });
     }
 
-    /** Refused for every entry until table 143 can show that its lines balance. */
+    /** Posts a balanced draft in an open period, by someone other than its creator where possible. */
     public function post(User $actor, Clinic $clinic, int $id): void
     {
         $this->target($actor, $clinic, $id, 'post');
-        $this->audited($actor, $clinic, 'post', $id, function () use ($actor, $clinic, $id): never {
-            if ($this->target($actor, $clinic, $id, 'post')->status !== JournalEntryStatus::Draft) {
+        $this->audited($actor, $clinic, 'post', $id, function () use ($actor, $clinic, $id): null {
+            $entry = $this->target($actor, $clinic, $id, 'post');
+            if ($entry->status !== JournalEntryStatus::Draft) {
                 $this->fail('entry', 'Only a draft entry can be posted.');
             }
-            $this->fail('entry', 'Journal lines are not available yet, so an entry cannot be posted.');
+            if (! JournalLineRules::available()) {
+                $this->fail('entry', 'Journal lines are not available yet, so an entry cannot be posted.');
+            }
+            if ($entry->created_by === $actor->id && $this->anotherAdministrator($clinic, $actor)) {
+                $this->fail('entry', 'Another administrator must post an entry you created.');
+            }
+            $this->assertBalanced($entry);
+            $this->assertOpenPeriod($entry, $entry->accounting_date, 'entry');
+            $this->markPosted($actor, $entry);
+            $this->record($actor, $entry, 'posted', ['status' => ['draft', 'posted']]);
+
+            return null;
         });
     }
 
-    /** A posted entry is corrected by a reversing entry, which needs lines to mirror. */
-    public function reverse(User $actor, Clinic $clinic, int $id): void
+    /**
+     * Posts an entry with debit and credit swapped, linked to the original, and marks the original
+     * reversed, all at once. The accounts may have been retired since; the history is mirrored as it is.
+     */
+    public function reverse(User $actor, Clinic $clinic, int $id, string $date, string $reason): void
     {
         $this->target($actor, $clinic, $id, 'reverse');
-        $this->audited($actor, $clinic, 'reverse', $id, function () use ($actor, $clinic, $id): never {
-            if ($this->target($actor, $clinic, $id, 'reverse')->status !== JournalEntryStatus::Posted) {
+        $this->audited($actor, $clinic, 'reverse', $id, function () use ($actor, $clinic, $id, $date, $reason): null {
+            $entry = $this->target($actor, $clinic, $id, 'reverse');
+            if ($entry->status !== JournalEntryStatus::Posted) {
                 $this->fail('entry', 'Only a posted entry can be reversed.');
             }
-            $this->fail('entry', 'Journal lines are not available yet, so an entry cannot be reversed.');
+            $this->assertOpenPeriod($entry, $date, 'accounting_date');
+
+            $mirror = new JournalEntry;
+            $mirror->forceFill([
+                'clinic_id' => $clinic->id, 'legal_entity_id' => $entry->legal_entity_id, 'branch_id' => $entry->branch_id,
+                'journal_no' => $this->nextNumber($clinic), 'accounting_date' => $date, 'currency_code' => $entry->currency_code,
+                'description' => $reason, 'source_module' => 'reversal', 'source_event_key' => 'journal_entry:'.$entry->id,
+                'status' => JournalEntryStatus::Draft, 'created_by' => $actor->id, 'created_at' => now()->utc(),
+                'reversal_of_id' => $entry->id,
+            ]);
+            $this->persist($mirror);
+            foreach ($this->lines($entry) as $line) {
+                $copy = new JournalEntryLine;
+                $copy->forceFill(['clinic_id' => $clinic->id, 'journal_entry_id' => $mirror->id, 'debit' => $line->credit, 'credit' => $line->debit]
+                    + $line->only(['account_id', 'financial_account_id', 'branch_id', 'description']));
+                if (! $copy->save()) {
+                    throw new RuntimeException('The journal line write was cancelled.');
+                }
+                $log = $this->audit->record('clinic.journal_entry_line_created', 'journal_entry_line', $copy->id, $actor, clinicId: $clinic->id);
+                $this->audit->recordChanges($log, [
+                    'journal_entry_id' => [null, (string) $mirror->id], 'account_id' => [null, (string) $copy->account_id],
+                    'debit' => [null, (string) $copy->debit], 'credit' => [null, (string) $copy->credit],
+                ]);
+            }
+            $this->markPosted($actor, $mirror);
+            $this->record($actor, $mirror, 'posted', ['journal_no' => [null, $mirror->journal_no], 'reversal_of_id' => [null, (string) $entry->id], 'status' => [null, 'posted']]);
+            $entry->status = JournalEntryStatus::Reversed;
+            $this->persist($entry);
+            $this->record($actor, $entry, 'reversed', ['status' => ['posted', 'reversed'], 'reason' => [null, $reason]]);
+
+            return null;
         });
+    }
+
+    private function markPosted(User $actor, JournalEntry $entry): void
+    {
+        $entry->forceFill(['status' => JournalEntryStatus::Posted, 'posted_by' => $actor->id, 'posted_at' => now()->utc()]);
+        $this->persist($entry);
+    }
+
+    /** @return Collection<int, JournalEntryLine> */
+    private function lines(JournalEntry $entry): Collection
+    {
+        return JournalEntryLine::query()->where(['clinic_id' => $entry->clinic_id, 'journal_entry_id' => $entry->id])->orderBy('id')->lockForUpdate()->get();
+    }
+
+    private function assertBalanced(JournalEntry $entry): void
+    {
+        $lines = $this->lines($entry);
+        if ($lines->count() < 2) {
+            $this->fail('entry', 'An entry needs at least two lines before it is posted.');
+        }
+        $difference = BigDecimal::zero();
+        foreach ($lines as $line) {
+            $difference = $difference->plus($line->debit)->minus($line->credit);
+            $problem = $this->rules->problem($this->header($entry), $this->lineValues($line));
+            if ($problem !== null) {
+                $this->fail('entry', $problem[1]);
+            }
+        }
+        if (! $difference->isZero()) {
+            $this->fail('entry', 'Total debit must equal total credit.');
+        }
+    }
+
+    /**
+     * A change of legal entity, branch or currency must still suit the lines already entered.
+     *
+     * @param  array{legal_entity_id: int, branch_id: int|null, accounting_date: string, currency_code: string, description: string|null}  $values
+     */
+    private function assertLinesFit(JournalEntry $entry, array $values): void
+    {
+        if (! JournalLineRules::available() || ($values['legal_entity_id'] === $entry->legal_entity_id
+            && $values['branch_id'] === $entry->branch_id && $values['currency_code'] === $entry->currency_code)) {
+            return;
+        }
+        $header = ['clinic_id' => (int) $entry->clinic_id] + $values;
+        foreach ($this->lines($entry) as $line) {
+            if ($this->rules->problem($header, $this->lineValues($line), false) !== null) {
+                $this->fail('entry', 'Existing lines do not fit this change. Edit or remove them first.');
+            }
+        }
+    }
+
+    /** @return array{clinic_id: int, legal_entity_id: int, branch_id: int|null, currency_code: string} */
+    private function header(JournalEntry $entry): array
+    {
+        return ['clinic_id' => (int) $entry->clinic_id, 'legal_entity_id' => $entry->legal_entity_id,
+            'branch_id' => $entry->branch_id, 'currency_code' => $entry->currency_code];
+    }
+
+    /** @return array{account_id: int, financial_account_id: int|null, branch_id: int|null, debit: string, credit: string} */
+    private function lineValues(JournalEntryLine $line): array
+    {
+        return ['account_id' => $line->account_id, 'financial_account_id' => $line->financial_account_id,
+            'branch_id' => $line->branch_id, 'debit' => $line->debit, 'credit' => $line->credit];
+    }
+
+    private function assertOpenPeriod(JournalEntry $entry, string $date, string $field): void
+    {
+        $open = DB::table('accounting_periods')->where(['clinic_id' => $entry->clinic_id, 'legal_entity_id' => $entry->legal_entity_id, 'status' => 'open'])
+            ->whereNull('deleted_at')->whereDate('starts_on', '<=', $date)
+            ->where(fn ($period) => $period->whereNull('ends_on')->orWhereDate('ends_on', '>=', $date))
+            ->sharedLock()->exists();
+        if (! $open) {
+            $this->fail($field, 'No open accounting period of the legal entity covers this date.');
+        }
+    }
+
+    private function anotherAdministrator(Clinic $clinic, User $actor): bool
+    {
+        $now = now()->utc()->format('Y-m-d H:i:s');
+
+        return DB::table('user_branch_memberships as m')
+            ->join('users as u', 'u.id', '=', 'm.user_id')
+            ->join('clinic_branches as b', 'b.id', '=', 'm.branch_id')
+            ->join('user_branch_roles as ur', 'ur.membership_id', '=', 'm.id')
+            ->join('roles as r', 'r.id', '=', 'ur.role_id')
+            ->where('m.clinic_id', $clinic->id)->where('m.user_id', '<>', $actor->id)
+            ->where('m.status', 'active')->where('m.starts_at', '<=', $now)
+            ->where(fn ($query) => $query->whereNull('m.ends_at')->orWhere('m.ends_at', '>', $now))
+            ->where('u.scope', 'clinic')->where('u.is_active', true)
+            ->whereNotIn('b.status', ['suspended', 'closed'])
+            ->where('r.scope', 'clinic')->where('r.code', 'clinic_admin')
+            ->exists();
     }
 
     /** The clinic's row, locked, for an actor who may do this where it is. */

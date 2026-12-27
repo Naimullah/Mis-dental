@@ -46,7 +46,9 @@ final class ChartOfAccounts
                 $row = $query->findOrFail($id);
                 if ($row->code !== $data['code']) {
                     throw ValidationException::withMessages(['code' => __('Account codes cannot change.')]);
-                }$row->forceFill($data);
+                }
+                $this->assertHistoryKept($row, $data);
+                $row->forceFill($data);
                 $row->save();
             } else {
                 $row = new ChartOfAccount;
@@ -55,6 +57,25 @@ final class ChartOfAccounts
             }
             $this->audit->record($id ? 'clinic.chart_account_updated' : 'clinic.chart_account_created', 'chart_of_account', $row->id, $user, clinicId: $clinic->id);
         });
+    }
+
+    /**
+     * Changing the class or normal balance of an account with posted lines would reinterpret the ledger.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function assertHistoryKept(ChartOfAccount $row, array $data): void
+    {
+        if (! JournalLineRules::available()) {
+            return;
+        }
+        $changed = array_filter(['account_class', 'normal_balance'], fn (string $field): bool => array_key_exists($field, $data)
+            && $data[$field] !== $row->getRawOriginal($field));
+        // Posted and reversed entries keep their posting time; a voided draft never had one.
+        if ($changed !== [] && DB::table('journal_entry_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')
+            ->where(['l.clinic_id' => $row->getAttribute('clinic_id'), 'l.account_id' => $row->getKey()])->whereNotNull('e.posted_at')->exists()) {
+            throw ValidationException::withMessages([reset($changed) => __('This account has posted lines, so its class and normal balance cannot change.')]);
+        }
     }
 
     public function archive(User $user, Clinic $clinic, int $id): void

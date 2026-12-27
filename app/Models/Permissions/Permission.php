@@ -241,6 +241,12 @@ class Permission extends Model
 
     public const REVERSE_EXPENSE_PAYMENTS = 'clinic.expense_payments.reverse';
 
+    public const VIEW_EXPENSE_BRANCH_ALLOCATIONS = 'clinic.expense_branch_allocations.view';
+
+    public const CREATE_EXPENSE_BRANCH_ALLOCATIONS = 'clinic.expense_branch_allocations.create';
+
+    public const UPDATE_EXPENSE_BRANCH_ALLOCATIONS = 'clinic.expense_branch_allocations.update';
+
     public const VIEW_EXPENSE_DOCUMENTS = 'clinic.expense_documents.view';
 
     public const CREATE_EXPENSE_DOCUMENTS = 'clinic.expense_documents.create';
@@ -278,6 +284,12 @@ class Permission extends Model
     public const POST_JOURNAL_ENTRIES = 'clinic.journal_entries.post';
 
     public const REVERSE_JOURNAL_ENTRIES = 'clinic.journal_entries.reverse';
+
+    public const VIEW_JOURNAL_ENTRY_LINES = 'clinic.journal_entry_lines.view';
+
+    public const CREATE_JOURNAL_ENTRY_LINES = 'clinic.journal_entry_lines.create';
+
+    public const UPDATE_JOURNAL_ENTRY_LINES = 'clinic.journal_entry_lines.update';
 
     public const VIEW_DOCUMENT_TEMPLATES = 'clinic.document_templates.view';
 

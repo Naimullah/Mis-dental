@@ -26,6 +26,9 @@ final class ExpensePolicy
         'payment_update' => Permission::UPDATE_EXPENSE_PAYMENTS,
         'payment_post' => Permission::POST_EXPENSE_PAYMENTS,
         'payment_reverse' => Permission::REVERSE_EXPENSE_PAYMENTS,
+        'allocations' => Permission::VIEW_EXPENSE_BRANCH_ALLOCATIONS,
+        'allocation_create' => Permission::CREATE_EXPENSE_BRANCH_ALLOCATIONS,
+        'allocation_update' => Permission::UPDATE_EXPENSE_BRANCH_ALLOCATIONS,
     ];
 
     public function __construct(private readonly BranchMembershipAccess $branches) {}

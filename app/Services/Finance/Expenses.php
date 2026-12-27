@@ -21,7 +21,7 @@ final class Expenses
     private const FIELDS = ['branch_id', 'category_id', 'supplier_id', 'account_id', 'title', 'expense_no', 'expense_date',
         'currency_code', 'amount', 'description', 'status', 'created_by', 'approved_by', 'deleted_at'];
 
-    public function __construct(private readonly ExpensePolicy $policy, private readonly AuditTrail $audit) {}
+    public function __construct(private readonly ExpensePolicy $policy, private readonly AuditTrail $audit, private readonly ExpenseBranchAllocations $allocations) {}
 
     /** @param array<string,mixed> $data */
     public function create(User $actor, Clinic $clinic, array $data): Expense
@@ -90,6 +90,10 @@ final class Expenses
                     } elseif (trim($data['expense_no']) !== $expense->expense_no) {
                         $this->fail('expense_no', 'The expense number cannot be changed.');
                     }
+                    if ($id !== null && (int) $data['branch_id'] !== $expense->branch_id && $this->splitExists()
+                        && ! $this->allocations->movable($expense, (int) $data['branch_id'])) {
+                        $this->fail('branch_id', 'Clear the branch split before moving the expense to another legal entity.');
+                    }
                     $expense->forceFill([
                         'branch_id' => (int) $data['branch_id'], 'category_id' => (int) $data['category_id'],
                         'supplier_id' => $data['supplier_id'] ?? null, 'account_id' => $data['account_id'] ?? null,
@@ -118,6 +122,9 @@ final class Expenses
                     $context['reason'] = [null, $reason];
                 }
                 if ($action === 'approve') {
+                    if ($this->splitExists() && ! $this->allocations->approvable($expense)) {
+                        $this->fail('expense', 'The branch split must total 100 across eligible branches before approval.');
+                    }
                     $expense->status = ExpenseStatus::Approved;
                     $expense->approved_by = $actor->id;
                 } elseif ($action === 'reject') {
@@ -195,13 +202,19 @@ final class Expenses
         return (string) $amount->toScale(4);
     }
 
+    /** The split table may not be migrated yet. */
+    private function splitExists(): bool
+    {
+        return Schema::hasTable('expense_branch_allocations');
+    }
+
     private function checkDependencies(Expense $expense, string $action): void
     {
         if ($action !== 'void' && (in_array($expense->id, config('expenses.held_ids', []), true)
             || in_array($expense->expense_no, config("expenses.protected_codes.{$expense->clinic_id}", []), true))) {
             $this->fail('expense', 'This expense is protected or in use.');
         }
-        $tables = $action === 'void' ? ['expense_payments'] : ['expense_documents', 'expense_payments', 'expense_branch_allocations'];
+        $tables = $action === 'void' ? ['expense_payments'] : ['expense_documents', 'expense_payments'];
         foreach ($tables as $table) {
             // Reversed and cancelled payments are history only: they do not stop a void.
             if (Schema::hasTable($table) && DB::table($table)->where('clinic_id', $expense->clinic_id)->where('expense_id', $expense->id)

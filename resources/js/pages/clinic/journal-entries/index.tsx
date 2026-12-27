@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useTrans } from "@/lib/i18n";
 import type { Paginated } from "@/types/currency";
 
-type Entry = { id: number; legal_entity_id: number; branch_id: number | null; journal_no: string; accounting_date: string; currency_code: string; description: string | null; status: string; can_update: boolean; can_post: boolean; can_reverse: boolean };
+type Entry = { id: number; legal_entity_id: number; branch_id: number | null; journal_no: string; accounting_date: string; currency_code: string; description: string | null; status: string; can_update: boolean; can_post: boolean; can_reverse: boolean; can_lines?: boolean };
 type Entity = { id: number; legal_name: string; registration_status: string };
 type Branch = { id: number; name: string; legal_entity_id: number | null; currency_code: string };
 type Filters = { q: string; entity: number; branch: string; status: string; sort: "journal_no" | "accounting_date"; dir: "asc" | "desc" };
@@ -21,6 +21,7 @@ export default function JournalEntries({ clinic, entries, entities, branches, cu
     const { t, direction } = useTrans();
     const [editing, setEditing] = useState<Entry | null>(null);
     const [voiding, setVoiding] = useState<Entry | null>(null);
+    const [reversalDate, setReversalDate] = useState("");
     const [reason, setReason] = useState("");
     const [loading, setLoading] = useState(false);
     const [actionError, setActionError] = useState("");
@@ -53,10 +54,14 @@ export default function JournalEntries({ clinic, entries, entities, branches, cu
             preserveScroll: true,
             onStart: () => { setActionError(""); setLoading(true); },
             onFinish: () => setLoading(false),
-            onSuccess: () => { setVoiding(null); setReason(""); },
+            onSuccess: () => { setVoiding(null); setReason(""); setReversalDate(""); },
             onError: (errors: Record<string, string>) => setActionError(Object.values(errors)[0] ?? ""),
         });
     };
+
+    // A draft is voided; a posted entry is reversed by a new entry, which also needs a date.
+    const reversing = voiding?.status === "posted";
+    const askReason = (entry: Entry) => { openEditor(); setVoiding(entry); setReason(""); setReversalDate(""); };
 
     const entityName = (id: number) => entities.find((row) => row.id === id)?.legal_name ?? `#${id}`;
     const branchName = (id: number | null) => (id === null ? t("No branch") : (branches.find((row) => row.id === id)?.name ?? `#${id}`));
@@ -77,7 +82,6 @@ export default function JournalEntries({ clinic, entries, entities, branches, cu
                 <Heading title={t("Journal entries")} description={clinic.name} />
                 {canCreate && <Button onClick={() => openEditor()}>{t("Add journal entry")}</Button>}
             </div>
-            <p role="note" className="text-sm text-muted-foreground">{t("Posting and reversal start when journal lines are available. Until then an entry stays a draft.")}</p>
             <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); const q = new FormData(event.currentTarget).get("q"); visit({ q: typeof q === "string" ? q : "" }); }}>
                 <Input name="q" type="search" dir="auto" defaultValue={filters.q} aria-label={t("Search by number or description")} placeholder={t("Search by number or description")} />
                 <Button type="submit" variant="outline">{t("Search")}</Button>
@@ -128,10 +132,11 @@ export default function JournalEntries({ clinic, entries, entities, branches, cu
                                     <td className="p-2">{t(statusLabels[entry.status])}</td>
                                     <td className="p-2">
                                         <div className="flex flex-wrap gap-2">
+                                            {entry.can_lines && <Button size="sm" variant="outline" onClick={() => router.get(`${base}/${entry.id}/lines`)}>{t("Lines")}</Button>}
                                             {entry.status === "draft" && entry.can_update && <Button size="sm" variant="outline" onClick={() => openEditor(entry)}>{t("Edit")}</Button>}
-                                            {entry.status === "draft" && entry.can_post && <Button size="sm" disabled title={t("Journal lines are not available yet, so an entry cannot be posted.")}>{t("Post")}</Button>}
-                                            {entry.status === "draft" && entry.can_reverse && <Button size="sm" variant="ghost" onClick={() => { openEditor(); setVoiding(entry); setReason(""); }}>{t("Void")}</Button>}
-                                            {entry.status === "posted" && entry.can_reverse && <Button size="sm" variant="outline" disabled={loading} onClick={() => act(entry, "reverse")}>{t("Reverse")}</Button>}
+                                            {entry.status === "draft" && entry.can_post && <Button size="sm" disabled={loading} onClick={() => act(entry, "post")}>{t("Post")}</Button>}
+                                            {entry.status === "draft" && entry.can_reverse && <Button size="sm" variant="ghost" onClick={() => askReason(entry)}>{t("Void")}</Button>}
+                                            {entry.status === "posted" && entry.can_reverse && <Button size="sm" variant="outline" disabled={loading} onClick={() => askReason(entry)}>{t("Reverse")}</Button>}
                                         </div>
                                     </td>
                                 </tr>
@@ -148,14 +153,20 @@ export default function JournalEntries({ clinic, entries, entities, branches, cu
                 </nav>
             )}
             {voiding && (
-                <form className="space-y-3 rounded-lg border p-4" onSubmit={(event) => { event.preventDefault(); act(voiding, "void", { reason }); }}>
-                    <h2 className="font-semibold">{t("Void")} <bdi dir="ltr">{voiding.journal_no}</bdi></h2>
+                <form className="space-y-3 rounded-lg border p-4" onSubmit={(event) => { event.preventDefault(); if (reversing) act(voiding, "reverse", { reason, accounting_date: reversalDate }); else act(voiding, "void", { reason }); }}>
+                    <h2 className="font-semibold">{t(reversing ? "Reverse" : "Void")} <bdi dir="ltr">{voiding.journal_no}</bdi></h2>
+                    {reversing && (
+                        <label className="block space-y-1 text-sm">
+                            {t("Date")}
+                            <Input name="reversal_date" type="date" dir="ltr" required value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+                        </label>
+                    )}
                     <label className="block space-y-1 text-sm">
                         {t("Reason")}
                         <Input name="reason" dir="auto" required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
                     </label>
                     <div className="flex gap-2">
-                        <Button disabled={loading}>{t("Void")}</Button>
+                        <Button disabled={loading}>{t(reversing ? "Reverse" : "Void")}</Button>
                         <Button type="button" variant="outline" onClick={() => setVoiding(null)}>{t("Cancel")}</Button>
                     </div>
                 </form>

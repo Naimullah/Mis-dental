@@ -112,12 +112,13 @@ describe("journal entries page", () => {
         }
     });
 
-    it("creates, edits and voids a draft, with posting unavailable", () => {
+    it("creates, edits, posts and voids a draft", () => {
         const div = mount([entry(1)]);
         expect(options(div, "legal_entity_id")).not.toContain("Old Ltd");
         submit(div.querySelectorAll("form")[1]);
         expect(inertia.post).toHaveBeenCalledWith("/clinic/50/journal-entries", expect.anything());
-        expect(button(div, "Post")!.disabled).toBe(true);
+        click(button(div, "Post"));
+        expect(inertia.router.post).toHaveBeenCalledWith("/clinic/50/journal-entries/1/post", {}, expect.anything());
         expect(button(div, "Reverse")).toBeUndefined();
 
         click(button(div, "Edit"));
@@ -134,7 +135,14 @@ describe("journal entries page", () => {
         const posted = mount([entry(2, { status: "posted" })]);
         expect(button(posted, "Edit")).toBeUndefined();
         click(button(posted, "Reverse"));
-        expect(inertia.router.post).toHaveBeenLastCalledWith("/clinic/50/journal-entries/2/reverse", {}, expect.anything());
+        type(posted.querySelector<HTMLInputElement>('input[name="reversal_date"]')!, "2026-02-01");
+        type(posted.querySelector<HTMLInputElement>('input[name="reason"]')!, "Wrong");
+        submit(posted.querySelectorAll("form")[1]);
+        expect(inertia.router.post).toHaveBeenLastCalledWith("/clinic/50/journal-entries/2/reverse", { reason: "Wrong", accounting_date: "2026-02-01" }, expect.anything());
+
+        const linked = mount([entry(4, { can_lines: true })]);
+        click(button(linked, "Lines"));
+        expect(inertia.router.get).toHaveBeenLastCalledWith("/clinic/50/journal-entries/4/lines");
 
         const div = mount([entry(3, { can_update: false, can_post: false, can_reverse: false })], viewer);
         for (const name of ["Edit", "Post", "Void", "Add journal entry"]) expect(button(div, name)).toBeUndefined();

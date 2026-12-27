@@ -128,6 +128,7 @@ declare module "@inertiajs/core" {
                 expenses?: boolean;
                 recurringExpenses?: boolean;
                 payrollAllocations?: boolean;
+                expenseAllocations?: boolean;
                 journalEntries?: boolean;
                 documentTemplates?: boolean;
                 uiTranslations?: boolean;

@@ -13,7 +13,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * A branch's entries need the permission at that branch. Entries without a branch are
- * for clinic administrators. Every action also needs view. Default is deny.
+ * for clinic administrators. Every action also needs view, and changing lines also needs viewing
+ * them. Default is deny.
  */
 final class JournalEntryPolicy
 {
@@ -23,6 +24,9 @@ final class JournalEntryPolicy
         'update' => Permission::UPDATE_JOURNAL_ENTRIES,
         'post' => Permission::POST_JOURNAL_ENTRIES,
         'reverse' => Permission::REVERSE_JOURNAL_ENTRIES,
+        'view_lines' => Permission::VIEW_JOURNAL_ENTRY_LINES,
+        'create_lines' => Permission::CREATE_JOURNAL_ENTRY_LINES,
+        'update_lines' => Permission::UPDATE_JOURNAL_ENTRY_LINES,
     ];
 
     public function __construct(private readonly BranchMembershipAccess $branches, private readonly ClinicManagementAccess $clinics) {}
@@ -33,7 +37,7 @@ final class JournalEntryPolicy
         if ($actor === null || ! isset(self::ACTIONS[$action]) || $actor->scope !== 'clinic' || $clinic->status !== ClinicStatus::Active) {
             return [];
         }
-        $needed = [self::ACTIONS['view'], self::ACTIONS[$action]];
+        $needed = $this->needed($action);
 
         return array_values(ClinicBranch::query()->where('clinic_id', $clinic->id)->orderBy('id')->get()
             ->filter(fn (ClinicBranch $branch): bool => array_diff($needed, $this->branches->permissions($actor, $branch)) === [])
@@ -46,13 +50,22 @@ final class JournalEntryPolicy
             return false;
         }
         try {
-            $this->clinics->authorize($actor, $clinic, self::ACTIONS['view']);
-            $this->clinics->authorize($actor, $clinic, self::ACTIONS[$action]);
+            foreach ($this->needed($action) as $permission) {
+                $this->clinics->authorize($actor, $clinic, $permission);
+            }
         } catch (HttpException) {
             return false;
         }
 
         return true;
+    }
+
+    /** @return list<string> */
+    private function needed(string $action): array
+    {
+        $lines = str_ends_with($action, '_lines') ? [self::ACTIONS['view_lines']] : [];
+
+        return array_values(array_unique([self::ACTIONS['view'], ...$lines, self::ACTIONS[$action]]));
     }
 
     /** Whether the actor may do this somewhere in the clinic. */
