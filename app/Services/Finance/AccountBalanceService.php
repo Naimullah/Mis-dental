@@ -111,6 +111,12 @@ final class AccountBalanceService
                     $total = $total->minus($payment->amount);
                 }
             }
+            if (Schema::hasTable('expense_payments')) {
+                $spent = DB::table('expense_payments')->where($key)->where('status', 'posted')->selectRaw('CAST(amount AS TEXT) AS amount')->cursor();
+                foreach ($spent as $payment) {
+                    $total = $total->minus($payment->amount);
+                }
+            }
             $this->checkPrecision($total);
 
             if ($current === null) {

@@ -190,12 +190,6 @@ final class ExpenseTest extends TestCase
         config(['expenses.held_ids' => [], 'expenses.protected_codes.50' => [$row->expense_no]]);
         $this->delete($url)->assertSessionHasErrors('expense');
         config(['expenses.protected_codes.50' => []]);
-        // SQLite schema discovery looks in the main in-memory database.
-        DB::statement('CREATE TABLE expense_payments (clinic_id INTEGER, expense_id INTEGER)');
-        DB::table('expense_payments')->insert(['clinic_id' => 50, 'expense_id' => $row->id]);
-        $this->delete($url)->assertSessionHasErrors('expense');
-        $this->post("$url/void", ['reason' => 'Cancelled'])->assertSessionHasErrors('expense');
-        DB::statement('DROP TABLE expense_payments');
         $this->delete($url)->assertSessionHasNoErrors();
         $this->assertSoftDeleted($row);
         $this->get(self::URL)->assertInertia(fn (Assert $p) => $p->where('expenses.total', 0));

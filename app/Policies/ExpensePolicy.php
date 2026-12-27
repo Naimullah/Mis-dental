@@ -21,6 +21,11 @@ final class ExpensePolicy
         'documents' => Permission::VIEW_EXPENSE_DOCUMENTS,
         'document_create' => Permission::CREATE_EXPENSE_DOCUMENTS,
         'document_update' => Permission::UPDATE_EXPENSE_DOCUMENTS,
+        'payments' => Permission::VIEW_EXPENSE_PAYMENTS,
+        'payment_create' => Permission::CREATE_EXPENSE_PAYMENTS,
+        'payment_update' => Permission::UPDATE_EXPENSE_PAYMENTS,
+        'payment_post' => Permission::POST_EXPENSE_PAYMENTS,
+        'payment_reverse' => Permission::REVERSE_EXPENSE_PAYMENTS,
     ];
 
     public function __construct(private readonly BranchMembershipAccess $branches) {}

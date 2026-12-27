@@ -41,6 +41,7 @@ type Expense = {
     status: keyof typeof statuses;
     archived: boolean;
     can_view_documents: boolean;
+    can_view_payments?: boolean;
     actions: Action[];
 };
 type Props = {
@@ -610,6 +611,16 @@ export default function Expenses({
                                             }
                                         >
                                             {t('Documents')}
+                                        </Button>
+                                    )}
+                                    {row.can_view_payments && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={busy || !!pending}
+                                            onClick={() => router.get(base + '/' + row.id + '/payments', {}, visits)}
+                                        >
+                                            {t('Payments')}
                                         </Button>
                                     )}
                                     {row.actions.map((action) => (

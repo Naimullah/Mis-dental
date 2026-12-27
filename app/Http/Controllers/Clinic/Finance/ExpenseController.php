@@ -55,6 +55,8 @@ final class ExpenseController extends Controller
                 'status' => $expense->status->value,
                 'archived' => $expense->trashed(),
                 'can_view_documents' => ! $expense->trashed() && in_array($expense->branch_id, $access['documents'], true),
+                'can_view_payments' => ! $expense->trashed() && in_array($expense->branch_id, $access['payments'], true)
+                    && ! in_array($expense->status, [ExpenseStatus::Recorded, ExpenseStatus::Rejected], true),
                 'actions' => $this->policy->actions($expense, $access),
             ]);
         $names = DB::table('expense_category_translations')->where('clinic_id', $clinic->id)->whereNull('deleted_at')

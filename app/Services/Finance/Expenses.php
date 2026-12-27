@@ -203,7 +203,9 @@ final class Expenses
         }
         $tables = $action === 'void' ? ['expense_payments'] : ['expense_documents', 'expense_payments', 'expense_branch_allocations'];
         foreach ($tables as $table) {
-            if (Schema::hasTable($table) && DB::table($table)->where('clinic_id', $expense->clinic_id)->where('expense_id', $expense->id)->exists()) {
+            // Reversed and cancelled payments are history only: they do not stop a void.
+            if (Schema::hasTable($table) && DB::table($table)->where('clinic_id', $expense->clinic_id)->where('expense_id', $expense->id)
+                ->when($action === 'void', fn ($query) => $query->where('status', '<>', 'reversed'))->exists()) {
                 $this->fail('expense', 'This expense is protected or in use.');
             }
         }

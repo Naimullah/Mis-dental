@@ -231,6 +231,16 @@ class Permission extends Model
 
     public const REVERSE_PAYROLL_PAYMENTS = 'clinic.payroll_payments.reverse';
 
+    public const VIEW_EXPENSE_PAYMENTS = 'clinic.expense_payments.view';
+
+    public const CREATE_EXPENSE_PAYMENTS = 'clinic.expense_payments.create';
+
+    public const UPDATE_EXPENSE_PAYMENTS = 'clinic.expense_payments.update';
+
+    public const POST_EXPENSE_PAYMENTS = 'clinic.expense_payments.post';
+
+    public const REVERSE_EXPENSE_PAYMENTS = 'clinic.expense_payments.reverse';
+
     public const VIEW_EXPENSE_DOCUMENTS = 'clinic.expense_documents.view';
 
     public const CREATE_EXPENSE_DOCUMENTS = 'clinic.expense_documents.create';

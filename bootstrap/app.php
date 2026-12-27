@@ -54,6 +54,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/payroll-payments.php',
             __DIR__.'/../routes/expenses.php',
             __DIR__.'/../routes/expense-documents.php',
+            __DIR__.'/../routes/expense-payments.php',
             __DIR__.'/../routes/recurring-expenses.php',
             __DIR__.'/../routes/payroll-allocations.php',
             __DIR__.'/../routes/journal-entries.php',

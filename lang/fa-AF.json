@@ -2698,5 +2698,17 @@
     "Choose an active account of the same legal entity and currency.": "یک حساب فعال همان شخصیت حقوقی و اسعار را انتخاب کنید.",
     "The payment could not be saved.": "پرداخت ذخیره نشد.",
     "The account balance is too low for this payment.": "موجودی حساب برای این پرداخت کافی نیست.",
-    "Reverse or cancel the payment of this payroll first.": "نخست پرداخت این معاش را برگشت دهید یا لغو کنید."
+    "Reverse or cancel the payment of this payroll first.": "نخست پرداخت این معاش را برگشت دهید یا لغو کنید.",
+    "Expense payments": "تادیات مصارف",
+    "Payments": "تادیات",
+    "Add payment": "افزودن تادیه",
+    "Edit payment": "ویرایش تادیه",
+    "Expense amount": "مبلغ مصرف",
+    "Paid amount": "مبلغ پرداخت‌شده",
+    "Unpaid amount": "مبلغ باقی‌مانده",
+    "Search by account": "جستجو بر اساس حساب",
+    "Posting takes the amount from the account and updates the expense. No journal entry is made yet.": "ثبت نهایی، مبلغ را از حساب کم می‌کند و مصرف را به‌روز می‌سازد. هنوز سند روزنامچه ساخته نمی‌شود.",
+    "No account can pay this expense.": "هیچ حسابی نمی‌تواند این مصرف را پرداخت کند.",
+    "Only an approved expense with an unpaid balance can be paid.": "فقط مصرف تأییدشده‌ای که مبلغ باقی‌مانده دارد قابل پرداخت است.",
+    "The amount is more than the unpaid balance.": "مبلغ از باقی‌ماندهٔ پرداخت‌نشده بیشتر است."
 }

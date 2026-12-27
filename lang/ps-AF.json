@@ -2698,5 +2698,17 @@
     "Choose an active account of the same legal entity and currency.": "د همغه حقوقي شخصیت او اسعارو فعال حساب وټاکئ.",
     "The payment could not be saved.": "تادیه خوندي نه شوه.",
     "The account balance is too low for this payment.": "د حساب پاتې شونې د دې تادیې لپاره کافي نه ده.",
-    "Reverse or cancel the payment of this payroll first.": "لومړی د دې معاش تادیه بېرته وګرځوئ یا لغوه کړئ."
+    "Reverse or cancel the payment of this payroll first.": "لومړی د دې معاش تادیه بېرته وګرځوئ یا لغوه کړئ.",
+    "Expense payments": "د لګښتونو تادیات",
+    "Payments": "تادیات",
+    "Add payment": "تادیه زیاته کړئ",
+    "Edit payment": "تادیه سمه کړئ",
+    "Expense amount": "د لګښت اندازه",
+    "Paid amount": "ورکړل شوې اندازه",
+    "Unpaid amount": "پاتې اندازه",
+    "Search by account": "د حساب له مخې لټون",
+    "Posting takes the amount from the account and updates the expense. No journal entry is made yet.": "نهایي ثبت اندازه له حساب څخه کموي او لګښت تازه کوي. تر اوسه د ورځپاڼې سند نه جوړېږي.",
+    "No account can pay this expense.": "هیڅ حساب دا لګښت نشي ورکولی.",
+    "Only an approved expense with an unpaid balance can be paid.": "یوازې تایید شوی لګښت چې پاتې اندازه ولري تادیه کېدای شي.",
+    "The amount is more than the unpaid balance.": "اندازه له پاتې نه ورکړل شوې اندازې زیاته ده."
 }
