@@ -15,6 +15,7 @@ use App\Policies\InventoryCategoryPolicy;
 use App\Policies\InventoryItemPolicy;
 use App\Policies\InventoryItemUnitPolicy;
 use App\Policies\InventoryReorderPolicyPolicy;
+use App\Policies\FinancialTransferPolicy;
 use App\Policies\JournalEntryPolicy;
 use App\Policies\SupplierPolicy;
 use App\Policies\AccountingPeriodPolicy;
@@ -210,6 +211,7 @@ class HandleInertiaRequests extends Middleware
                     'recurringExpenses' => app(RecurringExpensePolicy::class)->allows($user, $clinic, 'view'),
                     'expenseAllocations' => app(ExpensePolicy::class)->access($user, $clinic)['allocations'] !== [],
                     'payrollAllocations' => app(PayrollBranchAllocationPolicy::class)->allows($user, $clinic, 'view'),
+                    'financialTransfers' => app(FinancialTransferPolicy::class)->allows($user, $clinic, 'view'),
                     'journalEntries' => app(JournalEntryPolicy::class)->allows($user, $clinic, 'view'),
                     'documentTemplates' => app(DocumentTemplatePolicy::class)->allows($user, $clinic, 'view'),
                     'uiTranslations' => app(ClinicUiTranslationOverridePolicy::class)->abilities($user, $clinic)['view'],

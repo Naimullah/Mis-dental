@@ -32,6 +32,19 @@ final class FinancialAccountService
         private readonly AuditTrail $audit,
     ) {}
 
+    /** A transfer names two accounts; every other table names one. An unknown shape counts as in use. */
+    private function uses(string $table, int $accountId): bool
+    {
+        $columns = $table === 'financial_transfers' ? ['from_account_id', 'to_account_id'] : ['financial_account_id'];
+        foreach ($columns as $column) {
+            if (! Schema::hasColumn($table, $column) || DB::table($table)->where($column, $accountId)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return Builder<FinancialAccount> */
     public function visible(User $actor, ClinicBranch $branch): Builder
     {
@@ -129,8 +142,7 @@ final class FinancialAccountService
                 throw ValidationException::withMessages(['account' => __('Make the account inactive before archiving it.')]);
             }
             foreach (self::DEPENDENTS as $table) {
-                if (Schema::hasTable($table) && (! Schema::hasColumn($table, 'financial_account_id')
-                    || DB::table($table)->where('financial_account_id', $accountId)->exists())) {
+                if (Schema::hasTable($table) && $this->uses($table, $accountId)) {
                     throw ValidationException::withMessages(['account' => __('This account may still be in use.')]);
                 }
             }

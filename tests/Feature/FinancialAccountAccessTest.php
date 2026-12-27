@@ -315,9 +315,11 @@ class FinancialAccountAccessTest extends TestCase
         $this->actingAs($user)->patchJson("$url/archive")->assertStatus(422);
         Schema::drop('patient_payments');
         Schema::rename('retained_payments', 'patient_payments');
+        Schema::rename('financial_transfers', 'retained_transfers');
         Schema::create('financial_transfers', fn ($table) => $table->unsignedBigInteger('from_account_id'));
         $this->actingAs($user)->patchJson("$url/archive")->assertStatus(422);
         Schema::drop('financial_transfers');
+        Schema::rename('retained_transfers', 'financial_transfers');
 
         $this->actingAs($user)->patchJson("$url/archive")->assertStatus(303);
         $this->assertSoftDeleted('financial_accounts', ['id' => $id]);

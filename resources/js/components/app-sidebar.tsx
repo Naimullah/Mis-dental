@@ -405,6 +405,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.financialTransfers
+                  ? [
+                        {
+                            title: t("Financial transfers"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/financial-transfers`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.journalEntries
                   ? [
                         {

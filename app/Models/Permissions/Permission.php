@@ -291,6 +291,16 @@ class Permission extends Model
 
     public const UPDATE_JOURNAL_ENTRY_LINES = 'clinic.journal_entry_lines.update';
 
+    public const VIEW_FINANCIAL_TRANSFERS = 'clinic.financial_transfers.view';
+
+    public const CREATE_FINANCIAL_TRANSFERS = 'clinic.financial_transfers.create';
+
+    public const UPDATE_FINANCIAL_TRANSFERS = 'clinic.financial_transfers.update';
+
+    public const POST_FINANCIAL_TRANSFERS = 'clinic.financial_transfers.post';
+
+    public const REVERSE_FINANCIAL_TRANSFERS = 'clinic.financial_transfers.reverse';
+
     public const VIEW_DOCUMENT_TEMPLATES = 'clinic.document_templates.view';
 
     public const CREATE_DOCUMENT_TEMPLATES = 'clinic.document_templates.create';

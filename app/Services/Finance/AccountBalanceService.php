@@ -66,7 +66,7 @@ final class AccountBalanceService
      * @internal PayrollPayments owns authorization, state checks, the transaction and the audit.
      * Adds a signed amount; an account without a balance yet starts at zero.
      */
-    public function adjust(int $clinicId, int $accountId, BigDecimal $delta, bool $allowNegative): void
+    public function adjust(int $clinicId, int $accountId, BigDecimal $delta, bool $allowNegative, string $refusal = 'The account balance is too low for this payment.'): void
     {
         if (DB::transactionLevel() === 0) {
             throw new LogicException('A balance change requires a transaction.');
@@ -75,7 +75,7 @@ final class AccountBalanceService
         $current = $this->stored(DB::table('account_balances')->where($key));
         $next = ($current ?? BigDecimal::zero())->plus($delta);
         if (! $allowNegative && $next->isNegative()) {
-            throw ValidationException::withMessages(['payment' => __('The account balance is too low for this payment.')]);
+            throw ValidationException::withMessages(['payment' => __($refusal)]);
         }
         $this->checkPrecision($next);
         $values = ['balance' => (string) $next, 'updated_at' => now()->utc()];
@@ -115,6 +115,16 @@ final class AccountBalanceService
                 $spent = DB::table('expense_payments')->where($key)->where('status', 'posted')->selectRaw('CAST(amount AS TEXT) AS amount')->cursor();
                 foreach ($spent as $payment) {
                     $total = $total->minus($payment->amount);
+                }
+            }
+            if (Schema::hasTable('financial_transfers')) {
+                $posted = fn (string $side): Builder => DB::table('financial_transfers')->where('clinic_id', $clinicId)
+                    ->where($side.'_account_id', $accountId)->where('status', 'posted')->selectRaw($side === 'from' ? 'CAST(from_amount AS TEXT) AS amount' : 'CAST(to_amount AS TEXT) AS amount');
+                foreach ($posted('from')->cursor() as $transfer) {
+                    $total = $total->minus($transfer->amount);
+                }
+                foreach ($posted('to')->cursor() as $transfer) {
+                    $total = $total->plus($transfer->amount);
                 }
             }
             $this->checkPrecision($total);
