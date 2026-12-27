@@ -85,3 +85,18 @@ Owner, in chat, 27 December 2026: "Accept build".
 Owner, in chat, 27 December 2026: "Close table 147". Next table: 148 `laboratory_cases`.
 
 Still open, each needing the owner's word: apply the migration to the development database, sync the three permissions, grant them to a role, commit and push.
+
+## Commit
+
+`b15ec30` on `fix/privileged-account-email`, pushed on the owner's word.
+
+## Development database
+
+Owner, in chat, 27 December 2026: "Back up and apply".
+
+- Backup: `database/backups/database-before-147-laboratory-service-catalog-20261227-135911.sqlite`, integrity ok.
+- Applied only `2026_12_27_150000_create_laboratory_service_catalog_table`: migrations 184 to 185, tables 178 to 179, 3 triggers, no rows. Integrity ok, no foreign key violations. 15 other migrations stay pending.
+
+Owner, in chat, 27 December 2026: "Sync them". Backup `database/backups/database-before-laboratory-service-permission-sync-20261227-135931.sqlite`, integrity ok. Three `clinic.laboratory_service_catalog.*` permissions added through the app's catalog service (434 to 437). Grants unchanged at 767; no role holds them.
+
+Owner, in chat, 27 December 2026: "Grant to clinic admin". Backup `database/backups/database-before-laboratory-service-role-grant-20261227-135958.sqlite`, integrity ok. `clinic_admin` granted the three permissions through the app's matrix service (grants 767 to 770), no revocations.
