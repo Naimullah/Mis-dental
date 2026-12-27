@@ -84,3 +84,18 @@ Owner, in chat, 27 December 2026: "Accept build".
 Owner, in chat, 27 December 2026: "Close table 145". Next table: 146 `dental_laboratories`.
 
 Still open, each needing the owner's word: apply the migration to the development database, sync the five permissions, grant them to a role, commit and push.
+
+## Commit
+
+`4b075d7` on `fix/privileged-account-email`, pushed on the owner's word.
+
+## Development database
+
+Owner, in chat, 27 December 2026: "Back up and apply".
+
+- Backup: `database/backups/database-before-145-exchange-rates-20261227-131335.sqlite`, integrity ok.
+- Applied only `2026_12_27_100000_create_exchange_rates_table`: migrations 182 to 183, tables 176 to 177, 2 triggers, no rows. Integrity ok, no foreign key violations. 15 other migrations stay pending.
+
+Owner, in chat, 27 December 2026: "Sync them". Backup `database/backups/database-before-rate-permission-sync-20261227-131356.sqlite`, integrity ok. Five `platform.exchange_rates.*` permissions added through the app's catalog service (426 to 431). Grants unchanged at 759; no role holds them.
+
+Owner, in chat, 27 December 2026: "Grant to platform admin". Backup `database/backups/database-before-rate-role-grant-20261227-131427.sqlite`, integrity ok. `platform_admin` granted the five permissions through the app's matrix service (grants 759 to 764), no revocations.
