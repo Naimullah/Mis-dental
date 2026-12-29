@@ -8,6 +8,7 @@ use App\Models\Localization\Locale;
 use App\Models\Permissions\Permission;
 use App\Policies\ClinicUiTranslationOverridePolicy;
 use App\Policies\DentalLaboratoryPolicy;
+use App\Policies\LaboratoryInvoicePolicy;
 use App\Policies\EmployeeSalaryStructurePolicy;
 use App\Policies\DocumentTemplatePolicy;
 use App\Policies\ExpensePolicy;
@@ -207,6 +208,7 @@ class HandleInertiaRequests extends Middleware
                     'inventoryReorderPolicies' => app(InventoryReorderPolicyPolicy::class)->abilities($user, $clinic, $branch)['view'],
                     'suppliers' => app(SupplierPolicy::class)->allows($user, $clinic, 'view'),
                     'dentalLaboratories' => app(DentalLaboratoryPolicy::class)->allows($user, $clinic, 'view'),
+                    'laboratoryInvoices' => app(LaboratoryInvoicePolicy::class)->allows($user, $clinic, 'view'),
                     'laboratoryServices' => app(LaboratoryServicePolicy::class)->allows($user, $clinic, 'view'),
                     'stockLocations' => in_array(Permission::VIEW_STOCK_LOCATIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
                     'accountingPeriods' => app(AccountingPeriodPolicy::class)->allows($user, $clinic, 'view'),

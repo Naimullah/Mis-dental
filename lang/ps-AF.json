@@ -2890,5 +2890,20 @@
     "Case history": "د کیس تاریخچه",
     "No matching events.": "سمون خوړونکې پېښه ونه موندل شوه.",
     "No history recorded for this case yet.": "د دې کیس لپاره تر اوسه هیڅ تاریخچه نه ده ثبت شوې.",
-    "Keep case": "کیس وساتئ"
+    "Keep case": "کیس وساتئ",
+    "Laboratory invoices": "د لابراتوار بلونه",
+    "Add invoice": "بل اضافه کړئ",
+    "Edit invoice": "بل سم کړئ",
+    "Invoice date": "د بل نېټه",
+    "Total amount": "ټولټال مبلغ",
+    "Search by invoice number": "د بل په شمېره لټون",
+    "Keep invoice": "بل وساتئ",
+    "No invoices yet.": "تر اوسه هیڅ بل نشته.",
+    "No matching invoices.": "سمون خوړونکی بل ونه موندل شو.",
+    "Enter the invoice exactly as the laboratory wrote it.": "بل کټ مټ هغسې ولیکئ لکه لابراتوار چې لیکلی دی.",
+    "Choose a laboratory of this clinic.": "د همدې کلینیک یو لابراتوار وټاکئ.",
+    "The invoice date cannot be in the future.": "د بل نېټه په راتلونکي کې نه شي کېدای.",
+    "The amount has more decimals than this currency allows.": "مبلغ د دې اسعارو له اجازې ډېر اعشاریه رقمونه لري.",
+    "This invoice status change is not allowed.": "د بل د حالت دا بدلون اجازه نه لري.",
+    "This laboratory already has an invoice with this number.": "دا لابراتوار لا له مخکې په دې شمېره بل لري."
 }

@@ -202,6 +202,16 @@ class Permission extends Model
 
     public const VIEW_LABORATORY_CASE_EVENTS = 'clinic.laboratory_case_events.view';
 
+    public const VIEW_LABORATORY_INVOICES = 'clinic.laboratory_invoices.view';
+
+    public const CREATE_LABORATORY_INVOICES = 'clinic.laboratory_invoices.create';
+
+    public const UPDATE_LABORATORY_INVOICES = 'clinic.laboratory_invoices.update';
+
+    public const APPROVE_LABORATORY_INVOICES = 'clinic.laboratory_invoices.approve';
+
+    public const VOID_LABORATORY_INVOICES = 'clinic.laboratory_invoices.void';
+
     /** Table 125 stock locations, branch scoped. */
     public const VIEW_STOCK_LOCATIONS = 'clinic.stock_locations.view';
 
