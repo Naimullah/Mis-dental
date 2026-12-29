@@ -44,7 +44,9 @@ type Case = {
     expected_back_at: string | null;
     remake_of: string | null;
     notes?: string | null;
+    tooth_ids?: number[];
 };
+type Tooth = { id: number; code: string; name: string; dentition: string };
 type Choice = { id: number; name: string; selectable: boolean };
 type Filters = { q: string; status: string; laboratory: string; dentist: string; sort: string; dir: string };
 type Props = {
@@ -55,7 +57,18 @@ type Props = {
     dentists: Choice[];
     laboratories: Choice[];
     locales: { code: string; name: string }[];
-    abilities: { create: boolean; update: boolean; notes: boolean; planItems: boolean; items?: boolean; history?: boolean };
+    teeth?: Tooth[];
+    abilities: {
+        create: boolean;
+        update: boolean;
+        notes: boolean;
+        planItems: boolean;
+        items?: boolean;
+        history?: boolean;
+        teeth?: boolean;
+        addTeeth?: boolean;
+        removeTeeth?: boolean;
+    };
 };
 type Options = { patients: { id: number; patient_no: string; name: string }[]; plan_items: { id: number; name: string }[] };
 
@@ -74,7 +87,7 @@ export function caseActions(status: Status, closed: boolean): (Action | "edit" |
     return closed ? actions.filter((action) => action === "receive" || action === "cancel") : actions;
 }
 
-export default function LaboratoryCases({ branch, base, filters, cases, dentists, laboratories, locales, abilities }: Props) {
+export default function LaboratoryCases({ branch, base, filters, cases, dentists, laboratories, locales, teeth = [], abilities }: Props) {
     const { t, direction } = useTrans();
     const [editor, setEditor] = useState<Case | "new" | null>(null);
     const [remaking, setRemaking] = useState<Case | null>(null);
@@ -93,6 +106,7 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
     };
     const visit = (changes: Partial<Filters> & { page?: number }) => router.get(base, { ...filters, ...changes }, options);
     const name = (list: Choice[], id: number) => list.find((entry) => entry.id === id)?.name ?? "—";
+    const codes = (ids: number[]) => teeth.filter((tooth) => ids.includes(tooth.id)).map((tooth) => tooth.code).join(", ");
 
     function act(row: Case, action: Action) {
         // Someone who may write a note gets a form for it; others only confirm.
@@ -169,6 +183,7 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
                                     </td>
                                     <td className="max-w-80 min-w-48 p-3 break-words">
                                         <bdi className="font-medium">{row.work_type}</bdi>
+                                        {!!row.tooth_ids?.length && <span className="block">{t("Teeth")}: <bdi dir="ltr">{codes(row.tooth_ids)}</bdi></span>}
                                         {row.shade_code && <span className="block">{t("Shade")}: <bdi dir="ltr">{row.shade_code}</bdi></span>}
                                         {row.material_specification && <span className="block whitespace-pre-line text-muted-foreground" dir="auto" lang={row.authored_locale_code ?? undefined}>{row.material_specification}</span>}
                                         {row.notes && <span className="mt-1 block whitespace-pre-line text-xs" dir="auto">{t("Notes")}: {row.notes}</span>}
@@ -208,7 +223,7 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
                     <Button variant="outline" disabled={loading || cases.current_page >= cases.last_page} onClick={() => visit({ page: cases.current_page + 1 })}>{t("Next")}</Button>
                 </div>
             )}
-            {editor && <CaseForm row={editor === "new" ? null : editor} base={base} dentists={dentists} laboratories={laboratories} locales={locales} abilities={abilities} close={() => setEditor(null)} />}
+            {editor && <CaseForm row={editor === "new" ? null : editor} base={base} dentists={dentists} laboratories={laboratories} locales={locales} teeth={teeth} abilities={abilities} close={() => setEditor(null)} />}
             {remaking && <RemakeForm row={remaking} base={base} notes={abilities.notes} close={() => setRemaking(null)} />}
             {cancelling && <CancelForm row={cancelling} base={base} close={() => setCancelling(null)} />}
         </div>
@@ -225,7 +240,40 @@ function Field({ label, error, children }: { label: string; error?: string; chil
     );
 }
 
-function CaseForm({ row, base, dentists, laboratories, locales, abilities, close }: { row: Case | null; base: string; close: () => void } & Pick<Props, "dentists" | "laboratories" | "locales" | "abilities">) {
+function TeethChooser({ teeth, chosen, locked, change, error }: { teeth: Tooth[]; chosen: number[]; locked: (id: number) => boolean; change: (ids: number[]) => void; error?: string }) {
+    const { t } = useTrans();
+    const picked = teeth.filter((tooth) => chosen.includes(tooth.id)).map((tooth) => tooth.code);
+
+    return (
+        <fieldset className="space-y-2 text-sm">
+            <legend>{t("Teeth")}</legend>
+            <p className="text-xs text-muted-foreground">{picked.length ? <bdi dir="ltr">{picked.join(", ")}</bdi> : t("No teeth chosen.")}</p>
+            {([["permanent", "Permanent"], ["primary", "Primary"]] as const).map(([dentition, label]) => (
+                <div key={dentition}>
+                    <p className="text-xs font-medium">{t(label)}</p>
+                    <div className="flex flex-wrap gap-1" dir="ltr">
+                        {teeth.filter((tooth) => tooth.dentition === dentition).map((tooth) => (
+                            <label key={tooth.id} title={tooth.name} className="flex items-center gap-1 rounded-md border px-2 py-1 text-xs has-checked:bg-muted has-disabled:opacity-60">
+                                <input
+                                    type="checkbox"
+                                    name="tooth_ids"
+                                    value={tooth.id}
+                                    checked={chosen.includes(tooth.id)}
+                                    disabled={locked(tooth.id)}
+                                    onChange={(e) => change(e.target.checked ? [...chosen, tooth.id] : chosen.filter((id) => id !== tooth.id))}
+                                />
+                                {tooth.code}
+                            </label>
+                        ))}
+                    </div>
+                </div>
+            ))}
+            <InputError message={error} />
+        </fieldset>
+    );
+}
+
+function CaseForm({ row, base, dentists, laboratories, locales, teeth, abilities, close }: { row: Case | null; base: string; teeth: Tooth[]; close: () => void } & Pick<Props, "dentists" | "laboratories" | "locales" | "abilities">) {
     const { t, direction } = useTrans();
     const form = useForm({
         patient_id: row ? String(row.patient_id) : "",
@@ -239,6 +287,7 @@ function CaseForm({ row, base, dentists, laboratories, locales, abilities, close
         authored_locale_code: row?.authored_locale_code ?? "",
         expected_back_at: row?.expected_back_at ?? "",
         notes: row?.notes ?? "",
+        tooth_ids: row?.tooth_ids ?? ([] as number[]),
     });
     // Once sent, the instructions stay as they were; only the expected date and notes change.
     const frozen = row !== null && row.status !== "ordered";
@@ -277,8 +326,12 @@ function CaseForm({ row, base, dentists, laboratories, locales, abilities, close
         event.preventDefault();
         const options = { preserveScroll: true, onSuccess: close };
         form.transform((data) => {
-            const { patient_id, case_no, plan_item_id, notes, ...rest } = data;
-            const optional = { ...(abilities.notes ? { notes } : {}), ...(abilities.planItems ? { plan_item_id } : {}) };
+            const { patient_id, case_no, plan_item_id, notes, tooth_ids, ...rest } = data;
+            const optional = {
+                ...(abilities.notes ? { notes } : {}),
+                ...(abilities.planItems ? { plan_item_id } : {}),
+                ...(abilities.addTeeth || abilities.removeTeeth ? { tooth_ids } : {}),
+            };
             if (!row) return { patient_id, case_no, ...rest, ...optional };
             if (frozen) return { expected_back_at: data.expected_back_at, ...(abilities.notes ? { notes } : {}) };
             return { ...rest, ...optional };
@@ -360,6 +413,16 @@ function CaseForm({ row, base, dentists, laboratories, locales, abilities, close
                                 <Input name="shade_code" dir="ltr" maxLength={40} value={form.data.shade_code} onChange={set("shade_code")} />
                             </Field>
                         </>
+                    )}
+                    {abilities.teeth && (
+                        <TeethChooser
+                            teeth={teeth}
+                            chosen={form.data.tooth_ids}
+                            // A saved tooth needs the remove permission to untick; any other needs add.
+                            locked={(id) => frozen || !(row?.tooth_ids?.includes(id) ? abilities.removeTeeth : abilities.addTeeth)}
+                            change={(ids) => form.setData("tooth_ids", ids)}
+                            error={errors.tooth_ids ?? Object.entries(errors).find(([key]) => key.startsWith("tooth_ids."))?.[1]}
+                        />
                     )}
                     <Field label={t("Expected back")} error={errors.expected_back_at}>
                         <Input name="expected_back_at" type="datetime-local" dir="ltr" value={form.data.expected_back_at} onChange={set("expected_back_at")} />

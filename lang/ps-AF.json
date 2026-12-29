@@ -2905,5 +2905,7 @@
     "The invoice date cannot be in the future.": "د بل نېټه په راتلونکي کې نه شي کېدای.",
     "The amount has more decimals than this currency allows.": "مبلغ د دې اسعارو له اجازې ډېر اعشاریه رقمونه لري.",
     "This invoice status change is not allowed.": "د بل د حالت دا بدلون اجازه نه لري.",
-    "This laboratory already has an invoice with this number.": "دا لابراتوار لا له مخکې په دې شمېره بل لري."
+    "This laboratory already has an invoice with this number.": "دا لابراتوار لا له مخکې په دې شمېره بل لري.",
+    "No teeth chosen.": "هیڅ غاښ نه دی ټاکل شوی.",
+    "The teeth of a case can change only while it is ordered.": "د یو کیس غاښونه یوازې هغه وخت بدلېدای شي چې امر شوی وي."
 }

@@ -2905,5 +2905,7 @@
     "The invoice date cannot be in the future.": "تاریخ صورت‌حساب نمی‌تواند در آینده باشد.",
     "The amount has more decimals than this currency allows.": "مبلغ بیش از حد مجاز این اسعار رقم اعشاری دارد.",
     "This invoice status change is not allowed.": "این تغییر وضعیت صورت‌حساب مجاز نیست.",
-    "This laboratory already has an invoice with this number.": "این لابراتوار قبلاً صورت‌حسابی با این شماره دارد."
+    "This laboratory already has an invoice with this number.": "این لابراتوار قبلاً صورت‌حسابی با این شماره دارد.",
+    "No teeth chosen.": "هیچ دندانی انتخاب نشده است.",
+    "The teeth of a case can change only while it is ordered.": "دندان‌های یک کیس فقط تا زمانی که سفارش شده است تغییر کرده می‌تواند."
 }

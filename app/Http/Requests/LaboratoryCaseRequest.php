@@ -37,6 +37,8 @@ final class LaboratoryCaseRequest extends FormRequest
             'patient_id' => $create ? $id : ['missing'],
             'case_no' => $create ? self::caseNo() : ['missing'],
             'dentist_id' => $id,
+            'tooth_ids' => ['sometimes', 'array', 'max:52'],
+            'tooth_ids.*' => ['bail', 'integer', 'min:1', 'distinct'],
             'laboratory_id' => $id,
             'plan_item_id' => [...$sometimes, 'nullable', 'integer', 'min:1'],
             'work_type' => ['bail', ...$sometimes, 'required', 'string', 'max:40', SafeText::rule()],

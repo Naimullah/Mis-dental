@@ -202,6 +202,12 @@ class Permission extends Model
 
     public const VIEW_LABORATORY_CASE_EVENTS = 'clinic.laboratory_case_events.view';
 
+    public const VIEW_LABORATORY_CASE_TEETH = 'clinic.laboratory_case_teeth.view';
+
+    public const CREATE_LABORATORY_CASE_TEETH = 'clinic.laboratory_case_teeth.create';
+
+    public const UPDATE_LABORATORY_CASE_TEETH = 'clinic.laboratory_case_teeth.update';
+
     public const VIEW_LABORATORY_INVOICES = 'clinic.laboratory_invoices.view';
 
     public const CREATE_LABORATORY_INVOICES = 'clinic.laboratory_invoices.create';

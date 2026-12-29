@@ -10,7 +10,9 @@ use App\Models\Laboratory\LaboratoryCase;
 use App\Policies\LaboratoryCaseEventPolicy;
 use App\Policies\LaboratoryCaseItemPolicy;
 use App\Policies\LaboratoryCasePolicy;
+use App\Policies\LaboratoryCaseToothPolicy;
 use App\Services\Laboratory\LaboratoryCases;
+use App\Services\Laboratory\LaboratoryCaseTeeth;
 use App\Support\SafeText;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
@@ -68,7 +70,12 @@ final class LaboratoryCaseController extends Controller
             ->appends($filters);
         $originals = LaboratoryCase::query()->where('clinic_id', $branch->clinic_id)
             ->whereIn('id', $page->getCollection()->pluck('remake_of_case_id')->filter()->all())->pluck('case_no', 'id');
+        $toothPolicy = app(LaboratoryCaseToothPolicy::class);
+        $seesTeeth = $toothPolicy->allows($actor, $branch, 'view');
+        $teeth = app(LaboratoryCaseTeeth::class);
+        $chosen = $seesTeeth ? $teeth->ids((int) $branch->clinic_id, array_values($page->getCollection()->map(fn (LaboratoryCase $case) => (int) $case->id)->all())) : [];
         $page->through(fn (LaboratoryCase $case): array => [
+            ...($seesTeeth ? ['tooth_ids' => $chosen[$case->id] ?? []] : []),
             'id' => $case->id, 'case_no' => $case->case_no, 'patient_id' => $case->patient_id,
             'patient_no' => $case->getAttribute('patient_no'),
             'patient_name' => trim($case->getAttribute('first_name').' '.$case->getAttribute('last_name')),
@@ -102,6 +109,7 @@ final class LaboratoryCaseController extends Controller
             'base' => route('clinic.laboratory-cases.index', [$clinicId, $branch->id], false),
             'filters' => $filters,
             'cases' => $page,
+            'teeth' => $seesTeeth ? $teeth->catalog($clinicId) : [],
             'dentists' => $dentists->filter(fn (object $row): bool => (bool) $row->selectable || in_array((int) $row->id, $usedDentists, true))
                 ->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => trim($row->first_name.' '.$row->last_name), 'selectable' => (bool) $row->selectable])->values(),
             'laboratories' => $laboratories->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => $row->name,
@@ -110,7 +118,10 @@ final class LaboratoryCaseController extends Controller
                 ->map(fn (object $row): array => ['code' => $row->code, 'name' => $row->native_name ?: $row->english_name]),
             'abilities' => ['create' => $can('create'), 'update' => $can('update'), 'notes' => $mayNotes, 'planItems' => $can('plan_items'),
                 'items' => app(LaboratoryCaseItemPolicy::class)->allows($actor, $branch, 'view'),
-                'history' => app(LaboratoryCaseEventPolicy::class)->allows($actor, $branch, 'view')],
+                'history' => app(LaboratoryCaseEventPolicy::class)->allows($actor, $branch, 'view'),
+                'teeth' => $seesTeeth,
+                'addTeeth' => $toothPolicy->allows($actor, $branch, 'create'),
+                'removeTeeth' => $toothPolicy->allows($actor, $branch, 'update')],
         ]);
     }
 

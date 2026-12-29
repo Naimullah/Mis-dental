@@ -61,7 +61,7 @@ const row = (over = {}) => ({
 const all = { create: true, update: true, notes: true, planItems: true };
 
 let root: ReturnType<typeof createRoot> | undefined;
-const render = (rows = [row()], abilities = all, status = "all") => {
+const render = (rows = [row()], abilities = all, status = "all", teeth: { id: number; code: string; name: string; dentition: string }[] = []) => {
     const host = document.body.appendChild(document.createElement("div"));
     root = createRoot(host);
     act(() =>
@@ -74,6 +74,7 @@ const render = (rows = [row()], abilities = all, status = "all") => {
                 dentists={[{ id: 2, name: "Demo Dentist", selectable: true }]}
                 laboratories={[{ id: 7, name: "Smile Lab", selectable: true }]}
                 locales={[{ code: "en", name: "English" }]}
+                teeth={teeth}
                 abilities={abilities}
             />,
         ),
@@ -156,6 +157,32 @@ describe("laboratory cases", () => {
         expect(dialog.querySelector('[name="notes"]')).toBeNull();
         expect(dialog.querySelector('[name="case_no"]')).not.toBeNull();
         expect(fetch).toHaveBeenCalledWith("/clinics/5/branches/9/laboratory-cases/options?q=", expect.anything());
+    });
+
+    it("shows a case's teeth and ticks only what the permissions allow, inside the case form", () => {
+        const teeth = [
+            { id: 1, code: "11", name: "Upper central incisor", dentition: "permanent" },
+            { id: 2, code: "21", name: "Upper central incisor", dentition: "permanent" },
+            { id: 3, code: "51", name: "Primary incisor", dentition: "primary" },
+        ];
+        for (const [status, extra, disabled] of [
+            ["ordered", { addTeeth: true, removeTeeth: true }, [false, false, false]],
+            ["ordered", { addTeeth: true, removeTeeth: false }, [true, false, false]],
+            ["ordered", { addTeeth: false, removeTeeth: true }, [false, true, true]],
+            ["sent", { addTeeth: true, removeTeeth: true }, [true, true, true]],
+        ] as const) {
+            const host = render([row({ status, tooth_ids: [1] })], { ...all, teeth: true, ...extra } as typeof all, "all", teeth);
+            expect(host.textContent).toContain("Teeth: 11");
+            click(host, "Edit");
+            const boxes = [...document.body.querySelectorAll<HTMLInputElement>('[name="tooth_ids"]')];
+            expect(boxes.map((box) => box.checked)).toEqual([true, false, false]);
+            expect(boxes.map((box) => box.disabled)).toEqual(disabled);
+            act(() => root!.unmount());
+            document.body.innerHTML = "";
+        }
+        const host = render([row()], all, "all", teeth);
+        click(host, "Edit");
+        expect(document.body.querySelector('[name="tooth_ids"]')).toBeNull();
     });
 
     it("renders right to left with Dari and Pashto text for every label", () => {

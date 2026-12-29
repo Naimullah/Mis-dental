@@ -41,6 +41,7 @@ final class LaboratoryCases
         private readonly PatientBranchAccessPolicy $patients,
         private readonly AuditTrail $audit,
         private readonly LaboratoryCaseHistory $history,
+        private readonly LaboratoryCaseTeeth $teeth,
     ) {}
 
     /** @return Builder<LaboratoryCase> Cases of this branch whose patient the branch may see. */
@@ -118,6 +119,9 @@ final class LaboratoryCases
             $this->save($case);
             $this->record($actor, $case, 'created');
             $this->history->record($actor, $case, null);
+            if (array_key_exists('tooth_ids', $data)) {
+                $this->teeth->sync($actor, $branch, $case, $data['tooth_ids']);
+            }
 
             return $case;
         }, 3);
@@ -137,6 +141,10 @@ final class LaboratoryCases
             $dirty = array_keys($case->getDirty());
             if ($case->status !== LaboratoryCaseStatus::Ordered && array_diff($dirty, ['expected_back_at', 'notes']) !== []) {
                 $this->fail('status', 'After a case is sent, only the expected date and the notes can change.');
+            }
+            // Teeth are their own rows, so they can change when no column of the case does.
+            if (array_key_exists('tooth_ids', $data)) {
+                $this->teeth->sync($actor, $branch, $case, $data['tooth_ids']);
             }
             if ($dirty === []) {
                 return $case;
@@ -215,6 +223,7 @@ final class LaboratoryCases
             $this->save($case);
             $this->record($actor, $case, 'created');
             $this->history->record($actor, $case, null);
+            $this->teeth->copy($actor, $original, $case);
 
             return $case;
         }, 3);
