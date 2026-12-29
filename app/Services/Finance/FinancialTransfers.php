@@ -270,13 +270,18 @@ final class FinancialTransfers
     /**
      * Refuse silent precision loss on SQLite's numeric storage.
      *
-     * @param  array{from_amount: string, to_amount: string}  $values
+     * @param  array{from_amount: string, to_amount: string, exchange_rate_snapshot: string}  $values
      */
     private function assertStored(FinancialTransfer $transfer, array $values): void
     {
-        $stored = FinancialTransfer::query()->findOrFail($transfer->id);
-        if ($stored->from_amount !== $values['from_amount'] || $stored->to_amount !== $values['to_amount']) {
-            $this->fail('from_amount', 'This amount cannot be stored exactly.');
+        $stored = FinancialTransfer::query()->where('clinic_id', $transfer->clinic_id)->findOrFail($transfer->id);
+        foreach (['from_amount', 'to_amount'] as $field) {
+            if ($stored->getAttribute($field) !== $values[$field]) {
+                $this->fail($field, 'This amount cannot be stored exactly.');
+            }
+        }
+        if ($stored->exchange_rate_snapshot !== $values['exchange_rate_snapshot']) {
+            $this->fail('to_amount', 'The two amounts give an exchange rate that cannot be stored.');
         }
     }
 

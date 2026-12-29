@@ -11,9 +11,11 @@ use App\Services\Finance\AccountBalanceService;
 use Database\Seeders\Finance\FinancialTransferSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 final class FinancialTransferTest extends TestCase
@@ -90,6 +92,7 @@ final class FinancialTransferTest extends TestCase
             'balance' => $amount, 'updated_at' => now()->utc()]);
     }
 
+    /** @phpstan-impure Reads the current balance after each workflow action. */
     private function balanceOf(FinancialAccount $account): float
     {
         return (float) DB::table('account_balances')->where('financial_account_id', $account->id)->value('balance');
@@ -112,6 +115,7 @@ final class FinancialTransferTest extends TestCase
         return FinancialTransfer::query()->latest('id')->firstOrFail();
     }
 
+    /** @return TestResponse<Response> */
     private function move(FinancialTransfer $transfer, string $action): TestResponse
     {
         return $this->postJson(self::URL."/{$transfer->id}/{$action}", $action === 'post' ? [] : ['reason' => 'Wrong account']);
@@ -152,7 +156,7 @@ final class FinancialTransferTest extends TestCase
                 'from_account_id' => $this->cash->id, 'to_account_id' => $this->bank->id]);
             $this->fail('A duplicate number was stored.');
         } catch (QueryException) {
-            $this->assertSame(1, FinancialTransfer::query()->count());
+            $this->assertDatabaseCount('financial_transfers', 1);
         }
     }
 
@@ -171,6 +175,10 @@ final class FinancialTransferTest extends TestCase
         $this->move($transfer, 'reverse')->assertStatus(422);
         $this->move($transfer, 'post')->assertStatus(422);
         $this->assertSame([1000.0, 0.0], [$this->balanceOf($this->cash), $this->balanceOf($this->bank)]);
+        foreach (['posted', 'reversed'] as $event) {
+            $log = AuditLog::query()->where('action', 'clinic.financial_transfer_'.$event)->sole();
+            $this->assertTrue(app(AuditTrail::class)->verify($log));
+        }
     }
 
     public function test_balances_stay_when_money_is_missing_and_a_pending_one_can_be_cancelled(): void
@@ -207,6 +215,49 @@ final class FinancialTransferTest extends TestCase
         $this->postJson(self::URL, $this->input(['status' => 'posted', 'idempotency_key' => 'form-4']))->assertStatus(422)->assertJsonValidationErrors('status');
     }
 
+    public function test_currency_rounding_precedes_rate_calculation_and_retries_move_money_once(): void
+    {
+        DB::table('currencies')->insert([
+            ['code' => 'JPY', 'english_name' => 'Yen', 'minor_units' => 0, 'is_active' => true],
+            ['code' => 'KWD', 'english_name' => 'Kuwaiti dinar', 'minor_units' => 3, 'is_active' => true],
+        ]);
+        $yen = $this->account(['code' => 'JPY', 'currency_code' => 'JPY']);
+        $dinar = $this->account(['code' => 'KWD', 'currency_code' => 'KWD']);
+        $this->balance($yen, '10');
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page
+            ->where('createAccounts', fn (Collection $accounts) => $accounts->firstWhere('id', $yen->id)['minor_units'] === 0)
+            ->where('updateAccounts', fn (Collection $accounts) => $accounts->firstWhere('id', $dinar->id)['minor_units'] === 3));
+        $input = $this->input(['from_account_id' => $yen->id, 'to_account_id' => $dinar->id,
+            'from_amount' => '2.5', 'to_amount' => '1.2345']);
+        $this->postJson(self::URL, $input)->assertRedirect();
+        $transfer = FinancialTransfer::query()->sole();
+        $this->assertSame(['3.0000', '1.2350', '0.4116666667'], [
+            $transfer->from_amount, $transfer->to_amount, $transfer->exchange_rate_snapshot,
+        ]);
+        $this->move($transfer, 'post')->assertRedirect();
+        $this->postJson(self::URL, $input)->assertRedirect();
+        $this->assertSame([7.0, 1.235], [$this->balanceOf($yen), $this->balanceOf($dinar)]);
+        $this->move($transfer, 'reverse')->assertRedirect();
+        $this->postJson(self::URL, $input)->assertRedirect();
+        $this->assertSame([10.0, 0.0], [$this->balanceOf($yen), $this->balanceOf($dinar)]);
+        $this->assertSame('reversed', FinancialTransfer::query()->sole()->status->value);
+        $this->assertSame(1, AuditLog::query()->where('action', 'clinic.financial_transfer_created')->count());
+    }
+
+    public function test_sqlite_rate_precision_loss_rolls_back_creation_and_edit(): void
+    {
+        $input = $this->input(['to_account_id' => $this->dollars->id, 'from_amount' => '3', 'to_amount' => '2000000000']);
+        $this->postJson(self::URL, $input)->assertUnprocessable()->assertJsonValidationErrors('to_amount');
+        $this->assertDatabaseCount('financial_transfers', 0);
+        $transfer = $this->make();
+        unset($input['idempotency_key']);
+        $this->putJson(self::URL.'/'.$transfer->id, $input)->assertUnprocessable()->assertJsonValidationErrors('to_amount');
+        $this->assertSame('1.0000000000', $transfer->refresh()->exchange_rate_snapshot);
+        $this->assertSame($this->bank->id, $transfer->to_account_id);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'clinic.financial_transfer_updated']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'clinic.financial_transfer_update_refused', 'result' => 'failure']);
+    }
+
     public function test_accounts_must_be_two_usable_ones_of_this_clinic_and_entity(): void
     {
         $this->postJson(self::URL, $this->input(['to_account_id' => $this->cash->id]))->assertStatus(422)->assertJsonValidationErrors('to_account_id');
@@ -238,6 +289,65 @@ final class FinancialTransferTest extends TestCase
         $this->get(self::URL)->assertStatus(403);
         $this->postJson(self::URL, $this->input())->assertStatus(403);
         $this->assertSame('pending', $transfer->refresh()->status->value);
+    }
+
+    public function test_two_clinics_can_reuse_numbers_and_keys_but_cannot_share_accounts_or_transfers(): void
+    {
+        $this->ensureClinic(51);
+        DB::table('clinics')->where('id', 51)->update(['status' => 'active']);
+        $entity = DB::table('clinic_legal_entities')->insertGetId([
+            'clinic_id' => 51, 'country_code' => 'AF', 'legal_name' => 'Other clinic',
+            'registration_number' => 'OTHER-51', 'registration_status' => 'registered',
+            'registered_at' => '2020-01-01', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $other = ['clinic_id' => 51, 'legal_entity_id' => $entity, 'branch_id' => null];
+        $source = $this->account($other + ['code' => 'CASH']);
+        $target = $this->account($other + ['code' => 'BANK']);
+        $this->balance($source, '600');
+        $foreign = FinancialTransfer::factory()->create([
+            'clinic_id' => 51, 'from_account_id' => $source->id, 'to_account_id' => $target->id,
+            'transfer_no' => 'TR-000001', 'idempotency_key' => 'form-1',
+        ]);
+        $local = $this->make();
+        $this->assertSame($foreign->transfer_no, $local->transfer_no);
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('transfers.total', 1)
+            ->where('transfers.data.0.id', $local->id)->has('accounts', 3)->has('createAccounts', 3)->has('updateAccounts', 3));
+        $this->get('/clinic/51/financial-transfers')->assertForbidden();
+        foreach (['from_account_id' => $source->id, 'to_account_id' => $target->id] as $field => $id) {
+            $data = $this->input([$field => $id, 'idempotency_key' => 'attempt']);
+            $this->postJson(self::URL, $data)->assertUnprocessable()->assertJsonValidationErrors($field);
+            unset($data['idempotency_key']);
+            $this->putJson(self::URL.'/'.$local->id, $data)->assertUnprocessable()->assertJsonValidationErrors($field);
+        }
+        $edit = $this->input();
+        unset($edit['idempotency_key']);
+        $this->putJson(self::URL.'/'.$foreign->id, $edit)->assertNotFound();
+        $this->putJson('/clinic/51/financial-transfers/'.$foreign->id, $edit)->assertForbidden();
+        foreach (['post', 'cancel', 'reverse'] as $action) {
+            $this->move($foreign, $action)->assertNotFound();
+            $this->postJson('/clinic/51/financial-transfers/'.$foreign->id.'/'.$action, ['reason' => 'Refused'])->assertForbidden();
+        }
+        $this->assertSame('pending', $foreign->refresh()->status->value);
+        $this->assertSame([600.0, 0.0], [$this->balanceOf($source), $this->balanceOf($target)]);
+        $this->assertDatabaseCount('financial_transfers', 2);
+    }
+
+    public function test_filtered_search_preserves_sort_and_page_links(): void
+    {
+        $this->make();
+        foreach (range(1, 21) as $number) {
+            FinancialTransfer::factory()->create([
+                'clinic_id' => 50, 'transfer_no' => sprintf('MATCH-%02d', $number),
+                'from_account_id' => $this->cash->id, 'to_account_id' => $this->bank->id,
+                'from_amount' => $number, 'to_amount' => $number,
+            ]);
+        }
+        $url = self::URL.'?q=match&from=2026-01-28&to=2026-01-28&status=pending&account='.$this->bank->id.'&sort=from_amount&dir=asc';
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where('transfers.total', 21)
+            ->has('transfers.data', 20)->where('transfers.data.0.transfer_no', 'MATCH-01'));
+        $this->get($url.'&page=2')->assertInertia(fn (Assert $page) => $page->has('transfers.data', 1)
+            ->where('transfers.data.0.transfer_no', 'MATCH-21')
+            ->where('transfers.prev_page_url', fn (string $link) => str_contains($link, 'q=match') && str_contains($link, 'sort=from_amount')));
     }
 
     public function test_the_database_keeps_rows_and_freezes_posted_values(): void

@@ -99,7 +99,9 @@ final class FinancialTransferController extends Controller
                 }
             })->orderBy('account_name')->orderBy('id');
         $usable = fn (array $scope): array => $accounts($scope)->where('is_active', true)->whereNull('deleted_at')
-            ->get(['id', 'account_name', 'legal_entity_id', 'currency_code'])->all();
+            ->select(['id', 'account_name', 'legal_entity_id', 'currency_code',
+                'minor_units' => DB::table('currencies')->select('minor_units')->whereColumn('code', 'financial_accounts.currency_code'),
+            ])->get()->all();
 
         return Inertia::render('clinic/financial-transfers/index', [
             'clinic' => $clinic->only(['id', 'name']), 'filters' => $filters, 'transfers' => $rows,

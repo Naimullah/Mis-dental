@@ -8,11 +8,30 @@ import { useTrans } from "@/lib/i18n";
 import type { Paginated } from "@/types/currency";
 
 type Transfer = { id: number; transfer_no: string; from_account_id: number; to_account_id: number; from_name: string; to_name: string; from_amount: string; from_currency_code: string; to_amount: string; to_currency_code: string; exchange_rate_snapshot: string; status: string; transferred_on: string; can_update: boolean; can_post: boolean; can_reverse: boolean };
-type Account = { id: number; account_name: string; legal_entity_id: number; currency_code: string };
+type Account = { id: number; account_name: string; legal_entity_id: number; currency_code: string; minor_units: number };
 type Filters = { q: string; status: string; account: number; from: string; to: string; sort: "transfer_no" | "transferred_at" | "from_amount"; dir: "asc" | "desc" };
 
 const statusLabels: Record<string, string> = { pending: "Pending", posted: "Posted", reversed: "Reversed" };
 const selectClass = "h-9 rounded-md border bg-background px-3 text-sm";
+
+// Keep both legs in ten-thousandths and round half up to each currency before division.
+function roundedAmount(input: string, decimals: number): bigint | null {
+    const match = /^(\d{1,15})(?:\.(\d{1,4}))?$/.exec(input.trim());
+    if (!match || !Number.isInteger(decimals) || decimals < 0 || decimals > 4) return null;
+    const units = BigInt(match[1] + (match[2] ?? "").padEnd(4, "0"));
+    const step = 10n ** BigInt(4 - decimals);
+    const rounded = ((units + step / 2n) / step) * step;
+    return rounded > 0n && rounded < 10n ** 19n ? rounded : null;
+}
+
+function ratePreview(sent: bigint | null, received: bigint | null): string | null {
+    if (sent === null || received === null) return null;
+    const scale = 10n ** 10n;
+    const rate = (received * scale + sent / 2n) / sent;
+    if (rate === 0n || rate >= scale * scale) return null;
+    const fraction = (rate % scale).toString().padStart(10, "0").replace(/0+$/, "");
+    return (rate / scale).toString() + (fraction ? "." + fraction : "");
+}
 
 export default function FinancialTransfers({ clinic, transfers, accounts, createAccounts, updateAccounts, filters }: { clinic: { id: number; name: string }; transfers: Paginated<Transfer>; accounts: { id: number; account_name: string }[]; createAccounts: Account[]; updateAccounts: Account[]; filters: Filters }) {
     const { t, direction } = useTrans();
@@ -39,7 +58,9 @@ export default function FinancialTransfers({ clinic, transfers, accounts, create
     const targets = options.filter((row) => row.id !== source?.id && (!source || row.legal_entity_id === source.legal_entity_id));
     const target = targets.find((row) => row.id === form.data.to_account_id);
     const twoCurrencies = !!source && !!target && source.currency_code !== target.currency_code;
-    const rate = twoCurrencies && Number(form.data.from_amount) > 0 && Number(form.data.to_amount) > 0 ? Number(form.data.to_amount) / Number(form.data.from_amount) : null;
+    const rate = twoCurrencies
+        ? ratePreview(roundedAmount(form.data.from_amount, source.minor_units), roundedAmount(form.data.to_amount, target.minor_units))
+        : null;
 
     const save = (event: React.FormEvent) => {
         event.preventDefault();
@@ -186,7 +207,7 @@ export default function FinancialTransfers({ clinic, transfers, accounts, create
                                 {t("Amount received")} <bdi dir="ltr">{target.currency_code}</bdi>
                                 <Input name="to_amount" inputMode="decimal" dir="ltr" required value={form.data.to_amount} onChange={(event) => form.setData("to_amount", event.target.value)} />
                                 <InputError message={form.errors.to_amount} />
-                                {rate !== null && <span className="block text-muted-foreground">{t("Rate")}: <bdi dir="ltr">{Number(rate.toFixed(10))}</bdi></span>}
+                                {rate !== null && <span className="block text-muted-foreground">{t("Rate")}: <bdi dir="ltr">{rate}</bdi></span>}
                             </label>
                         )}
                         <label className="block space-y-1 text-sm">

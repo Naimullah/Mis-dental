@@ -45,10 +45,10 @@ vi.mock("@/lib/i18n", () => ({
 
 const roots: (() => void)[] = [];
 const accounts = [
-    { id: 1, account_name: "Cash", legal_entity_id: 3, currency_code: "AFN" },
-    { id: 2, account_name: "Bank", legal_entity_id: 3, currency_code: "AFN" },
-    { id: 3, account_name: "Dollars", legal_entity_id: 3, currency_code: "USD" },
-    { id: 4, account_name: "Elsewhere", legal_entity_id: 9, currency_code: "AFN" },
+    { id: 1, account_name: "Cash", legal_entity_id: 3, currency_code: "AFN", minor_units: 2 },
+    { id: 2, account_name: "Bank", legal_entity_id: 3, currency_code: "AFN", minor_units: 2 },
+    { id: 3, account_name: "Dollars", legal_entity_id: 3, currency_code: "USD", minor_units: 2 },
+    { id: 4, account_name: "Elsewhere", legal_entity_id: 9, currency_code: "AFN", minor_units: 2 },
 ];
 const transfer = (id: number, status: string) => ({
     id, transfer_no: `TR-00000${id}`, from_account_id: 1, to_account_id: 3, from_name: "Cash", to_name: "Dollars", from_amount: "700.0000", from_currency_code: "AFN",
@@ -85,6 +85,12 @@ const choose = (div: HTMLElement, name: string, value: string) =>
         select.dispatchEvent(new Event("change", { bubbles: true }));
     });
 const submit = (form: Element) => act(() => { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+const typeAmount = (div: HTMLElement, name: string, value: string) =>
+    act(() => {
+        const input = div.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
 
 afterEach(() => {
     roots.splice(0).forEach((unmount) => unmount());
@@ -92,10 +98,60 @@ afterEach(() => {
     lang.messages = {};
     lang.direction = "ltr";
     inertia.sent.length = 0;
+    inertia.errors = {};
     vi.clearAllMocks();
 });
 
 describe("financial transfers", () => {
+    it("previews the rate using both rounded amounts on create and edit", () => {
+        const div = mount([transfer(1, "pending")]);
+        choose(div, "from_account_id", "1");
+        choose(div, "to_account_id", "3");
+        const preview = () => div.querySelector("form label span bdi")?.textContent;
+        typeAmount(div, "from_amount", "700.004");
+        typeAmount(div, "to_amount", "10.004");
+        expect(preview()).toBe("0.0142857143");
+        typeAmount(div, "from_amount", "2048");
+        typeAmount(div, "to_amount", "1");
+        expect(preview()).toBe("0.0004882813");
+        typeAmount(div, "to_amount", "0.004");
+        expect(preview()).toBeUndefined();
+        act(() => buttons(div, "Edit")[0].click());
+        typeAmount(div, "to_amount", "10.004");
+        expect(preview()).toBe("0.0142857143");
+    });
+
+    it("handles zero and three decimal currencies and avoids scientific notation", () => {
+        const div = mount([], [
+            { ...accounts[0], currency_code: "JPY", minor_units: 0 },
+            { ...accounts[2], currency_code: "KWD", minor_units: 3 },
+        ]);
+        choose(div, "from_account_id", "1");
+        choose(div, "to_account_id", "3");
+        typeAmount(div, "from_amount", "2.5");
+        typeAmount(div, "to_amount", "1.2345");
+        expect(div.textContent).toContain("Rate: 0.4116666667");
+        typeAmount(div, "from_amount", "10000000");
+        typeAmount(div, "to_amount", "0.001");
+        expect(div.textContent).toContain("Rate: 0.0000000001");
+        typeAmount(div, "from_amount", "100000000");
+        expect(div.textContent).not.toContain("Rate:");
+    });
+
+    it("shows loading while sorting and displays server precision errors", () => {
+        inertia.errors = { to_amount: "The two amounts give an exchange rate that cannot be stored." };
+        const div = mount([transfer(1, "pending")]);
+        act(() => buttons(div, "Edit")[0].click());
+        expect(div.textContent).toContain(inertia.errors.to_amount);
+        act(() => buttons(div, "Number")[0].click());
+        const [, filters, visit] = inertia.router.get.mock.calls[0];
+        expect(filters).toMatchObject({ sort: "transfer_no", dir: "asc" });
+        act(() => visit.onStart());
+        expect(div.querySelector('[role="status"]')?.textContent).toBe("Loading…");
+        act(() => visit.onFinish());
+        expect(div.querySelector('[role="status"]')).toBeNull();
+    });
+
     it("asks for the amount received only between two currencies, within one legal entity", () => {
         const div = mount();
         choose(div, "from_account_id", "1");
