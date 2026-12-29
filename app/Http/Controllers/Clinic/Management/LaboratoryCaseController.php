@@ -7,9 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LaboratoryCaseRequest;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Laboratory\LaboratoryCase;
+use App\Policies\LaboratoryCaseEventPolicy;
 use App\Policies\LaboratoryCaseItemPolicy;
 use App\Policies\LaboratoryCasePolicy;
 use App\Services\Laboratory\LaboratoryCases;
+use App\Support\SafeText;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -107,7 +109,8 @@ final class LaboratoryCaseController extends Controller
             'locales' => DB::table('locales')->where('is_active', true)->orderBy('code')->get(['code', 'english_name', 'native_name'])
                 ->map(fn (object $row): array => ['code' => $row->code, 'name' => $row->native_name ?: $row->english_name]),
             'abilities' => ['create' => $can('create'), 'update' => $can('update'), 'notes' => $mayNotes, 'planItems' => $can('plan_items'),
-                'items' => app(LaboratoryCaseItemPolicy::class)->allows($actor, $branch, 'view')],
+                'items' => app(LaboratoryCaseItemPolicy::class)->allows($actor, $branch, 'view'),
+                'history' => app(LaboratoryCaseEventPolicy::class)->allows($actor, $branch, 'view')],
         ]);
     }
 
@@ -135,7 +138,8 @@ final class LaboratoryCaseController extends Controller
 
     public function act(Request $request, string $clinic, ClinicBranch $branch, int $case): RedirectResponse
     {
-        $this->cases->act($request->user(), $branch, $case, (string) $request->route('action'));
+        $note = $this->note($request);
+        $this->cases->act($request->user(), $branch, $case, (string) $request->route('action'), $note);
 
         return back(303);
     }
@@ -147,8 +151,18 @@ final class LaboratoryCaseController extends Controller
         }
         $data = $request->validate(['case_no' => LaboratoryCaseRequest::caseNo()],
             ['case_no.regex' => __('Use up to 40 letters, digits, hyphens, underscores, dots or slashes.')]);
-        $this->cases->remake($request->user(), $branch, $case, $data['case_no']);
+        $this->cases->remake($request->user(), $branch, $case, $data['case_no'], $this->note($request));
 
         return back(303);
+    }
+
+    private function note(Request $request): ?string
+    {
+        if (is_string($request->input('note'))) {
+            $note = SafeText::normalize($request->input('note'));
+            $request->merge(['note' => $note === '' ? null : $note]);
+        }
+
+        return $request->validate(['note' => LaboratoryCaseRequest::historyNote()])['note'] ?? null;
     }
 }

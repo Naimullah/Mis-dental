@@ -232,6 +232,7 @@ return [
         ['code' => Permission::VIEW_LABORATORY_CASE_ITEMS, 'description' => 'View laboratory case lines and their costs in the authorized branch.', 'sensitivity' => PermissionSensitivity::High->value],
         ['code' => Permission::CREATE_LABORATORY_CASE_ITEMS, 'description' => 'Add laboratory case lines in the authorized branch.', 'sensitivity' => PermissionSensitivity::High->value],
         ['code' => Permission::UPDATE_LABORATORY_CASE_ITEMS, 'description' => 'Edit, remove and restore laboratory case lines in the authorized branch.', 'sensitivity' => PermissionSensitivity::High->value],
+        ['code' => Permission::VIEW_LABORATORY_CASE_EVENTS, 'description' => 'View the status history of laboratory cases in the authorized branch.', 'sensitivity' => PermissionSensitivity::High->value],
         ['code' => Permission::VIEW_SUPPLIERS, 'description' => 'View suppliers in the authorized clinic.', 'sensitivity' => PermissionSensitivity::Medium->value],
         ['code' => Permission::CREATE_SUPPLIERS, 'description' => 'Create suppliers in the authorized clinic.', 'sensitivity' => PermissionSensitivity::High->value],
         ['code' => Permission::UPDATE_SUPPLIERS, 'description' => 'View supplier contact details, edit, change status, archive and restore suppliers in the authorized clinic.', 'sensitivity' => PermissionSensitivity::High->value],

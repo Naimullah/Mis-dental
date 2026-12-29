@@ -55,7 +55,7 @@ type Props = {
     dentists: Choice[];
     laboratories: Choice[];
     locales: { code: string; name: string }[];
-    abilities: { create: boolean; update: boolean; notes: boolean; planItems: boolean; items?: boolean };
+    abilities: { create: boolean; update: boolean; notes: boolean; planItems: boolean; items?: boolean; history?: boolean };
 };
 type Options = { patients: { id: number; patient_no: string; name: string }[]; plan_items: { id: number; name: string }[] };
 
@@ -78,6 +78,7 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
     const { t, direction } = useTrans();
     const [editor, setEditor] = useState<Case | "new" | null>(null);
     const [remaking, setRemaking] = useState<Case | null>(null);
+    const [cancelling, setCancelling] = useState<Case | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const filtered = filters.q || filters.status !== "all" || filters.laboratory || filters.dentist;
@@ -94,6 +95,8 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
     const name = (list: Choice[], id: number) => list.find((entry) => entry.id === id)?.name ?? "—";
 
     function act(row: Case, action: Action) {
+        // Someone who may write a note gets a form for it; others only confirm.
+        if (action === "cancel" && abilities.notes) return setCancelling(row);
         if (!window.confirm(t(":action — :name?", { action: t(actionLabels[action]), name: row.case_no }))) return;
         router.patch(`${base}/${row.id}/${action}`, {}, options);
     }
@@ -183,6 +186,7 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
                                     <td className="p-2">
                                         <div className="flex flex-wrap gap-1">
                                             {abilities.items && <Button variant="outline" size="sm" disabled={loading} onClick={() => router.get(`${base}/${row.id}/items`)}>{t("Case lines")}</Button>}
+                                            {abilities.history && <Button variant="outline" size="sm" disabled={loading} onClick={() => router.get(`${base}/${row.id}/history`)}>{t("History")}</Button>}
                                             {abilities.update && caseActions(row.status, row.patient_closed).map((action) => {
                                                 if (action === "edit") return <Button key={action} variant="outline" size="sm" disabled={loading} onClick={() => setEditor(row)}>{t("Edit")}</Button>;
                                                 if (action === "remake") return abilities.create && <Button key={action} size="sm" variant="ghost" disabled={loading} onClick={() => setRemaking(row)}>{t("Request remake")}</Button>;
@@ -205,7 +209,8 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
                 </div>
             )}
             {editor && <CaseForm row={editor === "new" ? null : editor} base={base} dentists={dentists} laboratories={laboratories} locales={locales} abilities={abilities} close={() => setEditor(null)} />}
-            {remaking && <RemakeForm row={remaking} base={base} close={() => setRemaking(null)} />}
+            {remaking && <RemakeForm row={remaking} base={base} notes={abilities.notes} close={() => setRemaking(null)} />}
+            {cancelling && <CancelForm row={cancelling} base={base} close={() => setCancelling(null)} />}
         </div>
     );
 }
@@ -374,9 +379,49 @@ function CaseForm({ row, base, dentists, laboratories, locales, abilities, close
     );
 }
 
-function RemakeForm({ row, base, close }: { row: Case; base: string; close: () => void }) {
+function NoteField({ value, error, change }: { value: string; error?: string; change: (value: string) => void }) {
+    const { t } = useTrans();
+    return (
+        <Field label={t("Note for the history (optional)")} error={error}>
+            <textarea name="note" dir="auto" rows={3} maxLength={500} className={textClass} value={value} onChange={(e) => change(e.target.value)} />
+        </Field>
+    );
+}
+
+function CancelForm({ row, base, close }: { row: Case; base: string; close: () => void }) {
     const { t, direction } = useTrans();
-    const form = useForm({ case_no: "" });
+    const form = useForm({ note: "" });
+    const errors = form.errors as Record<string, string | undefined>;
+
+    return (
+        <Dialog open onOpenChange={(open) => { if (!open && !form.processing) close(); }}>
+            <DialogContent dir={direction}>
+                <DialogHeader>
+                    <DialogTitle>{t("Cancel case")}</DialogTitle>
+                    <DialogDescription>{t(":action — :name?", { action: t("Cancel case"), name: row.case_no })}</DialogDescription>
+                </DialogHeader>
+                <form
+                    className="space-y-4"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.patch(`${base}/${row.id}/cancel`, { preserveScroll: true, onSuccess: close });
+                    }}
+                >
+                    <InputError message={errors.status} />
+                    <NoteField value={form.data.note} error={errors.note} change={(value) => form.setData("note", value)} />
+                    <DialogFooter>
+                        <Button type="button" variant="outline" disabled={form.processing} onClick={close}>{t("Keep case")}</Button>
+                        <Button disabled={form.processing}>{t("Cancel case")}</Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function RemakeForm({ row, base, notes, close }: { row: Case; base: string; notes: boolean; close: () => void }) {
+    const { t, direction } = useTrans();
+    const form = useForm({ case_no: "", note: "" });
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
@@ -397,6 +442,7 @@ function RemakeForm({ row, base, close }: { row: Case; base: string; close: () =
                     <Field label={t("New case number")} error={errors.case_no}>
                         <Input name="case_no" dir="ltr" maxLength={40} required value={form.data.case_no} onChange={(e) => form.setData("case_no", e.target.value)} />
                     </Field>
+                    {notes && <NoteField value={form.data.note} error={errors.note} change={(value) => form.setData("note", value)} />}
                     <DialogFooter>
                         <Button type="button" variant="outline" disabled={form.processing} onClick={close}>{t("Cancel")}</Button>
                         <Button disabled={form.processing}>{t("Request remake")}</Button>

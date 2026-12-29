@@ -2886,5 +2886,9 @@
     "Lines can only be restored while the case is ordered.": "توکي یوازې هغه وخت بېرته راتلی شي چې کیس د فرمایش په حالت کې وي.",
     "This line belongs to another laboratory and cannot be restored.": "دا توکی د بل لابراتوار دی او بېرته نه شي راتلی.",
     "Choose an active service of this case's laboratory.": "د همدې کیس د لابراتوار یو فعال خدمت وټاکئ.",
-    "Remove the case lines before changing the laboratory.": "د لابراتوار له بدلولو مخکې د کیس توکي لرې کړئ."
+    "Remove the case lines before changing the laboratory.": "د لابراتوار له بدلولو مخکې د کیس توکي لرې کړئ.",
+    "Case history": "د کیس تاریخچه",
+    "No matching events.": "سمون خوړونکې پېښه ونه موندل شوه.",
+    "No history recorded for this case yet.": "د دې کیس لپاره تر اوسه هیڅ تاریخچه نه ده ثبت شوې.",
+    "Keep case": "کیس وساتئ"
 }

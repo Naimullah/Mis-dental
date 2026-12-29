@@ -57,6 +57,16 @@ final class LaboratoryCaseRequest extends FormRequest
         ];
     }
 
+    /**
+     * The optional history note of a cancellation or remake.
+     *
+     * @return list<mixed>
+     */
+    public static function historyNote(): array
+    {
+        return ['bail', 'nullable', 'string', 'max:500', self::multiline()];
+    }
+
     /** @return list<mixed> */
     public static function caseNo(): array
     {

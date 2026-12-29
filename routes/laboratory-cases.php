@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Clinic\Management\LaboratoryCaseController;
+use App\Http\Controllers\Clinic\Management\LaboratoryCaseEventController;
 use App\Http\Controllers\Clinic\Management\LaboratoryCaseItemController;
 use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
@@ -38,3 +39,9 @@ Route::prefix('clinics/{clinic}/branches/{branch}/laboratory-cases/{case}/items'
         Route::delete('/{item}', 'destroy')->middleware($update)->name('destroy');
         Route::post('/{item}/restore', 'restore')->middleware($update)->name('restore');
     });
+
+// History of one case: read only. Events are written by the case actions above.
+Route::get('clinics/{clinic}/branches/{branch}/laboratory-cases/{case}/history', [LaboratoryCaseEventController::class, 'index'])
+    ->name('clinic.laboratory-case-events.index')
+    ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'case' => '[0-9]+'])
+    ->middleware(['auth', 'cache.headers:private;no_store', 'branch.permission:'.Permission::VIEW_LABORATORY_CASE_EVENTS]);

@@ -23,6 +23,7 @@ vi.mock("@inertiajs/react", () => ({
         transform: vi.fn(),
         post: vi.fn(),
         put: vi.fn(),
+        patch: vi.fn(),
     }),
 }));
 const lang = vi.hoisted(() => ({
@@ -113,6 +114,20 @@ describe("laboratory cases", () => {
         expect(inertia.router.patch).not.toHaveBeenCalled();
         click(host, "Send to laboratory");
         expect(inertia.router.patch).toHaveBeenCalledWith("/clinics/5/branches/9/laboratory-cases/3/send", {}, expect.anything());
+    });
+
+    it("asks for a history note only from someone who may write one", () => {
+        const confirm = vi.fn().mockReturnValue(false);
+        vi.stubGlobal("confirm", confirm);
+        const writer = render();
+        click(writer, "Cancel case");
+        expect(document.body.querySelector('[role="dialog"] textarea[name="note"]')).not.toBeNull();
+        expect(confirm).not.toHaveBeenCalled();
+        act(() => root!.unmount());
+        document.body.innerHTML = "";
+        click(render([row()], { ...all, notes: false }), "Cancel case");
+        expect(confirm).toHaveBeenCalled();
+        expect(document.body.querySelector('[role="dialog"]')).toBeNull();
     });
 
     it("hides actions a user may not take, and remake without create", () => {

@@ -2886,5 +2886,9 @@
     "Lines can only be restored while the case is ordered.": "اقلام تنها زمانی بازگردانده می‌شود که کیس در حالت سفارش باشد.",
     "This line belongs to another laboratory and cannot be restored.": "این قلم مربوط لابراتوار دیگر است و بازگردانده نمی‌شود.",
     "Choose an active service of this case's laboratory.": "یک خدمت فعال لابراتوار همین کیس را انتخاب کنید.",
-    "Remove the case lines before changing the laboratory.": "پیش از تغییر لابراتوار، اقلام کیس را بردارید."
+    "Remove the case lines before changing the laboratory.": "پیش از تغییر لابراتوار، اقلام کیس را بردارید.",
+    "Case history": "تاریخچه کیس",
+    "No matching events.": "رویداد مطابق یافت نشد.",
+    "No history recorded for this case yet.": "برای این کیس هنوز تاریخچه‌ای ثبت نشده است.",
+    "Keep case": "کیس حفظ شود"
 }

@@ -40,6 +40,7 @@ final class LaboratoryCases
         private readonly LaboratoryCasePolicy $policy,
         private readonly PatientBranchAccessPolicy $patients,
         private readonly AuditTrail $audit,
+        private readonly LaboratoryCaseHistory $history,
     ) {}
 
     /** @return Builder<LaboratoryCase> Cases of this branch whose patient the branch may see. */
@@ -116,6 +117,7 @@ final class LaboratoryCases
             $this->assertPlanItem($actor, $branch, $case);
             $this->save($case);
             $this->record($actor, $case, 'created');
+            $this->history->record($actor, $case, null);
 
             return $case;
         }, 3);
@@ -158,12 +160,12 @@ final class LaboratoryCases
         }, 3);
     }
 
-    /** Send, receive, fit or cancel. */
-    public function act(User $actor, ClinicBranch $branch, int $id, string $action): LaboratoryCase
+    /** Send, receive, fit or cancel. Only a cancellation takes a note. */
+    public function act(User $actor, ClinicBranch $branch, int $id, string $action, ?string $note = null): LaboratoryCase
     {
         [$target, $event] = self::ACTIONS[$action] ?? throw new RuntimeException('Unknown laboratory case action.');
 
-        return DB::transaction(function () use ($actor, $branch, $id, $action, $target, $event): LaboratoryCase {
+        return DB::transaction(function () use ($actor, $branch, $id, $action, $target, $event, $note): LaboratoryCase {
             $branch = $this->authorized($actor, $branch, 'update');
             [$case, $patient] = $this->locked($actor, $branch, $id);
             // Work can still arrive or be cancelled after the patient record closes.
@@ -184,15 +186,16 @@ final class LaboratoryCases
             }
             $this->save($case);
             $this->record($actor, $case, $event, ['status' => [$from->value, $target->value]]);
+            $this->history->record($actor, $case, $from, $action === 'cancel' ? $this->note($actor, $branch, $note) : null);
 
             return $case;
         }, 3);
     }
 
     /** Closes a received or fitted case as a remake and orders a new one, linked to it, with the same instructions. */
-    public function remake(User $actor, ClinicBranch $branch, int $id, string $caseNo): LaboratoryCase
+    public function remake(User $actor, ClinicBranch $branch, int $id, string $caseNo, ?string $note = null): LaboratoryCase
     {
-        return DB::transaction(function () use ($actor, $branch, $id, $caseNo): LaboratoryCase {
+        return DB::transaction(function () use ($actor, $branch, $id, $caseNo, $note): LaboratoryCase {
             $branch = $this->authorized($actor, $branch, 'create', 'update');
             [$original, $patient] = $this->locked($actor, $branch, $id);
             $this->assertOpen($patient);
@@ -201,6 +204,7 @@ final class LaboratoryCases
             $original->status = LaboratoryCaseStatus::Remake;
             $this->save($original);
             $this->record($actor, $original, 'remake_requested', ['status' => [$from->value, LaboratoryCaseStatus::Remake->value]]);
+            $this->history->record($actor, $original, $from, $this->note($actor, $branch, $note));
 
             // The laboratory and dentist are checked when the new case is edited or sent, not here.
             $case = new LaboratoryCase($original->only(['dentist_id', 'laboratory_id', 'plan_item_id', 'work_type',
@@ -210,9 +214,20 @@ final class LaboratoryCases
                 'created_at' => Carbon::now('UTC')]);
             $this->save($case);
             $this->record($actor, $case, 'created');
+            $this->history->record($actor, $case, null);
 
             return $case;
         }, 3);
+    }
+
+    /** A history note is as sensitive as the case notes. */
+    private function note(User $actor, ClinicBranch $branch, ?string $note): ?string
+    {
+        if ($note !== null) {
+            $this->policy->authorize($actor, $branch, 'notes');
+        }
+
+        return $note;
     }
 
     /** Re-reads the branch and checks the actor against it. */
