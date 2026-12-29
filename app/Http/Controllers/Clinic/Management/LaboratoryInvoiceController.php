@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LaboratoryInvoiceRequest;
 use App\Models\Clinics\Clinic;
 use App\Models\Laboratory\LaboratoryInvoice;
+use App\Policies\LaboratoryInvoiceItemPolicy;
 use App\Policies\LaboratoryInvoicePolicy;
 use App\Services\Laboratory\LaboratoryInvoices;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,7 @@ final class LaboratoryInvoiceController extends Controller
         foreach (['create', 'update', 'approve', 'void'] as $action) {
             $abilities[$action] = $this->policy->allows($actor, $clinic, $action);
         }
+        $abilities['lines'] = app(LaboratoryInvoiceItemPolicy::class)->allows($actor, $clinic, 'view');
         $q = $request->query('q');
         $status = $request->query('status');
         $currency = $request->query('currency');

@@ -5,6 +5,7 @@ namespace App\Services\Laboratory;
 use App\Enums\LaboratoryInvoiceStatus;
 use App\Models\Clinics\Clinic;
 use App\Models\Laboratory\LaboratoryInvoice;
+use App\Models\Laboratory\LaboratoryInvoiceItem;
 use App\Models\Users\User;
 use App\Policies\LaboratoryInvoicePolicy;
 use App\Services\Audit\AuditTrail;
@@ -24,7 +25,8 @@ final class LaboratoryInvoices
 {
     private const AUDITED = ['laboratory_id', 'invoice_no', 'issued_on', 'currency_code', 'total_amount', 'status'];
 
-    public function __construct(private readonly LaboratoryInvoicePolicy $policy, private readonly AuditTrail $audit) {}
+    public function __construct(private readonly LaboratoryInvoicePolicy $policy, private readonly LaboratoryInvoiceItems $items,
+        private readonly AuditTrail $audit) {}
 
     /** @param array<string, mixed> $data */
     public function create(User $actor, Clinic $clinic, array $data): LaboratoryInvoice
@@ -54,6 +56,11 @@ final class LaboratoryInvoices
             }
             $before = $this->snapshot($invoice);
             $invoice->fill($data);
+            // Its lines point at cases of the laboratory, so a bill with lines keeps that laboratory.
+            if ($invoice->isDirty('laboratory_id')
+                && LaboratoryInvoiceItem::where(['clinic_id' => $clinic->id, 'laboratory_invoice_id' => $invoice->id])->exists()) {
+                $this->fail('laboratory_id', 'Remove the invoice lines before changing its laboratory.');
+            }
             $this->check($clinic, $invoice);
             if ($before !== $this->snapshot($invoice)) {
                 $this->save($invoice);
@@ -72,6 +79,9 @@ final class LaboratoryInvoices
             $invoice->approved_by = $actor->id;
             // The currency may have been retired or its precision changed since the draft was saved.
             $this->checkAmount($invoice);
+            if (($problem = $this->items->approvalProblem($invoice)) !== null) {
+                $this->fail('invoice', $problem);
+            }
             $this->save($invoice);
             $this->record($actor, $invoice, 'approved', $before);
         });

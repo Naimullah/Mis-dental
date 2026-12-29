@@ -20,7 +20,7 @@ use Tests\TestCase;
 /** Table 151: bills from a clinic's dental laboratories. */
 final class LaboratoryInvoiceTest extends TestCase
 {
-    use BuildsClinicUiAdmin, BuildsExaminationFixtures, RefreshDatabase;
+    use BuildsBilledCases, BuildsClinicUiAdmin, BuildsExaminationFixtures, RefreshDatabase;
 
     private const URL = '/clinic/50/laboratory-invoices';
 
@@ -80,6 +80,7 @@ final class LaboratoryInvoiceTest extends TestCase
             'created_by' => $this->actor->id, 'approved_by' => null]);
         $this->put($url, $this->bill(['invoice_no' => 'TYPED-77', 'total_amount' => '1600']))->assertSessionHasNoErrors();
         $this->put($url, $this->bill(['invoice_no' => 'TYPED-77', 'total_amount' => '1600']))->assertSessionHasNoErrors();
+        $this->coverTotal((int) basename($url));
         $this->patch($url.'/approve')->assertSessionHasNoErrors();
         $this->assertDatabaseHas('laboratory_invoices', ['status' => 'approved', 'approved_by' => $this->actor->id]);
 
@@ -155,6 +156,7 @@ final class LaboratoryInvoiceTest extends TestCase
     {
         $this->createInvoice();
         $url = $this->createInvoice(['invoice_no' => 'OTHER-9', 'currency_code' => 'JPY', 'total_amount' => '20', 'issued_on' => '2026-02-01']);
+        $this->coverTotal((int) basename($url));
         $this->patch($url.'/approve')->assertSessionHasNoErrors();
         $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->component('clinic/laboratory-invoices/index')
             ->where('clinicContext.laboratoryInvoices', true)->has('invoices.data', 2)->where('invoices.data.0.invoice_no', 'OTHER-9'));
@@ -191,6 +193,7 @@ final class LaboratoryInvoiceTest extends TestCase
     {
         $url = $this->createInvoice();
         $draft = (array) DB::table('laboratory_invoices')->sole();
+        $this->coverTotal((int) basename($url));
         $this->patch($url.'/approve')->assertSessionHasNoErrors();
         $this->createInvoice(['invoice_no' => 'INV-002']);
         $before = DB::table('laboratory_invoices')->get()->toJson();
