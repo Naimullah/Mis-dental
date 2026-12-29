@@ -2920,5 +2920,8 @@
     "Choose a case that was sent to this invoice's laboratory.": "هغه کیس وټاکئ چې د دې بل لابراتوار ته لېږل شوی وي.",
     "The line total is too large.": "د کرښې مجموعه ډېره لویه ده.",
     "The lines must add up to the invoice total.": "د کرښو مجموعه باید د بل له ټول مبلغ سره برابره وي.",
-    "Remove the invoice lines before changing its laboratory.": "د لابراتوار له بدلولو مخکې د بل کرښې لرې کړئ."
+    "Remove the invoice lines before changing its laboratory.": "د لابراتوار له بدلولو مخکې د بل کرښې لرې کړئ.",
+    "Service translations": "د خدمت ژباړې",
+    "You do not have access to service translations.": "تاسو د خدمتونو ژباړو ته لاسرسی نه لرئ.",
+    "This translation changed. Reload the service and try again.": "دا ژباړه بدله شوې. خدمت بیا پورته کړئ او بیا هڅه وکړئ."
 }

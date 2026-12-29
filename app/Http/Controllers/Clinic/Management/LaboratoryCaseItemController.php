@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Clinic\Management;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LaboratoryCaseItemRequest;
 use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
 use App\Models\Laboratory\LaboratoryCaseItem;
+use App\Models\Laboratory\LaboratoryServiceTranslation;
 use App\Policies\LaboratoryCaseItemPolicy;
 use App\Services\Laboratory\LaboratoryCaseItems;
 use Illuminate\Http\RedirectResponse;
@@ -34,20 +36,29 @@ final class LaboratoryCaseItemController extends Controller
             ->where('laboratory_case_items.case_id', $record->id)
             ->join('laboratory_service_catalog as s', fn ($join) => $join->on('s.clinic_id', '=', 'laboratory_case_items.clinic_id')
                 ->on('s.id', '=', 'laboratory_case_items.lab_service_id'));
+        // Anyone who sees a line sees its service name in their language.
+        $owner = Clinic::query()->findOrFail($clinicId);
+        $shownName = LaboratoryServiceTranslation::joinDisplayName($query, $owner, 's');
         if ($filters['show'] === 'removed') {
             $query->onlyTrashed();
         }
         if ($filters['q'] !== '') {
             $like = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->whereRaw("(lower(s.name) LIKE ? ESCAPE '!' OR lower(s.code) LIKE ? ESCAPE '!' OR lower(laboratory_case_items.description) LIKE ? ESCAPE '!')",
-                [$like, $like, $like]);
+            $query->whereRaw("(lower($shownName) LIKE ? ESCAPE '!' OR lower(s.name) LIKE ? ESCAPE '!' OR lower(s.code) LIKE ? ESCAPE '!' OR lower(laboratory_case_items.description) LIKE ? ESCAPE '!')",
+                [$like, $like, $like, $like]);
         }
 
         $currencies = DB::table('currencies')->orderBy('code')->get(['code', 'minor_units', 'is_active']);
         $scales = $currencies->pluck('minor_units', 'code');
         $page = $query->orderBy('laboratory_case_items.id')
-            ->paginate(25, ['laboratory_case_items.*', 's.code as service_code', 's.name as service_name', 's.laboratory_id as service_laboratory_id'])
+            ->select(['laboratory_case_items.*', 's.code as service_code', 's.laboratory_id as service_laboratory_id'])
+            ->selectRaw("$shownName as service_name")
+            ->paginate(25)
             ->appends($filters);
+
+        $services = DB::table('laboratory_service_catalog as s')->where(['s.clinic_id' => $clinicId, 's.laboratory_id' => $record->laboratory_id,
+            's.is_active' => true])->whereNull('s.deleted_at');
+        $optionName = LaboratoryServiceTranslation::joinDisplayName($services, $owner, 's');
         $page->through(fn (LaboratoryCaseItem $item): array => [
             'id' => $item->id, 'lab_service_id' => $item->lab_service_id,
             'service_code' => $item->getAttribute('service_code'), 'service_name' => $item->getAttribute('service_name'),
@@ -66,9 +77,8 @@ final class LaboratoryCaseItemController extends Controller
             'filters' => $filters,
             'items' => $page,
             'totals' => $this->items->totals($record),
-            'services' => DB::table('laboratory_service_catalog')->where(['clinic_id' => $clinicId, 'laboratory_id' => $record->laboratory_id,
-                'is_active' => true])->whereNull('deleted_at')->orderBy('name')->orderBy('id')
-                ->get(['id', 'code', 'name', 'default_price', 'currency_code']),
+            'services' => $services->select(['s.id', 's.code', 's.default_price', 's.currency_code'])->selectRaw("$optionName as name")
+                ->orderByRaw($optionName)->orderBy('s.id')->get(),
             'currencies' => $currencies->map(fn (object $row): array => ['code' => $row->code, 'selectable' => (bool) $row->is_active]),
             'editable' => $editable,
             'abilities' => ['create' => $this->policy->allows($actor, $branch, 'create'), 'update' => $this->policy->allows($actor, $branch, 'update')],

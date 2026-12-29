@@ -1,5 +1,5 @@
 import { Head, router, useForm } from "@inertiajs/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Heading from "@/components/heading";
 import InputError from "@/components/input-error";
@@ -12,7 +12,14 @@ import type { Paginated } from "@/types/currency";
 const sortLabels = { name: "Name", code: "Code", default_price: "Price" };
 const selectClass = "h-9 rounded-md border bg-background px-3 text-sm";
 
+type Language = { code: string; native_name: string | null; text_direction: string };
+type Translation = { locale_code: string; state: "new" | "active" | "archived"; display_name: string | null; description: string | null };
+type TranslationAccess = { view: boolean; create: boolean; update: boolean };
+
 type Service = {
+    display_name?: string;
+    description?: string | null;
+    translations?: Translation[];
     id: number;
     laboratory_id: number;
     code: string;
@@ -30,6 +37,8 @@ type Props = {
     currencies: { code: string; minor_units: number; selectable: boolean }[];
     services: Paginated<Service>;
     abilities: { create: boolean; update: boolean };
+    languages?: Language[];
+    translationAbilities?: TranslationAccess;
 };
 
 /** Drop stored zeros down to the currency's decimals; a digit that is not zero is never cut. */
@@ -39,7 +48,9 @@ export function formatPrice(price: string, decimals: number): string {
     return kept ? `${whole}.${kept}` : whole;
 }
 
-export default function LaboratoryServices({ clinic, filters, laboratories, currencies, services, abilities }: Props) {
+const noTranslationAccess = { view: false, create: false, update: false };
+
+export default function LaboratoryServices({ clinic, filters, laboratories, currencies, services, abilities, languages = [], translationAbilities = noTranslationAccess }: Props) {
     const { t, direction } = useTrans();
     const [editor, setEditor] = useState<Service | "new" | null>(null);
     const [loading, setLoading] = useState(false);
@@ -59,7 +70,7 @@ export default function LaboratoryServices({ clinic, filters, laboratories, curr
     const visit = (changes: Partial<Filters> & { page?: number }) => router.get(url, { ...filters, ...changes }, options);
 
     function change(row: Service, action: string) {
-        if (!window.confirm(t(":action — :name?", { action: t(action), name: row.name }))) return;
+        if (!window.confirm(t(":action — :name?", { action: t(action), name: row.display_name ?? row.name }))) return;
         const path = `${url}/${row.id}`;
         if (action === "Archive") router.delete(path, options);
         else if (action === "Restore") router.post(path + "/restore", {}, options);
@@ -124,7 +135,9 @@ export default function LaboratoryServices({ clinic, filters, laboratories, curr
                             {services.data.map((row) => (
                                 <tr key={row.id} className="align-top">
                                     <td className="p-3 font-mono whitespace-nowrap"><bdi dir="ltr">{row.code}</bdi></td>
-                                    <th scope="row" className="max-w-72 min-w-48 p-3 text-start font-medium break-words"><bdi>{row.name}</bdi></th>
+                                    <th scope="row" className="max-w-72 min-w-48 p-3 text-start font-medium break-words"><bdi>{row.display_name ?? row.name}</bdi>
+                                        {row.description && <span className="block font-normal text-muted-foreground" dir="auto">{row.description}</span>}
+                                    </th>
                                     <td className="max-w-60 min-w-32 p-3 break-words"><bdi>{laboratories.find((laboratory) => laboratory.id === row.laboratory_id)?.name ?? "—"}</bdi></td>
                                     <td className="p-3 whitespace-nowrap"><bdi dir="ltr">{price(row)} {row.currency_code}</bdi></td>
                                     <td className="p-3">
@@ -153,14 +166,21 @@ export default function LaboratoryServices({ clinic, filters, laboratories, curr
                     <Button variant="outline" disabled={loading || services.current_page >= services.last_page} onClick={() => visit({ page: services.current_page + 1 })}>{t("Next")}</Button>
                 </div>
             )}
-            {editor && <ServiceForm row={editor === "new" ? null : editor} price={editor === "new" ? "" : price(editor)} url={url} laboratories={laboratories} currencies={currencies} close={() => setEditor(null)} />}
+            {editor && <ServiceForm row={editor === "new" ? null : editor} price={editor === "new" ? "" : price(editor)} url={url} laboratories={laboratories} currencies={currencies} languages={languages} access={translationAbilities} close={() => setEditor(null)} />}
         </div>
     );
 }
 
-function ServiceForm({ row, price, url, laboratories, currencies, close }: { row: Service | null; price: string; url: string; laboratories: Props["laboratories"]; currencies: Props["currencies"]; close: () => void }) {
+function ServiceForm({ row, price, url, laboratories, currencies, languages, access, close }: { row: Service | null; price: string; url: string; laboratories: Props["laboratories"]; currencies: Props["currencies"]; languages: Language[]; access: TranslationAccess; close: () => void }) {
     const { t, direction } = useTrans();
+    const translations = languages.map(({ code }) => {
+        const saved = row?.translations?.find((translation) => translation.locale_code === code);
+        return { locale_code: code, state: saved?.state ?? "new", display_name: saved?.display_name ?? "", description: saved?.description ?? "" };
+    });
+    // Only changed languages are sent. Keep server error indexes tied to the submitted locales.
+    const submitted = useRef<string[]>([]);
     const form = useForm({
+        translations,
         code: row?.code ?? "",
         laboratory_id: row ? String(row.laboratory_id) : "",
         name: row?.name ?? "",
@@ -168,13 +188,22 @@ function ServiceForm({ row, price, url, laboratories, currencies, close }: { row
         currency_code: row?.currency_code ?? "",
     });
     const decimals = currencies.find((currency) => currency.code === form.data.currency_code)?.minor_units;
+    const errors = form.errors as Record<string, string>;
+    const changeTranslation = (index: number, field: "display_name" | "description", value: string) =>
+        form.setData("translations", form.data.translations.map((translation, i) => (i === index ? { ...translation, [field]: value } : translation)));
     function submit(event: FormEvent) {
         event.preventDefault();
         const options = { preserveScroll: true, onSuccess: close };
-        if (row) {
-            form.transform(({ code: _code, laboratory_id: _laboratory, ...details }) => details);
-            form.put(`${url}/${row.id}`, options);
-        } else form.post(url, options);
+        form.transform((data) => {
+            const changed = data.translations.filter((translation, i) => translation.display_name !== translations[i].display_name || translation.description !== translations[i].description);
+            submitted.current = changed.map((translation) => translation.locale_code);
+            const next = { ...data, translations: changed };
+            if (!row) return next;
+            const { code: _code, laboratory_id: _laboratory, ...details } = next;
+            return details as typeof next;
+        });
+        if (row) form.put(`${url}/${row.id}`, options);
+        else form.post(url, options);
     }
 
     return (
@@ -217,6 +246,43 @@ function ServiceForm({ row, price, url, laboratories, currencies, close }: { row
                         {decimals !== undefined && <span className="block text-muted-foreground">{t("Decimal places allowed: :count", { count: decimals })}</span>}
                         <InputError message={form.errors.default_price} />
                     </label>
+                    <section className="space-y-3 border-t pt-4 text-sm">
+                        <h3 className="font-semibold">{t("Service translations")}</h3>
+                        {!access.view ? (
+                            <p role="note">{t("You do not have access to service translations.")}</p>
+                        ) : languages.length === 0 ? (
+                            <p role="status">{t("No languages are enabled for this clinic.")}</p>
+                        ) : (
+                            <>
+                                <p className="text-muted-foreground">{t("Clear both fields to archive a translation. Enter a name again to restore it.")}</p>
+                                {languages.map((language, i) => {
+                                    const translation = form.data.translations[i];
+                                    const writable = translation.state === "new" ? access.create : access.update;
+                                    const dir = language.text_direction.toLowerCase() === "rtl" ? "rtl" : "ltr";
+                                    const index = submitted.current.indexOf(language.code);
+                                    const error = (field: string) => errors[`translations.${index}.${field}`];
+                                    return (
+                                        <fieldset key={language.code} disabled={!writable || form.processing} className="grid min-w-0 gap-2 rounded-md border p-3 disabled:opacity-75">
+                                            <legend className="px-1 font-medium"><bdi>{language.native_name || language.code}</bdi></legend>
+                                            {!writable && <p role="note">{t("You cannot edit this translation.")}</p>}
+                                            <InputError message={error("locale_code")} />
+                                            <label className="grid gap-1">
+                                                {t("Translated name")}
+                                                <Input lang={language.code} dir={dir} name={`display_name_${language.code}`} maxLength={180} value={translation.display_name} onChange={(e) => changeTranslation(i, "display_name", e.target.value)} />
+                                            </label>
+                                            <InputError message={error("display_name")} />
+                                            <label className="grid gap-1">
+                                                {t("Translated description (optional)")}
+                                                <textarea rows={2} className="w-full rounded-md border bg-background px-3 py-2" name={`description_${language.code}`} lang={language.code} dir={dir} value={translation.description} onChange={(e) => changeTranslation(i, "description", e.target.value)} />
+                                            </label>
+                                            <InputError message={error("description")} />
+                                        </fieldset>
+                                    );
+                                })}
+                            </>
+                        )}
+                        <InputError message={errors.translations} />
+                    </section>
                     <DialogFooter>
                         <Button type="button" variant="outline" disabled={form.processing} onClick={close}>{t("Cancel")}</Button>
                         <Button disabled={form.processing}>{t("Save")}</Button>

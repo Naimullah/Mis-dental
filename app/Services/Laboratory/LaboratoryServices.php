@@ -24,7 +24,7 @@ final class LaboratoryServices
     /** Later tables that keep a service from being archived, as table => service column. */
     private const CONSUMERS = ['laboratory_case_items' => 'lab_service_id'];
 
-    public function __construct(private readonly LaboratoryServicePolicy $policy, private readonly AuditTrail $audit) {}
+    public function __construct(private readonly LaboratoryServicePolicy $policy, private readonly AuditTrail $audit, private readonly LaboratoryServiceTranslations $translations) {}
 
     /** @param array<string, mixed> $data */
     public function create(User $actor, Clinic $clinic, array $data): void
@@ -43,6 +43,7 @@ final class LaboratoryServices
             $this->assertStored($service);
             $log = $this->record($actor, $service, 'created');
             $this->audit->recordChanges($log, ['default_price' => [null, $service->default_price], 'currency_code' => [null, $service->currency_code]]);
+            $this->translations->apply($actor, $clinic, $service, $data['translations'] ?? []);
         });
     }
 
@@ -62,6 +63,8 @@ final class LaboratoryServices
                 $this->checkDecimals($data['default_price'], $service->currency_code);
             }
             if (! $service->isDirty()) {
+                $this->translations->apply($actor, $clinic, $service, $data['translations'] ?? []);
+
                 return;
             }
             $changes = [];
@@ -76,6 +79,7 @@ final class LaboratoryServices
             if ($changes !== []) {
                 $this->audit->recordChanges($log, $changes);
             }
+            $this->translations->apply($actor, $clinic, $service, $data['translations'] ?? []);
         });
     }
 

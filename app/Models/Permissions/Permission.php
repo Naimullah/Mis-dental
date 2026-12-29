@@ -188,6 +188,12 @@ class Permission extends Model
 
     public const UPDATE_LABORATORY_SERVICES = 'clinic.laboratory_service_catalog.update';
 
+    public const VIEW_LABORATORY_SERVICE_TRANSLATIONS = 'clinic.laboratory_service_translations.view';
+
+    public const CREATE_LABORATORY_SERVICE_TRANSLATIONS = 'clinic.laboratory_service_translations.create';
+
+    public const UPDATE_LABORATORY_SERVICE_TRANSLATIONS = 'clinic.laboratory_service_translations.update';
+
     public const VIEW_LABORATORY_CASES = 'clinic.laboratory_cases.view';
 
     public const CREATE_LABORATORY_CASES = 'clinic.laboratory_cases.create';

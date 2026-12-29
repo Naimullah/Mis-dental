@@ -2920,5 +2920,8 @@
     "Choose a case that was sent to this invoice's laboratory.": "کیسی را انتخاب کنید که به لابراتوار این بل فرستاده شده است.",
     "The line total is too large.": "مجموع ردیف بسیار بزرگ است.",
     "The lines must add up to the invoice total.": "مجموع ردیف‌ها باید با مبلغ کل بل برابر باشد.",
-    "Remove the invoice lines before changing its laboratory.": "پیش از تغییر لابراتوار، ردیف‌های بل را حذف کنید."
+    "Remove the invoice lines before changing its laboratory.": "پیش از تغییر لابراتوار، ردیف‌های بل را حذف کنید.",
+    "Service translations": "ترجمه‌های خدمت",
+    "You do not have access to service translations.": "شما به ترجمه‌های خدمات دسترسی ندارید.",
+    "This translation changed. Reload the service and try again.": "این ترجمه تغییر کرده است. خدمت را دوباره بارگیری کرده و باز کوشش کنید."
 }

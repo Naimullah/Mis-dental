@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LaboratoryServiceRequest;
 use App\Models\Clinics\Clinic;
 use App\Models\Laboratory\LaboratoryService;
+use App\Models\Laboratory\LaboratoryServiceTranslation;
 use App\Policies\LaboratoryServicePolicy;
+use App\Policies\LaboratoryServiceTranslationPolicy;
 use App\Services\Laboratory\LaboratoryServices;
+use App\Services\Laboratory\LaboratoryServiceTranslations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +41,17 @@ final class LaboratoryServiceController extends Controller
         ];
 
         $fields = ['id', 'laboratory_id', 'code', 'name', 'default_price', 'currency_code', 'is_active'];
-        $query = LaboratoryService::where('clinic_id', $clinic->id)->select([...$fields, 'deleted_at']);
+        $table = 'laboratory_service_catalog';
+        $query = LaboratoryService::where("$table.clinic_id", $clinic->id)
+            ->select(array_map(fn (string $field): string => "$table.$field", [...$fields, 'deleted_at']));
+        $translationAbilities = app(LaboratoryServiceTranslationPolicy::class)->abilities($actor, $clinic);
+        $canTranslate = $translationAbilities['view'];
+        $shownName = "$table.name";
+        if ($canTranslate) {
+            $shownName = LaboratoryServiceTranslation::joinDisplayName($query, $clinic, $table);
+            $query->selectRaw(LaboratoryServiceTranslation::DESCRIPTION.' AS description');
+        }
+        $query->selectRaw("$shownName AS display_name");
         if ($filters['status'] === 'archived') {
             $query->onlyTrashed();
         } elseif ($filters['status'] !== 'all') {
@@ -52,8 +65,12 @@ final class LaboratoryServiceController extends Controller
         }
         if ($filters['q'] !== '') {
             $term = '%'.strtr(mb_strtolower($filters['q']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->where(fn ($match) => $match->whereRaw("lower(code) LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("lower(name) LIKE ? ESCAPE '!'", [$term]));
+            $query->where(fn ($match) => $match->whereRaw("lower(laboratory_service_catalog.code) LIKE ? ESCAPE '!'", [$term])
+                ->orWhereRaw("lower(laboratory_service_catalog.name) LIKE ? ESCAPE '!'", [$term])
+                ->when($canTranslate, fn ($names) => $names->orWhereExists(fn ($found) => $found
+                    ->from('laboratory_service_translations as found')->where('found.clinic_id', $clinic->id)
+                    ->whereColumn('found.lab_service_id', 'laboratory_service_catalog.id')->whereNull('found.deleted_at')
+                    ->whereRaw("lower(found.display_name) LIKE ? ESCAPE '!'", [$term]))));
         }
 
         $mine = fn () => DB::table('laboratory_service_catalog')->where('clinic_id', $clinic->id);
@@ -68,6 +85,14 @@ final class LaboratoryServiceController extends Controller
             ->map(fn (object $laboratory): array => ['id' => (int) $laboratory->id, 'name' => $laboratory->name,
                 'selectable' => $laboratory->status === 'active' && $laboratory->deleted_at === null]);
 
+        $column = ['code' => "$table.code", 'name' => DB::raw($shownName), 'default_price' => "$table.default_price"][$filters['sort']];
+        $services = $query->orderBy($column, $filters['dir'])->orderBy("$table.id")->paginate(25)->appends($filters);
+        $languages = $canTranslate ? LaboratoryServiceTranslations::languages($clinic->id)
+            ->orderBy('locales.code')->get(['locales.code', 'locales.native_name', 'locales.text_direction']) : collect();
+        $translations = $canTranslate ? DB::table('laboratory_service_translations')->where('clinic_id', $clinic->id)
+            ->whereIn('lab_service_id', $services->getCollection()->modelKeys())->whereIn('locale_code', $languages->pluck('code'))
+            ->get()->groupBy('lab_service_id') : collect();
+
         return Inertia::render('clinic/laboratory-services/index', [
             'clinic' => $clinic->only(['id', 'name']),
             'abilities' => compact('create', 'update'),
@@ -77,11 +102,20 @@ final class LaboratoryServiceController extends Controller
                 ->where(fn ($match) => $match->where('is_active', true)->orWhereIn('code', $mine()->select('currency_code')))
                 ->get(['code', 'minor_units', 'is_active'])
                 ->map(fn (object $row): array => ['code' => $row->code, 'minor_units' => (int) $row->minor_units, 'selectable' => (bool) $row->is_active]),
-            'services' => $query->orderBy($filters['sort'], $filters['dir'])->orderBy('id')
-                ->paginate(25)->appends($filters)->through(fn (LaboratoryService $service) => [
-                    ...$service->only($fields),
-                    'archived' => $service->trashed(),
-                ]),
+            'translationAbilities' => $translationAbilities,
+            'languages' => $languages,
+            'services' => $services->through(fn (LaboratoryService $service) => [
+                ...$service->only($fields),
+                'display_name' => $service->getAttribute('display_name'),
+                'description' => $canTranslate ? $service->getAttribute('description') : null,
+                'translations' => $translations->get($service->id, collect())->map(fn ($row) => [
+                    'locale_code' => $row->locale_code,
+                    'state' => $row->deleted_at === null ? 'active' : 'archived',
+                    'display_name' => $row->deleted_at === null ? $row->display_name : null,
+                    'description' => $row->deleted_at === null ? $row->description : null,
+                ])->values(),
+                'archived' => $service->trashed(),
+            ]),
         ]);
     }
 

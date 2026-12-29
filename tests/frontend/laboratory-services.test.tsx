@@ -49,7 +49,7 @@ const row = (over = {}) => ({
 });
 
 let root: ReturnType<typeof createRoot> | undefined;
-const render = (rows = [row()], abilities = { create: true, update: true }) => {
+const render = (rows = [row()], abilities = { create: true, update: true }, extra: Record<string, unknown> = {}) => {
     const host = document.body.appendChild(document.createElement("div"));
     root = createRoot(host);
     act(() =>
@@ -61,6 +61,7 @@ const render = (rows = [row()], abilities = { create: true, update: true }) => {
                 currencies={[{ code: "AFN", minor_units: 2, selectable: true }]}
                 services={{ data: rows, current_page: 1, last_page: 1 } as never}
                 abilities={abilities}
+                {...(extra as object)}
             />,
         ),
     );
@@ -105,6 +106,22 @@ describe("laboratory services page", () => {
         expect(inertia.router.patch.mock.calls.map((call) => call[0])).toEqual([`${url}/1/deactivate`, `${url}/2/activate`]);
         expect(inertia.router.delete.mock.calls[0][0]).toBe(`${url}/2`);
         expect(inertia.router.post.mock.calls[0][0]).toBe(`${url}/3/restore`);
+    });
+
+    const languages = [{ code: "fa-AF", native_name: "دری", text_direction: "RTL" }];
+
+    it("shows the translated name and offers a field per language", () => {
+        const host = render([row({ display_name: "تاج", description: "شرح" })], { create: true, update: true }, { languages, translationAbilities: { view: true, create: true, update: true } });
+        expect(host.querySelector("tbody th")!.textContent).toBe("تاجشرح");
+        click(host, "Add service");
+        const input = document.querySelector<HTMLInputElement>('input[name="display_name_fa-AF"]')!;
+        expect(input.dir).toBe("rtl");
+        expect(input.closest("fieldset")!.disabled).toBe(false);
+    });
+
+    it("says when translations are not allowed", () => {
+        click(render(), "Add service");
+        expect(document.body.textContent).toContain("You do not have access to service translations.");
     });
 
     it.each(["fa-AF", "ps-AF"])("is labelled and right to left in %s", (locale) => {
