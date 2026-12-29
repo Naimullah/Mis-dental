@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Finance\Expense;
+use App\Models\Finance\ExpenseBranchAllocation;
 use App\Models\Users\User;
 use Database\Seeders\Finance\ExpenseBranchAllocationSeeder;
 use Illuminate\Database\QueryException;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 final class ExpenseBranchAllocationTest extends TestCase
@@ -105,7 +107,10 @@ final class ExpenseBranchAllocationTest extends TestCase
         return Expense::factory()->create($overrides + ['clinic_id' => 50, 'branch_id' => $this->branch, 'category_id' => $this->category, 'created_by' => $this->actor->id]);
     }
 
-    /** @param array<int, string|int> $shares branch => percentage */
+    /**
+     * @param  array<int, string|int>  $shares  branch => percentage
+     * @return TestResponse<Response>
+     */
     private function split(array $shares, ?Expense $expense = null): TestResponse
     {
         $rows = [];
@@ -119,10 +124,11 @@ final class ExpenseBranchAllocationTest extends TestCase
     /** @return list<float> */
     private function stored(): array
     {
-        return DB::table('expense_branch_allocations')->where('expense_id', $this->expense->id)->orderBy('branch_id')
-            ->pluck('share_percent')->map(fn (mixed $share): float => (float) $share)->all();
+        return array_values(DB::table('expense_branch_allocations')->where('expense_id', $this->expense->id)->orderBy('branch_id')
+            ->pluck('share_percent')->map(fn (mixed $share): float => (float) $share)->all());
     }
 
+    /** @return TestResponse<Response> */
     private function approve(): TestResponse
     {
         return $this->post('/clinic/50/expenses/'.$this->expense->id.'/approve');
@@ -147,15 +153,20 @@ final class ExpenseBranchAllocationTest extends TestCase
         $this->split([$this->branch => 60, $this->second => 39])->assertSessionHasErrors('shares');
         $this->split([$this->branch => 100, $this->second => 0])->assertSessionHasErrors('shares');
         DB::table('clinic_branches')->where('id', $this->second)->update(['status' => 'suspended']);
-        $this->split([$this->branch => 60, $this->second => 40])->assertStatus(302)->assertSessionHasErrors('shares');
+        $this->split([$this->branch => 60, $this->second => 40])->assertForbidden();
         $this->assertSame([], $this->stored());
     }
 
-    public function test_a_suspended_branch_can_be_removed_from_a_split(): void
+    public function test_a_suspended_branch_cannot_be_silently_removed_from_a_split(): void
     {
         $this->split([$this->branch => 60, $this->second => 40])->assertSessionHasNoErrors();
         DB::table('clinic_branches')->where('id', $this->second)->update(['status' => 'suspended']);
-        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('expenses.data.0.can_edit', true));
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('expenses.data.0.can_edit', false)
+            ->where('expenses.data.0.hidden', 1)->has('expenses.data.0.shares', 1)->has('branches', 1));
+        $this->split([$this->branch => 100])->assertForbidden();
+        $this->delete(self::URL.'/'.$this->expense->id)->assertForbidden();
+        $this->assertSame([60.0, 40.0], $this->stored());
+        DB::table('clinic_branches')->where('id', $this->second)->update(['status' => 'active']);
         $this->split([$this->branch => 100])->assertSessionHasNoErrors();
         $this->approve()->assertSessionHasNoErrors();
     }
@@ -173,12 +184,32 @@ final class ExpenseBranchAllocationTest extends TestCase
         $this->assertSame([60.0, 40.0], $this->stored());
     }
 
+    public function test_rejected_and_void_expenses_preserve_their_allocations(): void
+    {
+        $this->grant('clinic_admin', 'clinic.expenses.void');
+        foreach (['reject', 'void'] as $action) {
+            $expense = $this->expense();
+            $this->split([$this->branch => 100], $expense)->assertSessionHasNoErrors();
+            $this->post('/clinic/50/expenses/'.$expense->id.'/'.$action, ['reason' => 'Duplicate expense'])
+                ->assertRedirect()->assertSessionHasNoErrors();
+            $this->split([$this->second => 100], $expense)->assertSessionHasErrors('allocation');
+            $this->delete(self::URL.'/'.$expense->id)->assertSessionHasErrors('allocation');
+            $this->assertDatabaseHas('expense_branch_allocations', [
+                'clinic_id' => 50, 'expense_id' => $expense->id, 'branch_id' => $this->branch, 'share_percent' => 100,
+            ]);
+        }
+    }
+
     public function test_a_split_does_not_block_archive_and_restore(): void
     {
         $this->split([$this->branch => 100])->assertSessionHasNoErrors();
         $url = '/clinic/50/expenses/'.$this->expense->id;
         $this->delete($url)->assertSessionHasNoErrors();
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page
+            ->where('expenses.data.0.archived', true)->where('expenses.data.0.can_edit', false)
+            ->where('expenses.data.0.shares.0.share_percent', '100'));
         $this->split([$this->second => 100])->assertNotFound();
+        $this->delete(self::URL.'/'.$this->expense->id)->assertNotFound();
         $this->post("$url/restore")->assertSessionHasNoErrors();
         $this->assertSame([100.0], $this->stored());
     }
@@ -245,6 +276,57 @@ final class ExpenseBranchAllocationTest extends TestCase
         DB::table('clinics')->where('id', 51)->update(['status' => 'active']);
         $this->actingAs($this->actor)->get('/clinic/51/expense-allocations')->assertForbidden();
         $this->actingAs(User::factory()->create(['scope' => 'clinic']))->get(self::URL)->assertForbidden();
+    }
+
+    public function test_foreign_expense_and_branch_are_inaccessible_and_unchanged(): void
+    {
+        $this->ensureClinic(51);
+        DB::table('clinics')->where('id', 51)->update(['status' => 'active']);
+        $foreign = $this->branch(51, 'OTHER');
+        $expense = $this->expense(['clinic_id' => 51, 'branch_id' => $foreign, 'category_id' => $this->category(51, 'OTHER')]);
+        $row = ExpenseBranchAllocation::factory()->create(['clinic_id' => 51, 'expense_id' => $expense->id, 'branch_id' => $foreign]);
+
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('expenses.total', 1)
+            ->where('expenses.data.0.id', $this->expense->id)->has('branches', 2));
+        $this->split([$foreign => 100])->assertForbidden();
+        $this->split([$this->branch => 100], $expense)->assertNotFound();
+        $this->delete(self::URL.'/'.$expense->id)->assertNotFound();
+        $this->put('/clinic/51/expense-allocations/'.$expense->id, ['shares' => [
+            ['branch_id' => $foreign, 'share_percent' => '100'],
+        ]])->assertForbidden();
+        $this->delete('/clinic/51/expense-allocations/'.$expense->id)->assertForbidden();
+        $this->assertSame('100.00000', $row->refresh()->share_percent);
+        $this->assertSame([], $this->stored());
+    }
+
+    public function test_a_write_grant_without_allocation_view_is_denied(): void
+    {
+        $user = $this->branchUser($this->branch, 'clinic.expenses.view', 'clinic.expense_branch_allocations.create');
+        $this->actingAs($user)->get(self::URL)->assertForbidden()->assertInertia(fn (Assert $page) => $page->component('errors/forbidden'));
+        $this->split([$this->branch => 100])->assertForbidden();
+    }
+
+    public function test_duplicate_and_overprecision_inputs_cannot_replace_the_split(): void
+    {
+        $this->split([$this->branch => 100])->assertSessionHasNoErrors();
+        $this->put(self::URL.'/'.$this->expense->id, ['shares' => [
+            ['branch_id' => $this->branch, 'share_percent' => '50'],
+            ['branch_id' => $this->branch, 'share_percent' => '50'],
+        ]])->assertSessionHasErrors('shares.0.branch_id');
+        $this->split([$this->second => '100.000000'])->assertSessionHasErrors('shares.0.share_percent');
+        $this->assertSame([100.0], $this->stored());
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'clinic.expense_branch_allocation_updated']);
+    }
+
+    public function test_sorted_search_keeps_filters_on_page_two(): void
+    {
+        for ($i = 1; $i <= 21; $i++) {
+            $this->expense(['expense_no' => sprintf('PAGE-%02d', $i), 'title' => 'Pagination fixture']);
+        }
+        $this->get(self::URL.'?q=Pagination&state=unallocated&sort=expense_no&dir=asc&page=2')
+            ->assertInertia(fn (Assert $page) => $page->where('expenses.total', 21)->where('expenses.current_page', 2)
+                ->has('expenses.data', 1)->where('expenses.data.0.expense_no', 'PAGE-21')
+                ->where('expenses.prev_page_url', fn (string $url) => str_contains($url, 'q=Pagination') && str_contains($url, 'state=unallocated')));
     }
 
     public function test_rounding_listing_and_filters(): void

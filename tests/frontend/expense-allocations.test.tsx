@@ -89,7 +89,8 @@ describe("expense allocations page", () => {
         const keys = [
             ...[...source.matchAll(/\bt\(\s*"([^"]+)"/g)].map((match) => match[1]),
             ...[...php.matchAll(/fail\('[a-z_]+', '([^']+)'/g)].map((match) => match[1]),
-            "Recorded", "Approved", "Partly paid", "Paid", "Rejected", "Void", "All", "Allocated", "Unallocated", "Edit",
+            "Recorded", "Approved", "Partly paid", "Paid", "Rejected", "Void", "All", "Allocated", "Unallocated", "Edit", "Allocate",
+            "Expense number", "Expense date", "Access denied", "You do not have access to this page.", "Back to dashboard",
         ];
         expect(keys.length).toBeGreaterThan(25);
         for (const key of keys) {
@@ -109,6 +110,28 @@ describe("expense allocations page", () => {
         act(() => { div.querySelectorAll("form")[1].dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
         expect(inertia.sent).toEqual({ shares: [{ branch_id: 1, share_percent: "33.33333" }, { branch_id: 2, share_percent: "66.66667" }] });
         expect(inertia.put).toHaveBeenCalledWith("/clinic/50/expense-allocations/7", expect.anything());
+    });
+
+    it("explains invalid shares and displays server validation errors", () => {
+        inertia.errors = { allocation: "Only a recorded expense can be split." };
+        const div = mount([expense()]);
+        click(button(div, "Allocate"));
+        type(share(div, 1), "100");
+        type(share(div, 2), "0");
+        expect(div.querySelector('[role="status"]')?.textContent).toBe("Each share must be greater than zero.");
+        expect((button(div, "Save") as HTMLButtonElement).disabled).toBe(true);
+        type(share(div, 2), "1");
+        expect(div.querySelector('[role="status"]')?.textContent).toBe("The shares must total exactly 100.");
+        expect(div.querySelector('[role="alert"]')?.textContent).toBe(inertia.errors.allocation);
+    });
+
+    it("shows archived allocation history without edit or clear actions", () => {
+        const shares = [{ branch_id: 1, share_percent: "100", amount: "1000.00" }];
+        const div = mount([expense({ archived: true, allocated: true, shares, can_edit: false, eligible: [] })]);
+        expect(div.textContent).toContain("Archived");
+        expect(div.textContent).toContain("Main: 100%");
+        expect(button(div, "Edit")).toBeUndefined();
+        expect(button(div, "Clear")).toBeUndefined();
     });
 
     it("shows shares, clears a draft split and locks the others", () => {

@@ -36,8 +36,9 @@ final class ExpenseBranchAllocationController extends Controller
             'dir' => $request->query('dir') === 'asc' ? 'asc' : 'desc',
         ];
 
-        $query = Expense::query()->where('expenses.clinic_id', $clinic->id)->whereIn('expenses.branch_id', $viewable);
         $split = fn ($sub) => $sub->from('expense_branch_allocations as a')->whereColumn('a.clinic_id', 'expenses.clinic_id')->whereColumn('a.expense_id', 'expenses.id');
+        $query = Expense::withTrashed()->where('expenses.clinic_id', $clinic->id)->whereIn('expenses.branch_id', $viewable)
+            ->where(fn ($query) => $query->whereNull('expenses.deleted_at')->orWhereExists($split));
         if ($filters['branch'] !== 0) {
             $query->whereExists(fn ($sub) => $split($sub)->where('a.branch_id', $filters['branch']));
         }
@@ -53,26 +54,20 @@ final class ExpenseBranchAllocationController extends Controller
 
         $scales = DB::table('currencies')->pluck('minor_units', 'code');
         $rows = $query->orderBy($filters['sort'], $filters['dir'])->orderByDesc('expenses.id')->paginate(20)->withQueryString()
-            ->through(function (Expense $expense) use ($clinic, $access, $viewable, $scales): array {
-                $split = $this->allocations->shares($clinic->id, $expense->id);
+            ->through(function (Expense $expense) use ($access, $viewable, $scales): array {
                 $scale = (int) ($scales[$expense->currency_code] ?? 2);
-                // Split over every branch first, so a hidden branch never changes a shown amount.
-                $amounts = PayrollShares::split($expense->amount, $scale, $split);
-                $permitted = $access[$split === [] ? 'allocation_create' : 'allocation_update'];
-                $open = $this->allocations->eligibleBranches($clinic->id, $expense->branch_id);
-                $canEdit = $expense->status->value === 'recorded'
-                    && array_diff([$expense->branch_id, ...array_intersect(array_keys($split), $open)], $permitted) === [];
-                $visible = array_values(array_intersect(array_keys($split), $viewable));
+                $split = $this->allocations->visibleSplit($expense, $viewable, $scale);
+                $allocated = $split['shares'] !== [] || $split['hidden'] > 0;
+                $permitted = $access[$allocated ? 'allocation_update' : 'allocation_create'];
+                $canEdit = ! $expense->trashed() && $expense->status->value === 'recorded' && $split['hidden'] === 0
+                    && array_diff([$expense->branch_id, ...array_column($split['shares'], 'branch_id')], $permitted) === [];
 
                 return [
                     'id' => $expense->id, 'expense_no' => $expense->expense_no, 'title' => $expense->title,
                     'expense_date' => substr($expense->expense_date, 0, 10), 'status' => $expense->status->value,
                     'currency_code' => $expense->currency_code, 'amount' => PayrollShares::split($expense->amount, $scale, [0 => '100'])[0],
-                    'allocated' => $split !== [], 'hidden' => count($split) - count($visible),
-                    'shares' => array_map(fn (int $branch): array => [
-                        'branch_id' => $branch, 'share_percent' => rtrim(rtrim($split[$branch], '0'), '.'), 'amount' => $amounts[$branch],
-                    ], $visible),
-                    'eligible' => $canEdit ? array_values(array_intersect($open, $permitted)) : [],
+                    'archived' => $expense->trashed(), 'allocated' => $allocated, ...$split,
+                    'eligible' => $canEdit ? $this->allocations->eligibleBranches($expense, $permitted) : [],
                     'can_edit' => $canEdit,
                 ];
             });
@@ -80,7 +75,7 @@ final class ExpenseBranchAllocationController extends Controller
         return Inertia::render('clinic/expense-allocations/index', [
             'clinic' => $clinic->only(['id', 'name']), 'filters' => $filters, 'expenses' => $rows,
             'branches' => DB::table('clinic_branches')->where('clinic_id', $clinic->id)
-                ->whereIn('id', array_unique([...$viewable, ...$access['allocation_create'], ...$access['allocation_update']]))
+                ->whereIn('id', $viewable)
                 ->orderByDesc('is_main_branch')->orderBy('name')->get(['id', 'name']),
         ]);
     }

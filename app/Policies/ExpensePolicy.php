@@ -54,6 +54,11 @@ final class ExpensePolicy
             }
         }
 
+        // Never allow a split to be rewritten through a branch hidden from the editor.
+        foreach (['allocation_create', 'allocation_update'] as $action) {
+            $access[$action] = array_values(array_intersect($access[$action], $access['allocations']));
+        }
+
         return $access;
     }
 

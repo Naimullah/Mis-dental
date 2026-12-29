@@ -8,7 +8,7 @@ import { useTrans } from "@/lib/i18n";
 import type { Paginated } from "@/types/currency";
 
 type Share = { branch_id: number; share_percent: string; amount: string };
-type Expense = { id: number; expense_no: string; title: string; expense_date: string; status: string; currency_code: string; amount: string; allocated: boolean; hidden: number; shares: Share[]; eligible: number[]; can_edit: boolean };
+type Expense = { id: number; expense_no: string; title: string; expense_date: string; status: string; archived: boolean; currency_code: string; amount: string; allocated: boolean; hidden: number; shares: Share[]; eligible: number[]; can_edit: boolean };
 type Filters = { q: string; branch: number; state: string; sort: "expense_date" | "expense_no"; dir: "asc" | "desc" };
 
 const statusLabels: Record<string, string> = { recorded: "Recorded", approved: "Approved", partly_paid: "Partly paid", paid: "Paid", rejected: "Rejected", void: "Void" };
@@ -17,7 +17,7 @@ const selectClass = "h-9 rounded-md border bg-background px-3 text-sm";
 
 /** Percentages add as whole units of 0.00001, so 33.33333 three times is not mistaken for 100. */
 const units = (value: string) => {
-    const match = /^(\d{0,3})(?:\.(\d{0,5}))?$/.exec(value.trim());
+    const match = /^(\d{1,3})(?:\.(\d{1,5}))?$/.exec(value.trim());
     return match ? Number(match[1] || 0) * 100000 + Number((match[2] ?? "").padEnd(5, "0")) : NaN;
 };
 
@@ -38,9 +38,11 @@ export default function ExpenseAllocations({ clinic, expenses, branches, filters
     };
     const filled = (editing?.eligible ?? []).filter((id) => (values[id] ?? "").trim() !== "");
     const total = filled.reduce((sum, id) => sum + units(values[id]), 0);
+    const invalidShare = filled.some((id) => !(units(values[id]) > 0));
+    const canSave = !form.processing && !invalidShare && total === 10000000;
     const save = (event: React.FormEvent) => {
         event.preventDefault();
-        if (!editing) return;
+        if (!editing || !canSave) return;
         form.transform(() => ({ shares: filled.map((id) => ({ branch_id: id, share_percent: values[id].trim() })) }));
         form.put(`${base}/${editing.id}`, { preserveScroll: true, onSuccess: () => open(null) });
     };
@@ -97,6 +99,7 @@ export default function ExpenseAllocations({ clinic, expenses, branches, filters
                                     <td className="p-2">
                                         <bdi dir="ltr" className="whitespace-nowrap">{expense.expense_date}</bdi>
                                         <div className="text-muted-foreground">{t(statusLabels[expense.status])}</div>
+                                        {expense.archived && <div>{t("Archived")}</div>}
                                     </td>
                                     <td className="p-2">{amount(expense.amount, expense.currency_code)}</td>
                                     <td className="p-2">
@@ -147,9 +150,12 @@ export default function ExpenseAllocations({ clinic, expenses, branches, filters
                         </div>
                     )}
                     <p className="text-sm">{t("Total")}: <bdi dir="ltr">{Number.isNaN(total) ? "—" : `${total / 100000}%`}</bdi></p>
-                    {errors.map((error) => <InputError key={error} message={error} />)}
+                    {filled.length > 0 && !canSave && !form.processing && (
+                        <InputError role="status" message={invalidShare ? t("Each share must be greater than zero.") : t("The shares must total exactly 100.")} />
+                    )}
+                    {errors.map((error) => <InputError role="alert" key={error} message={error} />)}
                     <div className="flex gap-2">
-                        <Button disabled={form.processing || total !== 10000000}>{t("Save")}</Button>
+                        <Button disabled={!canSave}>{t("Save")}</Button>
                         <Button type="button" variant="outline" onClick={() => open(null)}>{t("Cancel")}</Button>
                     </div>
                 </form>
