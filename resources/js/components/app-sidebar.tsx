@@ -416,6 +416,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.stockTransfers
+                  ? [
+                        {
+                            title: t("Stock transfers"),
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/stock-transfers`,
+                            icon: ClipboardList,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.stockLocations
                   ? [
                         {

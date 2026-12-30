@@ -4,6 +4,7 @@ namespace App\Services\Inventory;
 
 use App\Enums\BranchStatus;
 use App\Enums\StockLocationStatus;
+use App\Enums\StockTransferStatus;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
 use App\Models\Inventory\InventoryReorderPolicy;
@@ -66,6 +67,12 @@ final class StockLocations
             if ($to === StockLocationStatus::Inactive && Schema::hasTable('inventory_lot_locations')
                 && DB::table('inventory_lot_locations')->where('clinic_id', $clinic->id)->where('stock_location_id', $id)->exists()) {
                 throw ValidationException::withMessages(['status' => __('Remove lot assignments before deactivating this location.')]);
+            }
+            if ($to === StockLocationStatus::Inactive && Schema::hasTable('stock_transfers')
+                && DB::table('stock_transfers')->where('clinic_id', $clinic->id)->whereNull('deleted_at')
+                    ->whereIn('status', StockTransferStatus::open())
+                    ->where(fn ($ends) => $ends->where('from_location_id', $id)->orWhere('to_location_id', $id))->exists()) {
+                throw ValidationException::withMessages(['status' => __('Finish or cancel the stock transfers of this location first.')]);
             }
             if ($to === StockLocationStatus::Inactive && Schema::hasTable('goods_receipt_items')
                 && DB::table('goods_receipt_items as g')->join('goods_receipts as r', 'r.id', '=', 'g.goods_receipt_id')

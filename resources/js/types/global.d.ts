@@ -128,6 +128,7 @@ declare module "@inertiajs/core" {
                 purchaseOrders?: boolean;
                 goodsReceipts?: boolean;
                 stockLocations?: boolean;
+                stockTransfers?: boolean;
                 inventoryReorderPolicies?: boolean;
                 accountingPeriods?: boolean;
                 payrollPeriods?: boolean;

@@ -288,6 +288,17 @@ class Permission extends Model
 
     public const UPDATE_STOCK_LOCATIONS = 'clinic.stock_locations.update';
 
+    /** Table 160 stock transfers, branch scoped. */
+    public const VIEW_STOCK_TRANSFERS = 'clinic.stock_transfers.view';
+
+    public const CREATE_STOCK_TRANSFERS = 'clinic.stock_transfers.create';
+
+    public const UPDATE_STOCK_TRANSFERS = 'clinic.stock_transfers.update';
+
+    public const APPROVE_STOCK_TRANSFERS = 'clinic.stock_transfers.approve';
+
+    public const CANCEL_STOCK_TRANSFERS = 'clinic.stock_transfers.cancel';
+
     public const VIEW_INVENTORY_REORDER_POLICIES = 'clinic.inventory_reorder_policies.view';
 
     public const CREATE_INVENTORY_REORDER_POLICIES = 'clinic.inventory_reorder_policies.create';

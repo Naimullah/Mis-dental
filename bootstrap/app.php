@@ -51,6 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/goods-receipts.php',
             __DIR__.'/../routes/goods-receipt-items.php',
             __DIR__.'/../routes/stock-locations.php',
+            __DIR__.'/../routes/stock-transfers.php',
             __DIR__.'/../routes/suppliers.php',
             __DIR__.'/../routes/dental-laboratories.php',
             __DIR__.'/../routes/laboratory-services.php',
