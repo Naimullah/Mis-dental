@@ -119,11 +119,14 @@ declare module "@inertiajs/core" {
                 expenseCategories?: boolean;
                 inventoryCategories?: boolean;
                 inventoryItems?: boolean;
+                inventoryLots?: boolean;
                 inventoryItemUnits?: boolean;
                 suppliers?: boolean;
                 dentalLaboratories?: boolean;
                 laboratoryInvoices?: boolean;
                 laboratoryServices?: boolean;
+                purchaseOrders?: boolean;
+                goodsReceipts?: boolean;
                 stockLocations?: boolean;
                 inventoryReorderPolicies?: boolean;
                 accountingPeriods?: boolean;

@@ -13,8 +13,11 @@ use App\Policies\EmployeeSalaryStructurePolicy;
 use App\Policies\DocumentTemplatePolicy;
 use App\Policies\ExpensePolicy;
 use App\Policies\ExpenseCategoryPolicy;
+use App\Policies\GoodsReceiptPolicy;
 use App\Policies\InventoryCategoryPolicy;
 use App\Policies\InventoryItemPolicy;
+use App\Policies\PurchaseOrderPolicy;
+use App\Policies\InventoryLotPolicy;
 use App\Policies\InventoryItemUnitPolicy;
 use App\Policies\InventoryReorderPolicyPolicy;
 use App\Policies\FinancialTransferPolicy;
@@ -204,12 +207,15 @@ class HandleInertiaRequests extends Middleware
                     'expenseCategories' => app(ExpenseCategoryPolicy::class)->allows($user, $clinic, 'view'),
                     'inventoryCategories' => app(InventoryCategoryPolicy::class)->allows($user, $clinic, 'view'),
                     'inventoryItems' => app(InventoryItemPolicy::class)->allows($user, $clinic, 'view'),
+                    'inventoryLots' => app(InventoryLotPolicy::class)->access($user, $clinic)['view'] !== [],
                     'inventoryItemUnits' => app(InventoryItemUnitPolicy::class)->allows($user, $clinic, 'view'),
                     'inventoryReorderPolicies' => app(InventoryReorderPolicyPolicy::class)->abilities($user, $clinic, $branch)['view'],
                     'suppliers' => app(SupplierPolicy::class)->allows($user, $clinic, 'view'),
                     'dentalLaboratories' => app(DentalLaboratoryPolicy::class)->allows($user, $clinic, 'view'),
                     'laboratoryInvoices' => app(LaboratoryInvoicePolicy::class)->allows($user, $clinic, 'view'),
                     'laboratoryServices' => app(LaboratoryServicePolicy::class)->allows($user, $clinic, 'view'),
+                    'purchaseOrders' => app(PurchaseOrderPolicy::class)->abilities($user, $clinic, $branch)['view'],
+                    'goodsReceipts' => app(GoodsReceiptPolicy::class)->abilities($user, $clinic, $branch)['view'],
                     'stockLocations' => in_array(Permission::VIEW_STOCK_LOCATIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
                     'accountingPeriods' => app(AccountingPeriodPolicy::class)->allows($user, $clinic, 'view'),
                     'payrollPeriods' => app(PayrollPeriodPolicy::class)->allows($user, $clinic, 'view'),

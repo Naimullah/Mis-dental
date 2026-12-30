@@ -152,6 +152,16 @@ class Permission extends Model
     public const UPDATE_INVENTORY_CATEGORIES = 'clinic.inventory_categories.update';
 
     /** Table 123 inventory items. */
+    public const VIEW_INVENTORY_LOTS = 'clinic.inventory_lots.view';
+
+    public const CREATE_INVENTORY_LOTS = 'clinic.inventory_lots.create';
+
+    public const UPDATE_INVENTORY_LOTS = 'clinic.inventory_lots.update';
+
+    public const ARCHIVE_INVENTORY_LOTS = 'clinic.inventory_lots.archive';
+
+    public const RESTORE_INVENTORY_LOTS = 'clinic.inventory_lots.restore';
+
     public const VIEW_INVENTORY_ITEMS = 'clinic.inventory_items.view';
 
     public const CREATE_INVENTORY_ITEMS = 'clinic.inventory_items.create';
@@ -229,6 +239,47 @@ class Permission extends Model
     public const CREATE_LABORATORY_INVOICE_ITEMS = 'clinic.laboratory_invoice_items.create';
 
     public const UPDATE_LABORATORY_INVOICE_ITEMS = 'clinic.laboratory_invoice_items.update';
+
+    public const VIEW_PURCHASE_ORDER_ITEMS = 'clinic.purchase_order_items.view';
+
+    public const CREATE_PURCHASE_ORDER_ITEMS = 'clinic.purchase_order_items.create';
+
+    public const UPDATE_PURCHASE_ORDER_ITEMS = 'clinic.purchase_order_items.update';
+
+    public const ARCHIVE_PURCHASE_ORDER_ITEMS = 'clinic.purchase_order_items.archive';
+
+    public const RESTORE_PURCHASE_ORDER_ITEMS = 'clinic.purchase_order_items.restore';
+
+    public const VIEW_GOODS_RECEIPTS = 'clinic.goods_receipts.view';
+
+    public const CREATE_GOODS_RECEIPTS = 'clinic.goods_receipts.create';
+
+    public const UPDATE_GOODS_RECEIPTS = 'clinic.goods_receipts.update';
+
+    public const POST_GOODS_RECEIPTS = 'clinic.goods_receipts.post';
+
+    public const REVERSE_GOODS_RECEIPTS = 'clinic.goods_receipts.reverse';
+
+    /** Table 159. Update also covers removing a line from a draft receipt. */
+    public const VIEW_GOODS_RECEIPT_ITEMS = 'clinic.goods_receipt_items.view';
+
+    public const CREATE_GOODS_RECEIPT_ITEMS = 'clinic.goods_receipt_items.create';
+
+    public const UPDATE_GOODS_RECEIPT_ITEMS = 'clinic.goods_receipt_items.update';
+
+    public const VIEW_PURCHASE_ORDERS = 'clinic.purchase_orders.view';
+
+    public const CREATE_PURCHASE_ORDERS = 'clinic.purchase_orders.create';
+
+    public const UPDATE_PURCHASE_ORDERS = 'clinic.purchase_orders.update';
+
+    public const APPROVE_PURCHASE_ORDERS = 'clinic.purchase_orders.approve';
+
+    public const CANCEL_PURCHASE_ORDERS = 'clinic.purchase_orders.cancel';
+
+    public const ARCHIVE_PURCHASE_ORDERS = 'clinic.purchase_orders.archive';
+
+    public const RESTORE_PURCHASE_ORDERS = 'clinic.purchase_orders.restore';
 
     /** Table 125 stock locations, branch scoped. */
     public const VIEW_STOCK_LOCATIONS = 'clinic.stock_locations.view';

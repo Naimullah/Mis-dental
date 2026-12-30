@@ -190,6 +190,12 @@ describe("Clinic sidebar", () => {
         return screen;
     };
 
+    it("links goods receipts only for the authorized navigation branch", () => {
+        expect(asClinicUser({})).not.toContain("/goods-receipts");
+        const html = asClinicUser({}, { clinic_id: 50, branch_id: 2, goodsReceipts: true });
+        expect(html).toContain('href="/clinics/50/branches/2/goods-receipts"');
+    });
+
     it("uses each authorized finance URL and highlights the current catalog", () => {
         const props = page.props as Record<string, unknown>;
         const original = page.url;

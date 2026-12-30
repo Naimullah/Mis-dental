@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Audit\AuditLog;
+use App\Models\Inventory\PurchaseOrder;
 use App\Models\Inventory\Supplier;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
@@ -111,9 +112,12 @@ final class SupplierTest extends TestCase
         config(['suppliers.held_ids' => [], 'suppliers.protected_codes.50' => ['DEMO']]);
         $this->delete($url)->assertSessionHasErrors('status');
         config(['suppliers.protected_codes.50' => []]);
-        // SQLite schema discovery checks the main catalog. This fixture rolls back with the test.
-        DB::statement('CREATE TABLE purchase_orders (clinic_id BIGINT, supplier_id BIGINT)');
-        DB::table('purchase_orders')->insert(['clinic_id' => 50, 'supplier_id' => $id]);
+        $this->patch($url.'/activate')->assertSessionHasNoErrors();
+        PurchaseOrder::factory()->create([
+            'clinic_id' => 50, 'supplier_id' => $id,
+            'branch_id' => DB::table('clinic_branches')->where('clinic_id', 50)->value('id'),
+        ]);
+        $this->patch($url.'/deactivate')->assertSessionHasNoErrors();
         $this->delete($url)->assertSessionHasErrors('status');
         $this->assertDatabaseHas('suppliers', ['deleted_at' => null]);
     }

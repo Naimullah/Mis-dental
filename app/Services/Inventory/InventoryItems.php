@@ -6,6 +6,7 @@ use App\Models\Clinics\Clinic;
 use App\Models\Finance\InventoryCategory;
 use App\Models\Inventory\InventoryItem;
 use App\Models\Inventory\InventoryItemUnit;
+use App\Models\Inventory\InventoryLot;
 use App\Models\Inventory\InventoryReorderPolicy;
 use App\Models\Inventory\MeasurementUnit;
 use App\Models\Users\User;
@@ -14,6 +15,7 @@ use App\Services\Audit\AuditTrail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -62,6 +64,19 @@ class InventoryItems
         DB::transaction(function () use ($actor, $clinic, $id, $data): void {
             $item = $this->scoped($clinic)->lockForUpdate()->findOrFail($id);
             $item->fill(array_intersect_key($data, array_flip(InventoryItem::EDITABLE)));
+            if ($item->isDirty(['lot_tracking', 'expiry_tracking']) && Schema::hasTable('inventory_lots')) {
+                $lots = InventoryLot::where('clinic_id', $clinic->id)->where('item_id', $id);
+                if (! $item->lot_tracking && $lots->exists()) {
+                    throw ValidationException::withMessages(['lot_tracking' => __('Archive the inventory lots first.')]);
+                }
+                if ($item->expiry_tracking && $lots->whereNull('expiry_date')->exists()) {
+                    throw ValidationException::withMessages(['expiry_tracking' => __('Enter expiry dates for all current lots first.')]);
+                }
+            }
+            if ($item->isDirty('base_unit_code') && Schema::hasTable('purchase_order_items')
+                && DB::table('purchase_order_items')->where('clinic_id', $clinic->id)->where('item_id', $item->id)->exists()) {
+                throw ValidationException::withMessages(['base_unit_code' => __('An ordered item must keep its base unit.')]);
+            }
             if ($item->isDirty('base_unit_code') && InventoryReorderPolicy::withTrashed()
                 ->where('clinic_id', $clinic->id)->where('item_id', $item->id)->exists()) {
                 throw ValidationException::withMessages(['base_unit_code' => __('An item with a reorder policy must keep its base unit.')]);
@@ -95,6 +110,9 @@ class InventoryItems
             if ($item->is_active === $active) {
                 return;
             }
+            if (! $active) {
+                $this->requireNoLots($clinic, $id);
+            }
             $item->is_active = $active;
             $this->persist($item);
             $this->record($actor, $item, $active ? 'activated' : 'deactivated', ['is_active' => [$this->text(! $active), $this->text($active)]]);
@@ -107,6 +125,7 @@ class InventoryItems
 
         DB::transaction(function () use ($actor, $clinic, $id): void {
             $item = $this->scoped($clinic)->lockForUpdate()->findOrFail($id);
+            $this->requireNoLots($clinic, $id);
             if (InventoryReorderPolicy::where('clinic_id', $clinic->id)->where('item_id', $id)->exists()) {
                 throw ValidationException::withMessages(['item' => __('Archive the reorder policies first.')]);
             }
@@ -152,6 +171,13 @@ class InventoryItems
     private function scoped(Clinic $clinic): Builder
     {
         return InventoryItem::query()->where('clinic_id', $clinic->id);
+    }
+
+    private function requireNoLots(Clinic $clinic, int $id): void
+    {
+        if (Schema::hasTable('inventory_lots') && InventoryLot::where('clinic_id', $clinic->id)->where('item_id', $id)->exists()) {
+            throw ValidationException::withMessages(['item' => __('Archive the inventory lots first.')]);
+        }
     }
 
     private function persist(InventoryItem $item): void

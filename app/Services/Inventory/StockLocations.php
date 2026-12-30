@@ -12,6 +12,7 @@ use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 final class StockLocations
@@ -61,6 +62,16 @@ final class StockLocations
                 || ($from === StockLocationStatus::Inactive && $to === StockLocationStatus::Active);
             if (! $valid) {
                 throw ValidationException::withMessages(['status' => __('This stock location status change is not allowed.')]);
+            }
+            if ($to === StockLocationStatus::Inactive && Schema::hasTable('inventory_lot_locations')
+                && DB::table('inventory_lot_locations')->where('clinic_id', $clinic->id)->where('stock_location_id', $id)->exists()) {
+                throw ValidationException::withMessages(['status' => __('Remove lot assignments before deactivating this location.')]);
+            }
+            if ($to === StockLocationStatus::Inactive && Schema::hasTable('goods_receipt_items')
+                && DB::table('goods_receipt_items as g')->join('goods_receipts as r', 'r.id', '=', 'g.goods_receipt_id')
+                    ->where('g.clinic_id', $clinic->id)->where('r.clinic_id', $clinic->id)
+                    ->where('g.stock_location_id', $id)->where('r.status', 'draft')->exists()) {
+                throw ValidationException::withMessages(['status' => __('Remove the draft receipt lines of this location first.')]);
             }
             $location->status = $to;
             $location->save();

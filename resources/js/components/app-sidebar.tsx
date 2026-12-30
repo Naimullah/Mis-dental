@@ -336,6 +336,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.inventoryLots
+                  ? [
+                        {
+                            title: t("Inventory lots"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/inventory-lots`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.inventoryItemUnits
                   ? [
                         {
@@ -382,6 +392,26 @@ export function AppSidebar() {
                             title: t("Laboratory services"),
                             href: `/clinic/${clinicNavigationContext.clinic_id}/laboratory-services`,
                             icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.purchaseOrders
+                  ? [
+                        {
+                            title: t("Purchase orders"),
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/purchase-orders`,
+                            icon: ClipboardList,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.goodsReceipts
+                  ? [
+                        {
+                            title: t("Goods receipts"),
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/goods-receipts`,
+                            icon: ClipboardCheck,
                             prefetch: false,
                         },
                     ]
