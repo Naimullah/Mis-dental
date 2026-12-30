@@ -2,6 +2,8 @@ import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Heading from "@/components/heading";
+import InvoiceDiscounts from "@/components/invoice-discounts";
+import type { InvoiceDiscountsProps } from "@/components/invoice-discounts";
 import InputError from "@/components/input-error";
 import InvoiceLines from "@/components/invoice-lines";
 import type { InvoiceLinesProps } from "@/components/invoice-lines";
@@ -63,6 +65,9 @@ type Props = {
 } & Partial<
     Pick<InvoiceLinesProps, "lines" | "lineQuery" | "procedures" | "taxCodes" | "toothOptions" | "toothAbilities"> & {
         lineAbilities: InvoiceLinesProps["abilities"];
+        discounts: InvoiceDiscountsProps["discounts"];
+        discountAbilities: InvoiceDiscountsProps["abilities"];
+        linesLocked: boolean;
     }
 >;
 
@@ -108,6 +113,9 @@ export default function Invoices({
     lineAbilities,
     toothOptions,
     toothAbilities,
+    discounts = null,
+    discountAbilities,
+    linesLocked = false,
 }: Props) {
     const { t, direction } = useTrans();
     const [editor, setEditor] = useState<Editor | null>(null);
@@ -383,7 +391,7 @@ export default function Invoices({
                         <InvoiceLines
                             key={selected.id}
                             url={`${base}/${selected.id}/items`}
-                            draft={draft}
+                            draft={draft && !linesLocked}
                             currency={selected.currency_code}
                             minorUnits={minorUnits[selected.currency_code] ?? 2}
                             lines={lines}
@@ -394,6 +402,22 @@ export default function Invoices({
                             toothOptions={toothOptions}
                             toothAbilities={toothAbilities}
                             onList={(query) => visit({ ...current(), invoice: selected.id, ...query })}
+                        />
+                    )}
+                    {draft && linesLocked && (
+                        <p className="text-sm text-muted-foreground">
+                            {t("Reject, revoke or archive the invoice discount before changing lines.")}
+                        </p>
+                    )}
+                    {discountAbilities && (
+                        <InvoiceDiscounts
+                            key={`discounts-${selected.id}`}
+                            url={`${base}/${selected.id}/discounts`}
+                            draft={draft}
+                            currency={selected.currency_code}
+                            minorUnits={minorUnits[selected.currency_code] ?? 2}
+                            discounts={discounts}
+                            abilities={discountAbilities}
                         />
                     )}
                     <h3 className="font-semibold">{t("History")}</h3>

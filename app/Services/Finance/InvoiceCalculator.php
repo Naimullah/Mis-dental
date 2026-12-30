@@ -6,11 +6,12 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Exact invoice money: decimal arithmetic, never floating point, rounded half up per line to the currency's decimals.
  * Line total = gross (quantity x price) - discount + tax; tax is charged on gross - discount and added on top. Invoice
- * totals are the sums of the lines.
+ * totals are the sums of the lines, less the invoice's approved discount (only ever on untaxed invoices).
  */
 final class InvoiceCalculator
 {
@@ -44,6 +45,15 @@ final class InvoiceCalculator
             $discount = $discount->plus($lineDiscount);
             $tax = $tax->plus($lineTax);
             $grand = $grand->plus($lineTotal);
+        }
+
+        if (Schema::hasTable('discounts')) {
+            $approved = DB::table('discounts')->where('invoice_id', $invoiceId)->where('status', 'approved')->whereNull('deleted_at')->value('applied_amount_snapshot');
+            if ($approved !== null) {
+                $amount = $this->stored($approved, $minorUnits);
+                $discount = $discount->plus($amount);
+                $grand = $grand->minus($amount);
+            }
         }
 
         return ['lines' => $lines->count(), 'subtotal_snapshot' => (string) $subtotal, 'discount_total_snapshot' => (string) $discount,

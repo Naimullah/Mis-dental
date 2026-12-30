@@ -902,6 +902,14 @@ class Permission extends Model
 
     public const VOID_INVOICES = 'clinic.invoices.void';
 
+    public const VIEW_DISCOUNTS = 'clinic.discounts.view';
+
+    public const CREATE_DISCOUNTS = 'clinic.discounts.create';
+
+    public const UPDATE_DISCOUNTS = 'clinic.discounts.update';
+
+    public const APPROVE_DISCOUNTS = 'clinic.discounts.approve';
+
     public const VIEW_INVOICE_ITEMS = 'clinic.invoice_items.view';
 
     public const CREATE_INVOICE_ITEMS = 'clinic.invoice_items.create';

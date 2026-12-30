@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -78,6 +79,7 @@ final class InvoiceItemService
         return DB::transaction(function () use ($actor, $branch, $invoiceId, $data): InvoiceItem {
             $branch = $this->authorize($actor, $branch, 'create');
             $invoice = $this->draft($branch, $invoiceId);
+            $this->requireNoLiveDiscount($invoice);
             $minor = $this->minorUnits($invoice);
 
             $procedureId = isset($data['procedure_id']) ? (int) $data['procedure_id'] : null;
@@ -115,6 +117,7 @@ final class InvoiceItemService
         return DB::transaction(function () use ($actor, $branch, $invoiceId, $itemId, $data): InvoiceItem {
             $branch = $this->authorize($actor, $branch, 'update');
             $invoice = $this->draft($branch, $invoiceId);
+            $this->requireNoLiveDiscount($invoice);
             $minor = $this->minorUnits($invoice);
             $line = $this->line($invoice, $itemId);
 
@@ -162,6 +165,7 @@ final class InvoiceItemService
         DB::transaction(function () use ($actor, $branch, $invoiceId, $itemId): void {
             $branch = $this->authorize($actor, $branch, 'update');
             $invoice = $this->draft($branch, $invoiceId);
+            $this->requireNoLiveDiscount($invoice);
             $line = $this->line($invoice, $itemId);
             $this->teeth->removeAll($actor, $line);
             if (! $line->delete()) {
@@ -213,6 +217,20 @@ final class InvoiceItemService
         }
 
         return $invoice;
+    }
+
+    /** Whether a requested or approved discount holds the lines as they are. */
+    public function discountLocked(int $invoiceId): bool
+    {
+        return Schema::hasTable('discounts') && DB::table('discounts')->where('invoice_id', $invoiceId)
+            ->whereIn('status', ['requested', 'approved'])->whereNull('deleted_at')->exists();
+    }
+
+    private function requireNoLiveDiscount(Invoice $invoice): void
+    {
+        if ($this->discountLocked((int) $invoice->getKey())) {
+            throw ValidationException::withMessages(['invoice' => __('Reject, revoke or archive the invoice discount before changing lines.')]);
+        }
     }
 
     private function line(Invoice $invoice, int $itemId): InvoiceItem

@@ -7,9 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Finance\InvoiceRequest;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Finance\Invoice;
+use App\Policies\DiscountPolicy;
 use App\Policies\InvoiceItemPolicy;
 use App\Policies\InvoiceItemToothPolicy;
 use App\Policies\InvoicePolicy;
+use App\Services\Finance\DiscountService;
 use App\Services\Finance\InvoiceItemService;
 use App\Services\Finance\InvoiceItemToothService;
 use App\Services\Finance\InvoiceService;
@@ -18,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,6 +38,8 @@ final class InvoiceController extends Controller
         private readonly InvoiceItemPolicy $itemPolicy,
         private readonly InvoiceItemToothService $teeth,
         private readonly InvoiceItemToothPolicy $toothPolicy,
+        private readonly DiscountService $discounts,
+        private readonly DiscountPolicy $discountPolicy,
     ) {}
 
     /**
@@ -84,6 +89,7 @@ final class InvoiceController extends Controller
             'minorUnits' => DB::table('currencies')->pluck('minor_units', 'code'),
             'selected' => $record,
             ...$this->lineProps($request, $branch, $record, $itemsTerm),
+            ...$this->discountProps($request, $branch, $record),
             'patients' => $abilities['create'] ? $this->invoices->billablePatients($request->user(), $branch, $patientTerm) : [],
             'patientQuery' => $patientTerm,
             'canCreate' => $abilities['create'] && $this->invoices->openable($branch),
@@ -126,6 +132,26 @@ final class InvoiceController extends Controller
         }
 
         return $props;
+    }
+
+    /**
+     * The open invoice's discounts, or null without the discount view permission. The lock on lines is sent to
+     * everyone who sees the invoice; it says nothing about the discount itself.
+     *
+     * @return array<string, mixed>
+     */
+    private function discountProps(Request $request, ClinicBranch $branch, ?Invoice $invoice): array
+    {
+        $user = $request->user();
+        $can = $this->discountPolicy->abilities($user, $branch);
+        $id = (int) $invoice?->getKey();
+        $discounts = null;
+        if ($invoice !== null && $can['view'] && Schema::hasTable('discounts')) {
+            $discounts = $this->discounts->visible($user, $branch, $id)->orderByDesc('id')->limit(20)->get()->makeVisible('reason')
+                ->map(fn ($discount) => [...$discount->toArray(), 'own' => $discount->requested_by === (int) $user->getKey()])->all();
+        }
+
+        return ['discounts' => $discounts, 'discountAbilities' => $can, 'linesLocked' => $invoice !== null && $this->items->discountLocked($id)];
     }
 
     /** One invoice with its notes and history, void reason included, for those who may view invoices here. */

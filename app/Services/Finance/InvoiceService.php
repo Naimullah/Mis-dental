@@ -17,6 +17,7 @@ use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use OverflowException;
 use RuntimeException;
@@ -166,6 +167,10 @@ final class InvoiceService
                 $due = $days === null ? null : $moment->copy()->setTimezone($zone)->addDays((int) $days)->format('Y-m-d');
             } elseif ($due < $issueDate) {
                 throw ValidationException::withMessages(['due_date' => __('The due date is before today. Change it before issuing.')]);
+            }
+
+            if (Schema::hasTable('discounts') && DB::table('discounts')->where('invoice_id', $invoiceId)->where('status', 'requested')->whereNull('deleted_at')->exists()) {
+                throw ValidationException::withMessages(['invoice' => __('Approve or reject the requested discount before issuing.')]);
             }
 
             $this->requireMatchingLines($invoice, $issueDate);
