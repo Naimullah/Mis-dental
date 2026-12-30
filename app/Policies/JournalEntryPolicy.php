@@ -5,10 +5,13 @@ namespace App\Policies;
 use App\Enums\ClinicStatus;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
+use App\Models\Finance\JournalEntry;
+use App\Models\Finance\JournalEntryLine;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Clinics\ClinicManagementAccess;
+use App\Services\Finance\JournalLineRules;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -72,6 +75,24 @@ final class JournalEntryPolicy
     public function allows(?User $actor, Clinic $clinic, string $action): bool
     {
         return $this->branchIds($actor, $clinic, $action) !== [] || $this->wholeClinic($actor, $clinic, $action);
+    }
+
+    /** A journal must be readable and actionable as a whole, including lines of a branchless entry. */
+    public function allowsEntry(User $actor, Clinic $clinic, JournalEntry $entry, string $action): bool
+    {
+        if ($entry->clinic_id !== $clinic->id) {
+            return false;
+        }
+        if ($entry->branch_id !== null) {
+            return in_array($entry->branch_id, $this->branchIds($actor, $clinic, $action), true);
+        }
+        if (! $this->wholeClinic($actor, $clinic, $action)) {
+            return false;
+        }
+
+        return ! JournalLineRules::available() || ! JournalEntryLine::query()
+            ->where(['clinic_id' => $clinic->id, 'journal_entry_id' => $entry->id])
+            ->whereNotNull('branch_id')->whereNotIn('branch_id', $this->branchIds($actor, $clinic, $action))->exists();
     }
 
     /** @param int|null $branchId null for an entry without a branch */

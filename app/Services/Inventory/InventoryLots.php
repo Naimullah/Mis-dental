@@ -12,6 +12,7 @@ use App\Services\Audit\AuditTrail;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -55,7 +56,12 @@ final class InventoryLots
                     throw new RuntimeException('Lot write cancelled.');
                 }
                 if ($old !== $next) {
-                    $this->assignments($lot)->whereIn('stock_location_id', array_diff($old, $next))->delete();
+                    $removed = array_diff($old, $next);
+                    if ($removed && Schema::hasTable('stock_balances') && DB::table('stock_balances')
+                        ->where('clinic_id', $clinic->id)->where('lot_id', $lot->id)->whereIn('stock_location_id', $removed)->exists()) {
+                        $this->fail('location_ids', 'This lot is protected, assigned or in use.');
+                    }
+                    $this->assignments($lot)->whereIn('stock_location_id', $removed)->delete();
                     foreach (array_diff($next, $old) as $location) {
                         DB::table('inventory_lot_locations')->insert(['clinic_id' => $clinic->id, 'lot_id' => $lot->id, 'stock_location_id' => $location]);
                     }
@@ -176,7 +182,7 @@ final class InventoryLots
         $branches = $this->policy->authorize($actor, $clinic, 'view');
         $lot = InventoryLot::where('clinic_id', $clinic->id)->where('item_id', $itemId)->lockForUpdate()->findOrFail($lotId);
         $this->validateLot($lot);
-        $location = self::locations($clinic, $branches)->where('s.id', $locationId)->lockForUpdate()->first(['b.time_zone']);
+        $location = self::locations($clinic, $branches)->where('s.id', $locationId)->sharedLock()->first(['b.time_zone']);
         if (! $location || ! $this->assignments($lot)->where('stock_location_id', $locationId)->exists()) {
             $this->fail('location_ids', 'The lot is unavailable at this location.');
         }

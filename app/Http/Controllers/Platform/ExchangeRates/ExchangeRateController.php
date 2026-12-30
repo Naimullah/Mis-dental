@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform\ExchangeRates;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ExchangeRateRequest;
+use App\Models\Clinics\Clinic;
 use App\Models\ExchangeRates\ExchangeRate;
 use App\Policies\ExchangeRatePolicy;
 use App\Services\ExchangeRates\ExchangeRates;
@@ -20,6 +21,19 @@ final class ExchangeRateController extends Controller
     public function index(Request $request): Response
     {
         $this->policy->authorize($request->user(), 'view');
+
+        return $this->listing($request);
+    }
+
+    public function clinicIndex(Request $request, Clinic $clinic): Response
+    {
+        abort_unless($this->policy->canViewClinic($request->user(), $clinic), 403);
+
+        return $this->listing($request, $clinic);
+    }
+
+    private function listing(Request $request, ?Clinic $clinic = null): Response
+    {
         $text = function (string $key, string $pattern) use ($request): string {
             $value = $request->query($key);
 
@@ -30,7 +44,7 @@ final class ExchangeRateController extends Controller
             'q' => is_string($q) ? mb_substr(trim($q), 0, 100) : '',
             'base' => $text('base', '/\A[A-Z]{3}\z/'), 'quote' => $text('quote', '/\A[A-Z]{3}\z/'),
             'from' => $text('from', '/\A\d{4}-\d{2}-\d{2}\z/'), 'to' => $text('to', '/\A\d{4}-\d{2}-\d{2}\z/'),
-            'state' => in_array($request->query('state'), ['archived', 'all'], true) ? $request->query('state') : 'live',
+            'state' => $clinic === null && in_array($request->query('state'), ['archived', 'all'], true) ? $request->query('state') : 'live',
             'sort' => in_array($request->query('sort'), ['exchange_rate', 'source_name'], true) ? $request->query('sort') : 'rate_date',
             'dir' => $request->query('dir') === 'asc' ? 'asc' : 'desc',
         ];
@@ -59,6 +73,7 @@ final class ExchangeRateController extends Controller
         }
 
         return Inertia::render('platform/master-data/exchange-rates/index', [
+            'clinicId' => $clinic?->id,
             'filters' => $filters,
             'rates' => $query->orderBy($filters['sort'], $filters['dir'])->orderByDesc('id')->paginate(20)->withQueryString()
                 ->through(fn (ExchangeRate $rate): array => [

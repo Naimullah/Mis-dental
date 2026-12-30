@@ -2,6 +2,7 @@ import { Head, router } from "@inertiajs/react";
 import { ArrowDown, ArrowUp, ClipboardCheck, Info, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import Heading from "@/components/heading";
+import StockActions, { type MovementAccess } from "@/components/stock-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTrans } from "@/lib/i18n";
@@ -24,6 +25,7 @@ type Filters = {
     dir: "asc" | "desc";
 };
 type Props = {
+    movement?: MovementAccess;
     clinic: { id: number; name: string };
     branch: { id: number; name: string };
     orders: { id: number; po_no: string }[];
@@ -39,7 +41,7 @@ const badge = {
     reversed: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
 };
 
-export default function GoodsReceipts({ clinic, branch, orders, receipts, filters, abilities, viewItems = false }: Props) {
+export default function GoodsReceipts({ movement, clinic, branch, orders, receipts, filters, abilities, viewItems = false }: Props) {
     const { t, direction } = useTrans();
     const base = `/clinics/${clinic.id}/branches/${branch.id}/goods-receipts`;
     const [editor, setEditor] = useState<Receipt | "new" | null>(null);
@@ -73,7 +75,7 @@ export default function GoodsReceipts({ clinic, branch, orders, receipts, filter
             </div>
             {abilities.create && !orders.length && <p className="text-sm">{t("No eligible purchase orders in this branch.")}</p>}
             {(abilities.post || abilities.reverse) && <p id="stock-help" className="flex items-start gap-2 text-sm text-muted-foreground">
-                <Info className="mt-0.5 size-4 shrink-0" />{t("Posting and reversal require receipt items and stock transactions.")}
+                <Info className="mt-0.5 size-4 shrink-0" />{t("Post to receive stock. A reversal removes the received quantities.")}
             </p>}
             {busy && <p role="status">{t("Loading…")}</p>}
             {Object.keys(errors).length > 0 && <ul role="alert" className="text-sm text-destructive">
@@ -150,8 +152,10 @@ export default function GoodsReceipts({ clinic, branch, orders, receipts, filter
                             onClick={() => router.get(`/clinics/${clinic.id}/branches/${branch.id}/goods-receipts/${row.id}/items`)}>{t("Receipt items")}</Button>}
                         {row.status === "draft" && abilities.update && <Button variant="outline" size="sm" disabled={busy}
                             onClick={() => { setErrors({}); setEditor(row); window.scrollTo({ top: 0 }); }}>{t("Edit")}</Button>}
-                        {row.status === "draft" && abilities.post && <Button size="sm" disabled aria-describedby="stock-help">{t("Post")}</Button>}
-                        {row.status === "posted" && abilities.reverse && <Button size="sm" disabled aria-describedby="stock-help">{t("Reverse")}</Button>}
+                        {row.status === "draft" && abilities.post && <StockActions busy={busy} action="post" enabled={!!movement?.post}
+                            submit={() => router.patch(base + "/" + row.id + "/post", {}, options)} />}
+                        {row.status === "posted" && abilities.reverse && <StockActions busy={busy} action="reverse" enabled={!!movement?.reverse}
+                            submit={(reason) => router.patch(base + "/" + row.id + "/reverse", { reason }, options)} />}
                     </div>
                 </li>)}
             </ul>}

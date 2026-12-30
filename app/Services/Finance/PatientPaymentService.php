@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 final class PatientPaymentService
@@ -80,6 +81,10 @@ final class PatientPaymentService
             }
             if ($action === 'reverse') {
                 if (DB::table('payment_allocations')->where('clinic_id', $branch->clinic_id)->where('payment_id', $row->id)->exists()) {
+                    $this->reject();
+                }
+                // A refund that is not rejected has this money, or is about to.
+                if (Schema::hasTable('patient_refunds') && DB::table('patient_refunds')->where('clinic_id', $branch->clinic_id)->where('payment_id', $row->id)->where('status', '<>', 'rejected')->exists()) {
                     $this->reject();
                 }
                 $row->status = Status::Reversed;

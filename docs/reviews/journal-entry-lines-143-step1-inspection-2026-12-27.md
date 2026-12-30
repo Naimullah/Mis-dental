@@ -1,8 +1,10 @@
-# Table 143 `journal_entry_lines` | Step 1 inspection and approval request | 27 December 2026
+# Table 143 `journal_entry_lines` | Closed 29 December 2026
 
-R2.3 | S10 Finance, journals, payroll and commissions | Size M (2 days) | **Protected** | **Closed by the owner on 27 December 2026 with work carried forward: PostgreSQL, the development database and native language review.**
+R2.3 | S10 Finance, journals, payroll and commissions | Size M (2 days) | **Protected**
 
-## Inspection
+**Accepted and closed.** The owner accepted the revised build after the approved disposable PostgreSQL rule test passed on 29 December. See the [reinspection](#reinspection--29-december-2026) for the verified scope.
+
+## Original inspection | 27 December 2026
 
 - **New app:** no migration, model, factory, seeder, policy, request, service, controller, route, page, permission or test for `journal_entry_lines`. The only mentions are `FinancialAccountService` (it already lists the table as a dependent, checked through `financial_account_id`) and comments saying posting waits for it.
 - **Legacy (`D:\dental\dentalMIS`):** a text search of `app`, `database`, `routes` and `resources/js` for journal, ledger, debit and chart-of-account found nothing, and no `Schema::create` there names a journal or ledger table. No fields to list or map.
@@ -182,3 +184,66 @@ The owner replied **"Grant to clinic admin"**.
 - The app's local `RolePermissionMatrixSync` service was given only the journal patterns for `clinic_admin`: 8 grants, no revokes, with their audit records.
 - After: integrity ok, foreign key errors 0, role grants 718 to 726. The role is shared by the administrators of every clinic; 2 users hold it.
 - The development database has no accounts and no accounting periods yet. An entry can be drafted, but lines need accounts and posting needs an open period.
+
+## Reinspection | 29 December 2026
+
+The owner previously approved all nine definitions and the draft-only removal rule on 27 December. The [migration](../../database/migrations/finance/2026_12_27_080000_create_journal_entry_lines_table.php) and read-only development SQLite schema match the nine-column table above. SQLite implements the identity key as INTEGER PRIMARY KEY AUTOINCREMENT. The migration has four tenant foreign keys and four indexes that each start with clinic_id. Each line requires exactly one positive side. Currency precision is enforced by refusing extra decimals under the approved rule.
+
+- Found the [model](../../app/Models/Finance/JournalEntryLine.php), [factory](../../database/factories/Finance/JournalEntryLineFactory.php), [seeder](../../database/seeders/Finance/JournalEntryLineSeeder.php), [routes](../../routes/journal-entries.php), [controller](../../app/Http/Controllers/Clinic/Finance/JournalEntryLineController.php), [request](../../app/Http/Requests/JournalEntryLineRequest.php), [policy](../../app/Policies/JournalEntryPolicy.php), [service](../../app/Services/Finance/JournalEntryLines.php), [line rules](../../app/Services/Finance/JournalLineRules.php) and [React page](../../resources/js/pages/clinic/journal-entries/lines.tsx).
+- No matching journal or ledger table was found in the legacy source or the schemas of `D:\dental\dentalMIS\database\database.sqlite` and `p03_dev.sqlite`. There are no legacy fields to map.
+- All five parents exist in development SQLite. [Clinics](../../P05-module-review.md#L345) received owner sign-off on 5 December. [Clinic branches](Dental-MIS-v5.1-CRUD-inspection.md#L1097) were accepted for SQLite on 7 December. [Financial accounts](financial-accounts-081-step1-inspection-2026-12-20.md#L179) closed on 21 December with PostgreSQL waived. [Journal entries](journal-entries-137-step1-inspection-2026-12-26.md) closed for drafts on 27 December. No separate owner sign-off was found for chart_of_accounts. The owner previously permitted using it and [accounting periods](accounting-periods-117-step1-inspection-2026-12-23.md) for this build. That decision did not close either parent.
+
+### Baseline checks
+
+- In-memory SQLite passed JournalEntryLineTest and JournalEntryTest, 23 tests and 472 assertions. The two journal React suites passed 9 tests.
+- Headless Edge with synthetic Inertia data passed edit, empty and access-denied checks in English, Dari and Pashto. The form fit 375 and 1280 pixel viewports, kept numeric inputs left to right, locked the header branch and disabled unbalanced posting. Browser requests were intercepted locally.
+
+### Approved scope | 29 December 2026
+
+Keep the nine columns unchanged. Limit the financial account choices sent by the server to the authorized branch and compatible shared accounts. Before this correction, React filtered the list after the server had sent other branches' account labels.
+
+Add a forward PostgreSQL migration for draft-only changes, posted and reversed history, and deferred posting balance checks. Test the journal migrations on a new loopback-only disposable cluster with synthetic parent data. The [financial accounts migration](../../database/migrations/finance/2026_12_21_100000_create_financial_accounts_table.php) refuses PostgreSQL, so this isolated rule test cannot verify the full migration chain.
+
+The project owner wrote **“Approve as recommended”** in response to the reinspection and proposal, including disposable PostgreSQL testing. The approval covers the scope above. Final build acceptance and closure remain separate.
+
+### Implementation and verification | 29 December 2026
+
+- The [line controller](../../app/Http/Controllers/Clinic/Finance/JournalEntryLineController.php) filters branches and financial accounts before returning names, choices, lines or totals. Compatible shared accounts remain available. The [journal list](../../app/Http/Controllers/Clinic/Finance/JournalEntryController.php) excludes entries containing branches the user cannot view. For entries without a header branch, the policy and services require access across the affected branches. They reject unauthorized additions, moves, changes, removal and posting.
+- The new [PostgreSQL migration](../../database/migrations/finance/2026_12_29_110000_guard_postgres_journal_entries_and_lines.php) keeps the original schema. It serializes line writes with posting, restricts line changes to drafts and preserves finalized history. A deferred constraint trigger checks the open period, account compatibility, precision, minimum of two lines and exact debit and credit totals. Reversals must mirror the original lines, including repeated amounts. The migration does nothing on SQLite.
+- The [PostgreSQL rule test](../../tests/Feature/JournalEntryLinePostgresTest.php) passed on PostgreSQL 16.16 with **57 assertions**. The test applied the real chart, period, journal header, line and guard migrations. It exercised guard rollback and reapplication, four composite foreign keys, incompatible links, single-sided amounts, currency precision, a period in the `closing` state, inactive accounts, draft voiding, history retention and reversal. An unbalanced post succeeded at UPDATE and failed at COMMIT, leaving the entry in draft. A concurrent insert waited on the posting transaction and timed out. A retry after commit was rejected.
+- Both PostgreSQL runs used fresh password-protected clusters bound to 127.0.0.1 with synthetic clinics, users, currencies, legal entities, branches and financial accounts. Each server was stopped and its temporary directory verified removed. The test requires explicit `JOURNAL143_PG_DIR`, `JOURNAL143_PG_PORT` and `JOURNAL143_PG_PASSWORD` settings and checks the actual data directory before creating its schema. The isolated test establishes the journal rule only. Full application deployment on PostgreSQL remains unverified.
+- In-memory SQLite passed **49 tests with 1,047 assertions** across JournalEntryLineTest, JournalEntryTest, ChartOfAccountsSchemaTest, FinancialAccountAccessTest, FinancialAccountSchemaTest and AccountingPeriodTest. The [line tests](../../tests/Feature/JournalEntryLineTest.php) cover the branch restrictions on account choices, list visibility, line writes and posting. Both journal React suites passed **9 tests**. The browser results above still apply to the unchanged React components.
+- Reviewed the scoped diff. Pint and PHPStan passed on all eight changed PHP files. No persistent database migration, permission sync, role grant or commit was performed in this review.
+
+### Checkpoints
+
+The owner accepted all 23 applicable checkpoints. The approved scope excludes exports.
+
+- [x] 01 Reinspection approved 29 December
+- [x] 02 Nine-column schema approved 27 December
+- [x] 03 Original migration accepted on SQLite
+- [x] 04 Model
+- [x] 05 DB integrity including the isolated PostgreSQL rule test
+- [x] 06 Validation
+- [x] 07 Service on SQLite
+- [x] 08 Authorization
+- [x] 09 Audit
+- [x] 10 HTTP response scope
+- [x] 11 Listing and account choices
+- [x] 12 Search
+- [x] 13 Sorting by line ID under the approved scope
+- [x] 14 Filtering by account or description
+- [x] 15 Pagination
+- [x] 16 React UI
+- [x] 17 Create
+- [x] 18 Update
+- [x] 19 Approved draft removal only. Posted history is retained and corrected through reversal.
+- [x] 20 Localization within the accepted scope. Native review remains separate.
+- 21 Exports is N/A because the approved scope explicitly excluded exports.
+- [x] 22 Automated tests including PostgreSQL
+- [x] 23 Acceptance tests
+- [x] 24 Close
+
+### Final owner sign-off | 29 December 2026
+
+After reviewing the reported results, the project owner replied **“Approve as recommended”** to the request to accept the build and close table 143. This accepts the revised branch controls and the isolated PostgreSQL rule test. The full PostgreSQL migration chain remains unverified because the financial accounts migration requires SQLite. No database changes, role grants or commits were made at closure. Work stopped at table 143.

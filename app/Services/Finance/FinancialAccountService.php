@@ -24,7 +24,7 @@ final class FinancialAccountService
 {
     /** Later tables that will reference an account. A table without the expected column fails closed. */
     private const DEPENDENTS = [
-        'patient_payments', 'account_balances', 'payroll_payments', 'expense_payments', 'journal_entry_lines', 'financial_transfers',
+        'patient_payments', 'account_balances', 'payroll_payments', 'expense_payments', 'laboratory_payments', 'supplier_payments', 'journal_entry_lines', 'financial_transfers', 'patient_refunds',
     ];
 
     public function __construct(

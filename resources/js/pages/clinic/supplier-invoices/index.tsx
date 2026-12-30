@@ -65,6 +65,7 @@ type Props = {
         approve: boolean;
         void: boolean;
         lines?: boolean;
+        payments?: boolean;
     };
 };
 
@@ -108,7 +109,8 @@ export default function SupplierInvoices({
         abilities.update ||
         abilities.approve ||
         abilities.void ||
-        abilities.lines;
+        abilities.lines ||
+        abilities.payments;
     const options = {
         preserveScroll: true,
         onStart: () => {
@@ -350,6 +352,22 @@ export default function SupplierInvoices({
                                                         </Link>
                                                     </Button>
                                                 )}
+                                                {abilities.payments &&
+                                                    row.status !== 'draft' && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            asChild
+                                                        >
+                                                            <Link
+                                                                href={`${url}/${row.id}/payments`}
+                                                            >
+                                                                {t(
+                                                                    'Supplier payments',
+                                                                )}
+                                                            </Link>
+                                                        </Button>
+                                                    )}
                                                 {abilities.update &&
                                                     row.status === 'draft' && (
                                                         <Button

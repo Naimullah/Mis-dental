@@ -50,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/purchase-orders.php',
             __DIR__.'/../routes/goods-receipts.php',
             __DIR__.'/../routes/goods-receipt-items.php',
+            __DIR__.'/../routes/stock-transactions.php',
             __DIR__.'/../routes/stock-locations.php',
             __DIR__.'/../routes/stock-transfers.php',
             __DIR__.'/../routes/suppliers.php',
@@ -93,11 +94,13 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/clinic-rooms.php',
             __DIR__.'/../routes/dentist-schedules.php',
             __DIR__.'/../routes/appointments.php',
+            __DIR__.'/../routes/appointment-holds.php',
             __DIR__.'/../routes/examinations.php',
             __DIR__.'/../routes/dental-findings.php',
             __DIR__.'/../routes/diagnoses.php',
             __DIR__.'/../routes/treatment-plans.php',
             __DIR__.'/../routes/treatment-sessions.php',
+            __DIR__.'/../routes/treatment-material-usages.php',
             __DIR__.'/../routes/payment-methods.php',
             __DIR__.'/../routes/financial-accounts.php',
             __DIR__.'/../routes/patient-payments.php',
@@ -106,6 +109,8 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/invoices.php',
             __DIR__.'/../routes/invoice-items.php',
             __DIR__.'/../routes/discounts.php',
+            __DIR__.'/../routes/patient-credit-notes.php',
+            __DIR__.'/../routes/patient-refunds.php',
             __DIR__.'/../routes/appointment-events.php',
             __DIR__.'/../routes/document-numbering-policies.php',
             __DIR__.'/../routes/finding-codes.php',
@@ -147,6 +152,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['hold_token', 'hold_token_hash']);
         $exceptions->dontFlash(['base_salary', 'fixed_allowance', 'amount']);
         $exceptions->dontFlash(['document_number', 'verification_code', 'contact_name', 'street_address', 'city_or_locality', 'neighborhood', 'landmark', 'postal_code', 'substance_name', 'reaction', 'dose_text', 'frequency_text', 'medication_name', 'phone_e164']);
         $exceptions->dontFlash(['reversal_reason', 'idempotency_key', 'tax_identifier', 'tax_number', 'tax_number_encrypted', 'evidence_storage_key', 'chief_complaint', 'clinical_notes', 'notes', 'material_specification', 'description', 'note', 'diagnosis_code', 'diagnosis_text', 'account_identifier']);
@@ -161,7 +167,7 @@ return Application::configure(basePath: dirname(__DIR__))
         );
         // The permissions, user account and clinic screens show a translated access-denied page; the status stays 403.
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
-            if ($response->getStatusCode() === 403 && $request->routeIs('clinic.inventory-reorder-policies.*', 'clinic.suppliers.*', 'clinic.inventory-categories.*', 'clinic.inventory-items.*', 'clinic.inventory-lots.*', 'clinic.inventory-item-units.*', 'clinic.purchase-order-items.*', 'clinic.purchase-orders.*', 'clinic.goods-receipts.*', 'clinic.goods-receipt-items.*', 'clinic.stock-locations.*', 'clinic.accounting-periods.*', 'clinic.payroll-periods.*', 'clinic.payrolls.*', 'clinic.payroll-items.*', 'clinic.payroll-payments.*', 'clinic.expenses.*', 'clinic.recurring-expenses.*', 'clinic.payroll-allocations.*', 'clinic.expense-allocations.*', 'clinic.journal-entries.*', 'clinic.financial-transfers.*', 'platform.master-data.exchange-rates.*', 'clinic.laboratory-services.*', 'clinic.laboratory-cases.*', 'clinic.laboratory-case-items.*', 'clinic.laboratory-case-events.*', 'clinic.laboratory-invoices.*', 'clinic.supplier-invoices.*', 'clinic.dental-laboratories.*', 'clinic.salary-structures.*', 'clinic.tax-registrations.*', 'clinic.expense-categories.*', 'clinic.document-templates.*', 'platform.tenants.clinics.employees.documents.*', 'platform.master-data.administrative-areas.*', 'clinic.examinations.*', 'clinic.dental_findings.*', 'clinic.diagnoses.*', 'clinic.treatment_plans.*', 'clinic.treatment_plan_items.*', 'clinic.treatment_sessions.*', 'clinic.session_procedures.*', 'clinic.procedure_teeth.*', 'clinic.financial_accounts.*', 'clinic.patient_payments.*', 'clinic.payment_allocations.*', 'clinic.doctor_commission_entries.*', 'clinic.invoices.*', 'platform.master-data.country-languages.*', 'platform.master-data.identity-document-types.*', 'platform.master-data.public-holidays.*', 'platform.master-data.specialties.*', 'platform.master-data.measurement-units.*', 'clinic.invoice_items.*', 'clinic.discounts.*', 'clinic.invoice_item_teeth.*', 'platform.payment_methods.*', 'clinic.payment_methods.*')
+            if ($response->getStatusCode() === 403 && $request->routeIs('clinic.inventory-reorder-policies.*', 'clinic.suppliers.*', 'clinic.inventory-categories.*', 'clinic.inventory-items.*', 'clinic.inventory-lots.*', 'clinic.inventory-item-units.*', 'clinic.purchase-order-items.*', 'clinic.purchase-orders.*', 'clinic.goods-receipts.*', 'clinic.goods-receipt-items.*', 'clinic.stock-transactions.*', 'clinic.stock-locations.*', 'clinic.accounting-periods.*', 'clinic.payroll-periods.*', 'clinic.payrolls.*', 'clinic.payroll-items.*', 'clinic.payroll-payments.*', 'clinic.expenses.*', 'clinic.recurring-expenses.*', 'clinic.payroll-allocations.*', 'clinic.expense-allocations.*', 'clinic.journal-entries.*', 'clinic.financial-transfers.*', 'clinic.exchange-rates.*', 'platform.master-data.exchange-rates.*', 'clinic.laboratory-services.*', 'clinic.laboratory-cases.*', 'clinic.laboratory-case-items.*', 'clinic.laboratory-case-events.*', 'clinic.laboratory-invoices.*', 'clinic.supplier-invoices.*', 'clinic.dental-laboratories.*', 'clinic.salary-structures.*', 'clinic.tax-registrations.*', 'clinic.expense-categories.*', 'clinic.document-templates.*', 'platform.tenants.clinics.employees.documents.*', 'platform.master-data.administrative-areas.*', 'clinic.examinations.*', 'clinic.dental_findings.*', 'clinic.diagnoses.*', 'clinic.treatment_plans.*', 'clinic.treatment_plan_items.*', 'clinic.treatment_sessions.*', 'clinic.treatment_material_usages.*', 'clinic.session_procedures.*', 'clinic.procedure_teeth.*', 'clinic.financial_accounts.*', 'clinic.patient_payments.*', 'clinic.payment_allocations.*', 'clinic.doctor_commission_entries.*', 'clinic.invoices.*', 'platform.master-data.country-languages.*', 'platform.master-data.identity-document-types.*', 'platform.master-data.public-holidays.*', 'platform.master-data.specialties.*', 'platform.master-data.measurement-units.*', 'clinic.invoice_items.*', 'clinic.discounts.*', 'clinic.patient_credit_notes.*', 'clinic.patient_refunds.*', 'clinic.invoice_item_teeth.*', 'platform.payment_methods.*', 'clinic.payment_methods.*')
                 && $request->user() && ($request->inertia() || ! $request->expectsJson())) {
                 return Inertia::render('errors/forbidden')->toResponse($request)->setStatusCode(403);
             }

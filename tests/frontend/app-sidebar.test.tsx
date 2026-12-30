@@ -196,6 +196,13 @@ describe("Clinic sidebar", () => {
         expect(html).toContain('href="/clinics/50/branches/2/goods-receipts"');
     });
 
+    it("links clinic viewers to live exchange rates using the current clinic", () => {
+        expect(asClinicUser({})).not.toContain("/exchange-rates");
+        const html = asClinicUser({}, { clinic_id: 50, branch_id: 2, exchangeRates: true });
+        expect(html).toContain('href="/clinic/50/exchange-rates"');
+        expect(html).not.toContain("/platform/master-data/exchange-rates");
+    });
+
     it("uses each authorized finance URL and highlights the current catalog", () => {
         const props = page.props as Record<string, unknown>;
         const original = page.url;

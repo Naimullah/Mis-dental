@@ -113,7 +113,8 @@ final class GoodsReceiptTest extends TestCase
             'branch_id' => 2, 'clinic_id' => 51])->assertSessionHasErrors(['supplier_id', 'branch_id', 'clinic_id']);
         $this->put($path, ['receipt_no' => 'A', 'purchase_order_id' => $draft->id, 'status' => 'posted',
             'received_at' => now(), 'received_by' => $this->actor->id])->assertSessionHasErrors(['purchase_order_id', 'status', 'received_at', 'received_by']);
-        $this->patch($path.'/post')->assertSessionHasErrors(['status' => __('Posting and reversal require receipt items and stock transactions.')]);
+        // Header authority alone cannot post without the linked line permissions.
+        $this->patch($path.'/post')->assertForbidden();
         $this->patch($path.'/reverse')->assertSessionHasErrors(['status' => __('This action is invalid for the current receipt status.')]);
         $this->assertDatabaseHas('goods_receipts', ['receipt_no' => 'GR-01', 'status' => 'draft', 'received_by' => null, 'received_at' => null]);
         $this->assertSame(1, AuditLog::where('entity_type', 'goods_receipt')->count());

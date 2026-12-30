@@ -25,6 +25,8 @@ declare module "@inertiajs/core" {
             } | null;
             doctorCommissionsUrl?: string | null;
             paymentAllocationsUrl?: string | null;
+            patientCreditNotesUrl?: string | null;
+            patientRefundsUrl?: string | null;
             invoicesUrl?: string | null;
             can: {
                 viewAdministrativeAreas: boolean;
@@ -128,6 +130,7 @@ declare module "@inertiajs/core" {
                 laboratoryServices?: boolean;
                 purchaseOrders?: boolean;
                 goodsReceipts?: boolean;
+                stockTransactions?: boolean;
                 stockLocations?: boolean;
                 stockTransfers?: boolean;
                 inventoryReorderPolicies?: boolean;
@@ -139,6 +142,7 @@ declare module "@inertiajs/core" {
                 recurringExpenses?: boolean;
                 payrollAllocations?: boolean;
                 expenseAllocations?: boolean;
+                exchangeRates?: boolean;
                 financialTransfers?: boolean;
                 journalEntries?: boolean;
                 documentTemplates?: boolean;

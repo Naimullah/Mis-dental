@@ -26,14 +26,16 @@ final class JournalEntryLineController extends Controller
         abort_unless(JournalLineRules::available(), 404);
         $actor = $request->user();
         $header = JournalEntry::query()->where('clinic_id', $clinic->id)->findOrFail($entry);
-        $this->policy->authorize($actor, $clinic, $header->branch_id, 'view_lines');
-        $may = fn (string $action): bool => $header->branch_id === null
-            ? $this->policy->wholeClinic($actor, $clinic, $action)
-            : in_array($header->branch_id, $this->policy->branchIds($actor, $clinic, $action), true);
+        $may = fn (string $action): bool => $this->policy->allowsEntry($actor, $clinic, $header, $action);
+        abort_unless($may('view_lines'), 403);
+        $visible = $header->branch_id === null ? $this->policy->branchIds($actor, $clinic, 'view_lines') : [$header->branch_id];
 
         $q = $request->query('q');
         $q = is_string($q) ? mb_substr(trim($q), 0, 100) : '';
-        $query = JournalEntryLine::query()->where(['clinic_id' => $clinic->id, 'journal_entry_id' => $header->id]);
+        $allLines = JournalEntryLine::query()->where(['clinic_id' => $clinic->id, 'journal_entry_id' => $header->id])
+            ->where(fn ($query) => $query->whereIn('branch_id', $visible)
+                ->when($header->branch_id === null, fn ($query) => $query->orWhereNull('branch_id')));
+        $query = clone $allLines;
         if ($q !== '') {
             $term = '%'.strtr(mb_strtolower($q), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->where(fn ($search) => $search->whereRaw("lower(coalesce(description, '')) LIKE ? ESCAPE '!'", [$term])
@@ -46,7 +48,7 @@ final class JournalEntryLineController extends Controller
         $debit = BigDecimal::zero()->toScale(4);
         $credit = BigDecimal::zero()->toScale(4);
         $count = 0;
-        foreach (JournalEntryLine::query()->where(['clinic_id' => $clinic->id, 'journal_entry_id' => $header->id])->get(['debit', 'credit']) as $line) {
+        foreach ($allLines->get(['debit', 'credit']) as $line) {
             $debit = $debit->plus($line->debit);
             $credit = $credit->plus($line->credit);
             $count++;
@@ -55,14 +57,15 @@ final class JournalEntryLineController extends Controller
         // Names only: a financial account's identifier never leaves its own service.
         $accounts = DB::table('chart_of_accounts')->where('clinic_id', $clinic->id)->orderBy('code')->get(['id', 'code', 'name', 'is_active', 'deleted_at', 'parent_id']);
         $parents = $accounts->whereNull('deleted_at')->pluck('parent_id')->filter()->flip();
-        $money = DB::table('financial_accounts')->where('clinic_id', $clinic->id)->where('legal_entity_id', $header->legal_entity_id)
-            ->where('currency_code', $header->currency_code)->orderBy('code')->get(['id', 'code', 'account_name', 'branch_id', 'is_active', 'deleted_at']);
         $branches = DB::table('clinic_branches')->where('clinic_id', $clinic->id)->where('legal_entity_id', $header->legal_entity_id)
-            ->when($header->branch_id !== null, fn ($builder) => $builder->where('id', $header->branch_id))
+            ->whereIn('id', $visible)
             ->orderByDesc('is_main_branch')->orderBy('name')->get(['id', 'name']);
+        $money = DB::table('financial_accounts')->where('clinic_id', $clinic->id)->where('legal_entity_id', $header->legal_entity_id)
+            ->where(fn ($query) => $query->whereNull('branch_id')->orWhereIn('branch_id', $branches->pluck('id')))
+            ->where('currency_code', $header->currency_code)->orderBy('code')->get(['id', 'code', 'account_name', 'branch_id', 'is_active', 'deleted_at']);
         $names = $accounts->keyBy('id');
         $moneyNames = $money->keyBy('id');
-        $branchNames = DB::table('clinic_branches')->where('clinic_id', $clinic->id)->pluck('name', 'id');
+        $branchNames = $branches->pluck('name', 'id');
 
         $rows = $query->orderBy('id')->paginate(20)->withQueryString()->through(fn (JournalEntryLine $line): array => [
             ...$line->only(['id', 'account_id', 'financial_account_id', 'branch_id', 'debit', 'credit', 'description']),

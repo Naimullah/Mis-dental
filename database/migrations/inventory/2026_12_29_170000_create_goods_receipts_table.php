@@ -61,7 +61,7 @@ return new class extends Migration
     }
 
     /** @return array<string,array{string,string,string}> */
-    private function guards(): array
+    public function guards(): array
     {
         // Only a later posting migration with receipt lines and a stock ledger may relax this guard.
         $invalid = "NEW.status <> 'draft' OR NOT EXISTS (

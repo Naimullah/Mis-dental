@@ -53,7 +53,7 @@ return new class extends Migration
                 AND (NEW.quantity <> OLD.quantity OR NEW.unit_cost_snapshot <> OLD.unit_cost_snapshot OR NEW.expected_on <> OLD.expected_on))");
     }
 
-    private function workflow(bool $lines): string
+    public function workflow(bool $lines): string
     {
         $fixed = "OLD.status NOT IN ('draft','approved')
             OR (OLD.status = 'approved' AND NEW.status <> 'cancelled')

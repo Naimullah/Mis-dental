@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Clinic\Management\LaboratoryInvoiceController;
 use App\Http\Controllers\Clinic\Management\LaboratoryInvoiceItemController;
+use App\Http\Controllers\Clinic\Management\LaboratoryPaymentController;
 use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
@@ -29,4 +30,17 @@ Route::prefix('clinic/{clinic}/laboratory-invoices/{invoice}/items')->name('clin
         Route::post('/', 'store')->middleware('clinic.permission:'.Permission::CREATE_LABORATORY_INVOICE_ITEMS)->name('store');
         Route::put('/{item}', 'update')->middleware('clinic.permission:'.Permission::UPDATE_LABORATORY_INVOICE_ITEMS)->name('update');
         Route::delete('/{item}', 'destroy')->middleware('clinic.permission:'.Permission::UPDATE_LABORATORY_INVOICE_ITEMS)->name('destroy');
+    });
+
+Route::prefix('clinic/{clinic}/laboratory-invoices/{invoice}/payments')->name('clinic.laboratory-invoices.payments.')
+    ->where(['clinic' => '[0-9]+', 'invoice' => '[0-9]+', 'payment' => '[0-9]+'])
+    ->middleware(['auth', 'cache.headers:private;no_store', 'clinic.permission:'.Permission::VIEW_LABORATORY_INVOICES,
+        'clinic.permission:'.Permission::VIEW_LABORATORY_PAYMENTS])
+    ->controller(LaboratoryPaymentController::class)
+    ->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('clinic.permission:'.Permission::CREATE_LABORATORY_PAYMENTS)->name('store');
+        Route::put('/{payment}', 'update')->middleware('clinic.permission:'.Permission::UPDATE_LABORATORY_PAYMENTS)->name('update');
+        Route::patch('/{payment}/post', 'post')->middleware('clinic.permission:'.Permission::POST_LABORATORY_PAYMENTS)->name('post');
+        Route::patch('/{payment}/reverse', 'reverse')->middleware('clinic.permission:'.Permission::REVERSE_LABORATORY_PAYMENTS)->name('reverse');
     });

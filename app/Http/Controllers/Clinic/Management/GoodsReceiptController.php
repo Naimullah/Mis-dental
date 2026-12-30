@@ -10,6 +10,7 @@ use App\Models\Clinics\Clinic;
 use App\Models\Inventory\GoodsReceipt;
 use App\Policies\GoodsReceiptItemPolicy;
 use App\Policies\GoodsReceiptPolicy;
+use App\Policies\StockTransactionLinePolicy;
 use App\Services\Inventory\GoodsReceipts;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
@@ -56,7 +57,13 @@ final class GoodsReceiptController extends Controller
             $query->orderByDesc('goods_receipts.id');
         }
 
+        $movement = app(StockTransactionLinePolicy::class)->abilities($request->user(), $branch->clinic, $branch);
+        $canSee = app(GoodsReceiptItemPolicy::class)->abilities($request->user(), $clinic, $branch)['view'];
+        $movement['post'] = $movement['post'] && $canSee;
+        $movement['reverse'] = $movement['reverse'] && $canSee;
+
         return Inertia::render('clinic/goods-receipts/index', [
+            'movement' => $movement,
             'clinic' => $clinic->only('id', 'name'), 'branch' => $branch->only('id', 'name'),
             'abilities' => $abilities, 'filters' => $filters,
             'viewItems' => app(GoodsReceiptItemPolicy::class)->abilities($request->user(), $clinic, $branch)['view'],
@@ -83,13 +90,17 @@ final class GoodsReceiptController extends Controller
         return back();
     }
 
-    public function post(GoodsReceiptRequest $request, Clinic $clinic, ClinicBranch $branch, int $receipt): void
+    public function post(GoodsReceiptRequest $request, Clinic $clinic, ClinicBranch $branch, int $receipt): RedirectResponse
     {
         $this->receipts->post($request->user(), $clinic, $branch, $receipt);
+
+        return back();
     }
 
-    public function reverse(GoodsReceiptRequest $request, Clinic $clinic, ClinicBranch $branch, int $receipt): void
+    public function reverse(GoodsReceiptRequest $request, Clinic $clinic, ClinicBranch $branch, int $receipt): RedirectResponse
     {
-        $this->receipts->reverse($request->user(), $clinic, $branch, $receipt);
+        $this->receipts->reverse($request->user(), $clinic, $branch, $receipt, is_string($request->input('reason')) ? $request->input('reason') : '');
+
+        return back();
     }
 }

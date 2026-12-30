@@ -2,7 +2,10 @@
 
 namespace App\Services\Finance;
 
+use App\Enums\PatientCreditNoteStatus;
 use App\Models\Branches\ClinicBranch;
+use App\Models\Finance\PatientCreditNote;
+use App\Models\Finance\PatientRefund;
 use App\Models\Finance\PaymentAllocation;
 use App\Models\Users\User;
 use App\Policies\PaymentAllocationPolicy;
@@ -80,8 +83,17 @@ final class PaymentAllocationService
             ->selectRaw("$key, CAST(applied_amount AS TEXT) AS amount")->get()->groupBy($key);
         foreach ($rows as $row) {
             $amount = BigDecimal::of($row->amount);
+            // Money refunded, or reserved for a refund, is no longer free to allocate.
+            if ($key === 'payment_id') {
+                $amount = $amount->minus($this->refunded($branch->clinic_id, ['payment_id' => (int) $row->id, 'invoice_id' => null]));
+            }
             foreach ($used->get($row->id, []) as $part) {
                 $amount = $amount->minus($part->amount);
+            }
+            // A posted credit note takes its amount off what the patient still owes.
+            if ($key === 'invoice_id') {
+                $amount = $amount->minus($this->credited($branch->clinic_id, (int) $row->id));
+                $amount = $amount->isNegative() ? BigDecimal::zero() : $amount;
             }
             $row->remaining = (string) $amount->toScale(4);
             unset($row->amount);
@@ -123,13 +135,20 @@ final class PaymentAllocationService
             if ($id !== null && trim($data['reason'] ?? '') === '') {
                 throw ValidationException::withMessages(['reason' => __('Enter a correction reason of up to 500 characters.')]);
             }
-            $applied = $amount->plus($this->allocated($clinic, 'payment_id', $payment->id, $id));
+            $applied = $amount->plus($this->allocated($clinic, 'payment_id', $payment->id, $id))
+                ->plus($this->refunded($clinic, ['payment_id' => (int) $payment->id, 'invoice_id' => null]));
             $paid = $amount->plus($this->allocated($clinic, 'invoice_id', $invoice->id, $id));
-            if ($applied->isGreaterThan($payment->amount) || $paid->isGreaterThan($invoice->amount)) {
+            $owed = BigDecimal::of($invoice->amount)->minus($this->credited($clinic, (int) $invoice->id));
+            // A reduction is always allowed, also on an invoice credited after it was paid.
+            $grows = $before === null || $amount->isGreaterThan($before);
+            if ($applied->isGreaterThan($payment->amount) || ($grows && $paid->isGreaterThan($owed))) {
                 throw ValidationException::withMessages(['applied_amount' => __('Amount exceeds the available payment or invoice balance.')]);
             }
             if ($before === (string) $amount) {
                 return;
+            }
+            if (! $grows && $this->refunded($clinic, ['invoice_id' => (int) $invoice->id])->isPositive()) {
+                throw ValidationException::withMessages(['applied_amount' => __('This invoice has a refund, so its allocations cannot be reduced.')]);
             }
 
             if ($id !== null && DB::getSchemaBuilder()->hasTable('doctor_commission_entries')
@@ -149,7 +168,7 @@ final class PaymentAllocationService
                 $existing->update(['applied_amount' => (string) $amount]);
                 $allocationId = $id;
             }
-            $status = $paid->isEqualTo($invoice->amount) ? 'paid' : 'partly_paid';
+            $status = $paid->isGreaterThanOrEqualTo($owed) ? 'paid' : 'partly_paid';
             if ($invoice->status !== $status) {
                 DB::table('invoices')->where('clinic_id', $clinic)->where('id', $invoice->id)->update(['status' => $status, 'updated_at' => $now]);
                 DB::table('invoice_events')->insert(['clinic_id' => $clinic, 'invoice_id' => $invoice->id, 'actor_id' => $actor->id,
@@ -162,6 +181,19 @@ final class PaymentAllocationService
                 'correction_reason' => [null, $id === null ? null : $data['reason']],
             ]);
         }, 3);
+    }
+
+    private function credited(int $clinic, int $invoice): BigDecimal
+    {
+        // Like the commission table below, credit notes may be absent from a partial schema.
+        return DB::getSchemaBuilder()->hasTable('patient_credit_notes')
+            ? PatientCreditNote::total($clinic, $invoice, [PatientCreditNoteStatus::Posted]) : BigDecimal::zero();
+    }
+
+    /** @param array<string, int|null> $where */
+    private function refunded(int $clinic, array $where): BigDecimal
+    {
+        return DB::getSchemaBuilder()->hasTable('patient_refunds') ? PatientRefund::live($clinic, $where) : BigDecimal::zero();
     }
 
     // Both parent locks must already be held. Avoid SQLite SUM on binary floating-point money.

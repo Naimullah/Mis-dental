@@ -42,6 +42,7 @@ type Abilities = {
     cancel: boolean;
 };
 type Detail = Row & {
+    can_view_materials?: boolean;
     clinical_notes: string | null;
     plan_no: string | null;
     signed_at: string | null;
@@ -400,6 +401,12 @@ function SessionPanel({
                                 </dd>
                             </div>
                         </dl>
+                        {record.can_view_materials && (
+                            <Button variant="outline" disabled={busy}
+                                onClick={() => router.get(base + "/" + record.id + "/materials")}>
+                                {t("Treatment materials")}
+                            </Button>
+                        )}
                         {record.procedure_counts && (
                             <ProceduresSection
                                 url={base + "/" + record.id + "/procedures"}

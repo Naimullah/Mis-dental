@@ -8,16 +8,19 @@ use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Services\ExchangeRates\ExchangeRates;
+use App\Services\RolePermissions\RolePermissionMatrixSync;
 use Database\Seeders\Reference\ExchangeRateSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-/** Table 145: a platform list of exchange rates. */
+/** Table 145: platform management and clinic read access. */
 class ExchangeRateTest extends TestCase
 {
+    use BuildsClinicUiAdmin;
     use RefreshDatabase;
 
     private const BASE = '/platform/master-data/exchange-rates';
@@ -109,6 +112,32 @@ class ExchangeRateTest extends TestCase
         $this->assertDatabaseMissing('exchange_rates', ['base_currency_code' => 'AFN']);
     }
 
+    public function test_archive_checks_holds_both_currency_codes_and_actual_references(): void
+    {
+        $this->actingAs($this->platformUser(self::ALL));
+        $rate = ExchangeRate::factory()->create();
+        $url = self::BASE."/{$rate->id}/archive";
+        $error = ['rate' => 'This exchange rate is protected or in use.'];
+        config(['exchange_rates.held_ids' => [$rate->id]]);
+        $this->patch($url)->assertSessionHasErrors($error);
+        config(['exchange_rates.held_ids' => []]);
+        foreach (['USD', 'AFN'] as $code) {
+            config(['exchange_rates.protected_codes' => [$code]]);
+            $this->patch($url)->assertSessionHasErrors($error);
+        }
+        config(['exchange_rates.protected_codes' => []]);
+        DB::statement('CREATE TABLE rate_usage (rate_id BIGINT REFERENCES exchange_rates(id))');
+        DB::table('rate_usage')->insert(['rate_id' => $rate->id]);
+        $this->patch($url)->assertSessionHasErrors($error);
+        $this->assertSame(4, AuditLog::where('action', 'exchange_rate.write_refused')->count());
+        $this->assertFalse($rate->refresh()->trashed());
+
+        $other = ExchangeRate::factory()->create();
+        $this->patch(self::BASE."/{$other->id}/archive")->assertSessionHasNoErrors();
+        $this->assertTrue($other->refresh()->trashed());
+        $this->assertSame(1, AuditLog::where('action', 'exchange_rate.archived')->count());
+    }
+
     public function test_archive_and_restore_keep_the_row_and_refuse_conflicts(): void
     {
         $this->actingAs($this->platformUser(self::ALL));
@@ -166,6 +195,81 @@ class ExchangeRateTest extends TestCase
         $this->assertDatabaseCount('exchange_rates', 1);
     }
 
+    public function test_role_matrix_grants_only_clinic_view_access_to_the_selected_roles(): void
+    {
+        $this->clinicUiAdmin();
+        $sync = app(RolePermissionMatrixSync::class);
+        $sync->sync(true, false);
+
+        $grants = DB::table('role_permissions as rp')
+            ->join('roles as r', 'r.id', '=', 'rp.role_id')
+            ->join('permissions as p', 'p.id', '=', 'rp.permission_id')
+            ->where('r.scope', 'clinic')->where('p.code', 'like', '%.exchange_rates.%')
+            ->get(['r.code as role', 'p.code as permission']);
+        $this->assertEqualsCanonicalizing(
+            ['clinic_admin', 'clinic_sub_admin', 'receptionist', 'dentist', 'finance_cashier'],
+            $grants->pluck('role')->all()
+        );
+        $this->assertSame([Permission::VIEW_CLINIC_EXCHANGE_RATES], $grants->pluck('permission')->unique()->all());
+        $this->assertSame(['add' => [], 'remove' => []], $sync->sync(false, false));
+    }
+
+    public function test_clinic_staff_and_clinicians_need_a_current_grant_and_can_only_read_live_rates(): void
+    {
+        $admin = $this->clinicUiAdmin();
+        $this->ensureClinic(51);
+        DB::table('clinics')->where('id', 51)->update(['status' => 'active']);
+        $url = '/clinic/50/exchange-rates';
+        $this->get($url)->assertRedirect('/login');
+        $live = ExchangeRate::factory()->create();
+        ExchangeRate::factory()->create(['deleted_at' => now()]);
+        foreach (['receptionist', 'dentist'] as $code) {
+            $user = User::factory()->create(['scope' => 'clinic']);
+            $membership = DB::table('user_branch_memberships')->insertGetId([
+                'clinic_id' => 50, 'branch_id' => DB::table('clinic_branches')->where('clinic_id', 50)->value('id'),
+                'user_id' => $user->id, 'status' => 'active', 'starts_at' => now()->utc()->subDay()->format('Y-m-d H:i:s'),
+            ]);
+            $role = DB::table('roles')->where(['scope' => 'clinic', 'code' => $code])->value('id');
+            DB::table('user_branch_roles')->insert(['membership_id' => $membership, 'role_id' => $role, 'assigned_by' => $admin->id]);
+            $this->actingAs($user)->get($url)->assertForbidden()->assertInertia(fn (Assert $page) => $page
+                ->component('errors/forbidden')->missing('rates')->where('clinicContext.exchangeRates', false));
+
+            DB::table('role_permissions')->insert(['role_id' => $role,
+                'permission_id' => Permission::where('code', Permission::VIEW_CLINIC_EXCHANGE_RATES)->value('id')]);
+            foreach (['all', 'archived'] as $state) {
+                $this->get($url.'?state='.$state)->assertOk()->assertInertia(fn (Assert $page) => $page
+                    ->component('platform/master-data/exchange-rates/index')->where('clinicId', 50)
+                    ->where('clinicContext.exchangeRates', true)->where('filters.state', 'live')
+                    ->where('rates.total', 1)->where('rates.data.0.id', $live->id)
+                    ->where('abilities', ['create' => false, 'update' => false, 'archive' => false, 'restore' => false]));
+            }
+            $this->get('/clinic/51/exchange-rates')->assertForbidden();
+            $this->post($url, self::INPUT)->assertStatus(405);
+            $this->get(self::BASE)->assertForbidden();
+            $this->post(self::BASE, self::INPUT)->assertForbidden();
+            $this->put(self::BASE."/{$live->id}", self::INPUT)->assertForbidden();
+            $this->patch(self::BASE."/{$live->id}/archive")->assertForbidden();
+            $this->patch(self::BASE."/{$live->id}/restore")->assertForbidden();
+            DB::table('user_branch_memberships')->where('id', $membership)->update(['ends_at' => now()->utc()->subHour()->format('Y-m-d H:i:s')]);
+            $this->get($url)->assertForbidden();
+        }
+        $this->assertDatabaseCount('exchange_rates', 2);
+        $this->assertSame(0, AuditLog::where('entity_type', 'exchange_rate')->count());
+    }
+
+    public function test_pagination_preserves_search_and_sort_order(): void
+    {
+        $this->actingAs($this->platformUser([Permission::VIEW_EXCHANGE_RATES]));
+        foreach (range(1, 21) as $number) {
+            ExchangeRate::factory()->create(['source_name' => sprintf('Bank %02d', $number)]);
+        }
+        ExchangeRate::factory()->create(['source_name' => 'Other']);
+        $first = $this->get(self::BASE.'?q=bank&sort=source_name&dir=asc')->assertInertia(fn (Assert $page) => $page
+            ->where('rates.total', 21)->has('rates.data', 20)->where('rates.data.0.source_name', 'Bank 01'));
+        $this->get($first->inertiaProps('rates.next_page_url'))->assertInertia(fn (Assert $page) => $page
+            ->has('rates.data', 1)->where('rates.data.0.source_name', 'Bank 21')->where('rates.next_page_url', null));
+    }
+
     public function test_the_list_filters_searches_and_sorts(): void
     {
         $this->actingAs($this->platformUser(self::ALL));
@@ -180,7 +284,7 @@ class ExchangeRateTest extends TestCase
             '?from=2026-02-01' => ['New_bank'], '?to=2026-02-01' => ['Old bank'], '?state=archived' => ['Gone'],
         ] as $query => $sources) {
             $this->get(self::BASE.$query)->assertInertia(fn (Assert $page) => $page
-                ->where('rates.data', fn ($rows) => collect($rows)->pluck('source_name')->all() === $sources));
+                ->where('rates.data', fn (Collection $rows) => $rows->pluck('source_name')->all() === $sources));
         }
     }
 

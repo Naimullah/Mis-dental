@@ -194,6 +194,8 @@ final class InventoryLotTest extends TestCase
     public function test_migration_rolls_back_only_lot_tables_and_their_parent_guards(): void
     {
         $migration = require database_path('migrations/inventory/2026_12_29_120000_create_inventory_lots_table.php');
+        $usages = require database_path('migrations/inventory/2026_12_29_210000_create_treatment_material_usages_table.php');
+        $usages->down();
         $migration->down();
         $schema = DB::connection()->getSchemaBuilder();
         $this->assertFalse($schema->hasTable('inventory_lot_locations'));
@@ -201,6 +203,7 @@ final class InventoryLotTest extends TestCase
         $this->assertDatabaseHas('inventory_items', ['id' => $this->item->id]);
         $this->assertDatabaseHas('stock_locations', ['id' => $this->location->id]);
         $migration->up();
+        $usages->up();
         $this->createLot();
         $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
     }

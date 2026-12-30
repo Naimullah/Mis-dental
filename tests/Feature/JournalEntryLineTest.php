@@ -335,6 +335,44 @@ final class JournalEntryLineTest extends TestCase
         }
     }
 
+    public function test_account_choices_are_scoped_before_sending_the_page(): void
+    {
+        $shared = $this->money(['code' => 'A-SHARED']);
+        $mine = $this->money(['code' => 'B-MAIN', 'branch_id' => $this->branch]);
+        $hidden = $this->money(['code' => 'C-OTHER', 'branch_id' => $this->second]);
+        $entry = $this->entry();
+        $this->actingAs($this->branchUser($this->branch, ...self::CODES));
+        $this->get($this->url($entry))->assertInertia(fn (Assert $page) => $page
+            ->has('financialAccounts', 2)->where('financialAccounts.0.id', $shared)
+            ->where('financialAccounts.1.id', $mine)->has('branches', 1));
+        $this->post($this->url($entry), $this->input(['financial_account_id' => $hidden]))
+            ->assertSessionHasErrors('financial_account_id');
+    }
+
+    public function test_branchless_entries_do_not_bypass_branch_permissions(): void
+    {
+        $entry = $this->entry(['branch_id' => null]);
+        $url = $this->url($entry);
+        $this->money(['branch_id' => $this->second]);
+        $limited = $this->secondAdministrator();
+        $this->actingAs($limited)->get($url)->assertInertia(fn (Assert $page) => $page
+            ->has('branches', 1)->where('branches.0.id', $this->branch)->has('financialAccounts', 0));
+        $this->post($url, $this->input(['branch_id' => $this->second]))->assertForbidden();
+        $this->post($url, $this->input(['branch_id' => $this->branch]))->assertSessionHasNoErrors();
+        $line = JournalEntryLine::query()->sole();
+        $this->put($url.'/'.$line->id, $this->input(['branch_id' => $this->second]))->assertForbidden();
+        $this->actingAs($this->actor)->post($url, $this->input([
+            'branch_id' => $this->second, 'debit' => '0', 'credit' => '100', 'account_id' => $this->capital,
+        ]))->assertSessionHasNoErrors();
+        $this->actingAs($limited)->get($url)->assertForbidden();
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('entries.total', 0));
+        $this->delete($url.'/'.$line->id)->assertForbidden();
+        $this->post(self::URL.'/'.$entry->id.'/post')->assertForbidden();
+        $this->assertDatabaseCount('journal_entry_lines', 2);
+        $this->actingAs($this->actor)->get(self::URL)->assertInertia(fn (Assert $page) => $page
+            ->where('entries.total', 1)->where('entries.data.0.can_lines', true));
+    }
+
     public function test_search_and_pagination(): void
     {
         $entry = $this->entry();

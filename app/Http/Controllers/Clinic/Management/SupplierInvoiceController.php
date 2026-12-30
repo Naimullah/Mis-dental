@@ -9,6 +9,7 @@ use App\Models\Clinics\Clinic;
 use App\Models\Inventory\SupplierInvoice;
 use App\Policies\SupplierInvoiceItemPolicy;
 use App\Policies\SupplierInvoicePolicy;
+use App\Policies\SupplierPaymentPolicy;
 use App\Services\Inventory\SupplierInvoices;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ final class SupplierInvoiceController extends Controller
             $abilities[$action] = $this->policy->allows($actor, $clinic, $action);
         }
         $abilities['lines'] = app(SupplierInvoiceItemPolicy::class)->allows($actor, $clinic, 'view');
+        $abilities['payments'] = (bool) app(SupplierPaymentPolicy::class)->accounts($actor, $clinic)['view'];
         $q = $request->query('q');
         $status = $request->query('status');
         $currency = $request->query('currency');

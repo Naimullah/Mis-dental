@@ -97,6 +97,42 @@ final class GoodsReceiptItemTest extends TestCase
         return GoodsReceiptItem::latest('id')->firstOrFail();
     }
 
+    public function test_post_and_compensate_reconcile_stock_order_and_lot_assignment(): void
+    {
+        $role = DB::table('roles')->where('code', 'clinic_admin')->value('id');
+        foreach (Permission::whereIn('code', [Permission::VIEW_STOCK_TRANSACTIONS, Permission::VIEW_STOCK_TRANSACTION_LINES,
+            Permission::POST_STOCK_TRANSACTIONS, Permission::REVERSE_STOCK_TRANSACTIONS, Permission::VIEW_INVENTORY_LOTS])->pluck('id') as $id) {
+            DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => $id]);
+        }
+        $this->add();
+        $this->add(['purchase_order_item_id' => $this->tracked->id, 'lot_id' => $this->lot->id, 'quantity_base' => '5']);
+        $path = dirname($this->url);
+        $this->patch($path.'/post')->assertRedirect()->assertSessionHasNoErrors();
+        $this->patch($path.'/post')->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('stock_transactions', 1);
+        $this->assertDatabaseCount('stock_transaction_lines', 2);
+        $this->assertDatabaseCount('stock_balances', 2);
+        $this->assertDatabaseHas('stock_balances', ['clinic_id' => 50, 'lot_id' => null, 'quantity_base' => 6]);
+        $this->assertDatabaseHas('stock_balances', ['clinic_id' => 50, 'lot_id' => $this->lot->id, 'quantity_base' => 5]);
+        $this->assertDatabaseHas('inventory_lot_locations', ['lot_id' => $this->lot->id, 'stock_location_id' => $this->location->id]);
+        $this->assertDatabaseHas('purchase_orders', ['id' => $this->receipt->purchase_order_id, 'status' => 'partly_received']);
+        $this->assertDatabaseHas('goods_receipts', ['id' => $this->receipt->id, 'received_by' => $this->actor->id, 'status' => 'posted']);
+        $next = GoodsReceipt::factory()->forOrder(PurchaseOrder::findOrFail($this->receipt->purchase_order_id))->create();
+        $url = dirname($path).'/'.$next->id;
+        $this->post($url.'/items', $this->values())->assertSessionHasNoErrors();
+        $this->patch($url.'/post')->assertSessionHasErrors('status');
+        $this->put($url.'/items/'.GoodsReceiptItem::latest('id')->firstOrFail()->id, ['quantity_base' => '4', 'lot_id' => null, 'stock_location_id' => $this->location->id])->assertSessionHasNoErrors();
+        $this->patch($url.'/post')->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('purchase_orders', ['id' => $this->receipt->purchase_order_id, 'status' => 'received']);
+        foreach ([$url, $path, $path] as $source) {
+            $this->patch($source.'/reverse', ['reason' => 'Count corrected'])->assertRedirect()->assertSessionHasNoErrors();
+        }
+        $this->assertDatabaseHas('purchase_orders', ['id' => $this->receipt->purchase_order_id, 'status' => 'approved']);
+        $this->assertDatabaseCount('stock_transactions', 4);
+        $this->assertEquals(0, DB::table('stock_transaction_lines')->sum('quantity_delta_base'));
+        $this->assertSame(2, DB::table('stock_balances')->where('quantity_base', 0)->count());
+    }
+
     public function test_add_edit_and_remove_copy_the_order_values_and_are_audited(): void
     {
         $line = $this->add();

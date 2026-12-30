@@ -97,9 +97,9 @@ class AdministratorBaselineTest extends TestCase
         $this->post(self::URL.'/'.$batch.'/approve', ['password' => 'password'])->assertSessionHasErrors('authenticator_code');
         $this->post(self::URL.'/'.$batch.'/approve', $this->proof())->assertRedirect()->assertSessionHasNoErrors();
         $this->post(self::URL.'/'.$batch.'/execute')->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('role_permissions', 42);
+        $this->assertDatabaseCount('role_permissions', 43);
         $preview = app(AdministratorBaseline::class)->preview();
-        $this->assertSame(['platform_admin' => 26, 'clinic_admin' => 12, 'clinic_sub_admin' => 4], array_map('count', $preview['current']));
+        $this->assertSame(['platform_admin' => 26, 'clinic_admin' => 13, 'clinic_sub_admin' => 4], array_map('count', $preview['current']));
         foreach ($preview['matrix'] as $role => $codes) {
             $this->assertEqualsCanonicalizing($codes, $preview['current'][$role]);
         }
@@ -108,13 +108,13 @@ class AdministratorBaselineTest extends TestCase
                 ->permissionCodes(User::query()->findOrFail($id)));
         }
         $branch = ClinicBranch::query()->findOrFail(1);
-        foreach ([5 => 12, 6 => 4] as $id => $count) {
+        foreach ([5 => 13, 6 => 4] as $id => $count) {
             $user = User::query()->findOrFail((int) $id);
             $this->assertCount($count, app(BranchMembershipAccess::class)->permissions($user, $branch));
             $this->assertSame([], app(PlatformAccess::class)->permissionCodes($user));
         }
-        $this->assertDatabaseCount('role_permission_change_audits', 42);
-        $this->assertDatabaseCount('role_permission_change_requests', 42);
+        $this->assertDatabaseCount('role_permission_change_audits', 43);
+        $this->assertDatabaseCount('role_permission_change_requests', 43);
         foreach (AuditLog::query()->whereIn('action', ['permission.granted', 'permission.baseline_applied'])->get() as $event) {
             $this->assertTrue(app(AuditTrail::class)->verify($event));
         }
@@ -127,7 +127,7 @@ class AdministratorBaselineTest extends TestCase
         $this->assertSame([1, 2], array_column($snapshot['impact']['clinic_memberships'], 'membership_id'));
         $this->post(self::URL.'/'.$batch.'/execute')->assertSessionHasErrors('baseline');
         $this->assertNull(app(AdministratorBaseline::class)->request());
-        $this->assertDatabaseCount('role_permissions', 42);
+        $this->assertDatabaseCount('role_permissions', 43);
     }
 
     public function test_expired_approval_and_changed_impact_block_execution(): void
@@ -172,7 +172,7 @@ class AdministratorBaselineTest extends TestCase
         }
         $this->assertDatabaseCount('role_permissions', 0);
         $this->assertDatabaseCount('role_permission_change_audits', 0);
-        $this->assertSame(42, DB::table('role_permission_change_requests')->where('status', 'approved')->count());
+        $this->assertSame(43, DB::table('role_permission_change_requests')->where('status', 'approved')->count());
     }
 
     public function test_other_users_and_owners_without_confirmed_mfa_cannot_request_a_batch(): void
@@ -212,7 +212,7 @@ class AdministratorBaselineTest extends TestCase
         $this->post(self::URL.'/'.$batch.'/execute')->assertSessionHasErrors('baseline');
         $this->assertDatabaseCount('role_permissions', 0);
         $this->assertNotNull($baseline->request());
-        $this->assertSame(42, $workflow->requests()->where('reason', 'Local administrator baseline '.$batch)->where('status', 'approved')->count());
+        $this->assertSame(43, $workflow->requests()->where('reason', 'Local administrator baseline '.$batch)->where('status', 'approved')->count());
     }
 
     public function test_unexpected_clinic_membership_and_changed_membership_status_fail_closed(): void
@@ -268,7 +268,7 @@ class AdministratorBaselineTest extends TestCase
         $this->post(self::URL.'/'.$batch.'/execute')
             ->assertRedirect()
             ->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('role_permissions', 42);
+        $this->assertDatabaseCount('role_permissions', 43);
         $request = DB::table('role_permission_change_requests')->where('reason', 'like', 'Local administrator baseline local password v1 %')->first();
         $this->assertNotNull($request);
         $this->assertNull($request->owner_mfa_verified_at);

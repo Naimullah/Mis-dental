@@ -9,6 +9,7 @@ use App\Models\Clinics\Clinic;
 use App\Models\Laboratory\LaboratoryInvoice;
 use App\Policies\LaboratoryInvoiceItemPolicy;
 use App\Policies\LaboratoryInvoicePolicy;
+use App\Policies\LaboratoryPaymentPolicy;
 use App\Services\Laboratory\LaboratoryInvoices;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ final class LaboratoryInvoiceController extends Controller
             $abilities[$action] = $this->policy->allows($actor, $clinic, $action);
         }
         $abilities['lines'] = app(LaboratoryInvoiceItemPolicy::class)->allows($actor, $clinic, 'view');
+        $abilities['payments'] = (bool) app(LaboratoryPaymentPolicy::class)->accounts($actor, $clinic)['view'];
         $q = $request->query('q');
         $status = $request->query('status');
         $currency = $request->query('currency');

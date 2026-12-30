@@ -13,7 +13,6 @@ use App\Services\Access\BranchMembershipAccess;
 use App\Services\Audit\AuditTrail;
 use App\Services\ClinicRooms\ClinicRoomService;
 use Carbon\CarbonInterface;
-use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -21,7 +20,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
-use Throwable;
 
 /**
  * Appointments of one branch. Every operation needs an active membership of that branch granting the view permission and
@@ -36,6 +34,8 @@ use Throwable;
  */
 final class AppointmentService
 {
+    use ChecksAppointmentSlots, RecordsAppointmentHolds;
+
     /**
      * Later tables that reference an appointment, and the column that does. Unknown shapes fail closed. The appointment's
      * own event history is not listed: events stay and stay readable when an appointment is archived.
@@ -58,8 +58,6 @@ final class AppointmentService
     ];
 
     private const DEFAULT_HOLD_MINUTES = 30;
-
-    private const DEFAULT_LENGTH_MINUTES = 30;
 
     public function __construct(
         private readonly BranchMembershipAccess $access,
@@ -93,17 +91,6 @@ final class AppointmentService
         return $this->access->permissions($actor, $branch);
     }
 
-    /** The branch time zone, UTC when none is set or it is unknown. */
-    public function zone(ClinicBranch $branch): string
-    {
-        $zone = (string) $branch->time_zone;
-        try {
-            return $zone !== '' ? (new DateTimeZone($zone))->getName() : 'UTC';
-        } catch (Throwable) {
-            return 'UTC';
-        }
-    }
-
     /**
      * Pickers for the booking form: patients visible at the branch (searched, at most 20), dentists assigned to it,
      * active services of the clinic and usable rooms of the branch.
@@ -114,39 +101,8 @@ final class AppointmentService
     {
         $branch = $this->authorize($actor, $branch);
         abort_unless(array_intersect([Permission::CREATE_APPOINTMENTS, Permission::UPDATE_APPOINTMENTS], $this->access->permissions($actor, $branch)) !== [], 403);
-        $clinicId = (int) $branch->clinic_id;
 
-        $patients = [];
-        $query = $this->visiblePatients($clinicId, (int) $branch->getKey())->orderBy('patients.last_name')->orderBy('patients.first_name')->orderBy('patients.id')->limit(20);
-        if ($term !== null && trim($term) !== '') {
-            $like = '%'.strtr(trim($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->whereRaw("(patients.first_name LIKE ? ESCAPE '!' OR patients.last_name LIKE ? ESCAPE '!' OR patients.patient_no LIKE ? ESCAPE '!')", [$like, $like, $like]);
-        }
-        foreach ($query->get(['patients.id', 'patients.patient_no', 'patients.first_name', 'patients.last_name']) as $row) {
-            $patients[] = ['id' => (int) $row->id, 'patient_no' => (string) $row->patient_no, 'name' => trim($row->first_name.' '.$row->last_name)];
-        }
-
-        $dentists = [];
-        $rows = DB::table('dentists as d')->join('employees as e', 'e.id', '=', 'd.employee_id')
-            ->where('d.clinic_id', $clinicId)->where('d.professional_status', 'active')
-            ->whereExists(fn ($q) => $q->selectRaw('1')->from('dentist_branch_assignments as a')->whereColumn('a.dentist_id', 'd.id')
-                ->where('a.branch_id', $branch->getKey())->where('a.status', 'active'))
-            ->orderBy('e.last_name')->orderBy('e.first_name')->orderBy('d.id')->get(['d.id', 'e.first_name', 'e.last_name']);
-        foreach ($rows as $row) {
-            $dentists[] = ['id' => (int) $row->id, 'name' => trim($row->first_name.' '.$row->last_name)];
-        }
-
-        $services = [];
-        foreach (DB::table('clinic_services')->where('clinic_id', $clinicId)->where('is_active', 1)->orderBy('display_name')->get(['id', 'display_name', 'default_duration_minutes']) as $row) {
-            $services[] = ['id' => (int) $row->id, 'name' => (string) $row->display_name, 'minutes' => $row->default_duration_minutes === null ? null : (int) $row->default_duration_minutes];
-        }
-
-        $rooms = [];
-        foreach (DB::table('clinic_rooms')->where('clinic_id', $clinicId)->where('branch_id', $branch->getKey())->where('is_active', 1)->whereNull('deleted_at')->orderBy('code')->get(['id', 'code', 'name']) as $row) {
-            $rooms[] = ['id' => (int) $row->id, 'code' => (string) $row->code, 'name' => (string) $row->name];
-        }
-
-        return ['patients' => $patients, 'dentists' => $dentists, 'services' => $services, 'rooms' => $rooms];
+        return $this->slotOptions($branch, $term);
     }
 
     /** @param array<string, mixed> $validated Input validated by AppointmentRequest. */
@@ -156,6 +112,7 @@ final class AppointmentService
             $branch = $this->authorize($actor, $branch, Permission::CREATE_APPOINTMENTS);
             $reason = $this->reason($actor, $branch, $validated);
             $this->expireLapsed($actor, $branch);
+            $this->expireDueHolds($actor, $branch);
 
             $walkIn = ($validated['source'] ?? null) === AppointmentSource::WalkIn->value;
             $zone = $this->zone($branch);
@@ -205,6 +162,7 @@ final class AppointmentService
             $mayReason = $this->mayUseReason($actor, $branch);
             $reason = $this->reason($actor, $branch, $validated);
             $this->expireLapsed($actor, $branch);
+            $this->expireDueHolds($actor, $branch);
             $appointment = $this->find($branch, $id);
             $zone = $this->zone($branch);
             $status = $appointment->status;
@@ -371,16 +329,6 @@ final class AppointmentService
         return (string) $reason;
     }
 
-    private function localStart(mixed $value, string $zone): Carbon
-    {
-        $start = is_string($value) ? Carbon::createFromFormat('Y-m-d H:i', $value, $zone) : false;
-        if ($start === false) {
-            throw ValidationException::withMessages(['starts_at_local' => __('Enter a valid start date and time.')]);
-        }
-
-        return $start->utc()->startOfMinute();
-    }
-
     private function earlier(CarbonInterface $a, CarbonInterface $b): CarbonInterface
     {
         return $a->lessThan($b) ? $a : $b->copy();
@@ -399,114 +347,6 @@ final class AppointmentService
             $value instanceof CarbonInterface => $this->stamp($value),
             default => (string) $value,
         };
-    }
-
-    /** Patients of the clinic that are active and visible at the branch. */
-    private function visiblePatients(int $clinicId, int $branchId): \Illuminate\Database\Query\Builder
-    {
-        $now = Carbon::now('UTC')->format('Y-m-d H:i:s');
-
-        return DB::table('patients')->where('patients.clinic_id', $clinicId)->where('patients.status', 'active')
-            ->where(fn ($q) => $q->where('patients.registered_at_branch_id', $branchId)->orWhereExists(
-                fn ($grant) => $grant->selectRaw('1')->from('patient_branch_access as g')
-                    ->whereColumn('g.patient_id', 'patients.id')->whereColumn('g.clinic_id', 'patients.clinic_id')
-                    ->where('g.branch_id', $branchId)->where('g.grant_status', 'active')
-                    ->where(fn ($open) => $open->whereNull('g.expires_at')->orWhere('g.expires_at', '>', $now))
-            ));
-    }
-
-    private function assertPatient(ClinicBranch $branch, int $patientId): void
-    {
-        if (! $this->visiblePatients((int) $branch->clinic_id, (int) $branch->getKey())->where('patients.id', $patientId)->exists()) {
-            throw ValidationException::withMessages(['patient_id' => __('Select an active patient of this branch.')]);
-        }
-    }
-
-    private function assertRoom(ClinicBranch $branch, ?int $roomId): void
-    {
-        if ($roomId !== null && ! $this->rooms->usable((int) $branch->clinic_id, (int) $branch->getKey(), $roomId)) {
-            throw ValidationException::withMessages(['room_id' => __('Select an active room of this branch.')]);
-        }
-    }
-
-    /** Whether a blocking appointment of the dentist or room touches [start, end), widened by a buffer. */
-    private function taken(string $column, int $value, int $clinicId, CarbonInterface $start, CarbonInterface $end, int $buffer, ?int $ignoreId): bool
-    {
-        $blocking = array_map(fn (AppointmentStatus $s): string => $s->value, array_values(array_filter(AppointmentStatus::cases(), fn (AppointmentStatus $s): bool => $s->blocks())));
-
-        return Appointment::query()->where('clinic_id', $clinicId)->where($column, $value)->whereIn('status', $blocking)
-            ->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))
-            ->where('starts_at', '<', $end->copy()->utc()->addMinutes($buffer)->format('Y-m-d H:i:s'))
-            ->where('ends_at', '>', $start->copy()->utc()->subMinutes($buffer)->format('Y-m-d H:i:s'))
-            ->exists();
-    }
-
-    private function buffer(ClinicBranch $branch): int
-    {
-        return (int) (DB::table('branch_settings')->where('branch_id', $branch->getKey())->value('booking_buffer_minutes')
-            ?? DB::table('clinic_settings')->where('clinic_id', $branch->clinic_id)->value('appointment_buffer_minutes') ?? 0);
-    }
-
-    private function roomChecks(ClinicBranch $branch): bool
-    {
-        return (bool) (DB::table('branch_settings')->where('branch_id', $branch->getKey())->value('room_conflict_checks') ?? true);
-    }
-
-    /** The dentist, service, room, schedule, slot grid and overlap rules. Returns the end time (UTC). */
-    private function assertBookable(ClinicBranch $branch, int $dentistId, int $serviceId, ?int $roomId, CarbonInterface $start, ?int $minutes, bool $walkIn, ?int $ignoreId, string $zone): CarbonInterface
-    {
-        $clinicId = (int) $branch->clinic_id;
-        $local = $start->copy()->setTimezone($zone);
-        $date = $local->format('Y-m-d');
-
-        $dentistOk = DB::table('dentists')->where('clinic_id', $clinicId)->where('id', $dentistId)->where('professional_status', 'active')
-            ->whereExists(fn ($q) => $q->selectRaw('1')->from('dentist_branch_assignments as a')->whereColumn('a.dentist_id', 'dentists.id')
-                ->where('a.branch_id', $branch->getKey())->where('a.status', 'active')->where('a.starts_on', '<=', $date)
-                ->where(fn ($open) => $open->whereNull('a.ends_on')->orWhere('a.ends_on', '>=', $date)))->exists();
-        if (! $dentistOk) {
-            throw ValidationException::withMessages(['dentist_id' => __('The dentist must be active and assigned to this branch on that date.')]);
-        }
-        $service = DB::table('clinic_services')->where('clinic_id', $clinicId)->where('id', $serviceId)->where('is_active', 1)->first(['default_duration_minutes']);
-        if ($service === null) {
-            throw ValidationException::withMessages(['clinic_service_id' => __('Select an active service.')]);
-        }
-        $this->assertRoom($branch, $roomId);
-
-        $schedule = DB::table('dentist_schedules')->where(['clinic_id' => $clinicId, 'branch_id' => $branch->getKey(), 'dentist_id' => $dentistId,
-            'weekday' => $local->isoWeekday(), 'status' => 'active'])->whereNull('deleted_at')
-            ->where('effective_from', '<=', $date)->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', $date))
-            ->where('starts_at_local', '<=', $local->format('H:i'))->where('ends_at_local', '>', $local->format('H:i'))->first();
-        if ($schedule === null && ! $walkIn) {
-            throw ValidationException::withMessages(['starts_at_local' => __('The dentist has no active schedule at that time.')]);
-        }
-
-        $length = $minutes ?? ($service->default_duration_minutes !== null ? (int) $service->default_duration_minutes : null);
-        if ($schedule !== null && ! $walkIn) {
-            $slot = (int) $schedule->slot_minutes;
-            $length = $length === null ? $slot : ($minutes === null ? (int) (ceil($length / $slot) * $slot) : $length);
-            $offset = $this->minutesOfDay($local->format('H:i')) - $this->minutesOfDay((string) $schedule->starts_at_local);
-            if ($offset % $slot !== 0 || $length % $slot !== 0) {
-                throw ValidationException::withMessages(['starts_at_local' => __('The start and length must follow the slot grid of the schedule.')]);
-            }
-            if ($this->minutesOfDay($local->format('H:i')) + $length > $this->minutesOfDay((string) $schedule->ends_at_local)) {
-                throw ValidationException::withMessages(['starts_at_local' => __('The appointment must end within the dentist\'s schedule.')]);
-            }
-        }
-        $end = $start->copy()->addMinutes($length ?? self::DEFAULT_LENGTH_MINUTES);
-
-        if ($this->taken('dentist_id', $dentistId, $clinicId, $start, $end, $walkIn ? 0 : $this->buffer($branch), $ignoreId)) {
-            throw ValidationException::withMessages(['starts_at_local' => __('This time is not free for the dentist.')]);
-        }
-        if ($roomId !== null && $this->roomChecks($branch) && $this->taken('room_id', $roomId, $clinicId, $start, $end, 0, $ignoreId)) {
-            throw ValidationException::withMessages(['room_id' => __('This room is already booked at that time.')]);
-        }
-
-        return $end;
-    }
-
-    private function minutesOfDay(string $time): int
-    {
-        return (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
     }
 
     /** Expires the branch's lapsed pending holds and audits each, so they stop holding time. */
@@ -559,6 +399,9 @@ final class AppointmentService
             }
         } catch (QueryException $error) {
             $message = $error->getMessage();
+            if (str_contains($message, 'Appointment slot is held')) {
+                throw ValidationException::withMessages(['starts_at_local' => __('This appointment slot is held.')]);
+            }
             if (str_contains($message, 'overlaps another appointment of the dentist')) {
                 throw ValidationException::withMessages(['starts_at_local' => __('This time is not free for the dentist.')]);
             }

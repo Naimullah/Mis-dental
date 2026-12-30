@@ -202,6 +202,16 @@ class Permission extends Model
 
     public const UPDATE_SUPPLIER_INVOICE_ITEMS = 'clinic.supplier_invoice_items.update';
 
+    public const VIEW_SUPPLIER_PAYMENTS = 'clinic.supplier_payments.view';
+
+    public const CREATE_SUPPLIER_PAYMENTS = 'clinic.supplier_payments.create';
+
+    public const UPDATE_SUPPLIER_PAYMENTS = 'clinic.supplier_payments.update';
+
+    public const POST_SUPPLIER_PAYMENTS = 'clinic.supplier_payments.post';
+
+    public const REVERSE_SUPPLIER_PAYMENTS = 'clinic.supplier_payments.reverse';
+
     public const VIEW_DENTAL_LABORATORIES = 'clinic.dental_laboratories.view';
 
     public const CREATE_DENTAL_LABORATORIES = 'clinic.dental_laboratories.create';
@@ -239,6 +249,16 @@ class Permission extends Model
     public const CREATE_LABORATORY_CASE_TEETH = 'clinic.laboratory_case_teeth.create';
 
     public const UPDATE_LABORATORY_CASE_TEETH = 'clinic.laboratory_case_teeth.update';
+
+    public const VIEW_LABORATORY_PAYMENTS = 'clinic.laboratory_payments.view';
+
+    public const CREATE_LABORATORY_PAYMENTS = 'clinic.laboratory_payments.create';
+
+    public const UPDATE_LABORATORY_PAYMENTS = 'clinic.laboratory_payments.update';
+
+    public const POST_LABORATORY_PAYMENTS = 'clinic.laboratory_payments.post';
+
+    public const REVERSE_LABORATORY_PAYMENTS = 'clinic.laboratory_payments.reverse';
 
     public const VIEW_LABORATORY_INVOICES = 'clinic.laboratory_invoices.view';
 
@@ -282,6 +302,22 @@ class Permission extends Model
     public const CREATE_GOODS_RECEIPT_ITEMS = 'clinic.goods_receipt_items.create';
 
     public const UPDATE_GOODS_RECEIPT_ITEMS = 'clinic.goods_receipt_items.update';
+
+    public const VIEW_STOCK_TRANSACTION_LINES = 'clinic.stock_transaction_lines.view';
+
+    public const CREATE_STOCK_TRANSACTION_LINES = 'clinic.stock_transaction_lines.create';
+
+    public const UPDATE_STOCK_TRANSACTION_LINES = 'clinic.stock_transaction_lines.update';
+
+    public const VIEW_STOCK_TRANSACTIONS = 'clinic.stock_transactions.view';
+
+    public const CREATE_STOCK_TRANSACTIONS = 'clinic.stock_transactions.create';
+
+    public const UPDATE_STOCK_TRANSACTIONS = 'clinic.stock_transactions.update';
+
+    public const POST_STOCK_TRANSACTIONS = 'clinic.stock_transactions.post';
+
+    public const REVERSE_STOCK_TRANSACTIONS = 'clinic.stock_transactions.reverse';
 
     public const VIEW_PURCHASE_ORDERS = 'clinic.purchase_orders.view';
 
@@ -757,6 +793,16 @@ class Permission extends Model
 
     public const CANCEL_TREATMENT_PLAN_ITEMS = 'clinic.treatment_plan_items.cancel';
 
+    public const VIEW_TREATMENT_MATERIAL_USAGES = 'clinic.treatment_material_usages.view';
+
+    public const CREATE_TREATMENT_MATERIAL_USAGES = 'clinic.treatment_material_usages.create';
+
+    public const UPDATE_TREATMENT_MATERIAL_USAGES = 'clinic.treatment_material_usages.update';
+
+    public const POST_TREATMENT_MATERIAL_USAGES = 'clinic.treatment_material_usages.post';
+
+    public const REVERSE_TREATMENT_MATERIAL_USAGES = 'clinic.treatment_material_usages.reverse';
+
     public const VIEW_TREATMENT_SESSIONS = 'clinic.treatment_sessions.view';
 
     public const CREATE_TREATMENT_SESSIONS = 'clinic.treatment_sessions.create';
@@ -826,6 +872,8 @@ class Permission extends Model
     public const CONFIRM_PUBLIC_HOLIDAYS = 'platform.public_holidays.confirm';
 
     public const CANCEL_PUBLIC_HOLIDAYS = 'platform.public_holidays.cancel';
+
+    public const VIEW_CLINIC_EXCHANGE_RATES = 'clinic.exchange_rates.view';
 
     public const VIEW_EXCHANGE_RATES = 'platform.exchange_rates.view';
 
@@ -910,6 +958,24 @@ class Permission extends Model
 
     public const APPROVE_DISCOUNTS = 'clinic.discounts.approve';
 
+    public const VIEW_PATIENT_CREDIT_NOTES = 'clinic.patient_credit_notes.view';
+
+    public const CREATE_PATIENT_CREDIT_NOTES = 'clinic.patient_credit_notes.create';
+
+    public const UPDATE_PATIENT_CREDIT_NOTES = 'clinic.patient_credit_notes.update';
+
+    public const APPROVE_PATIENT_CREDIT_NOTES = 'clinic.patient_credit_notes.approve';
+
+    public const VIEW_PATIENT_REFUNDS = 'clinic.patient_refunds.view';
+
+    public const CREATE_PATIENT_REFUNDS = 'clinic.patient_refunds.create';
+
+    public const UPDATE_PATIENT_REFUNDS = 'clinic.patient_refunds.update';
+
+    public const APPROVE_PATIENT_REFUNDS = 'clinic.patient_refunds.approve';
+
+    public const PAY_PATIENT_REFUNDS = 'clinic.patient_refunds.pay';
+
     public const VIEW_INVOICE_ITEMS = 'clinic.invoice_items.view';
 
     public const CREATE_INVOICE_ITEMS = 'clinic.invoice_items.create';
@@ -939,6 +1005,12 @@ class Permission extends Model
     public const CREATE_PROCEDURE_TEETH = 'clinic.procedure_teeth.create';
 
     public const UPDATE_PROCEDURE_TEETH = 'clinic.procedure_teeth.update';
+
+    public const VIEW_APPOINTMENT_HOLDS = 'clinic.appointment_holds.view';
+
+    public const CREATE_APPOINTMENT_HOLDS = 'clinic.appointment_holds.create';
+
+    public const UPDATE_APPOINTMENT_HOLDS = 'clinic.appointment_holds.update';
 
     public const VIEW_APPOINTMENTS = 'clinic.appointments.view';
 

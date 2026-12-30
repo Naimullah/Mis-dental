@@ -208,6 +208,9 @@ final class InvoiceService
                 || DB::table('payment_allocations')->where('clinic_id', $branch->clinic_id)->where('invoice_id', $invoiceId)->exists()) {
                 throw ValidationException::withMessages(['invoice' => __('Only a draft or an unpaid issued invoice can be voided.')]);
             }
+            if (DB::table('patient_credit_notes')->where('clinic_id', $branch->clinic_id)->where('invoice_id', $invoiceId)->where('status', '<>', 'cancelled')->exists()) {
+                throw ValidationException::withMessages(['invoice' => __('Cancel the credit notes of this invoice before voiding it.')]);
+            }
             $invoice->forceFill(['status' => InvoiceStatus::Void, 'updated_at' => $this->now()]);
             $this->save($invoice);
             $this->event($actor, $invoice, $from, InvoiceStatus::Void, $reason);

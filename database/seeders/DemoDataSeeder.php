@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Database\Seeders\Access\ClinicRolePermissionSeeder;
 use Database\Seeders\Access\DemoRoleUsersSeeder;
+use Database\Seeders\Appointments\DemoAppointmentHoldSeeder;
 use Database\Seeders\Appointments\DemoAppointmentSeeder;
 use Database\Seeders\ClinicRooms\DemoClinicRoomSeeder;
 use Database\Seeders\Clinics\ClinicStructureSeeder;
@@ -25,6 +26,8 @@ use Database\Seeders\Staff\StaffSeeder;
 use Database\Seeders\Subscriptions\SubscriptionSeeder;
 use Database\Seeders\ToothStatusCodes\ToothStatusCodeSeeder;
 use Database\Seeders\Finance\DemoAccountBalanceSeeder;
+use Database\Seeders\Finance\DemoPatientCreditNoteSeeder;
+use Database\Seeders\Finance\DemoPatientRefundSeeder;
 use Database\Seeders\Finance\DemoFinancialAccountSeeder;
 use Database\Seeders\Finance\DemoInvoiceItemSeeder;
 use Database\Seeders\Finance\DemoInvoiceItemToothSeeder;
@@ -57,6 +60,7 @@ class DemoDataSeeder extends Seeder
             DemoDentistScheduleSeeder::class,
             DemoPatientSeeder::class,
             DemoAppointmentSeeder::class,
+            DemoAppointmentHoldSeeder::class,
             DemoExaminationSeeder::class,
             DemoDocumentNumberingPolicySeeder::class,
             FindingCodeSeeder::class,
@@ -75,6 +79,8 @@ class DemoDataSeeder extends Seeder
             PaymentMethodSeeder::class,
             DemoPatientPaymentSeeder::class,
             DemoAccountBalanceSeeder::class,
+            DemoPatientCreditNoteSeeder::class,
+            DemoPatientRefundSeeder::class,
             DemoPatientMedicationSeeder::class,
             PlatformContentSeeder::class,
             DemoClinicContentSeeder::class,

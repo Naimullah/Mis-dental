@@ -32,7 +32,7 @@ type Props = {
     laboratories: { id: number; name: string; selectable: boolean }[];
     currencies: Currency[];
     invoices: Paginated<Invoice>;
-    abilities: { create: boolean; update: boolean; approve: boolean; void: boolean; lines?: boolean };
+    abilities: { create: boolean; update: boolean; approve: boolean; void: boolean; lines?: boolean; payments?: boolean };
 };
 
 /** Shows a stored 4-decimal amount with the currency's decimals, without going through a float. */
@@ -52,7 +52,7 @@ export default function LaboratoryInvoices({ clinic, filters, today, laboratorie
     const [error, setError] = useState("");
     const url = `/clinic/${clinic.id}/laboratory-invoices`;
     const filtered = filters.q || filters.laboratory || filters.status !== "all" || filters.currency || filters.from || filters.to;
-    const actions = abilities.update || abilities.approve || abilities.void || abilities.lines;
+    const actions = abilities.update || abilities.approve || abilities.void || abilities.lines || abilities.payments;
     const options = {
         preserveScroll: true,
         onStart: () => {
@@ -141,6 +141,7 @@ export default function LaboratoryInvoices({ clinic, filters, today, laboratorie
                                         <td className="p-2">
                                             <div className="flex flex-wrap gap-1">
                                                 {abilities.lines && <Button variant="outline" size="sm" asChild><Link href={`${url}/${row.id}/items`}>{t("Invoice lines")}</Link></Button>}
+                                                {abilities.payments && row.status !== "draft" && <Button variant="outline" size="sm" asChild><Link href={url + "/" + row.id + "/payments"}>{t("Laboratory payments")}</Link></Button>}
                                                 {abilities.update && row.status === "draft" && <Button variant="outline" size="sm" disabled={loading} onClick={() => setEditor(row)}>{t("Edit")}</Button>}
                                                 {abilities.approve && row.status === "draft" && <Button variant="ghost" size="sm" disabled={loading} onClick={() => approve(row)}>{t("Approve")}</Button>}
                                                 {abilities.void && (row.status === "draft" || row.status === "approved") && <Button variant="ghost" size="sm" disabled={loading} onClick={() => setVoiding(row)}>{t("Void invoice")}</Button>}

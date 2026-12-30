@@ -2,13 +2,13 @@
 
 namespace App\Policies;
 
+use App\Enums\ClinicStatus;
+use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
+use App\Services\Access\BranchMembershipAccess;
 
-/**
- * Platform permission check for exchange rates (table 145). Every action also needs the view permission.
- * Active platform accounts only; the platform owner or a role grant, never the open-access switch. Default is deny.
- */
 final class ExchangeRatePolicy
 {
     private const ACTIONS = [
@@ -19,6 +19,22 @@ final class ExchangeRatePolicy
         'restore' => Permission::RESTORE_EXCHANGE_RATES,
     ];
 
+    public function __construct(private readonly BranchMembershipAccess $branches) {}
+
+    public function canViewClinic(?User $actor, Clinic $clinic): bool
+    {
+        if ($actor?->scope !== 'clinic' || ! $actor->is_active || $clinic->status !== ClinicStatus::Active) {
+            return false;
+        }
+
+        return ClinicBranch::query()->where('clinic_id', $clinic->id)
+            ->whereHas('memberships', fn ($query) => $query->where('user_id', $actor->id))
+            ->get()->contains(fn (ClinicBranch $branch): bool => in_array(
+                Permission::VIEW_CLINIC_EXCHANGE_RATES, $this->branches->permissions($actor, $branch), true
+            ));
+    }
+
+    /** Every platform action also requires platform view access. */
     public function allows(?User $actor, string $action): bool
     {
         return $actor !== null && isset(self::ACTIONS[$action]) && $actor->scope === 'platform' && $actor->is_active

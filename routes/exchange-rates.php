@@ -3,6 +3,9 @@
 use App\Http\Controllers\Platform\ExchangeRates\ExchangeRateController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('clinic/{clinic}/exchange-rates', [ExchangeRateController::class, 'clinicIndex'])
+    ->middleware('auth')->whereNumber('clinic')->name('clinic.exchange-rates.index');
+
 // Table 145. Every route needs the view permission and the service checks the action. There is no delete route.
 Route::prefix('platform/master-data/exchange-rates')->name('platform.master-data.exchange-rates.')
     ->middleware(['auth', 'can:platform.exchange_rates.view'])->controller(ExchangeRateController::class)->group(function (): void {

@@ -231,17 +231,9 @@ class ClinicRoomAccessTest extends TestCase
         $url = $this->url($branch, "/{$room->id}/archive");
         $this->actingAs($staff);
 
-        // The real treatment_sessions table now exists (078, retained rows): stand in a plain table of the same name so this test can
-        // still insert and delete rows and rename its column. The real table is covered by the treatment session tests.
-        // The commission source guard (131) reads the tables dropped here, and SQLite checks every trigger on a rename.
-        DB::statement('DROP TRIGGER commission_source');
-        DB::statement('DROP TABLE invoice_item_teeth');
-        DB::statement('DROP TABLE invoice_items');
-        DB::statement('DROP TABLE procedure_teeth');
-        DB::statement('DROP TABLE session_procedure_events');
-        DB::statement('DROP TABLE session_procedures');
-        DB::statement('DROP TABLE treatment_session_events');
-        DB::statement('DROP TABLE treatment_sessions');
+        // SQLite retargets the existing foreign keys and triggers on rename. Keep the protected
+        // session graph intact while the room service probes the substitute schema in this test.
+        DB::statement('ALTER TABLE treatment_sessions RENAME TO retained_treatment_sessions');
         DB::statement('CREATE TABLE treatment_sessions (room_id INTEGER)');
         DB::table('treatment_sessions')->insert(['room_id' => $room->id]);
         $this->patch($url)->assertSessionHasErrors('room');
@@ -253,6 +245,7 @@ class ClinicRoomAccessTest extends TestCase
         DB::statement('ALTER TABLE treatment_sessions RENAME COLUMN room_id TO unknown_key');
         $this->patch($this->url($branch, "/{$other->id}/archive"))->assertSessionHasErrors('room');
         $this->assertNotSoftDeleted($other);
+        $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
     }
 
     public function test_closed_or_suspended_branches_take_no_new_or_restored_rooms_and_usable_reflects_state(): void

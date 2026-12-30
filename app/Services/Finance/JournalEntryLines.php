@@ -33,6 +33,9 @@ final class JournalEntryLines
         return $this->audited($actor, $clinic, 'create', null, function () use ($actor, $clinic, $entryId, $data): JournalEntryLine {
             $entry = $this->draft($actor, $clinic, $entryId, 'create_lines');
             $values = $this->validated($entry, $data);
+            if ($entry->branch_id === null && $values['branch_id'] !== null) {
+                $this->policy->authorize($actor, $clinic, $values['branch_id'], 'create_lines');
+            }
             $line = new JournalEntryLine;
             $line->forceFill($values + ['clinic_id' => $clinic->id, 'journal_entry_id' => $entry->id]);
             $this->persist($line);
@@ -55,6 +58,9 @@ final class JournalEntryLines
             $entry = $this->draft($actor, $clinic, $entryId, 'update_lines');
             $line = $this->line($entry, $id);
             $values = $this->validated($entry, $data);
+            if ($entry->branch_id === null && $values['branch_id'] !== null) {
+                $this->policy->authorize($actor, $clinic, $values['branch_id'], 'update_lines');
+            }
             $changes = [];
             foreach (self::FIELDS as $field) {
                 $old = $this->text($line->getAttribute($field));
@@ -95,7 +101,7 @@ final class JournalEntryLines
     private function entry(User $actor, Clinic $clinic, int $id, string $action): JournalEntry
     {
         $entry = JournalEntry::query()->where('clinic_id', $clinic->id)->lockForUpdate()->findOrFail($id);
-        $this->policy->authorize($actor, $clinic, $entry->branch_id, $action);
+        abort_unless($this->policy->allowsEntry($actor, $clinic, $entry, $action), 403);
 
         return $entry;
     }

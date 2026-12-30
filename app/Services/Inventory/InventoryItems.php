@@ -73,6 +73,15 @@ class InventoryItems
                     throw ValidationException::withMessages(['expiry_tracking' => __('Enter expiry dates for all current lots first.')]);
                 }
             }
+            if ($item->isDirty(['base_unit_code', 'lot_tracking']) && Schema::hasTable('stock_transaction_lines')
+                && DB::table('stock_transaction_lines')->where('clinic_id', $clinic->id)->where('item_id', $item->id)->exists()) {
+                $field = $item->isDirty('base_unit_code') ? 'base_unit_code' : 'lot_tracking';
+                throw ValidationException::withMessages([$field => __('Stock movements require the original base unit and lot tracking settings.')]);
+            }
+            if ($item->isDirty('base_unit_code') && Schema::hasTable('treatment_material_usages')
+                && DB::table('treatment_material_usages')->where('clinic_id', $clinic->id)->where('item_id', $item->id)->exists()) {
+                throw ValidationException::withMessages(['base_unit_code' => __('An item used in treatment must keep its base unit.')]);
+            }
             if ($item->isDirty('base_unit_code') && Schema::hasTable('purchase_order_items')
                 && DB::table('purchase_order_items')->where('clinic_id', $clinic->id)->where('item_id', $item->id)->exists()) {
                 throw ValidationException::withMessages(['base_unit_code' => __('An ordered item must keep its base unit.')]);

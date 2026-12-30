@@ -9,6 +9,7 @@ use App\Http\Requests\TreatmentPlans\TreatmentSessionRequest;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Permissions\Permission;
 use App\Policies\PatientBranchAccessPolicy;
+use App\Policies\TreatmentMaterialUsagePolicy;
 use App\Policies\TreatmentPlanPolicy;
 use App\Policies\TreatmentSessionPolicy;
 use App\Services\Access\BranchMembershipAccess;
@@ -122,6 +123,7 @@ final class TreatmentSessionController
             ? DB::table('treatment_plans')->where(['clinic_id' => $branch->clinic_id, 'id' => $row->plan_id])->value('plan_no') : null);
         $procedures = $this->service->procedureCounts($row);
         $row->setAttribute('procedure_counts', $procedures);
+        $row->setAttribute('can_view_materials', app(TreatmentMaterialUsagePolicy::class)->abilities($user, $branch)['view']);
         $row->setAttribute('abilities', [
             'update' => $has(Permission::UPDATE_TREATMENT_SESSIONS) && $open && in_array($status, [TreatmentSessionStatus::Planned, TreatmentSessionStatus::InProgress, TreatmentSessionStatus::Completed], true),
             'start' => $has(Permission::PROGRESS_TREATMENT_SESSIONS) && $open && $dentist && $status === TreatmentSessionStatus::Planned,

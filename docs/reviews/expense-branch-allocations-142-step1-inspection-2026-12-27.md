@@ -120,3 +120,11 @@ The owner subsequently requested migration and commit of the table 142 changes. 
 - Applied only `2026_12_27_070000_create_expense_branch_allocations_table` to development SQLite. After reconnecting, verified 184 tables and 189 migration records, five allocation columns, three foreign keys, two indexes, seven triggers and zero allocation rows. Integrity passed with zero foreign key violations.
 - Permission and role grant counts remained at 448 and 781. The three allocation permissions still need synchronization and grants before users can access the page.
 - Reran the expense and allocation suites. In-memory SQLite passed 24 tests with 499 assertions. React passed 13 tests.
+
+## Permission synchronization and role grants | 29 December 2026
+
+The owner requested permission synchronization and role grants after migration. The local role matrix assigns clinic permissions to the shared `clinic_admin` role. That role already held `clinic.expenses.view`.
+
+- Verified backup `database/backups/database-before-142-allocation-access-20261229-113132.sqlite` and rehearsed the change on a temporary copy.
+- Used the application catalog and role matrix services to add only `clinic.expense_branch_allocations.view`, `.create` and `.update` and grant all three to `clinic_admin`. The catalog grew from 448 to 451 entries and grants from 781 to 784. All previous grants remained intact.
+- After reconnecting, verified six signed audit records, SQLite integrity, zero foreign key violations and an empty repeat plan. Both eligible administrators passed all three allocation policy checks in their existing branches.

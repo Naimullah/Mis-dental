@@ -1,10 +1,10 @@
-# Table 140 `expense_documents` | Inspection and approval request | 27 December 2026
+# Table 140 `expense_documents` | SQLite closure and verification
 
 R2.3 · S10 Finance, journals, payroll and commissions · Size S · Working day 240 · Mutable
 
-**Approved for implementation on 27 December 2026.** The owner wrote “Approve as recommended”.
+**Closed for SQLite on 27 December 2026.** The owner approved the inspection and implementation with “Approve as recommended”. The build acceptance and final sign-off are recorded below.
 
-## Inspection
+## Inspection before implementation | 27 December 2026
 
 - **New app.** No dedicated migration, model, route, controller, service, policy, form request, permission, page, factory, seeder or test was found. [Expenses::checkDependencies](../../app/Services/Finance/Expenses.php#L198) already checks document links by clinic and expense before archive or restore. It counts archived links too. Keep this guard. No other table is listed as depending on expense documents.
 - **Legacy.** Searches in `D:\dental\dentalMIS` found no matching migration, implementation or equivalent expense attachment table. Read-only schema checks of `database/database.sqlite` (11 tables) and `database/p03_dev.sqlite` (47 tables) found no match. There are no legacy fields to list or map. The legacy RBAC seeder defines permissions for expenses only.
@@ -50,7 +50,34 @@ Add nullable `deleted_at TIMESTAMPTZ` for SoftDeletes. Use restrictive foreign k
 
 The owner accepted the inspection, seven definitions, nullable deletion timestamp, constraints, document types, upload limits, access and lifecycle rules above. Approval covers implementation and isolated tests only. Persistent migration, permission sync, role grants and closure remain separate.
 
-[x] 01 Inspect · [x] 02 Approve schema. Checkpoints 03–20 and 22–24 await owner acceptance. 21 is N/A because exports were excluded from the approved scope.
+### Micro-checkpoint tracker
+
+The 27 December build acceptance and closure below cover all 23 applicable checkpoints within the recorded SQLite scope.
+
+- [x] 01 Inspect
+- [x] 02 Approve schema
+- [x] 03 Migration
+- [x] 04 Model
+- [x] 05 DB integrity
+- [x] 06 Validation
+- [x] 07 Service
+- [x] 08 Authorization
+- [x] 09 Audit
+- [x] 10 HTTP
+- [x] 11 Listing
+- [x] 12 Search
+- [x] 13 Sorting
+- [x] 14 Filtering
+- [x] 15 Pagination
+- [x] 16 React UI
+- [x] 17 Create
+- [x] 18 Update
+- [x] 19 Delete / restore
+- [x] 20 Localization
+- 21 Exports — N/A because the approved scope excludes exports.
+- [x] 22 Automated tests
+- [x] 23 Acceptance tests
+- [x] 24 Close
 
 ## Build check and acceptance | 27 December 2026
 
@@ -67,14 +94,36 @@ After: integrity ok, 0 foreign key errors, tables 170 to 173, migrations 176 to 
 
 ## Closure | 27 December 2026
 
-The owner replied **"Close table 140"**. **Status: closed (SQLite), with work carried forward.** This replaces the earlier statements that checkpoints await acceptance and that closure is separate.
+The owner replied **"Close table 140"**. This closed the verified SQLite scope with the following items carried forward.
 
 | Carried forward | Where it is done |
 | --- | --- |
-| `permissions:sync --apply` for the three document permissions, and role grants; until then the page cannot be used | With tables 138 and 139 |
-| Browser check, including right-to-left layout | Next screen review |
+| Document permissions and role grants | Completed 29 December for `clinic_admin`, including the required expense view permission |
+| Browser check, including right-to-left layout | Completed 29 December with isolated fixtures |
 | Native review of the Dari and Pashto text | Language review |
 | PostgreSQL guards written but not run | When a test server exists |
-| Scratch files `storage/Expense140BrowserTest.php` and `storage/expense140-*.html`: not to be committed | Before or after the commit |
+| Temporary browser test and three fixture pages | Removed 29 December |
 
-Nothing was committed when this was written.
+The implementation and sign-off record were subsequently committed in `0c01474`.
+
+## Follow-up verification | 29 December 2026
+
+- All 18 frontend tests passed across [expense documents](../../tests/frontend/expense-documents.test.tsx), expenses and employee documents.
+- [Expense document tests](../../tests/Feature/ExpenseDocumentTest.php) and [expense tests](../../tests/Feature/ExpenseTest.php) passed on in-memory SQLite (19 tests, 568 assertions). They cover upload validation, permission boundaries, cross-clinic and cross-branch denials, confidential storage keys, failure cleanup, signed audit records, retention and restore checks, and localized search.
+- The browser fixture passed 36 assertions across the three rendered Inertia responses. Headless Edge checked the built [documents page](../../resources/js/pages/clinic/expenses/documents.tsx) in English at 1280 px and Dari and Pashto at 375 px. The list, type selector, localized contract label, file selection, search input, text direction and horizontal fit passed without console errors. The browser used synthetic data. HTTP tests covered writes and downloads. All four temporary fixture files were removed.
+- A read-only development SQLite check found `journal_entries`, `chart_of_accounts`, `expenses` and `expense_documents` present. The document table had zero foreign-key violations. At this point the expense and document permissions were still absent.
+
+## Permission synchronization and role grants | 29 December 2026
+
+The owner requested “Permission synchronization and role grants”. The [configured role matrix](../../config/role-permission-matrix.php) selected only the shared `clinic_admin` role for these four permissions. The parent expense view permission is required for all three document actions.
+
+| Permission | ID | Role |
+| --- | --- | --- |
+| `clinic.expense_documents.view` | 444 | clinic_admin |
+| `clinic.expense_documents.create` | 445 | clinic_admin |
+| `clinic.expense_documents.update` | 446 | clinic_admin |
+| `clinic.expenses.view` | 447 | clinic_admin |
+
+Verified backup `database/backups/database-before-140-expense-document-permissions-20261229-083047.sqlite`. Rehearsed on a copy, then applied the four exact codes in one local SQLite transaction through PermissionCatalog and RolePermissionMatrixSync. Permissions increased from 443 to 447 and grants from 776 to 780. The eight signed audit records and 12 change records verified. Both administrator memberships across two clinics passed the view, create and update policy checks in their assigned branches.
+
+After commit, SQLite integrity was OK with zero foreign-key errors. Comparison with the backup confirmed four additions, no earlier permissions changed or removed, and no grants revoked or added to other roles. Expense and document counts stayed at zero. Eighteen permissions outside this request remained pending, including expense creation, editing, approval and voiding. No role matrix or application code changed for this grant.

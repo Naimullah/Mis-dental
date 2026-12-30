@@ -111,10 +111,28 @@ final class AccountBalanceService
                     $total = $total->minus($payment->amount);
                 }
             }
+            if (Schema::hasTable('laboratory_payments')) {
+                $laboratory = DB::table('laboratory_payments')->where($key)->where('status', 'posted')->selectRaw('CAST(amount AS TEXT) AS amount')->cursor();
+                foreach ($laboratory as $payment) {
+                    $total = $total->minus($payment->amount);
+                }
+            }
+            if (Schema::hasTable('supplier_payments')) {
+                $supplied = DB::table('supplier_payments')->where($key)->where('status', 'posted')->selectRaw('CAST(amount AS TEXT) AS amount')->cursor();
+                foreach ($supplied as $payment) {
+                    $total = $total->minus($payment->amount);
+                }
+            }
             if (Schema::hasTable('expense_payments')) {
                 $spent = DB::table('expense_payments')->where($key)->where('status', 'posted')->selectRaw('CAST(amount AS TEXT) AS amount')->cursor();
                 foreach ($spent as $payment) {
                     $total = $total->minus($payment->amount);
+                }
+            }
+            if (Schema::hasTable('patient_refunds')) {
+                $refunded = DB::table('patient_refunds')->where($key)->where('status', 'paid')->selectRaw('CAST(amount AS TEXT) AS amount')->cursor();
+                foreach ($refunded as $refund) {
+                    $total = $total->minus($refund->amount);
                 }
             }
             if (Schema::hasTable('financial_transfers')) {

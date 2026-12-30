@@ -6,6 +6,8 @@ use App\Enums\JournalEntryStatus;
 use App\Models\Clinics\Clinic;
 use App\Models\Finance\JournalEntry;
 use App\Models\Finance\JournalEntryLine;
+use App\Models\Inventory\SupplierPayment;
+use App\Models\Laboratory\LaboratoryPayment;
 use App\Models\Users\User;
 use App\Policies\JournalEntryPolicy;
 use App\Services\Audit\AuditTrail;
@@ -22,6 +24,11 @@ use RuntimeException;
  */
 final class JournalEntries
 {
+    private const PAYMENT_SOURCES = [
+        'laboratory_payments' => 'Reverse laboratory payments from the laboratory invoice.',
+        'supplier_payments' => 'Reverse supplier payments from the supplier invoice.',
+    ];
+
     private const FIELDS = ['legal_entity_id', 'branch_id', 'accounting_date', 'currency_code', 'description'];
 
     public function __construct(
@@ -106,6 +113,73 @@ final class JournalEntries
         });
     }
 
+    /**
+     * Table 168. Called with the invoice, payment and paying account locked in one transaction. The paid cost goes to
+     * an expense account or an inventory asset account.
+     */
+    public function postSupplierPayment(User $actor, Clinic $clinic, SupplierPayment $payment, int $creator, int $debit, int $asset): JournalEntry
+    {
+        abort_unless(DB::transactionLevel() > 0 && $payment->clinic_id === $clinic->id && $payment->journal_entry_id === null, 403);
+        $account = DB::table('financial_accounts')->where('clinic_id', $clinic->id)->where('id', $payment->financial_account_id)->lockForUpdate()->firstOrFail();
+        $this->policy->authorize($actor, $clinic, $account->branch_id, 'create');
+        foreach ([[$debit, ['expense', 'asset']], [$asset, ['asset']]] as [$id, $classes]) {
+            if ($debit === $asset || ! DB::table('chart_of_accounts')->where(['clinic_id' => $clinic->id, 'id' => $id])->whereIn('account_class', $classes)->sharedLock()->first()) {
+                $this->fail('account_id', 'Choose the expense or inventory account and the paying asset account.');
+            }
+        }
+        $values = $this->validated($clinic, [
+            'legal_entity_id' => $account->legal_entity_id, 'branch_id' => $account->branch_id,
+            'accounting_date' => $payment->paid_at->utc()->toDateString(), 'currency_code' => $payment->currency_code,
+            'description' => 'Supplier payment #'.$payment->id,
+        ], null);
+        $entry = new JournalEntry;
+        $entry->forceFill($values + [
+            'clinic_id' => $clinic->id, 'journal_no' => $this->nextNumber($clinic), 'source_module' => 'supplier_payments',
+            'source_event_key' => (string) $payment->id, 'created_by' => $creator, 'created_at' => now()->utc(),
+        ]);
+        $this->persist($entry);
+        $this->record($actor, $entry, 'created', ['journal_no' => [null, $entry->journal_no], 'supplier_payment_id' => [null, (string) $payment->id],
+            'created_by' => [null, (string) $creator], 'status' => [null, 'draft']]);
+        $lines = app(JournalEntryLines::class);
+        $lines->create($actor, $clinic, $entry->id, ['account_id' => $debit, 'debit' => $payment->amount]);
+        $lines->create($actor, $clinic, $entry->id, ['account_id' => $asset, 'credit' => $payment->amount, 'financial_account_id' => $payment->financial_account_id]);
+        $this->post($actor, $clinic, $entry->id);
+
+        return $entry->refresh();
+    }
+
+    /** Called with the invoice, payment and paying account locked in one transaction. */
+    public function postLaboratoryPayment(User $actor, Clinic $clinic, LaboratoryPayment $payment, int $creator, int $expense, int $asset): JournalEntry
+    {
+        abort_unless(DB::transactionLevel() > 0 && $payment->clinic_id === $clinic->id && $payment->journal_entry_id === null, 403);
+        $account = DB::table('financial_accounts')->where('clinic_id', $clinic->id)->where('id', $payment->financial_account_id)->lockForUpdate()->firstOrFail();
+        $this->policy->authorize($actor, $clinic, $account->branch_id, 'create');
+        foreach (['expense' => $expense, 'asset' => $asset] as $class => $id) {
+            if (! DB::table('chart_of_accounts')->where(['clinic_id' => $clinic->id, 'id' => $id, 'account_class' => $class])->sharedLock()->first()) {
+                $this->fail('account_id', 'Choose the laboratory expense and paying asset accounts.');
+            }
+        }
+        $values = $this->validated($clinic, [
+            'legal_entity_id' => $account->legal_entity_id, 'branch_id' => $account->branch_id,
+            'accounting_date' => $payment->paid_at->utc()->toDateString(), 'currency_code' => $payment->currency_code,
+            'description' => 'Laboratory payment #'.$payment->id,
+        ], null);
+        $entry = new JournalEntry;
+        $entry->forceFill($values + [
+            'clinic_id' => $clinic->id, 'journal_no' => $this->nextNumber($clinic), 'source_module' => 'laboratory_payments',
+            'source_event_key' => (string) $payment->id, 'created_by' => $creator, 'created_at' => now()->utc(),
+        ]);
+        $this->persist($entry);
+        $this->record($actor, $entry, 'created', ['journal_no' => [null, $entry->journal_no], 'laboratory_payment_id' => [null, (string) $payment->id],
+            'created_by' => [null, (string) $creator], 'status' => [null, 'draft']]);
+        $lines = app(JournalEntryLines::class);
+        $lines->create($actor, $clinic, $entry->id, ['account_id' => $expense, 'debit' => $payment->amount]);
+        $lines->create($actor, $clinic, $entry->id, ['account_id' => $asset, 'credit' => $payment->amount, 'financial_account_id' => $payment->financial_account_id]);
+        $this->post($actor, $clinic, $entry->id);
+
+        return $entry->refresh();
+    }
+
     /** Posts a balanced draft in an open period, by someone other than its creator where possible. */
     public function post(User $actor, Clinic $clinic, int $id): void
     {
@@ -136,9 +210,35 @@ final class JournalEntries
      */
     public function reverse(User $actor, Clinic $clinic, int $id, string $date, string $reason): void
     {
+        $this->reverseSource($actor, $clinic, $id, $date, $reason);
+    }
+
+    /** @internal Payment reversal owns the balance change, status transition and audit. */
+    public function reverseLaboratoryPayment(User $actor, Clinic $clinic, LaboratoryPayment $payment, string $date, string $reason): void
+    {
+        abort_unless(DB::transactionLevel() > 0 && $payment->clinic_id === $clinic->id && $payment->journal_entry_id !== null, 403);
+        $this->reverseSource($actor, $clinic, $payment->journal_entry_id, $date, $reason, 'laboratory_payments', $payment->id);
+    }
+
+    /** @internal Payment reversal owns the balance change, status transition and audit. */
+    public function reverseSupplierPayment(User $actor, Clinic $clinic, SupplierPayment $payment, string $date, string $reason): void
+    {
+        abort_unless(DB::transactionLevel() > 0 && $payment->clinic_id === $clinic->id && $payment->journal_entry_id !== null, 403);
+        $this->reverseSource($actor, $clinic, $payment->journal_entry_id, $date, $reason, 'supplier_payments', $payment->id);
+    }
+
+    private function reverseSource(User $actor, Clinic $clinic, int $id, string $date, string $reason, ?string $module = null, ?int $paymentId = null): void
+    {
         $this->target($actor, $clinic, $id, 'reverse');
-        $this->audited($actor, $clinic, 'reverse', $id, function () use ($actor, $clinic, $id, $date, $reason): null {
+        $this->audited($actor, $clinic, 'reverse', $id, function () use ($actor, $clinic, $id, $date, $reason, $module, $paymentId): null {
             $entry = $this->target($actor, $clinic, $id, 'reverse');
+            // A payment's journal and its mirror change only through that payment.
+            $owner = isset(self::PAYMENT_SOURCES[$entry->source_module]) ? $entry->source_module : ($entry->reversal_of_id === null ? null
+                : JournalEntry::where('clinic_id', $clinic->id)->whereKey($entry->reversal_of_id)
+                    ->whereIn('source_module', array_keys(self::PAYMENT_SOURCES))->value('source_module'));
+            if ($module !== null ? ($entry->source_module !== $module || $entry->source_event_key !== (string) $paymentId) : $owner !== null) {
+                $this->fail('entry', self::PAYMENT_SOURCES[$module ?? $owner]);
+            }
             if ($entry->status !== JournalEntryStatus::Posted) {
                 $this->fail('entry', 'Only a posted entry can be reversed.');
             }
@@ -273,7 +373,7 @@ final class JournalEntries
     private function target(User $actor, Clinic $clinic, int $id, string $action): JournalEntry
     {
         $entry = JournalEntry::query()->where('clinic_id', $clinic->id)->lockForUpdate()->findOrFail($id);
-        $this->policy->authorize($actor, $clinic, $entry->branch_id, $action);
+        abort_unless($this->policy->allowsEntry($actor, $clinic, $entry, $action), 403);
 
         return $entry;
     }

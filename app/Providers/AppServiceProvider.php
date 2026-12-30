@@ -113,6 +113,8 @@ class AppServiceProvider extends ServiceProvider
             Permission::VIEW_MEDICAL_CONDITION_TRANSLATIONS,
             Permission::CREATE_MEDICAL_CONDITION_TRANSLATIONS,
             Permission::UPDATE_MEDICAL_CONDITION_TRANSLATIONS,
+            Permission::VIEW_LEGAL_ENTITY_TAX_REGISTRATIONS,
+            Permission::MANAGE_LEGAL_ENTITY_TAX_REGISTRATIONS,
         ] as $permission) {
             Gate::define($permission, fn (User $user): bool => $this->grantedByRole($user, $permission));
         }

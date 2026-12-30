@@ -12,9 +12,11 @@ use App\Policies\LaboratoryInvoicePolicy;
 use App\Policies\SupplierInvoicePolicy;
 use App\Policies\EmployeeSalaryStructurePolicy;
 use App\Policies\DocumentTemplatePolicy;
+use App\Policies\ExchangeRatePolicy;
 use App\Policies\ExpensePolicy;
 use App\Policies\ExpenseCategoryPolicy;
 use App\Policies\GoodsReceiptPolicy;
+use App\Policies\StockTransactionPolicy;
 use App\Policies\InventoryCategoryPolicy;
 use App\Policies\InventoryItemPolicy;
 use App\Policies\PurchaseOrderPolicy;
@@ -185,6 +187,8 @@ class HandleInertiaRequests extends Middleware
             'doctorCommissionsUrl' => fn (): ?string => $financeLinks()['commissions'] ?? null,
             'paymentAllocationsUrl' => fn (): ?string => $financeLinks()['allocations'] ?? null,
             'invoicesUrl' => fn (): ?string => $financeLinks()['invoices'] ?? null,
+            'patientCreditNotesUrl' => fn (): ?string => $financeLinks()['creditNotes'] ?? null,
+            'patientRefundsUrl' => fn (): ?string => $financeLinks()['refunds'] ?? null,
             'clinicContext' => function () use ($request): ?array {
                 $user = $request->user();
                 if (! $user || $user->scope !== 'clinic') {
@@ -219,6 +223,7 @@ class HandleInertiaRequests extends Middleware
                     'laboratoryServices' => app(LaboratoryServicePolicy::class)->allows($user, $clinic, 'view'),
                     'purchaseOrders' => app(PurchaseOrderPolicy::class)->abilities($user, $clinic, $branch)['view'],
                     'goodsReceipts' => app(GoodsReceiptPolicy::class)->abilities($user, $clinic, $branch)['view'],
+                    'stockTransactions' => app(StockTransactionPolicy::class)->abilities($user, $clinic, $branch)['view'],
                     'stockLocations' => in_array(Permission::VIEW_STOCK_LOCATIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
                     'stockTransfers' => app(StockTransferPolicy::class)->abilities($user, $clinic, $branch)['view'],
                     'accountingPeriods' => app(AccountingPeriodPolicy::class)->allows($user, $clinic, 'view'),
@@ -229,6 +234,7 @@ class HandleInertiaRequests extends Middleware
                     'recurringExpenses' => app(RecurringExpensePolicy::class)->allows($user, $clinic, 'view'),
                     'expenseAllocations' => app(ExpensePolicy::class)->access($user, $clinic)['allocations'] !== [],
                     'payrollAllocations' => app(PayrollBranchAllocationPolicy::class)->allows($user, $clinic, 'view'),
+                    'exchangeRates' => app(ExchangeRatePolicy::class)->canViewClinic($user, $clinic),
                     'financialTransfers' => app(FinancialTransferPolicy::class)->allows($user, $clinic, 'view'),
                     'journalEntries' => app(JournalEntryPolicy::class)->allows($user, $clinic, 'view'),
                     'documentTemplates' => app(DocumentTemplatePolicy::class)->allows($user, $clinic, 'view'),
@@ -384,6 +390,12 @@ class HandleInertiaRequests extends Middleware
             if (in_array(Permission::VIEW_INVOICES, $permissions, true)) {
                 $links['invoices'] ??= route('clinic.invoices.index', $params, false);
             }
+            if (in_array(Permission::VIEW_PATIENT_CREDIT_NOTES, $permissions, true)) {
+                $links['creditNotes'] ??= route('clinic.patient_credit_notes.index', $params, false);
+            }
+            if (in_array(Permission::VIEW_PATIENT_REFUNDS, $permissions, true)) {
+                $links['refunds'] ??= route('clinic.patient_refunds.index', $params, false);
+            }
             if (in_array(Permission::VIEW_PATIENT_PAYMENTS, $permissions, true)) {
                 $links['payments'] ??= route('clinic.patient_payments.index', $params, false);
             }
@@ -393,7 +405,7 @@ class HandleInertiaRequests extends Middleware
             if (in_array(Permission::VIEW_DOCTOR_COMMISSION_ENTRIES, $permissions, true)) {
                 $links['commissions'] ??= route('clinic.doctor_commission_entries.index', $params, false);
             }
-            if (isset($links['commissions'], $links['payments'], $links['accounts'], $links['methods'], $links['invoices'], $links['allocations'])) {
+            if (isset($links['commissions'], $links['payments'], $links['accounts'], $links['methods'], $links['invoices'], $links['allocations'], $links['creditNotes'], $links['refunds'])) {
                 break;
             }
         }

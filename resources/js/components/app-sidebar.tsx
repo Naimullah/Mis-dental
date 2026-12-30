@@ -203,6 +203,8 @@ export function AppSidebar() {
         patientNavigation,
         doctorCommissionsUrl,
         paymentAllocationsUrl,
+        patientCreditNotesUrl,
+        patientRefundsUrl,
         invoicesUrl,
         examinationsUrl,
         dentalFindingsUrl,
@@ -426,6 +428,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.stockTransactions
+                  ? [
+                        {
+                            title: t("Stock transactions"),
+                            href: `/clinics/${clinicNavigationContext.clinic_id}/branches/${clinicNavigationContext.branch_id}/stock-transactions`,
+                            icon: ClipboardList,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.stockTransfers
                   ? [
                         {
@@ -481,6 +493,16 @@ export function AppSidebar() {
                         {
                             title: t("Salary payments"),
                             href: `/clinic/${clinicNavigationContext.clinic_id}/payroll-payments`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.exchangeRates
+                  ? [
+                        {
+                            title: t("Exchange rates"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/exchange-rates`,
                             icon: Coins,
                             prefetch: false,
                         },
@@ -636,6 +658,22 @@ export function AppSidebar() {
         clinicFinanceItems.push({
             title: t("Doctor commissions"),
             href: doctorCommissionsUrl,
+            icon: ReceiptText,
+            prefetch: false,
+        });
+    }
+    if (patientCreditNotesUrl) {
+        clinicFinanceItems.push({
+            title: t("Credit notes"),
+            href: patientCreditNotesUrl,
+            icon: ReceiptText,
+            prefetch: false,
+        });
+    }
+    if (patientRefundsUrl) {
+        clinicFinanceItems.push({
+            title: t("Patient refunds"),
+            href: patientRefundsUrl,
             icon: ReceiptText,
             prefetch: false,
         });

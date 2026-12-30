@@ -30,6 +30,7 @@ return [
     // Day-to-day clinic administration without user/membership management or access grants.
     'clinic_sub_admin' => [
         ...$dashboards,
+        'clinic.exchange_rates.view',
         'clinic.branches.view', 'clinic.settings.view', 'clinic.users.view', 'clinic.memberships.view',
         'clinic.patients.view', 'clinic.patients.create', 'clinic.patients.update',
         'clinic.patient_branch_access.view',
@@ -38,6 +39,7 @@ return [
     // Front desk: registers and updates patients, sees access grants but cannot issue them.
     'receptionist' => [
         ...$dashboards,
+        'clinic.exchange_rates.view',
         'clinic.patients.view', 'clinic.patients.create', 'clinic.patients.update',
         'clinic.patient_branch_access.view',
     ],
@@ -45,6 +47,7 @@ return [
     // Clinician: reads patient records including sensitive details.
     'dentist' => [
         ...$dashboards,
+        'clinic.exchange_rates.view',
         'clinic.examinations.view', 'clinic.dental_findings.view', 'clinic.diagnoses.view',
         'clinic.treatment_plans.view', 'clinic.treatment_plan_items.view', 'clinic.treatment_sessions.view', 'clinic.session_procedures.view', 'clinic.procedure_teeth.view',
         'clinic.patients.view', 'clinic.patients.view_sensitive', 'clinic.patients.update',
@@ -56,8 +59,8 @@ return [
         'clinic.consent_templates.view', 'clinic.consent_template_versions.view',
     ],
 
-    // Finance: patient list only for now (billing permissions do not exist yet).
-    'finance_cashier' => [...$dashboards, 'clinic.patients.view'],
+    // Finance can consult live rates when handling payments.
+    'finance_cashier' => [...$dashboards, 'clinic.patients.view', 'clinic.exchange_rates.view'],
 
     // HR and payroll: staff lists only for now (HR permissions are platform-side today).
     'hr_manager' => [...$dashboards, 'clinic.branches.view', 'clinic.users.view', 'clinic.memberships.view'],

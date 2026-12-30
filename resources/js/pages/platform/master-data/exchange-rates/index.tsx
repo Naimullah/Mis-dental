@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { useTrans } from "@/lib/i18n";
 import type { Paginated } from "@/types/currency";
 
-const url = "/platform/master-data/exchange-rates";
 const selectClass = "h-9 rounded-md border bg-background px-3 text-sm";
 
 type Rate = { id: number; base_currency_code: string; quote_currency_code: string; exchange_rate: string; rate_date: string; source_name: string; archived: boolean };
@@ -17,13 +16,16 @@ type Abilities = { create: boolean; update: boolean; archive: boolean; restore: 
 const blank = { base_currency_code: "", quote_currency_code: "", exchange_rate: "", rate_date: "", source_name: "" };
 const trim = (rate: string) => rate.replace(/\.?0+$/, "");
 
-export default function ExchangeRates({ rates, currencies, latestDate, filters, abilities }: { rates: Paginated<Rate>; currencies: string[]; latestDate: string; filters: Filters; abilities: Abilities }) {
+export default function ExchangeRates({ rates, currencies, latestDate, filters, abilities, clinicId }: { rates: Paginated<Rate>; currencies: string[]; latestDate: string; filters: Filters; abilities: Abilities; clinicId?: number | null }) {
+    const url = clinicId ? `/clinic/${clinicId}/exchange-rates` : "/platform/master-data/exchange-rates";
+    const showActions = abilities.update || abilities.archive || abilities.restore;
     const { t, direction } = useTrans();
     const [editing, setEditing] = useState<Rate | null>(null);
     const [loading, setLoading] = useState(false);
     const [actionError, setActionError] = useState("");
     const form = useForm(blank);
-    const visit = (changes: Partial<Filters>) => router.get(url, { ...filters, ...changes }, { preserveScroll: true, onStart: () => setLoading(true), onFinish: () => setLoading(false) });
+    const navigation = { preserveScroll: true, onStart: () => setLoading(true), onFinish: () => setLoading(false) };
+    const visit = (changes: Partial<Filters>) => router.get(url, { ...filters, ...changes }, navigation);
 
     const openEditor = (rate?: Rate) => {
         setEditing(rate ?? null);
@@ -84,11 +86,11 @@ export default function ExchangeRates({ rates, currencies, latestDate, filters, 
                     <option value="">{t("Quote currency")}</option>
                     {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
                 </select>
-                <select className={selectClass} value={filters.state} aria-label={t("Status")} onChange={(event) => visit({ state: event.target.value as Filters["state"] })}>
+                {!clinicId && <select className={selectClass} value={filters.state} aria-label={t("Status")} onChange={(event) => visit({ state: event.target.value as Filters["state"] })}>
                     <option value="live">{t("In use")}</option>
                     <option value="archived">{t("Archived")}</option>
                     <option value="all">{t("All")}</option>
-                </select>
+                </select>}
                 <Input name="from" type="date" dir="ltr" className="w-auto" defaultValue={filters.from} aria-label={t("From date")} onChange={(event) => visit({ from: event.target.value })} />
                 <Input name="to" type="date" dir="ltr" className="w-auto" defaultValue={filters.to} aria-label={t("To date")} onChange={(event) => visit({ to: event.target.value })} />
             </form>
@@ -105,7 +107,7 @@ export default function ExchangeRates({ rates, currencies, latestDate, filters, 
                                 <th className="p-2 text-start">{t("Currencies")}</th>
                                 {sortable("exchange_rate", "Rate")}
                                 {sortable("source_name", "Source")}
-                                <th className="p-2 text-start">{t("Actions")}</th>
+                                {showActions && <th className="p-2 text-start">{t("Actions")}</th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -118,13 +120,13 @@ export default function ExchangeRates({ rates, currencies, latestDate, filters, 
                                         <bdi>{rate.source_name}</bdi>
                                         {rate.archived && <div className="text-muted-foreground">{t("Archived")}</div>}
                                     </td>
-                                    <td className="p-2">
+                                    {showActions && <td className="p-2">
                                         <div className="flex flex-wrap gap-2">
                                             {!rate.archived && abilities.update && <Button size="sm" variant="outline" onClick={() => openEditor(rate)}>{t("Edit")}</Button>}
                                             {!rate.archived && abilities.archive && <Button size="sm" variant="ghost" disabled={loading} onClick={() => act(rate, "archive")}>{t("Archive")}</Button>}
                                             {rate.archived && abilities.restore && <Button size="sm" variant="outline" disabled={loading} onClick={() => act(rate, "restore")}>{t("Restore")}</Button>}
                                         </div>
-                                    </td>
+                                    </td>}
                                 </tr>
                             ))}
                         </tbody>
@@ -133,9 +135,9 @@ export default function ExchangeRates({ rates, currencies, latestDate, filters, 
             )}
             {(rates.prev_page_url || rates.next_page_url) && (
                 <nav aria-label={t("Pagination")} className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" disabled={!rates.prev_page_url} onClick={() => rates.prev_page_url && router.get(rates.prev_page_url, {}, { preserveScroll: true })}>{t("Previous")}</Button>
+                    <Button size="sm" variant="outline" disabled={!rates.prev_page_url} onClick={() => rates.prev_page_url && router.get(rates.prev_page_url, {}, navigation)}>{t("Previous")}</Button>
                     <span className="self-center text-sm" dir="ltr">{rates.current_page} / {rates.last_page}</span>
-                    <Button size="sm" variant="outline" disabled={!rates.next_page_url} onClick={() => rates.next_page_url && router.get(rates.next_page_url, {}, { preserveScroll: true })}>{t("Next")}</Button>
+                    <Button size="sm" variant="outline" disabled={!rates.next_page_url} onClick={() => rates.next_page_url && router.get(rates.next_page_url, {}, navigation)}>{t("Next")}</Button>
                 </nav>
             )}
             {(editing || abilities.create) && (

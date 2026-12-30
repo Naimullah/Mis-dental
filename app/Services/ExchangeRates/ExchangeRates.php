@@ -82,11 +82,45 @@ final class ExchangeRates
             if ($rate->trashed()) {
                 $this->fail('rate', 'This rate is already archived.');
             }
+            $protected = config('exchange_rates.protected_codes');
+            if (in_array($rate->id, config('exchange_rates.held_ids'), true)
+                || in_array($rate->base_currency_code, $protected, true)
+                || in_array($rate->quote_currency_code, $protected, true)
+                || $this->hasDependents($rate->id)) {
+                $this->fail('rate', 'This exchange rate is protected or in use.');
+            }
             $rate->forceFill(['deleted_at' => now()->utc()->format('Y-m-d H:i:s')]);
             $this->save($rate, 'archived', null);
 
             return $rate;
         });
+    }
+
+    /** Check declared references, including archived children. Transfer snapshots have no rate FK. */
+    private function hasDependents(int $id): bool
+    {
+        $references = DB::getDriverName() === 'sqlite'
+            ? DB::select(<<<'SQL'
+                SELECT t.name AS child_table, fk."from" AS child_column
+                FROM sqlite_master t JOIN pragma_foreign_key_list(t.name) fk
+                WHERE t.type = 'table' AND fk."table" = 'exchange_rates' COLLATE NOCASE
+                  AND (fk."to" IS NULL OR fk."to" = 'id' COLLATE NOCASE)
+                SQL)
+            : DB::select(<<<'SQL'
+                SELECT n.nspname || '.' || t.relname AS child_table, a.attname AS child_column
+                FROM pg_constraint fk
+                JOIN pg_class t ON t.oid = fk.conrelid
+                JOIN pg_namespace n ON n.oid = t.relnamespace
+                JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = fk.conkey[1]
+                WHERE fk.contype = 'f' AND fk.confrelid = 'exchange_rates'::regclass
+                SQL);
+        foreach ($references as $reference) {
+            if (DB::table($reference->child_table)->where($reference->child_column, $id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function restore(User $actor, int $id): void

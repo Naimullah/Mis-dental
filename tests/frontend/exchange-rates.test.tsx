@@ -53,13 +53,14 @@ const all = { create: true, update: true, archive: true, restore: true };
 const none = { create: false, update: false, archive: false, restore: false };
 
 let root: ReturnType<typeof createRoot> | undefined;
-const render = (rows = [row()], abilities = all) => {
+const render = (rows = [row()], abilities = all, clinicId?: number, next: string | null = null) => {
     const host = document.body.appendChild(document.createElement("div"));
     root = createRoot(host);
     act(() =>
         root!.render(
             <ExchangeRates
-                rates={{ data: rows, current_page: 1, last_page: 1, prev_page_url: null, next_page_url: null } as never}
+                clinicId={clinicId}
+                rates={{ data: rows, current_page: 1, last_page: next ? 2 : 1, prev_page_url: null, next_page_url: next } as never}
                 currencies={["AFN", "USD"]}
                 latestDate="2026-12-28"
                 filters={{ q: "", base: "", quote: "", from: "", to: "", state: "live", sort: "rate_date", dir: "desc" }}
@@ -97,6 +98,36 @@ describe("exchange rates page", () => {
         expect(labels).not.toContain("Edit");
         expect(labels).not.toContain("Archive");
         expect(host.querySelector('input[name="source_name"]')).toBeNull();
+    });
+
+    it("keeps clinic search and sorting on the live list with no management controls", () => {
+        const host = render([row()], none, 50);
+        expect(host.querySelector('select[aria-label="Status"]')).toBeNull();
+        expect(host.querySelector('input[name="source_name"]')).toBeNull();
+        expect(host.textContent).not.toContain("Actions");
+        host.querySelector<HTMLInputElement>('input[name="q"]')!.value = "Bank";
+        click(host, "Search");
+        click(host, "Rate");
+        expect(inertia.router.get.mock.calls[0]).toMatchObject([
+            "/clinic/50/exchange-rates", { q: "Bank", state: "live" }, expect.anything(),
+        ]);
+        expect(inertia.router.get.mock.calls[1]).toMatchObject([
+            "/clinic/50/exchange-rates", { sort: "exchange_rate", dir: "asc" }, expect.anything(),
+        ]);
+    });
+
+    it("shows loading during pagination and clears it after the visit", () => {
+        const next = "/clinic/50/exchange-rates?q=bank&page=2";
+        const host = render([row()], none, 50, next);
+        expect(host.textContent).toContain("1 / 2");
+        click(host, "Next");
+        const [url, , options] = inertia.router.get.mock.calls[0];
+        expect(url).toBe(next);
+        act(() => options.onStart());
+        expect(host.querySelector('[aria-busy="true"] [role="status"]')?.textContent).toBe("Loading…");
+        act(() => options.onFinish());
+        expect(host.querySelector('[aria-busy="true"]')).toBeNull();
+        expect(host.querySelector('[role="status"]')).toBeNull();
     });
 
     it("archives a live rate and restores an archived one", () => {

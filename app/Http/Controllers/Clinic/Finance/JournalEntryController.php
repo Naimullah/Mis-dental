@@ -28,7 +28,6 @@ final class JournalEntryController extends Controller
         }
         $viewable = $can['view']['branches'];
         abort_unless($viewable !== [] || $can['view']['whole'], 403);
-        $may = fn (string $action, ?int $branch): bool => $branch === null ? $can[$action]['whole'] : in_array($branch, $can[$action]['branches'], true);
 
         $q = $request->query('q');
         $entity = $request->query('entity');
@@ -67,15 +66,33 @@ final class JournalEntryController extends Controller
         }
 
         $lines = JournalLineRules::available();
-        $rows = $query->orderBy($filters['sort'], $filters['dir'])->orderByDesc('id')->paginate(20)->withQueryString()
-            ->through(fn (JournalEntry $entry): array => [
-                ...$entry->only(['id', 'legal_entity_id', 'branch_id', 'journal_no', 'accounting_date', 'currency_code', 'description']),
-                'status' => $entry->status->value,
-                'can_update' => $may('update', $entry->branch_id),
-                'can_post' => $may('post', $entry->branch_id),
-                'can_reverse' => $may('reverse', $entry->branch_id),
-                'can_lines' => $lines && $may('view_lines', $entry->branch_id),
-            ]);
+        if ($lines && $can['view']['whole']) {
+            // A branchless header can still have lines belonging to specific branches.
+            $query->whereNotExists(fn ($sub) => $sub->from('journal_entry_lines as l')
+                ->whereColumn('l.clinic_id', 'journal_entries.clinic_id')->whereColumn('l.journal_entry_id', 'journal_entries.id')
+                ->whereNotNull('l.branch_id')->whereNotIn('l.branch_id', $viewable));
+        }
+        $rows = $query->orderBy($filters['sort'], $filters['dir'])->orderByDesc('id')->paginate(20)->withQueryString();
+        $unassigned = $rows->getCollection()->whereNull('branch_id')->pluck('id');
+        $lineBranches = [];
+        if ($lines && $unassigned->isNotEmpty()) {
+            foreach (DB::table('journal_entry_lines')->where('clinic_id', $clinic->id)
+                ->whereIn('journal_entry_id', $unassigned)->whereIn('branch_id', $viewable)
+                ->distinct()->get(['journal_entry_id', 'branch_id']) as $row) {
+                $lineBranches[$row->journal_entry_id][] = (int) $row->branch_id;
+            }
+        }
+        $may = fn (string $action, JournalEntry $entry): bool => $entry->branch_id === null
+            ? $can[$action]['whole'] && array_diff($lineBranches[$entry->id] ?? [], $can[$action]['branches']) === []
+            : in_array($entry->branch_id, $can[$action]['branches'], true);
+        $rows->through(fn (JournalEntry $entry): array => [
+            ...$entry->only(['id', 'legal_entity_id', 'branch_id', 'journal_no', 'accounting_date', 'currency_code', 'description']),
+            'status' => $entry->status->value,
+            'can_update' => $may('update', $entry),
+            'can_post' => $may('post', $entry),
+            'can_reverse' => $may('reverse', $entry),
+            'can_lines' => $lines && $may('view_lines', $entry),
+        ]);
 
         $named = array_unique([...$viewable, ...$can['create']['branches'], ...$can['update']['branches']]);
 
@@ -87,7 +104,8 @@ final class JournalEntryController extends Controller
             'branches' => DB::table('clinic_branches')->where('clinic_id', $clinic->id)->whereIn('id', $named)
                 ->orderByDesc('is_main_branch')->orderBy('name')->get(['id', 'name', 'legal_entity_id', 'currency_code']),
             'currencies' => DB::table('currencies')->where('is_active', true)->orderBy('code')->pluck('code'),
-            'defaultCurrency' => DB::table('clinic_branches')->where('clinic_id', $clinic->id)->orderByDesc('is_main_branch')->orderBy('id')->value('currency_code'),
+            'defaultCurrency' => DB::table('clinic_branches')->where('clinic_id', $clinic->id)->whereIn('id', $named)
+                ->orderByDesc('is_main_branch')->orderBy('id')->value('currency_code'),
         ]);
     }
 
