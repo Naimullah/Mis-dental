@@ -12,6 +12,7 @@ import SupplierInvoices, { amountText } from "@/pages/clinic/supplier-invoices/i
 const inertia = vi.hoisted(() => ({ router: { get: vi.fn(), patch: vi.fn() }, errors: {} as Record<string, string> }));
 vi.mock("@inertiajs/react", () => ({
     Head: () => null,
+    Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
     router: inertia.router,
     useForm: (data: Record<string, string>) => ({ data, errors: inertia.errors, processing: false, setData: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() }),
 }));
@@ -77,13 +78,13 @@ describe("supplier invoices page", () => {
         expect(container.textContent).not.toContain("Actions");
     });
 
-    it("keeps approval off with its reason and asks a reason to void", () => {
+    it("approves only after confirmation and asks a reason to void", () => {
+        window.confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
         show();
-        const approve = button("Approve") as HTMLButtonElement;
-        expect(approve.disabled).toBe(true);
-        expect(container.textContent).toContain("Approval requires invoice lines, which are not available yet.");
-        act(() => approve.click());
+        act(() => button("Approve")?.click());
         expect(inertia.router.patch).not.toHaveBeenCalled();
+        act(() => button("Approve")?.click());
+        expect(inertia.router.patch).toHaveBeenCalledWith("/clinic/1/supplier-invoices/1/approve", {}, expect.anything());
         act(() => button("Void invoice")?.click());
         expect(document.querySelector("textarea[name=reason]")).not.toBeNull();
     });

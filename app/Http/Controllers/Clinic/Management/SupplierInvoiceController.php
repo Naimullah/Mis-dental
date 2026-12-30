@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SupplierInvoiceRequest;
 use App\Models\Clinics\Clinic;
 use App\Models\Inventory\SupplierInvoice;
+use App\Policies\SupplierInvoiceItemPolicy;
 use App\Policies\SupplierInvoicePolicy;
 use App\Services\Inventory\SupplierInvoices;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,7 @@ final class SupplierInvoiceController extends Controller
         foreach (['create', 'update', 'approve', 'void'] as $action) {
             $abilities[$action] = $this->policy->allows($actor, $clinic, $action);
         }
+        $abilities['lines'] = app(SupplierInvoiceItemPolicy::class)->allows($actor, $clinic, 'view');
         $q = $request->query('q');
         $status = $request->query('status');
         $currency = $request->query('currency');

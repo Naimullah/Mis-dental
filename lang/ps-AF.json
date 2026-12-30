@@ -3052,5 +3052,21 @@
     "Enter supplier invoices as drafts in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي بلونه د مسودې په توګه ثبتول.",
     "Edit draft supplier invoices in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي مسوده بلونه سمول.",
     "Approve supplier invoices in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي بلونه تصویبول.",
-    "Void supplier invoices in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي بلونه باطلول."
+    "Void supplier invoices in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي بلونه باطلول.",
+    "View supplier invoice lines and the receipts they bill, across the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي د بل کرښې او اړوند رسیدونه لیدل.",
+    "Add lines to draft supplier invoices in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي مسوده بلونو ته کرښې اضافه کول.",
+    "Edit and remove lines of draft supplier invoices in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي د مسوده بلونو کرښې سمول او لرې کول.",
+    "Remove the invoice lines before changing this.": "د دې له بدلولو مخکې د بل کرښې لرې کړئ.",
+    "Every goods receipt on this invoice must be posted before it can be approved.": "له تصویب مخکې باید د دې بل ټول د توکو رسیدونه نهایي ثبت شوي وي.",
+    "This receipt line is already on this invoice.": "د رسید دا کرښه له مخکې په دې بل کې ده.",
+    "Choose a received line of this invoice's supplier and currency.": "د دې بل د عرضه کوونکي او اسعارو یوه ترلاسه شوې کرښه وټاکئ.",
+    "Invoices cannot bill more than was received.": "بلونه له ترلاسه شوي مقدار څخه زیات نه شي کېدای.",
+    "This receipt line is on a supplier invoice and cannot be changed.": "د رسید دا کرښه د عرضه کوونکي په بل کې ده او بدلېدای نه شي.",
+    "This receipt line is on a supplier invoice and cannot be removed.": "د رسید دا کرښه د عرضه کوونکي په بل کې ده او لرې کېدای نه شي.",
+    "Search by item or receipt number": "د توکي یا رسید په شمېره لټون",
+    "Receipt line": "د رسید کرښه",
+    "Choose a receipt line": "د رسید کرښه وټاکئ",
+    "Nothing received from this supplier can be billed.": "له دې عرضه کوونکي ترلاسه شوی داسې څه نشته چې بل شي.",
+    "Receipt not posted": "رسید نهایي ثبت شوی نه دی",
+    "Open quantity": "پاتې مقدار"
 }

@@ -5,6 +5,7 @@ namespace App\Services\Inventory;
 use App\Enums\SupplierInvoiceStatus;
 use App\Models\Clinics\Clinic;
 use App\Models\Inventory\SupplierInvoice;
+use App\Models\Inventory\SupplierInvoiceItem;
 use App\Models\Users\User;
 use App\Policies\SupplierInvoicePolicy;
 use App\Services\Audit\AuditTrail;
@@ -13,18 +14,20 @@ use DateTimeZone;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
  * Writes for a clinic's supplier bills. Each change and its audit record share one transaction.
- * Nothing posts a journal entry. Approval is off until invoice lines map the bill to goods receipts.
+ * Nothing posts a journal entry. Approval needs lines that map the whole bill to posted goods receipts.
  */
 final class SupplierInvoices
 {
     private const AUDITED = ['supplier_id', 'supplier_invoice_no', 'invoice_date', 'currency_code', 'total_amount', 'status'];
 
-    public function __construct(private readonly SupplierInvoicePolicy $policy, private readonly AuditTrail $audit) {}
+    public function __construct(private readonly SupplierInvoicePolicy $policy, private readonly SupplierInvoiceItems $items,
+        private readonly AuditTrail $audit) {}
 
     /** @param array<string, mixed> $data */
     public function create(User $actor, Clinic $clinic, array $data): SupplierInvoice
@@ -54,6 +57,13 @@ final class SupplierInvoices
             }
             $before = $this->snapshot($invoice);
             $invoice->fill($data);
+            // Its lines bill receipts of that supplier in that currency, so a bill with lines keeps both.
+            foreach (['supplier_id', 'currency_code'] as $field) {
+                if ($invoice->isDirty($field) && Schema::hasTable('supplier_invoice_items')
+                    && SupplierInvoiceItem::where(['clinic_id' => $clinic->id, 'supplier_invoice_id' => $invoice->id])->exists()) {
+                    $this->fail($field, 'Remove the invoice lines before changing this.');
+                }
+            }
             $this->check($clinic, $invoice);
             if ($before !== $this->snapshot($invoice)) {
                 $this->save($invoice);
@@ -65,10 +75,22 @@ final class SupplierInvoices
     public function approve(User $actor, Clinic $clinic, int $id): void
     {
         $this->policy->authorize($actor, $clinic, 'approve');
-        DB::transaction(function () use ($clinic, $id): void {
+        DB::transaction(function () use ($actor, $clinic, $id): void {
+            // Line writes queue on the clinic too.
+            Clinic::query()->lockForUpdate()->findOrFail($clinic->id);
             $invoice = $this->locked($clinic, $id);
-            $this->next($invoice, 'approve');
-            $this->fail('invoice', 'Approval requires invoice lines, which are not available yet.');
+            $before = $this->snapshot($invoice);
+            $invoice->status = $this->next($invoice, 'approve');
+            $invoice->approved_by = $actor->id;
+            // The currency may have been retired or its precision changed since the draft was saved.
+            $this->checkAmount($invoice);
+            $problem = Schema::hasTable('supplier_invoice_items') ? $this->items->approvalProblem($invoice)
+                : 'Add the invoice lines before approving it.';
+            if ($problem !== null) {
+                $this->fail('invoice', $problem);
+            }
+            $this->save($invoice);
+            $this->record($actor, $invoice, 'approved', $before);
         });
     }
 

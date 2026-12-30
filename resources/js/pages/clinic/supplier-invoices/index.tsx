@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import Heading from '@/components/heading';
@@ -64,6 +64,7 @@ type Props = {
         update: boolean;
         approve: boolean;
         void: boolean;
+        lines?: boolean;
     };
 };
 
@@ -103,7 +104,11 @@ export default function SupplierInvoices({
         filters.currency ||
         filters.from ||
         filters.to;
-    const actions = abilities.update || abilities.approve || abilities.void;
+    const actions =
+        abilities.update ||
+        abilities.approve ||
+        abilities.void ||
+        abilities.lines;
     const options = {
         preserveScroll: true,
         onStart: () => {
@@ -116,6 +121,19 @@ export default function SupplierInvoices({
     };
     const visit = (changes: Partial<Filters> & { page?: number }) =>
         router.get(url, { ...filters, ...changes }, options);
+
+    function approve(row: Invoice) {
+        if (
+            !window.confirm(
+                t(':action — :name?', {
+                    action: t('Approve'),
+                    name: row.supplier_invoice_no,
+                }),
+            )
+        )
+            return;
+        router.patch(`${url}/${row.id}/approve`, {}, options);
+    }
 
     return (
         <div
@@ -249,13 +267,6 @@ export default function SupplierInvoices({
                     </Button>
                 )}
             </div>
-            {abilities.approve && (
-                <p id="approval-help" className="text-sm text-muted-foreground">
-                    {t(
-                        'Approval requires invoice lines, which are not available yet.',
-                    )}
-                </p>
-            )}
             {loading && <p role="status">{t('Loading…')}</p>}
             {error && (
                 <p role="alert" className="text-sm text-destructive">
@@ -326,6 +337,19 @@ export default function SupplierInvoices({
                                     {actions && (
                                         <td className="p-2">
                                             <div className="flex flex-wrap gap-1">
+                                                {abilities.lines && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        asChild
+                                                    >
+                                                        <Link
+                                                            href={`${url}/${row.id}/items`}
+                                                        >
+                                                            {t('Invoice lines')}
+                                                        </Link>
+                                                    </Button>
+                                                )}
                                                 {abilities.update &&
                                                     row.status === 'draft' && (
                                                         <Button
@@ -344,8 +368,10 @@ export default function SupplierInvoices({
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
-                                                            disabled
-                                                            aria-describedby="approval-help"
+                                                            disabled={loading}
+                                                            onClick={() =>
+                                                                approve(row)
+                                                            }
                                                         >
                                                             {t('Approve')}
                                                         </Button>

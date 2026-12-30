@@ -17,6 +17,7 @@ use App\Services\Audit\AuditTrail;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -61,6 +62,9 @@ final class GoodsReceiptItems
             if ($lineId !== null && ! $line->isDirty()) {
                 return;
             }
+            if ($lineId !== null && $this->billed($line, standingOnly: true)) {
+                $this->fail('status', 'This receipt line is on a supplier invoice and cannot be changed.');
+            }
             if (! $line->save()) {
                 throw new RuntimeException('Could not save goods receipt line.');
             }
@@ -79,11 +83,23 @@ final class GoodsReceiptItems
             [$receipt] = $this->draft($actor, $clinic, $branch, $receiptId, 'update');
             $line = $this->locked($receipt, $lineId);
             $before = $line->getAttributes();
+            // A void invoice keeps its lines, so a receipt line once billed is never removed.
+            if ($this->billed($line, standingOnly: false)) {
+                $this->fail('status', 'This receipt line is on a supplier invoice and cannot be removed.');
+            }
             if (! $line->delete()) {
                 throw new RuntimeException('Could not remove goods receipt line.');
             }
             $this->record($actor, $line, 'removed', $before, []);
         });
+    }
+
+    private function billed(GoodsReceiptItem $line, bool $standingOnly): bool
+    {
+        return Schema::hasTable('supplier_invoice_items') && DB::table('supplier_invoice_items as i')
+            ->join('supplier_invoices as v', fn ($join) => $join->on('v.clinic_id', '=', 'i.clinic_id')->on('v.id', '=', 'i.supplier_invoice_id'))
+            ->where(['i.clinic_id' => $line->clinic_id, 'i.goods_receipt_item_id' => $line->id])
+            ->when($standingOnly, fn ($query) => $query->where('v.status', '!=', 'void'))->exists();
     }
 
     /** @return array{GoodsReceipt, ClinicBranch} */

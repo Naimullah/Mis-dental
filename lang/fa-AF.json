@@ -3052,5 +3052,21 @@
     "Enter supplier invoices as drafts in the authorized clinic.": "ثبت صورت‌حساب‌های تأمین‌کننده به‌صورت پیش‌نویس در کلینیک مجاز.",
     "Edit draft supplier invoices in the authorized clinic.": "ویرایش پیش‌نویس صورت‌حساب‌های تأمین‌کننده در کلینیک مجاز.",
     "Approve supplier invoices in the authorized clinic.": "تأیید صورت‌حساب‌های تأمین‌کننده در کلینیک مجاز.",
-    "Void supplier invoices in the authorized clinic.": "باطل کردن صورت‌حساب‌های تأمین‌کننده در کلینیک مجاز."
+    "Void supplier invoices in the authorized clinic.": "باطل کردن صورت‌حساب‌های تأمین‌کننده در کلینیک مجاز.",
+    "View supplier invoice lines and the receipts they bill, across the authorized clinic.": "مشاهده سطرهای صورت‌حساب تأمین‌کننده و رسیدهای مربوط در کلینیک مجاز.",
+    "Add lines to draft supplier invoices in the authorized clinic.": "افزودن سطر به پیش‌نویس صورت‌حساب تأمین‌کننده در کلینیک مجاز.",
+    "Edit and remove lines of draft supplier invoices in the authorized clinic.": "ویرایش و حذف سطرهای پیش‌نویس صورت‌حساب تأمین‌کننده در کلینیک مجاز.",
+    "Remove the invoice lines before changing this.": "پیش از تغییر این مورد، سطرهای صورت‌حساب را حذف کنید.",
+    "Every goods receipt on this invoice must be posted before it can be approved.": "پیش از تأیید، همه رسیدهای اجناس این صورت‌حساب باید ثبت نهایی شده باشند.",
+    "This receipt line is already on this invoice.": "این سطر رسید قبلاً در این صورت‌حساب است.",
+    "Choose a received line of this invoice's supplier and currency.": "یک سطر دریافت‌شده مربوط به تأمین‌کننده و واحد پول این صورت‌حساب را انتخاب کنید.",
+    "Invoices cannot bill more than was received.": "صورت‌حساب‌ها نمی‌توانند بیشتر از مقدار دریافت‌شده باشند.",
+    "This receipt line is on a supplier invoice and cannot be changed.": "این سطر رسید در صورت‌حساب تأمین‌کننده آمده و تغییر داده نمی‌شود.",
+    "This receipt line is on a supplier invoice and cannot be removed.": "این سطر رسید در صورت‌حساب تأمین‌کننده آمده و حذف نمی‌شود.",
+    "Search by item or receipt number": "جستجو با جنس یا شماره رسید",
+    "Receipt line": "سطر رسید",
+    "Choose a receipt line": "یک سطر رسید را انتخاب کنید",
+    "Nothing received from this supplier can be billed.": "هیچ دریافتی از این تأمین‌کننده برای صورت‌حساب موجود نیست.",
+    "Receipt not posted": "رسید ثبت نهایی نشده",
+    "Open quantity": "مقدار باقی‌مانده"
 }
