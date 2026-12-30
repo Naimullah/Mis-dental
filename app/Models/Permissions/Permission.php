@@ -186,6 +186,16 @@ class Permission extends Model
 
     public const UPDATE_SUPPLIERS = 'clinic.suppliers.update';
 
+    public const VIEW_SUPPLIER_INVOICES = 'clinic.supplier_invoices.view';
+
+    public const CREATE_SUPPLIER_INVOICES = 'clinic.supplier_invoices.create';
+
+    public const UPDATE_SUPPLIER_INVOICES = 'clinic.supplier_invoices.update';
+
+    public const APPROVE_SUPPLIER_INVOICES = 'clinic.supplier_invoices.approve';
+
+    public const VOID_SUPPLIER_INVOICES = 'clinic.supplier_invoices.void';
+
     public const VIEW_DENTAL_LABORATORIES = 'clinic.dental_laboratories.view';
 
     public const CREATE_DENTAL_LABORATORIES = 'clinic.dental_laboratories.create';

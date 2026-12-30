@@ -376,6 +376,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.supplierInvoices
+                  ? [
+                        {
+                            title: t("Supplier invoices"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/supplier-invoices`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.dentalLaboratories
                   ? [
                         {

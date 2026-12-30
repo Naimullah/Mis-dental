@@ -9,6 +9,7 @@ use App\Models\Permissions\Permission;
 use App\Policies\ClinicUiTranslationOverridePolicy;
 use App\Policies\DentalLaboratoryPolicy;
 use App\Policies\LaboratoryInvoicePolicy;
+use App\Policies\SupplierInvoicePolicy;
 use App\Policies\EmployeeSalaryStructurePolicy;
 use App\Policies\DocumentTemplatePolicy;
 use App\Policies\ExpensePolicy;
@@ -214,6 +215,7 @@ class HandleInertiaRequests extends Middleware
                     'suppliers' => app(SupplierPolicy::class)->allows($user, $clinic, 'view'),
                     'dentalLaboratories' => app(DentalLaboratoryPolicy::class)->allows($user, $clinic, 'view'),
                     'laboratoryInvoices' => app(LaboratoryInvoicePolicy::class)->allows($user, $clinic, 'view'),
+                    'supplierInvoices' => app(SupplierInvoicePolicy::class)->allows($user, $clinic, 'view'),
                     'laboratoryServices' => app(LaboratoryServicePolicy::class)->allows($user, $clinic, 'view'),
                     'purchaseOrders' => app(PurchaseOrderPolicy::class)->abilities($user, $clinic, $branch)['view'],
                     'goodsReceipts' => app(GoodsReceiptPolicy::class)->abilities($user, $clinic, $branch)['view'],

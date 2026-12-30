@@ -124,6 +124,7 @@ declare module "@inertiajs/core" {
                 suppliers?: boolean;
                 dentalLaboratories?: boolean;
                 laboratoryInvoices?: boolean;
+                supplierInvoices?: boolean;
                 laboratoryServices?: boolean;
                 purchaseOrders?: boolean;
                 goodsReceipts?: boolean;

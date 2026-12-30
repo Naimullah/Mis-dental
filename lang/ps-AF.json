@@ -3041,5 +3041,16 @@
     "Only requested transfers allow this action.": "دا عمل یوازې د غوښتل شویو لېږدونو لپاره اجازه لري.",
     "Enter a transfer number of up to 40 characters.": "د لېږد شمېره تر ۴۰ تورو پورې ولیکئ.",
     "Choose two different locations.": "دوه بېل ځایونه وټاکئ.",
-    "Finish or cancel the stock transfers of this location first.": "لومړی د دې ځای د زېرمې لېږدونه بشپړ یا لغوه کړئ."
+    "Finish or cancel the stock transfers of this location first.": "لومړی د دې ځای د زېرمې لېږدونه بشپړ یا لغوه کړئ.",
+    "Supplier invoices": "د عرضه کوونکي بلونه",
+    "Choose a supplier": "عرضه کوونکی وټاکئ",
+    "Choose a supplier of this clinic.": "د همدې کلینیک یو عرضه کوونکی وټاکئ.",
+    "Enter the invoice exactly as the supplier wrote it.": "بل کټ مټ هغسې ولیکئ لکه عرضه کوونکي چې لیکلی دی.",
+    "This supplier already has an invoice with this number.": "دا عرضه کوونکی له مخکې په دې شمېره بل لري.",
+    "Approval requires invoice lines, which are not available yet.": "تصویب د بل کرښو ته اړتیا لري چې لا شته نه دي.",
+    "View supplier invoices of the authorized clinic.": "د واک لرونکي کلینیک د عرضه کوونکو بلونه لیدل.",
+    "Enter supplier invoices as drafts in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي بلونه د مسودې په توګه ثبتول.",
+    "Edit draft supplier invoices in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي مسوده بلونه سمول.",
+    "Approve supplier invoices in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي بلونه تصویبول.",
+    "Void supplier invoices in the authorized clinic.": "په واک لرونکي کلینیک کې د عرضه کوونکي بلونه باطلول."
 }

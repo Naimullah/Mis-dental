@@ -3041,5 +3041,16 @@
     "Only requested transfers allow this action.": "این عمل تنها برای انتقالات درخواست‌شده مجاز است.",
     "Enter a transfer number of up to 40 characters.": "شماره انتقال را تا ۴۰ نویسه وارد کنید.",
     "Choose two different locations.": "دو موقعیت متفاوت را انتخاب کنید.",
-    "Finish or cancel the stock transfers of this location first.": "نخست انتقالات ذخیره این موقعیت را تکمیل یا لغو کنید."
+    "Finish or cancel the stock transfers of this location first.": "نخست انتقالات ذخیره این موقعیت را تکمیل یا لغو کنید.",
+    "Supplier invoices": "صورت‌حساب‌های تأمین‌کننده",
+    "Choose a supplier": "تأمین‌کننده را انتخاب کنید",
+    "Choose a supplier of this clinic.": "یک تأمین‌کننده همین کلینیک را انتخاب کنید.",
+    "Enter the invoice exactly as the supplier wrote it.": "صورت‌حساب را دقیقاً همان‌گونه که تأمین‌کننده نوشته وارد کنید.",
+    "This supplier already has an invoice with this number.": "این تأمین‌کننده قبلاً صورت‌حسابی با این شماره دارد.",
+    "Approval requires invoice lines, which are not available yet.": "تأیید به سطرهای صورت‌حساب نیاز دارد که هنوز در دسترس نیست.",
+    "View supplier invoices of the authorized clinic.": "مشاهده صورت‌حساب‌های تأمین‌کنندگان کلینیک مجاز.",
+    "Enter supplier invoices as drafts in the authorized clinic.": "ثبت صورت‌حساب‌های تأمین‌کننده به‌صورت پیش‌نویس در کلینیک مجاز.",
+    "Edit draft supplier invoices in the authorized clinic.": "ویرایش پیش‌نویس صورت‌حساب‌های تأمین‌کننده در کلینیک مجاز.",
+    "Approve supplier invoices in the authorized clinic.": "تأیید صورت‌حساب‌های تأمین‌کننده در کلینیک مجاز.",
+    "Void supplier invoices in the authorized clinic.": "باطل کردن صورت‌حساب‌های تأمین‌کننده در کلینیک مجاز."
 }
