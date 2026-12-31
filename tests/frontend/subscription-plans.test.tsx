@@ -49,6 +49,8 @@ describe('subscription plan catalog', () => {
             <SubscriptionPlans {...props} canEdit />,
         );
         expect(editor).toContain('Add plan');
+        expect(editor).toContain('maxLength="40"');
+        expect(editor).toContain('maxLength="180"');
         expect(editor.match(/>Rename plan</g)).toHaveLength(1);
         expect(editor).not.toContain('>Activate</button>');
         const manager = renderToStaticMarkup(

@@ -100,6 +100,26 @@ class SubscriptionPlanTest extends TestCase
         $this->rejects(fn () => (clone $table)->where('id', $id)->update(['name' => 'Changed']));
     }
 
+    public function test_widened_code_and_name_limits_are_applied(): void
+    {
+        $owner = User::factory()->create();
+        config(['role-permissions.owner_user_id' => $owner->id]);
+        $this->actingAs($owner);
+
+        $code = str_repeat('A', 40);
+        $name = str_repeat('N', 180);
+        $this->post(self::URL, ['code' => $code, 'name' => $name])->assertSessionHasNoErrors();
+
+        $this->post(self::URL, [
+            'code' => str_repeat('B', 41),
+            'name' => 'Too long code',
+        ])->assertSessionHasErrors('code');
+        $this->post(self::URL, [
+            'code' => 'VALID',
+            'name' => str_repeat('N', 181),
+        ])->assertSessionHasErrors('name');
+    }
+
     private function rejects(callable $operation): void
     {
         try {

@@ -184,8 +184,8 @@ export default function SubscriptionPlans({
                             dir="ltr"
                             required
                             readOnly={editing !== null}
-                            maxLength={32}
-                            pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,31}"
+                            maxLength={40}
+                            pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,39}"
                             value={form.data.code}
                             onChange={(event) =>
                                 form.setData('code', event.target.value)
@@ -198,7 +198,7 @@ export default function SubscriptionPlans({
                         <Input
                             dir="auto"
                             required
-                            maxLength={160}
+                            maxLength={180}
                             value={form.data.name}
                             onChange={(event) =>
                                 form.setData('name', event.target.value)

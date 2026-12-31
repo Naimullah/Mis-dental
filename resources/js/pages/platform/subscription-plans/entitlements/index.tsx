@@ -44,6 +44,11 @@ export default function PlanEntitlements({
     const [query, setQuery] = useState(filters);
     const form = useForm({ feature_code: '', enabled: true, limit_value: '' });
     const selected = features[form.data.feature_code];
+    const [loading, setLoading] = useState(false);
+    const visit = {
+        onStart: () => setLoading(true),
+        onFinish: () => setLoading(false),
+    };
 
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -71,7 +76,7 @@ export default function PlanEntitlements({
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    router.get(url, query);
+                    router.get(url, query, visit);
                 }}
             >
                 <label>
@@ -200,7 +205,8 @@ export default function PlanEntitlements({
                     )}
                 </form>
             )}
-            <div className="overflow-x-auto">
+            {loading && <p role="status">{t('Loading…')}</p>}
+            <div className="overflow-x-auto" aria-busy={loading}>
                 <table className="w-full text-start text-sm">
                     <thead>
                         <tr className="border-b">
@@ -288,14 +294,14 @@ export default function PlanEntitlements({
                 <nav aria-label={t('Pagination')} className="flex gap-3">
                     {entitlements.prev_page_url && (
                         <Button variant="outline" asChild>
-                            <Link href={entitlements.prev_page_url}>
+                            <Link href={entitlements.prev_page_url} {...visit}>
                                 {t('Previous')}
                             </Link>
                         </Button>
                     )}
                     {entitlements.next_page_url && (
                         <Button variant="outline" asChild>
-                            <Link href={entitlements.next_page_url}>
+                            <Link href={entitlements.next_page_url} {...visit}>
                                 {t('Next')}
                             </Link>
                         </Button>

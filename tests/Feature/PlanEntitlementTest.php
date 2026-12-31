@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Permissions\Permission;
+use App\Models\Subscriptions\PlanEntitlement;
 use App\Models\Users\User;
 use App\Services\Permissions\PermissionCatalog;
 use Illuminate\Database\QueryException;
@@ -90,6 +91,13 @@ class PlanEntitlementTest extends TestCase
         $this->rejects(fn () => (clone $table)->where('id', $id)->update(['limit_value' => 5]));
         $this->rejects(fn () => (clone $table)->where('id', $id)->delete());
         $this->rejects(fn () => $table->insert([...$row, 'feature_code' => 'other']));
+    }
+
+    public function test_factory_builds_a_valid_draft_plan_entitlement(): void
+    {
+        PlanEntitlement::factory()->count(2)->state(['plan_id' => $this->plan])->create();
+
+        $this->assertDatabaseCount('plan_entitlements', 2);
     }
 
     private function rejects(callable $operation): void

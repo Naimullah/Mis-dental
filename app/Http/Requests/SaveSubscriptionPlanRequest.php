@@ -24,9 +24,9 @@ class SaveSubscriptionPlanRequest extends FormRequest
     {
         return [
             'code' => $this->isMethod('POST')
-                ? ['required', 'string', 'regex:/\A[A-Z0-9][A-Z0-9-]{0,31}\z/', Rule::unique('subscription_plans')]
+                ? ['required', 'string', 'regex:/\A[A-Z0-9][A-Z0-9-]{0,39}\z/', Rule::unique('subscription_plans')]
                 : ['missing'],
-            'name' => ['required', 'string', 'max:160', SafeText::rule()],
+            'name' => ['required', 'string', 'max:180', SafeText::rule()],
             'status' => ['missing'],
             'clinic_id' => ['missing'],
             'id' => ['missing'],

@@ -1,11 +1,15 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import PlanEntitlements from '@/pages/platform/subscription-plans/entitlements/index';
 
+const router = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
     Link: 'a',
-    router: { get: vi.fn() },
+    router,
     useForm: (data: object) => ({ data, errors: {}, processing: false }),
 }));
 vi.mock('@/lib/i18n', () => ({
@@ -58,5 +62,19 @@ describe('plan entitlements', () => {
         );
         expect(empty).toContain('No plan features have been approved.');
         expect(empty).not.toContain('id="entitlement-editor"');
+    });
+
+    it('shows a loading state while the list is filtered', async () => {
+        Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+        const div = document.createElement('div');
+        const root = createRoot(div);
+        await act(async () => root.render(<PlanEntitlements {...props} />));
+        await act(async () => div.querySelector('form')!.requestSubmit());
+        const visit = router.get.mock.calls[0][2];
+        await act(async () => visit.onStart());
+        expect(div.textContent).toContain('Loading…');
+        await act(async () => visit.onFinish());
+        expect(div.textContent).not.toContain('Loading…');
+        await act(async () => root.unmount());
     });
 });
