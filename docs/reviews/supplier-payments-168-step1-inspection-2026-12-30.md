@@ -2,7 +2,7 @@
 
 R2.4 · S08 Purchasing, goods receipt & stock operations · Working days 301–304 · 30 December 2026
 
-**Built. Waiting for the owner's acceptance.**
+**Closed on 31 December 2026.** The owner wrote "Accept and close 168" after reviewing the reported results. Acceptance covers the SQLite build and the checks and limits recorded below. It does not cover a development database write, permission sync, role grant, commit or push.
 
 ## Inspection before the build
 
