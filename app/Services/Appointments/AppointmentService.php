@@ -23,8 +23,8 @@ use RuntimeException;
 
 /**
  * Appointments of one branch. Every operation needs an active membership of that branch granting the view permission and
- * the matching action permission; every query is limited to that clinic and branch (only the overlap check looks at the
- * dentist's other branches, and it never reveals them). The reason needs its own permission and is never audited.
+ * the matching action permission. Database triggers prevent overlaps across branches. The reason needs its own
+ * permission and is never audited.
  * A booking starts pending (a hold) or confirmed, or arrived for a walk-in; afterwards the status moves only through the
  * named actions (confirm, arrive, start, complete, no-show, expire, cancel). Rules checked on every booking or
  * reschedule: branch open, patient active and visible at the branch, dentist active, assigned and (except for walk-ins)
@@ -183,7 +183,7 @@ final class AppointmentService
                     throw ValidationException::withMessages(['status' => __('Only the room and the reason can change after arrival.')]);
                 }
                 $this->assertRoom($branch, $room);
-                if ($room !== null && $this->taken('room_id', $room, (int) $appointment->clinic_id, $appointment->starts_at, $appointment->ends_at, 0, (int) $appointment->getKey())) {
+                if ($room !== null && $this->taken('room_id', $room, $branch, $appointment->starts_at, $appointment->ends_at, 0, (int) $appointment->getKey())) {
                     throw ValidationException::withMessages(['room_id' => __('This room is already booked at that time.')]);
                 }
             } else {

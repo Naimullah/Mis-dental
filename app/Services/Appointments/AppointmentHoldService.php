@@ -105,7 +105,7 @@ final class AppointmentHoldService
         };
         $page = $query->orderBy($sort, $filters['dir'] ?? 'asc')->orderBy('appointment_holds.id')
             ->paginate($filters['per_page'] ?? 25)->appends($filters);
-        $page->through(function (AppointmentHold $row) use ($zone, $can): array {
+        $page->through(function (AppointmentHold $row) use ($zone, $can, $actor): array {
             $live = $row->status === AppointmentHoldStatus::Held && ! $row->getAttribute('due');
 
             return [
@@ -118,7 +118,7 @@ final class AppointmentHoldService
                 'ends_at' => $row->ends_at->setTimezone($zone)->toIso8601String(),
                 'expires_at' => $row->expires_at->setTimezone($zone)->toIso8601String(),
                 'due' => $row->status === AppointmentHoldStatus::Held && ! $live,
-                'can_convert' => $live && $can['convert'] && $this->proof->has($row->id),
+                'can_convert' => $live && $can['convert'] && $this->proof->has($actor, $row->id),
             ];
         });
 
@@ -160,7 +160,7 @@ final class AppointmentHoldService
 
             return $hold;
         }, 3);
-        $this->proof->remember($hold, $nonce);
+        $this->proof->remember($actor, $hold, $nonce);
 
         return $hold;
     }

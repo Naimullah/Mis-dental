@@ -113,36 +113,49 @@ trait ChecksAppointmentSlots
     }
 
     /** Whether a blocking appointment of the dentist or room touches [start, end), widened by a buffer. */
-    private function taken(string $column, int $value, int $clinicId, CarbonInterface $start, CarbonInterface $end, int $buffer, ?int $ignoreId): bool
+    private function taken(string $column, int $value, ClinicBranch $branch, CarbonInterface $start, CarbonInterface $end, int $buffer, ?int $ignoreId): bool
     {
+        $clinicId = (int) $branch->clinic_id;
+        $branchId = (int) $branch->getKey();
         $blocking = array_map(fn (AppointmentStatus $s): string => $s->value, array_values(array_filter(AppointmentStatus::cases(), fn (AppointmentStatus $s): bool => $s->blocks())));
 
         $before = $end->copy()->utc()->addMinutes($buffer)->format('Y-m-d H:i:s');
         $after = $start->copy()->utc()->subMinutes($buffer)->format('Y-m-d H:i:s');
-        // A dentist can work at multiple branches. Only a yes/no conflict crosses the branch boundary.
-        if (Schema::hasTable('appointment_holds') && AppointmentHold::query()->where('clinic_id', $clinicId)
-            ->where($column, $value)->where('status', 'held')->whereRaw('expires_at > CURRENT_TIMESTAMP')
-            ->where('starts_at', '<', $before)->where('ends_at', '>', $after)->exists()) {
-            return true;
-        }
-
-        return Appointment::query()->where('clinic_id', $clinicId)->where($column, $value)->whereIn('status', $blocking)
+        $appointments = Appointment::query()->where('clinic_id', $clinicId)->where($column, $value)->whereIn('status', $blocking)
             ->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))
             ->where(fn ($q) => $q->where('status', '<>', AppointmentStatus::Pending->value)
                 ->orWhere('pending_expires_at', '>', now('UTC')))
-            ->where('starts_at', '<', $before)->where('ends_at', '>', $after)
-            ->exists();
+            ->where('starts_at', '<', $before)->where('ends_at', '>', $after);
+        $holds = Schema::hasTable('appointment_holds') ? AppointmentHold::query()->where('clinic_id', $clinicId)
+            ->where($column, $value)->where('status', 'held')->whereRaw('expires_at > CURRENT_TIMESTAMP')
+            ->where('starts_at', '<', $before)->where('ends_at', '>', $after) : null;
+
+        if ($column === 'room_id') {
+            return $appointments->where('branch_id', $branchId)->exists()
+                || ($holds !== null && $holds->where('branch_id', $branchId)->exists());
+        }
+
+        // Ask only whether this branch's assigned dentist is busy. Across branches the database returns
+        // no booking details, including when a buffer alone prevents the next appointment.
+        return DB::table('dentist_branch_assignments')
+            ->where(['clinic_id' => $clinicId, 'branch_id' => $branchId, 'dentist_id' => $value, 'status' => 'active'])
+            ->where(function (Builder $busy) use ($appointments, $holds): void {
+                $busy->whereExists($appointments->selectRaw('1')->toBase());
+                if ($holds !== null) {
+                    $busy->orWhereExists($holds->selectRaw('1')->toBase());
+                }
+            })->exists();
     }
 
     private function buffer(ClinicBranch $branch): int
     {
-        return (int) (DB::table('branch_settings')->where('branch_id', $branch->getKey())->value('booking_buffer_minutes')
+        return (int) (DB::table('branch_settings')->where('clinic_id', $branch->clinic_id)->where('branch_id', $branch->getKey())->value('booking_buffer_minutes')
             ?? DB::table('clinic_settings')->where('clinic_id', $branch->clinic_id)->value('appointment_buffer_minutes') ?? 0);
     }
 
     private function roomChecks(ClinicBranch $branch): bool
     {
-        return (bool) (DB::table('branch_settings')->where('branch_id', $branch->getKey())->value('room_conflict_checks') ?? true);
+        return (bool) (DB::table('branch_settings')->where('clinic_id', $branch->clinic_id)->where('branch_id', $branch->getKey())->value('room_conflict_checks') ?? true);
     }
 
     /** The dentist, service, room, schedule, slot grid and overlap rules. Returns the end time (UTC). */
@@ -187,10 +200,10 @@ trait ChecksAppointmentSlots
         }
         $end = $start->copy()->addMinutes($length ?? self::DEFAULT_LENGTH_MINUTES);
 
-        if ($this->taken('dentist_id', $dentistId, $clinicId, $start, $end, $walkIn ? 0 : $this->buffer($branch), $ignoreId)) {
+        if ($this->taken('dentist_id', $dentistId, $branch, $start, $end, $walkIn ? 0 : $this->buffer($branch), $ignoreId)) {
             throw ValidationException::withMessages(['starts_at_local' => __('This time is not free for the dentist.')]);
         }
-        if ($roomId !== null && $this->roomChecks($branch) && $this->taken('room_id', $roomId, $clinicId, $start, $end, 0, $ignoreId)) {
+        if ($roomId !== null && $this->roomChecks($branch) && $this->taken('room_id', $roomId, $branch, $start, $end, 0, $ignoreId)) {
             throw ValidationException::withMessages(['room_id' => __('This room is already booked at that time.')]);
         }
 

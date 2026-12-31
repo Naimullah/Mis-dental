@@ -267,6 +267,21 @@ describe("Clinic sidebar", () => {
         }
     });
 
+    it("uses only the branch URL authorized for appointment holds", () => {
+        const props = page.props as Record<string, unknown>;
+        const href = "/clinics/1/branches/7/appointment-holds";
+        expect(asClinicUser({ appointmentsView: true })).not.toContain("Appointment holds");
+        try {
+            props.appointmentHoldsUrl = href;
+            const html = asClinicUser({});
+            expect(html).toContain("Appointment holds");
+            expect(html).toContain(`href="${href}"`);
+            expect(html).not.toContain("/branches/2/appointment-holds");
+        } finally {
+            delete props.appointmentHoldsUrl;
+        }
+    });
+
     it("keeps Rooms active in the translation editor and filters scheduling links", () => {
         const original = page.url;
         try {

@@ -6,11 +6,15 @@ use App\Models\Appointments\Appointment;
 use App\Models\Appointments\AppointmentHold;
 use App\Models\Audit\AuditLog;
 use App\Models\Branches\ClinicBranch;
+use App\Models\DentistSchedules\DentistSchedule;
 use App\Models\Permissions\Permission;
 use App\Services\Appointments\AppointmentHoldService;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\BuildsAppointmentBranch;
 use Tests\TestCase;
@@ -46,6 +50,44 @@ final class AppointmentHoldAccessTest extends TestCase
     private function keepSessionCookie(): void
     {
         $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+    }
+
+    public function test_browser_page_scopes_options_and_navigation_and_handles_revoked_access(): void
+    {
+        [$user, $branch, $patient, $dentist] = $this->world();
+        $url = $this->holds($branch);
+        $this->actingAs($user)->postJson($url, $this->slot($patient, $dentist))->assertStatus(303);
+        $this->keepSessionCookie();
+        $digest = AppointmentHold::sole()->getRawOriginal('hold_token_hash');
+        $this->get($url)->assertOk()->assertDontSee($digest)->assertInertia(fn (Assert $page) => $page
+            ->component('clinic/appointment-holds/index')
+            ->where('appointmentHoldsUrl', $url)->where('base', $url)
+            ->where('branch.id', $branch->id)->where('time_zone', 'UTC')
+            ->where('holds.data.0.can_convert', true)->missing('holds.data.0.hold_token_hash')
+            ->has('options.patients', 1)->has('options.dentists', 1)->has('options.services', 1));
+
+        [$reader] = $this->staff(41, [Permission::VIEW_APPOINTMENT_HOLDS], $branch);
+        $this->actingAs($reader)->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('abilities.update', false)->where('abilities.create', false)
+            ->where('holds.data.0.can_convert', false)->where('options.patients', [])->where('options.services', []));
+        [$denied] = $this->staff(41, [], $branch);
+        $this->actingAs($denied)->get($url)->assertForbidden()->assertInertia(fn (Assert $page) => $page
+            ->component('errors/forbidden')->where('appointmentHoldsUrl', null)->missing('holds'));
+    }
+
+    public function test_dari_and_pashto_use_rtl_and_localized_validation(): void
+    {
+        [$user, $branch] = $this->world();
+        $this->actingAs($user);
+        $url = $this->holds($branch);
+        foreach (['fa-AF', 'ps-AF'] as $locale) {
+            $messages = json_decode(file_get_contents(lang_path($locale.'.json')), true, flags: JSON_THROW_ON_ERROR);
+            $this->withSession(['locale' => $locale])->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('locale', $locale)->where('direction', 'rtl')
+                ->where('translations.Appointment holds', $messages['Appointment holds']));
+            $this->withSession(['locale' => $locale])->postJson($url, ['hold_minutes' => 2])
+                ->assertUnprocessable()->assertJsonPath('errors.hold_minutes.0', $messages['Enter a hold of 5 to 1440 minutes.']);
+        }
     }
 
     public function test_create_search_and_atomic_conversion_records_a_confirmed_booking_and_redacted_audits(): void
@@ -124,10 +166,16 @@ final class AppointmentHoldAccessTest extends TestCase
         $this->actingAs($viewer)->patchJson("$url/$id/release")->assertForbidden();
         foreach ([[$foreign, $away], [$otherStaff, $sibling]] as [$actor, $own]) {
             $this->actingAs($actor)->getJson($this->holds($own))->assertJsonPath('holds.total', 0);
-            $this->patchJson("$url/$id/release")->assertForbidden();
-            $this->patchJson($this->holds($own)."/$id/release")->assertNotFound();
+            $this->getJson("$url/options")->assertForbidden();
+            foreach (['release', 'expire', 'convert', 'archive', 'restore'] as $action) {
+                $payload = $action === 'convert' ? ['clinic_service_id' => $otherService] : [];
+                $this->patchJson("$url/$id/$action", $payload)->assertForbidden();
+                $this->patchJson($this->holds($own)."/$id/$action", $payload)->assertNotFound();
+            }
         }
         $this->assertDatabaseHas('appointment_holds', ['id' => $id, 'status' => 'held']);
+        $this->assertDatabaseCount('appointments', 0);
+        $this->assertSame(['appointment_hold.held'], AuditLog::where('entity_type', 'appointment_hold')->pluck('action')->all());
         $this->expectException(HttpException::class);
         app(AppointmentHoldService::class)->release($foreign, $branch, $id);
     }
@@ -152,6 +200,24 @@ final class AppointmentHoldAccessTest extends TestCase
         $this->putJson($this->url($branch, "/$appointment->id"), $this->edit($patient, $dentist, $service))->assertUnprocessable();
         $this->postJson($url, $this->slot($patient, $dentist, '08:30'))->assertUnprocessable();
         $this->assertDatabaseCount('appointment_holds', 1);
+    }
+
+    public function test_a_dentist_buffer_crosses_branches_without_disclosing_the_other_booking(): void
+    {
+        [$user, $branch, $patient, $dentist] = $this->world();
+        [$other, $sibling] = $this->staff(41);
+        $secondPatient = $this->patient(41, $sibling, 'PT-000002');
+        DB::table('dentist_branch_assignments')->insert(['clinic_id' => 41, 'branch_id' => $sibling->id, 'dentist_id' => $dentist,
+            'starts_on' => '2026-01-01', 'status' => 'active']);
+        DentistSchedule::factory()->forDentist(41, $sibling->id, $dentist)->active()
+            ->create(['starts_at_local' => '12:00', 'ends_at_local' => '15:00']);
+        DB::table('branch_settings')->insert(['clinic_id' => 41, 'branch_id' => $sibling->id, 'booking_buffer_minutes' => 30]);
+        $this->actingAs($user)->postJson($this->holds($branch), $this->slot($patient, $dentist, '11:30'))->assertStatus(303);
+        $url = $this->holds($sibling);
+        $this->actingAs($other)->getJson($url)->assertJsonPath('holds.total', 0);
+        $this->postJson($url, $this->slot($secondPatient, $dentist, '12:00'))->assertUnprocessable()
+            ->assertJsonValidationErrors('starts_at_local')->assertDontSee('PT-000001');
+        $this->postJson($url, $this->slot($secondPatient, $dentist, '12:30'))->assertStatus(303);
     }
 
     public function test_release_archive_and_restore_preserve_history_and_recheck_conflicts(): void
@@ -194,6 +260,7 @@ final class AppointmentHoldAccessTest extends TestCase
         $id = AppointmentHold::sole()->id;
         $data = ['clinic_service_id' => $service];
         $this->actingAs($other)->patchJson("$url/$id/convert", $data)->assertForbidden();
+        $this->getJson($url)->assertJsonPath('holds.data.0.can_convert', false);
         $this->actingAs($user)->withCookie(config('session.cookie'), bin2hex(random_bytes(20)));
         $this->patchJson("$url/$id/convert", $data)->assertForbidden();
         $this->actingAs($limited)->postJson($url, $this->slot($patient, $dentist, '09:00'))->assertStatus(303);
@@ -202,6 +269,8 @@ final class AppointmentHoldAccessTest extends TestCase
         $this->assertDatabaseCount('appointments', 0);
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function test_expiry_is_audited_on_explicit_action_stale_conversion_and_rebooking(): void
     {
         [$user, $branch, $patient, $dentist, $service] = $this->world();
@@ -231,6 +300,32 @@ final class AppointmentHoldAccessTest extends TestCase
         } finally {
             $pdo->sqliteCreateFunction('current_timestamp', fn () => gmdate('Y-m-d H:i:s'), 0);
         }
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function test_expired_hold_cannot_claim_a_slot_reserved_for_another_patient(): void
+    {
+        [$user, $branch, $patient, $dentist, $service] = $this->world();
+        $replacement = $this->patient(41, $branch, 'PT-000002');
+        $url = $this->holds($branch);
+        $this->actingAs($user)->postJson($url, $this->slot($patient, $dentist) + ['hold_minutes' => 5])->assertStatus(303);
+        $this->keepSessionCookie();
+        $old = AppointmentHold::sole();
+        $boundary = $old->expires_at->toDateTimeString();
+        DB::connection()->getPdo()->sqliteCreateFunction('current_timestamp', fn () => $boundary, 0);
+
+        $this->postJson($url, $this->slot($replacement, $dentist))->assertStatus(303);
+        $this->assertSame('expired', $old->fresh()->status->value);
+        $new = AppointmentHold::where('status', 'held')->sole();
+        $payload = ['clinic_service_id' => $service];
+        $this->patchJson("$url/$old->id/convert", $payload)->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->assertDatabaseCount('appointments', 0);
+        $this->patchJson("$url/$new->id/convert", $payload)->assertStatus(303);
+        $this->postJson($url, $this->slot($patient, $dentist))->assertUnprocessable();
+        $this->assertSame($replacement, Appointment::sole()->patient_id);
+        $this->assertSame(['appointment_hold.held', 'appointment_hold.expired', 'appointment_hold.held', 'appointment_hold.converted'],
+            AuditLog::where('entity_type', 'appointment_hold')->orderBy('id')->pluck('action')->all());
     }
 
     public function test_audit_failure_rolls_back_status_booking_and_event(): void

@@ -205,6 +205,7 @@ export function AppSidebar() {
         paymentAllocationsUrl,
         patientCreditNotesUrl,
         patientRefundsUrl,
+        appointmentHoldsUrl,
         invoicesUrl,
         examinationsUrl,
         dentalFindingsUrl,
@@ -742,6 +743,14 @@ export function AppSidebar() {
                   : []),
           ]
         : [];
+    if (appointmentHoldsUrl) {
+        schedulingItems.push({
+            title: t("Appointment holds"),
+            href: appointmentHoldsUrl,
+            icon: ListChecks,
+            prefetch: false,
+        });
+    }
     const careItems: NavItem[] = clinicNavigationContext
         ? [
               ...(clinicNavigationContext.consentTemplates

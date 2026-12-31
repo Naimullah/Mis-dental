@@ -47,6 +47,20 @@ final class AppointmentHoldRequest extends FormRequest
         return $this->routeIs('clinic.appointment_holds.convert') ? ['clinic_service_id' => $id] : [];
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'patient_id.*' => __('Select a valid patient.'),
+            'dentist_id.*' => __('Select a valid dentist.'),
+            'room_id.*' => __('Select a valid room.'),
+            'clinic_service_id.*' => __('Select a valid service.'),
+            'starts_at_local.*' => __('Enter a valid start date and time.'),
+            'duration_minutes.*' => __('Enter a length of 5 to 480 minutes, in steps of 5.'),
+            'hold_minutes.*' => __('Enter a hold of 5 to 1440 minutes.'),
+        ];
+    }
+
     /** @return list<callable(Validator): void> */
     public function after(): array
     {

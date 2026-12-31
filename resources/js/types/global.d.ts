@@ -27,6 +27,7 @@ declare module "@inertiajs/core" {
             paymentAllocationsUrl?: string | null;
             patientCreditNotesUrl?: string | null;
             patientRefundsUrl?: string | null;
+            appointmentHoldsUrl?: string | null;
             invoicesUrl?: string | null;
             can: {
                 viewAdministrativeAreas: boolean;

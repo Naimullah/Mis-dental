@@ -189,6 +189,7 @@ class HandleInertiaRequests extends Middleware
             'invoicesUrl' => fn (): ?string => $financeLinks()['invoices'] ?? null,
             'patientCreditNotesUrl' => fn (): ?string => $financeLinks()['creditNotes'] ?? null,
             'patientRefundsUrl' => fn (): ?string => $financeLinks()['refunds'] ?? null,
+            'appointmentHoldsUrl' => fn (): ?string => $this->appointmentHoldsUrl($request),
             'clinicContext' => function () use ($request): ?array {
                 $user = $request->user();
                 if (! $user || $user->scope !== 'clinic') {
@@ -364,7 +365,7 @@ class HandleInertiaRequests extends Middleware
         return null;
     }
 
-    /** @return array{accounts?: string, methods?: string, payments?: string, invoices?: string, allocations?: string, commissions?: string} */
+    /** @return array{accounts?: string, methods?: string, payments?: string, invoices?: string, allocations?: string, commissions?: string, creditNotes?: string, refunds?: string} */
     private function financeLinks(Request $request): array
     {
         $user = $request->user();
@@ -435,6 +436,28 @@ class HandleInertiaRequests extends Middleware
     private function hasBranchPermission(Request $request, string $permission): bool
     {
         return $this->hasClinicPermission($request, $permission);
+    }
+
+    private function appointmentHoldsUrl(Request $request): ?string
+    {
+        $user = $request->user();
+        if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
+            return null;
+        }
+        $current = $request->route('branch');
+        $branchId = $current instanceof ClinicBranch ? $current->getKey() : $current;
+        $branches = ClinicBranch::query()->whereHas('memberships', fn ($query) => $query
+            ->where('user_id', $user->getKey())->where('status', 'active'))
+            ->when(is_numeric($branchId), fn ($query) => $query->whereKey((int) $branchId))
+            ->orderByDesc('is_main_branch')->orderBy('id')->get();
+        $access = app(BranchMembershipAccess::class);
+        foreach ($branches as $branch) {
+            if (in_array(Permission::VIEW_APPOINTMENT_HOLDS, $access->permissions($user, $branch), true)) {
+                return route('clinic.appointment_holds.index', [$branch->clinic_id, $branch->getKey()], false);
+            }
+        }
+
+        return null;
     }
 
     private function branchAddressesUrl(Request $request): ?string

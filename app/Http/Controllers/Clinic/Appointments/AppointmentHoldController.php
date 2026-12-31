@@ -11,12 +11,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 final class AppointmentHoldController extends Controller
 {
     public function __construct(private readonly AppointmentHoldService $holds) {}
 
-    public function index(Request $request, string $clinic, ClinicBranch $branch): JsonResponse
+    public function index(Request $request, string $clinic, ClinicBranch $branch): JsonResponse|Response
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
@@ -28,7 +30,22 @@ final class AppointmentHoldController extends Controller
             'page' => ['integer', 'min:1'],
         ]);
 
-        return response()->json($this->holds->listing($request->user(), $branch, $filters));
+        $actor = $request->user();
+        $data = $this->holds->listing($actor, $branch, $filters);
+        if ($request->expectsJson() && ! $request->inertia()) {
+            return response()->json($data);
+        }
+
+        $can = $data['abilities'];
+
+        return Inertia::render('clinic/appointment-holds/index', [
+            ...$data,
+            'branch' => ['id' => $branch->getKey(), 'name' => $branch->name],
+            'base' => route('clinic.appointment_holds.index', [$branch->clinic_id, $branch->getKey()], false),
+            'server_now' => now('UTC')->toIso8601String(),
+            'options' => $can['create'] || $can['convert'] ? $this->holds->options($actor, $branch, null)
+                : ['patients' => [], 'dentists' => [], 'services' => [], 'rooms' => []],
+        ]);
     }
 
     public function options(Request $request, string $clinic, ClinicBranch $branch): JsonResponse

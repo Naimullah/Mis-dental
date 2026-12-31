@@ -17,18 +17,18 @@ final class AppointmentHoldProof
         return hash_hmac('sha256', 'appointment-hold|'.$actor->getKey().'|'.$nonce, $this->session->getId());
     }
 
-    public function remember(AppointmentHold $hold, #[SensitiveParameter] string $nonce): void
+    public function remember(User $actor, AppointmentHold $hold, #[SensitiveParameter] string $nonce): void
     {
         $proofs = $this->session->get('appointment_holds', []);
         $now = now('UTC')->getTimestamp();
         $proofs = array_filter($proofs, fn (array $entry) => $entry['until'] > $now);
-        $proofs[$hold->id] = ['nonce' => $nonce, 'until' => $hold->expires_at->getTimestamp()];
+        $proofs[$hold->id] = ['actor' => $actor->getKey(), 'nonce' => $nonce, 'until' => $hold->expires_at->getTimestamp()];
         $this->session->put('appointment_holds', $proofs);
     }
 
-    public function has(int $id): bool
+    public function has(User $actor, int $id): bool
     {
-        return $this->session->has("appointment_holds.{$id}.nonce");
+        return $this->session->get("appointment_holds.{$id}.actor") === $actor->getKey();
     }
 
     public function matches(User $actor, AppointmentHold $hold): bool
