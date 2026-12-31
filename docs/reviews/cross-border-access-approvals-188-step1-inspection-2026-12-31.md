@@ -76,7 +76,7 @@ The demo seeder needs a configured platform owner and active AF and PK countries
 | Check | Result |
 |---|---|
 | PHP, `CrossBorderApprovalTest\|PermissionCatalog\|ClinicTest` | 28 of 28 pass, 501 assertions (in-memory SQLite) |
-| PHP, full suite | Still running at close; not part of the accepted evidence |
+| PHP, full suite | Still running at close; not part of the accepted evidence. It finished later and was invalid: 2,439 tests, 98 passed, 2,341 errors, all `VIEW_NOTIFICATION_TEMPLATES` undefined while table 189 was being written in this folder |
 | Vitest, full | 892 of 893. The failure is `master-data-pages.test.tsx` "offers translations only with the translation permission" (identity document types), already recorded |
 | TypeScript, Pint, PHPStan (table 188 app and database files), Git whitespace | pass. PHPStan still reports untyped properties and return types in the existing test file |
 
