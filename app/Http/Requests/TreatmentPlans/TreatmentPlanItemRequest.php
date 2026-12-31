@@ -14,7 +14,7 @@ final class TreatmentPlanItemRequest extends FormRequest
     {
         return match ($this->route()->getName()) {
             'clinic.treatment_plan_items.create' => 'create',
-            'clinic.treatment_plan_items.update' => 'update',
+            'clinic.treatment_plan_items.update', 'clinic.treatment_plan_items.teeth.update' => 'update',
             'clinic.treatment_plan_items.complete' => 'complete',
             'clinic.treatment_plan_items.cancel' => 'cancel',
             default => abort(403),
@@ -50,11 +50,17 @@ final class TreatmentPlanItemRequest extends FormRequest
             'priority' => ['integer', 'between:1,99'],
         ];
 
+        $teeth = ['tooth_ids' => ['array', 'list', 'max:52'], 'tooth_ids.*' => ['integer', 'min:1', 'distinct']];
+        if ($this->route()->getName() === 'clinic.treatment_plan_items.teeth.update') {
+            return ['tooth_ids' => ['present', ...$teeth['tooth_ids']], 'tooth_ids.*' => $teeth['tooth_ids.*']];
+        }
+
         return match ($this->action()) {
             'create' => ['diagnosis_id' => ['required', 'integer', 'min:1'], 'clinic_service_id' => ['required', ...$fields['clinic_service_id']],
                 'estimated_fee' => ['required', ...$fields['estimated_fee']], 'currency_code' => ['required', ...$fields['currency_code']],
-                'priority' => ['required', ...$fields['priority']]],
-            'update' => array_map(static fn (array $rules): array => ['sometimes', ...$rules], $fields),
+                'priority' => ['required', ...$fields['priority']], ...$teeth],
+            'update' => [...array_map(static fn (array $rules): array => ['sometimes', ...$rules], $fields),
+                'tooth_ids' => ['sometimes', ...$teeth['tooth_ids']], 'tooth_ids.*' => $teeth['tooth_ids.*']],
             default => [],
         };
     }

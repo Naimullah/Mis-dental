@@ -21,7 +21,8 @@ class TreatmentPlanItemAccessTest extends TestCase
     private const ALL = [Permission::VIEW_PATIENTS, Permission::VIEW_TREATMENT_PLANS, Permission::CREATE_TREATMENT_PLANS, Permission::UPDATE_TREATMENT_PLANS,
         Permission::PROPOSE_TREATMENT_PLANS, Permission::ACCEPT_TREATMENT_PLANS, Permission::REJECT_TREATMENT_PLANS, Permission::PROGRESS_TREATMENT_PLANS,
         Permission::CANCEL_TREATMENT_PLANS, Permission::REVISE_TREATMENT_PLANS, Permission::VIEW_DIAGNOSES, Permission::VIEW_TREATMENT_PLAN_ITEMS,
-        Permission::CREATE_TREATMENT_PLAN_ITEMS, Permission::UPDATE_TREATMENT_PLAN_ITEMS, Permission::PROGRESS_TREATMENT_PLAN_ITEMS, Permission::CANCEL_TREATMENT_PLAN_ITEMS];
+        Permission::CREATE_TREATMENT_PLAN_ITEMS, Permission::UPDATE_TREATMENT_PLAN_ITEMS, Permission::PROGRESS_TREATMENT_PLAN_ITEMS, Permission::CANCEL_TREATMENT_PLAN_ITEMS,
+        Permission::VIEW_TREATMENT_PLAN_ITEM_TEETH, Permission::CREATE_TREATMENT_PLAN_ITEM_TEETH, Permission::UPDATE_TREATMENT_PLAN_ITEM_TEETH];
 
     private int $tooth = 0;
 
@@ -119,6 +120,128 @@ class TreatmentPlanItemAccessTest extends TestCase
         return $override + ['diagnosis_id' => $diagnosis, 'clinic_service_id' => $service, 'estimated_fee' => '1500.50', 'currency_code' => 'AFN', 'priority' => 1];
     }
 
+    private function toothId(string $code): int
+    {
+        return (int) DB::table('teeth')->where('tooth_code', $code)->value('id');
+    }
+
+    /** @return list<int> */
+    private function links(int $item): array
+    {
+        return DB::table('treatment_plan_item_teeth')->where('plan_item_id', $item)->orderBy('tooth_id')->pluck('tooth_id')->map(intval(...))->all();
+    }
+
+    public function test_item_teeth_are_replaced_as_a_set_audited_by_id_and_copied_to_a_new_version(): void
+    {
+        $f = $this->fixture(51);
+        $consent = $this->consent($f);
+        $diagnosis = $this->diagnosis($f);
+        $service = $this->service($f);
+        $this->actingAs($this->staff($f, true));
+        $plan = $this->plan($f);
+        $url = $this->url($f, $plan);
+        [$a, $b, $c] = [$this->toothId('11'), $this->toothId('12'), $this->toothId('13')];
+
+        $item = $this->postJson($url, $this->data($diagnosis, $service, ['tooth_ids' => [$b, $a]]))->assertCreated()->json('id');
+        $this->assertSame([$a, $b], $this->links($item));
+        $this->assertSame(1, AuditLog::where('action', 'treatment_plan_item.created')->count());
+        $this->assertSame(2, AuditLog::where('action', 'treatment_plan_item_tooth.added')->where('entity_id', (string) $item)->count());
+
+        // A change to the teeth alone is audited as teeth; an unchanged set is harmless.
+        $this->putJson("$url/$item/teeth", ['tooth_ids' => [$b, $c]])->assertOk();
+        $this->putJson("$url/$item", ['tooth_ids' => [$c, $b]])->assertOk();
+        $this->assertSame([$b, $c], $this->links($item));
+        $this->assertSame(0, AuditLog::where('action', 'treatment_plan_item.updated')->count());
+        $this->assertSame(1, AuditLog::where('action', 'treatment_plan_item_tooth.removed')->count());
+        $this->assertSame(3, AuditLog::where('action', 'treatment_plan_item_tooth.added')->count());
+
+        $this->getJson("$url/$item/teeth")->assertOk()->assertJsonPath('data.0.tooth_code', '12')->assertJsonPath('data.1.display_code', '13')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->getJson("$url/$item")->assertOk()->assertJsonPath('teeth_list.0.tooth_id', $b)->assertJsonPath('abilities.teeth', true);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.0.tooth_codes', '12,13');
+        $options = $this->getJson("$url/options")->assertOk()->assertJsonPath('can_add_teeth', true);
+        $this->assertCount(52, $options->json('teeth'));
+
+        // Unknown, repeated, malformed and unexpected input.
+        foreach ([['tooth_ids' => [9999]], ['tooth_ids' => [$a, $a]], ['tooth_ids' => ['x']], ['tooth_ids' => $a], [], ['tooth_ids' => [], 'priority' => 2]] as $bad) {
+            $this->putJson("$url/$item/teeth", $bad)->assertStatus(422);
+        }
+        $this->postJson($url, $this->data($diagnosis, $service, ['tooth_ids' => [9999]]))->assertStatus(422)->assertJsonValidationErrors('tooth_ids');
+        $this->assertSame(1, DB::table('treatment_plan_items')->count());
+        $this->assertSame([$b, $c], $this->links($item));
+
+        // Frozen once the plan leaves draft, and carried to a new version.
+        $this->patchJson("{$this->plansUrl($f)}/$plan/propose", ['consent_id' => $consent])->assertOk();
+        $this->putJson("$url/$item/teeth", ['tooth_ids' => [$a]])->assertStatus(422);
+        $this->getJson("$url/$item")->assertJsonPath('abilities.teeth', false);
+        $this->patchJson("{$this->plansUrl($f)}/$plan/accept")->assertOk();
+        $next = $this->postJson("{$this->plansUrl($f)}/$plan/revise")->assertSuccessful()->json('id');
+        $copy = (int) DB::table('treatment_plan_items')->where('plan_id', $next)->value('id');
+        $this->assertSame([$b, $c], $this->links($copy));
+        $this->assertSame([$b, $c], $this->links($item));
+        $this->assertSame(2, AuditLog::where('action', 'treatment_plan_item_tooth.added')->where('entity_id', (string) $copy)->count());
+    }
+
+    public function test_item_tooth_permissions_other_clinics_closed_patients_and_audit_failures(): void
+    {
+        $f = $this->fixture(51);
+        $other = $this->fixture(52);
+        $diagnosis = $this->diagnosis($f);
+        $service = $this->service($f);
+        $dentist = $this->staff($f, true);
+        $this->actingAs($dentist);
+        $plan = $this->plan($f);
+        $url = $this->url($f, $plan);
+        [$a, $b] = [$this->toothId('11'), $this->toothId('12')];
+        $item = $this->postJson($url, $this->data($diagnosis, $service, ['tooth_ids' => [$a]]))->assertCreated()->json('id');
+        $teethCodes = [Permission::VIEW_TREATMENT_PLAN_ITEM_TEETH, Permission::CREATE_TREATMENT_PLAN_ITEM_TEETH, Permission::UPDATE_TREATMENT_PLAN_ITEM_TEETH];
+        $role = (int) DB::table('roles')->where('code', 'tpi_'.$dentist->id)->value('id');
+        $only = function (array $keep) use ($role, $teethCodes): void {
+            foreach ($teethCodes as $code) {
+                $id = Permission::where('code', $code)->value('id');
+                DB::table('role_permissions')->where(['role_id' => $role, 'permission_id' => $id])->delete();
+                if (in_array($code, $keep, true)) {
+                    DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => $id]);
+                }
+            }
+        };
+
+        $only([]);
+        $this->getJson("$url/$item/teeth")->assertForbidden();
+        $this->getJson("$url/$item")->assertOk()->assertJsonPath('teeth_list', null)->assertJsonPath('abilities.teeth', false);
+        $this->getJson($url)->assertJsonPath('data.0.tooth_codes', null);
+        $this->getJson("$url/options")->assertOk()->assertJsonPath('teeth', [])->assertJsonPath('can_add_teeth', false);
+        $this->putJson("$url/$item/teeth", ['tooth_ids' => [$a, $b]])->assertForbidden();
+        $this->postJson($url, $this->data($diagnosis, $service, ['tooth_ids' => [$a]]))->assertForbidden();
+
+        $only([Permission::VIEW_TREATMENT_PLAN_ITEM_TEETH, Permission::CREATE_TREATMENT_PLAN_ITEM_TEETH]);
+        $this->putJson("$url/$item/teeth", ['tooth_ids' => [$b]])->assertForbidden();
+        $only([Permission::VIEW_TREATMENT_PLAN_ITEM_TEETH, Permission::UPDATE_TREATMENT_PLAN_ITEM_TEETH]);
+        $this->putJson("$url/$item/teeth", ['tooth_ids' => [$a, $b]])->assertForbidden();
+        $this->assertSame([$a], $this->links($item));
+        $this->assertSame(1, DB::table('treatment_plan_items')->count());
+        $only($teethCodes);
+
+        // Tooth permissions alone do not let someone who is not the primary dentist, or another clinic, change them.
+        $this->actingAs($this->staff($f, false));
+        $this->putJson("$url/$item/teeth", ['tooth_ids' => [$b]])->assertForbidden();
+        $this->actingAs($this->staff($other, false));
+        $this->getJson("$url/$item/teeth")->assertForbidden();
+        $this->putJson("$url/$item/teeth", ['tooth_ids' => [$b]])->assertForbidden();
+
+        $this->actingAs($dentist);
+        DB::unprepared("CREATE TRIGGER fail_tooth_audit BEFORE INSERT ON audit_logs
+            WHEN NEW.action = 'treatment_plan_item_tooth.added' BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END");
+        $this->putJson("$url/$item/teeth", ['tooth_ids' => [$b]])->assertStatus(500);
+        $this->assertSame([$a], $this->links($item));
+        $this->assertSame(0, AuditLog::where('action', 'treatment_plan_item_tooth.removed')->count());
+        DB::unprepared('DROP TRIGGER fail_tooth_audit');
+
+        DB::table('patients')->where('id', $f['patient'])->update(['status' => 'deceased']);
+        $this->putJson("$url/$item/teeth", ['tooth_ids' => [$b]])->assertStatus(422);
+        $this->assertSame([$a], $this->links($item));
+    }
+
     public function test_full_lifecycle_through_the_plan_is_audited_with_history_and_without_fee_or_diagnosis(): void
     {
         $f = $this->fixture(51);
@@ -158,7 +281,7 @@ class TreatmentPlanItemAccessTest extends TestCase
         $this->actingAs($desk)->patchJson("$url/$second/cancel")->assertOk();
         $this->patchJson("$url/$first/cancel")->assertStatus(422);
         $this->actingAs($dentist)->patchJson("{$this->plansUrl($f)}/$plan/complete")->assertOk()->assertJsonPath('status', 'completed');
-        $this->getJson("$url/$first")->assertJsonPath('abilities', ['update' => false, 'complete' => false, 'cancel' => false])->assertJsonCount(3, 'events');
+        $this->getJson("$url/$first")->assertJsonPath('abilities', ['update' => false, 'teeth' => false, 'complete' => false, 'cancel' => false])->assertJsonCount(3, 'events');
         $this->assertSame([null, 'proposed', 'accepted'], DB::table('treatment_plan_item_events')->where('item_id', $first)->orderBy('id')->pluck('from_status')->all());
 
         foreach (['created' => 3, 'updated' => 2, 'accepted' => 2, 'completed' => 1, 'cancelled' => 2] as $event => $count) {

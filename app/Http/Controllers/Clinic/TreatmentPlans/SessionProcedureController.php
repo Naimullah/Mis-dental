@@ -70,11 +70,19 @@ final class SessionProcedureController
         $services = DB::table('clinic_services')->where(['clinic_id' => $sessionRow->clinic_id, 'is_active' => 1])->orderBy('code')->get(['id', 'code', 'display_name']);
         $prices = DB::table('clinic_service_prices')->where(['clinic_id' => $sessionRow->clinic_id, 'is_active' => 1])->where('effective_from', '<=', $today)
             ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))->get(['clinic_service_id', 'currency_code', 'unit_price']);
+        $seesItemTeeth = in_array(Permission::VIEW_TREATMENT_PLAN_ITEM_TEETH, $this->access->permissions($user, $branch), true);
         $items = $sessionRow->plan_id !== null && $this->policy->mayViewPlanItems($user, $branch)
             ? DB::table('treatment_plan_items')->where(['clinic_id' => $sessionRow->clinic_id, 'plan_id' => $sessionRow->plan_id, 'patient_id' => $sessionRow->patient_id, 'status' => 'accepted'])
                 ->orderBy('priority')->orderBy('id')->get(['id', 'clinic_service_id', 'estimated_fee', 'currency_code', 'priority', 'diagnosis_id'])
-                ->map(fn ($i): array => ['id' => $i->id, 'clinic_service_id' => $i->clinic_service_id, 'estimated_fee' => $i->estimated_fee, 'currency_code' => $i->currency_code,
-                    'priority' => $i->priority, 'tooth_id' => DB::table('diagnoses')->where(['clinic_id' => $sessionRow->clinic_id, 'id' => $i->diagnosis_id])->value('tooth_id')])
+                ->map(function ($i) use ($sessionRow, $seesItemTeeth): array {
+                    $tooth = DB::table('diagnoses')->where(['clinic_id' => $sessionRow->clinic_id, 'id' => $i->diagnosis_id])->value('tooth_id');
+                    // Preselection only: the item's own teeth, else the diagnosis tooth.
+                    $teeth = $seesItemTeeth ? DB::table('treatment_plan_item_teeth')->where(['clinic_id' => $sessionRow->clinic_id, 'plan_item_id' => $i->id])
+                        ->orderBy('tooth_id')->pluck('tooth_id')->all() : [];
+
+                    return ['id' => $i->id, 'clinic_service_id' => $i->clinic_service_id, 'estimated_fee' => $i->estimated_fee, 'currency_code' => $i->currency_code,
+                        'priority' => $i->priority, 'tooth_id' => $tooth, 'tooth_ids' => $teeth !== [] ? $teeth : ($tooth === null ? [] : [$tooth])];
+                })
             : [];
         $used = DB::table('session_procedures')->where(['clinic_id' => $sessionRow->clinic_id, 'session_id' => $sessionRow->id])->where('status', '!=', 'entered_in_error')->value('currency_code');
 

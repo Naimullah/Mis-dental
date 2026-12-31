@@ -793,6 +793,12 @@ class Permission extends Model
 
     public const CANCEL_TREATMENT_PLAN_ITEMS = 'clinic.treatment_plan_items.cancel';
 
+    public const VIEW_TREATMENT_PLAN_ITEM_TEETH = 'clinic.treatment_plan_item_teeth.view';
+
+    public const CREATE_TREATMENT_PLAN_ITEM_TEETH = 'clinic.treatment_plan_item_teeth.create';
+
+    public const UPDATE_TREATMENT_PLAN_ITEM_TEETH = 'clinic.treatment_plan_item_teeth.update';
+
     public const VIEW_TREATMENT_MATERIAL_USAGES = 'clinic.treatment_material_usages.view';
 
     public const CREATE_TREATMENT_MATERIAL_USAGES = 'clinic.treatment_material_usages.create';

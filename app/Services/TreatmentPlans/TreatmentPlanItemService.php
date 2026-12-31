@@ -36,6 +36,7 @@ final class TreatmentPlanItemService
         private readonly TreatmentPlanPolicy $planPolicy,
         private readonly PatientBranchAccessPolicy $patients,
         private readonly AuditTrail $audit,
+        private readonly TreatmentPlanItemToothService $teeth,
     ) {}
 
     /** The visible plan of the branch (locked when asked). */
@@ -111,6 +112,10 @@ final class TreatmentPlanItemService
                 }
 
                 $changed = [];
+                // Teeth are links beside the item: null means the caller did not send them.
+                $teeth = isset($data['tooth_ids']) ? array_values(array_map(intval(...), (array) $data['tooth_ids'])) : null;
+                unset($data['tooth_ids']);
+                $teethOnly = $action === 'update' && $teeth !== null && $data === [];
                 if ($action === 'create') {
                     $this->requirePlan($plan, [TreatmentPlanStatus::Draft]);
                     $this->assertDiagnosis($actor, $branch, $plan, (int) $data['diagnosis_id']);
@@ -130,12 +135,14 @@ final class TreatmentPlanItemService
                         if ($row->status !== TreatmentPlanItemStatus::Proposed) {
                             throw ValidationException::withMessages(['status' => __('Only a proposed item can be edited.')]);
                         }
-                        if ($data === []) {
+                        if ($data === [] && $teeth === null) {
                             throw ValidationException::withMessages(['treatment_plan_item' => __('Nothing to change.')]);
                         }
                         $row->fill($data);
                         $changed = array_keys($row->getDirty());
-                        $this->validateContent($plan, $row);
+                        if (! $teethOnly) {
+                            $this->validateContent($plan, $row);
+                        }
                     } else {
                         $target = $action === 'complete' ? TreatmentPlanItemStatus::Done : TreatmentPlanItemStatus::Cancelled;
                         if (! $row->status->canBecome($target)) {
@@ -154,7 +161,13 @@ final class TreatmentPlanItemService
                 if ($action !== 'update') {
                     $this->event($row, $previous, $row->status->value, $actor->id);
                 }
-                $this->record($actor, (int) $branch->clinic_id, $row, $action, $previous, $changed);
+                // A change to the teeth alone is audited as teeth, not as an item update.
+                if (! $teethOnly) {
+                    $this->record($actor, (int) $branch->clinic_id, $row, $action, $previous, $changed);
+                }
+                if ($teeth !== null) {
+                    $this->teeth->sync($actor, $branch, $row, $teeth);
+                }
 
                 return $row;
             }, 3);
@@ -252,6 +265,7 @@ final class TreatmentPlanItemService
                 'diagnosis_id' => $source->diagnosis_id, 'status' => TreatmentPlanItemStatus::Proposed, 'created_by' => $actor->id, 'created_at' => Carbon::now('UTC')]);
             throw_unless($copy->save(), new RuntimeException('Treatment plan item save failed.'));
             $this->event($copy, null, 'proposed', $actor->id);
+            $this->teeth->copy($actor, $source, $copy);
             $this->record($actor, (int) $to->clinic_id, $copy, 'create', null, ['clinic_service_id', 'estimated_fee', 'currency_code', 'priority']);
         }
     }

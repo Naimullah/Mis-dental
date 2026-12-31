@@ -34,6 +34,8 @@ Route::prefix('clinics/{clinic}/branches/{branch}/treatment-plans/{plan}/items')
         Route::get('/{item}', 'show')->name('show');
         Route::post('/', 'write')->name('create');
         Route::put('/{item}', 'write')->name('update');
+        Route::get('/{item}/teeth', 'teeth')->name('teeth.show');
+        Route::put('/{item}/teeth', 'write')->name('teeth.update');
         Route::patch('/{item}/complete', 'write')->name('complete');
         Route::patch('/{item}/cancel', 'write')->name('cancel');
     });

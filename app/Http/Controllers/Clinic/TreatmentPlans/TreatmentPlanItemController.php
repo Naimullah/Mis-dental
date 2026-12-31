@@ -12,6 +12,7 @@ use App\Policies\TreatmentPlanItemPolicy;
 use App\Policies\TreatmentPlanPolicy;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\TreatmentPlans\TreatmentPlanItemService;
+use App\Services\TreatmentPlans\TreatmentPlanItemToothService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,8 @@ use Illuminate\Validation\Rule;
 final class TreatmentPlanItemController
 {
     public function __construct(private readonly TreatmentPlanItemService $service, private readonly BranchMembershipAccess $access,
-        private readonly TreatmentPlanItemPolicy $policy, private readonly TreatmentPlanPolicy $planPolicy) {}
+        private readonly TreatmentPlanItemPolicy $policy, private readonly TreatmentPlanPolicy $planPolicy,
+        private readonly TreatmentPlanItemToothService $teeth) {}
 
     public function index(Request $request, string $clinic, ClinicBranch $branch, int $plan): JsonResponse
     {
@@ -46,6 +48,11 @@ final class TreatmentPlanItemController
             ->appends($filters);
         $permissions = $this->access->permissions($request->user(), $branch);
         $open = $this->patientIsOpen($branch, $planRow->patient_id);
+        $codes = $this->policy->mayViewTeeth($request->user(), $branch)
+            ? $this->teeth->codes((int) $branch->clinic_id, array_values(array_map(static fn ($i): int => (int) $i->id, $page->items()))) : [];
+        foreach ($page->items() as $item) {
+            $item->setAttribute('tooth_codes', $codes[$item->id] ?? null);
+        }
 
         return response()->json(array_merge($page->toArray(), ['abilities' => ['create' => in_array(Permission::CREATE_TREATMENT_PLAN_ITEMS, $permissions, true)
             && $open && $planRow->status === TreatmentPlanStatus::Draft && $this->planPolicy->isPrimaryDentist($request->user(), $branch, $planRow->primary_dentist_id)]]));
@@ -70,7 +77,9 @@ final class TreatmentPlanItemController
 
         return response()->json(['diagnoses' => $diagnoses, 'services' => $services->map(fn ($s) => (array) $s + ['prices' => $prices->where('clinic_service_id', $s->id)
             ->map(fn ($p) => ['currency_code' => $p->currency_code, 'unit_price' => $p->unit_price])->values()->all()])->values(),
-            'currencies' => DB::table('currencies')->where('is_active', 1)->orderBy('code')->get(['code', 'minor_units']), 'plan_currency' => $usedCurrency]);
+            'currencies' => DB::table('currencies')->where('is_active', 1)->orderBy('code')->get(['code', 'minor_units']), 'plan_currency' => $usedCurrency,
+            'teeth' => $this->policy->mayViewTeeth($user, $branch) ? $this->teeth->catalog((int) $branch->clinic_id) : [],
+            'can_add_teeth' => $this->policy->mayViewTeeth($user, $branch) && in_array(Permission::CREATE_TREATMENT_PLAN_ITEM_TEETH, $this->access->permissions($user, $branch), true)]);
     }
 
     public function show(Request $request, string $clinic, ClinicBranch $branch, int $plan, int $item): JsonResponse
@@ -89,14 +98,27 @@ final class TreatmentPlanItemController
             $row->setAttribute('diagnosis', DB::table('diagnoses as d')->join('diagnosis_codes as c', 'c.code', '=', 'd.diagnosis_code')
                 ->where(['d.clinic_id' => $branch->clinic_id, 'd.id' => $row->diagnosis_id])->first(['d.id', 'd.status', 'c.english_name']));
         }
+        $editable = $has(Permission::UPDATE_TREATMENT_PLAN_ITEMS) && $open && $dentist && $planRow->status === TreatmentPlanStatus::Draft && $row->status === TreatmentPlanItemStatus::Proposed;
+        $seesTeeth = $has(Permission::VIEW_TREATMENT_PLAN_ITEM_TEETH);
+        $row->setAttribute('teeth_list', $seesTeeth ? $this->teeth->teethOf((int) $branch->clinic_id, (int) $row->id) : null);
         $row->setAttribute('abilities', [
-            'update' => $has(Permission::UPDATE_TREATMENT_PLAN_ITEMS) && $open && $dentist && $planRow->status === TreatmentPlanStatus::Draft && $row->status === TreatmentPlanItemStatus::Proposed,
+            'update' => $editable,
+            'teeth' => $editable && $seesTeeth && ($has(Permission::CREATE_TREATMENT_PLAN_ITEM_TEETH) || $has(Permission::UPDATE_TREATMENT_PLAN_ITEM_TEETH)),
             'complete' => $has(Permission::PROGRESS_TREATMENT_PLAN_ITEMS) && $open && $dentist && $planRow->status === TreatmentPlanStatus::InProgress && $row->status === TreatmentPlanItemStatus::Accepted,
             'cancel' => $has(Permission::CANCEL_TREATMENT_PLAN_ITEMS) && $row->status->isOpen() && ! $this->service->hasLiveProcedure($row)
                 && in_array($planRow->status, [TreatmentPlanStatus::Draft, TreatmentPlanStatus::Proposed, TreatmentPlanStatus::Accepted, TreatmentPlanStatus::InProgress], true),
         ]);
 
         return response()->json($row)->header('Cache-Control', 'private, no-store');
+    }
+
+    /** The teeth of one visible item (needs tooth view). */
+    public function teeth(Request $request, string $clinic, ClinicBranch $branch, int $plan, int $item): JsonResponse
+    {
+        $this->policy->authorizeTeeth($request->user(), $branch, false, false);
+        $row = $this->service->visible($request->user(), $branch, $plan)->findOrFail($item);
+
+        return response()->json(['data' => $this->teeth->teethOf((int) $branch->clinic_id, (int) $row->id)])->header('Cache-Control', 'private, no-store');
     }
 
     public function write(TreatmentPlanItemRequest $request, string $clinic, ClinicBranch $branch, int $plan, ?int $item = null): JsonResponse

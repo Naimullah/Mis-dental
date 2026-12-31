@@ -87,6 +87,12 @@ class TreatmentPlanItem extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return HasMany<TreatmentPlanItemTooth, $this> */
+    public function teeth(): HasMany
+    {
+        return $this->hasMany(TreatmentPlanItemTooth::class, 'plan_item_id');
+    }
+
     /** @return HasMany<TreatmentPlanItemEvent, $this> */
     public function events(): HasMany
     {

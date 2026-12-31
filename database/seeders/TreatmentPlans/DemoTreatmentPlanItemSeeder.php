@@ -87,6 +87,9 @@ class DemoTreatmentPlanItemSeeder extends Seeder
                     foreach ([0, 1] as $n) {
                         $items[] = $this->item($audit, $plan, (int) $diagnosis, $services[$n === 0 ? 1 : 2], $n + 1, $actor);
                     }
+                    // Teeth are added while the plan is still a draft: a two-tooth item and a one-tooth item.
+                    $this->teeth($audit, $clinicId, $items[0], ['24', '25'], $actor);
+                    $this->teeth($audit, $clinicId, $items[1], ['16'], $actor);
                     if ($advance) {
                         $this->movePlan($audit, $plan, 'draft', 'proposed', $actor);
                         $this->movePlan($audit, $plan, 'proposed', 'accepted', $actor);
@@ -145,6 +148,19 @@ class DemoTreatmentPlanItemSeeder extends Seeder
         $audit->record('treatment_plan_item.created', 'treatment_plan_item', $id, source: 'console', clinicId: (int) $plan->clinic_id, scope: 'clinic');
 
         return $id;
+    }
+
+    /** @param list<string> $codes */
+    private function teeth(AuditTrail $audit, int $clinicId, int $item, array $codes, int $actor): void
+    {
+        if (! Schema::hasTable('treatment_plan_item_teeth')) {
+            return;
+        }
+        foreach (DB::table('teeth')->whereIn('tooth_code', $codes)->orderBy('id')->pluck('id') as $tooth) {
+            DB::table('treatment_plan_item_teeth')->insert(['plan_item_id' => $item, 'tooth_id' => $tooth, 'clinic_id' => $clinicId, 'created_by' => $actor,
+                'created_at' => now()->format('Y-m-d H:i:s')]);
+            $audit->record('treatment_plan_item_tooth.added', 'treatment_plan_item_tooth', $item, source: 'console', clinicId: $clinicId, scope: 'clinic');
+        }
     }
 
     private function movePlan(AuditTrail $audit, TreatmentPlan $plan, string $from, string $to, int $actor): void

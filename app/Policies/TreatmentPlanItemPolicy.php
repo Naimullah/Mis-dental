@@ -34,6 +34,19 @@ final class TreatmentPlanItemPolicy
             $this->access->permissions($actor, $branch)) !== [], 403);
     }
 
+    /** Teeth of an item: view always, create to add one and update to remove one, on top of the item's own permission. */
+    public function authorizeTeeth(User $actor, ClinicBranch $branch, bool $adds, bool $removes): void
+    {
+        $required = [Permission::VIEW_TREATMENT_PLAN_ITEM_TEETH, ...($adds ? [Permission::CREATE_TREATMENT_PLAN_ITEM_TEETH] : []),
+            ...($removes ? [Permission::UPDATE_TREATMENT_PLAN_ITEM_TEETH] : [])];
+        abort_if(array_diff($required, $this->access->permissions($actor, $branch)) !== [], 403);
+    }
+
+    public function mayViewTeeth(User $actor, ClinicBranch $branch): bool
+    {
+        return in_array(Permission::VIEW_TREATMENT_PLAN_ITEM_TEETH, $this->access->permissions($actor, $branch), true);
+    }
+
     public function mayViewDiagnoses(User $actor, ClinicBranch $branch): bool
     {
         return in_array(Permission::VIEW_DIAGNOSES, $this->access->permissions($actor, $branch), true);

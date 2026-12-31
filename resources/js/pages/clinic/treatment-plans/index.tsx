@@ -1,6 +1,7 @@
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
 import Heading from "@/components/heading";
+import { TeethChooser, type ToothChoice } from "@/components/teeth-chooser";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -129,6 +130,7 @@ export type ItemRow = {
     status: ItemStatus;
     service_code: string;
     service_name: string;
+    tooth_codes?: string | null;
 };
 type ItemDetail = ItemRow & {
     diagnosis?: { id: number; status: string; english_name: string } | null;
@@ -138,10 +140,23 @@ type ItemDetail = ItemRow & {
         to_status: ItemStatus;
         occurred_at: string;
     }[];
-    abilities: { update: boolean; complete: boolean; cancel: boolean };
+    teeth_list?: { tooth_id: number; tooth_name: string; display_code: string }[] | null;
+    abilities: {
+        update: boolean;
+        teeth?: boolean;
+        complete: boolean;
+        cancel: boolean;
+    };
 };
 type ItemChoices = {
-    diagnoses: { id: number; status: string; english_name: string }[];
+    diagnoses: {
+        id: number;
+        status: string;
+        english_name: string;
+        tooth_id?: number | null;
+    }[];
+    teeth?: ToothChoice[];
+    can_add_teeth?: boolean;
     services: {
         id: number;
         code: string;
@@ -178,6 +193,8 @@ function ItemsSection({
     const [service, setService] = useState("");
     const [currency, setCurrency] = useState("");
     const [fee, setFee] = useState("");
+    const [teeth, setTeeth] = useState<number[]>([]);
+    const preselected = useRef<number[]>([]);
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState("");
     const active = useRef(true);
@@ -233,6 +250,10 @@ function ItemsSection({
                 kind === "edit" && detail ? detail.currency_code : (loaded.plan_currency ?? ""),
             );
             setFee(kind === "edit" && detail ? money(detail.estimated_fee) : "");
+            setTeeth(
+                kind === "edit" && detail ? (detail.teeth_list ?? []).map((x) => x.tooth_id) : [],
+            );
+            preselected.current = [];
             setForm(kind);
         } catch (e) {
             fail(e);
@@ -257,6 +278,21 @@ function ItemsSection({
         } finally {
             setBusy(false);
         }
+    }
+    const teethEnabled =
+        !!choices?.teeth?.length &&
+        (form === "new" ? !!choices.can_add_teeth : !!detail?.abilities.teeth);
+    /** Offers the diagnosis tooth while the user has not chosen teeth themselves. */
+    function pickDiagnosis(value: string) {
+        if (!teethEnabled || teeth.join() !== preselected.current.join()) return;
+        const tooth = choices?.diagnoses.find((d) => String(d.id) === value)?.tooth_id;
+        preselected.current = tooth ? [tooth] : [];
+        setTeeth(preselected.current);
+    }
+    function toggleTooth(id: number) {
+        setTeeth((current) =>
+            current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
+        );
     }
     const suggestion = choices?.services
         .find((s) => String(s.id) === service)
@@ -301,6 +337,11 @@ function ItemsSection({
                         >
                             {t(itemStates[item.status])}
                         </span>
+                        {item.tooth_codes && (
+                            <span className="col-span-full text-xs text-muted-foreground">
+                                {t("Teeth")}: <bdi>{item.tooth_codes.split(",").join(", ")}</bdi>
+                            </span>
+                        )}
                     </button>
                 ))}
             </div>
@@ -316,6 +357,21 @@ function ItemsSection({
                         </bdi>{" "}
                         · {t("Priority")}: <bdi>{detail.priority}</bdi>
                     </p>
+                    {detail.teeth_list && (
+                        <p className="wrap-anywhere">
+                            {t("Teeth")}:{" "}
+                            {detail.teeth_list.length ? (
+                                detail.teeth_list.map((x, i) => (
+                                    <span key={x.tooth_id} title={x.tooth_name}>
+                                        {i > 0 && ", "}
+                                        <bdi>{x.display_code}</bdi>
+                                    </span>
+                                ))
+                            ) : (
+                                <span>{t("No teeth.")}</span>
+                            )}
+                        </p>
+                    )}
                     {detail.diagnosis && (
                         <p>
                             {t("Diagnosis")}: <bdi>{detail.diagnosis.english_name}</bdi>
@@ -375,13 +431,22 @@ function ItemsSection({
                     onSubmit={(e) => {
                         e.preventDefault();
                         const values = Object.fromEntries(new FormData(e.currentTarget));
-                        const body: Record<string, FormDataEntryValue | number> = {
+                        const body: Record<string, FormDataEntryValue | number | number[]> = {
                             clinic_service_id: service,
                             estimated_fee: fee,
                             currency_code: currency,
                             priority: String(values.priority),
                         };
                         if (form === "new") body.diagnosis_id = values.diagnosis_id;
+                        if (teethEnabled) {
+                            const chosen = [...teeth].sort((a, b) => a - b);
+                            const saved = (detail?.teeth_list ?? [])
+                                .map((x) => x.tooth_id)
+                                .sort((a, b) => a - b);
+                            // An unchanged set is not sent, so editing other fields needs no tooth permission.
+                            if (form === "new" ? chosen.length : chosen.join() !== saved.join())
+                                body.tooth_ids = chosen;
+                        }
                         void send(
                             form === "new" ? "" : "/" + detail?.id,
                             form === "new" ? "POST" : "PUT",
@@ -392,7 +457,13 @@ function ItemsSection({
                     {form === "new" && (
                         <label>
                             {t("Diagnosis")}
-                            <select className={field} required name="diagnosis_id" defaultValue="">
+                            <select
+                                className={field}
+                                required
+                                name="diagnosis_id"
+                                defaultValue=""
+                                onChange={(e) => pickDiagnosis(e.target.value)}
+                            >
                                 <option value="">—</option>
                                 {choices.diagnoses.map((x) => (
                                     <option key={x.id} value={x.id}>
@@ -467,6 +538,13 @@ function ItemsSection({
                                 {t("Use this price")}
                             </Button>
                         </p>
+                    )}
+                    {teethEnabled && choices.teeth && (
+                        <TeethChooser
+                            teeth={choices.teeth}
+                            selected={teeth}
+                            onToggle={toggleTooth}
+                        />
                     )}
                     <label>
                         {t("Priority")} (1–99)

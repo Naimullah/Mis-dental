@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TeethChooser } from "@/components/teeth-chooser";
 import { Button } from "@/components/ui/button";
 import { useTrans } from "@/lib/i18n";
 
@@ -61,6 +62,7 @@ type Choices = {
         currency_code: string;
         priority: number;
         tooth_id: number | null;
+        tooth_ids?: number[];
     }[];
     teeth: (Tooth & { id: number })[];
     can_add_teeth: boolean;
@@ -256,8 +258,10 @@ export default function ProceduresSection({
             setService(String(item.clinic_service_id));
             setCurrency(item.currency_code);
             if (!fee) setFee(money(item.estimated_fee));
-            if (item.tooth_id && !teeth.length && teethEnabled)
-                setTeeth([item.tooth_id]);
+            const suggested =
+                item.tooth_ids ?? (item.tooth_id ? [item.tooth_id] : []);
+            if (suggested.length && !teeth.length && teethEnabled)
+                setTeeth(suggested);
         }
     }
     const suggestion = choices?.services
@@ -617,47 +621,11 @@ export default function ProceduresSection({
                         </p>
                     )}
                     {teethEnabled && choices && (
-                        <fieldset className="grid gap-2">
-                            <legend>{t("Teeth")}</legend>
-                            {["permanent", "primary"].map((kind) => (
-                                <div
-                                    key={kind}
-                                    className="flex flex-wrap gap-1"
-                                >
-                                    <span className="w-full text-xs text-muted-foreground">
-                                        {t(
-                                            kind === "permanent"
-                                                ? "Permanent teeth"
-                                                : "Primary teeth",
-                                        )}
-                                    </span>
-                                    {(choices.teeth ?? [])
-                                        .filter(
-                                            (x) => x.dentition_type === kind,
-                                        )
-                                        .map((x) => (
-                                            <label
-                                                key={x.id}
-                                                title={x.tooth_name}
-                                                className="flex items-center gap-1 rounded-md border px-2 py-1"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    name="tooth"
-                                                    value={x.id}
-                                                    checked={teeth.includes(
-                                                        x.id,
-                                                    )}
-                                                    onChange={() =>
-                                                        toggleTooth(x.id)
-                                                    }
-                                                />
-                                                <bdi>{x.display_code}</bdi>
-                                            </label>
-                                        ))}
-                                </div>
-                            ))}
-                        </fieldset>
+                        <TeethChooser
+                            teeth={choices.teeth ?? []}
+                            selected={teeth}
+                            onToggle={toggleTooth}
+                        />
                     )}
                     <label>
                         {t("Notes")}

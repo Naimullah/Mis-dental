@@ -49,7 +49,7 @@ return [
         ...$dashboards,
         'clinic.exchange_rates.view',
         'clinic.examinations.view', 'clinic.dental_findings.view', 'clinic.diagnoses.view',
-        'clinic.treatment_plans.view', 'clinic.treatment_plan_items.view', 'clinic.treatment_sessions.view', 'clinic.session_procedures.view', 'clinic.procedure_teeth.view',
+        'clinic.treatment_plans.view', 'clinic.treatment_plan_items.view', 'clinic.treatment_plan_item_teeth.view', 'clinic.treatment_sessions.view', 'clinic.session_procedures.view', 'clinic.procedure_teeth.view',
         'clinic.patients.view', 'clinic.patients.view_sensitive', 'clinic.patients.update',
         'clinic.patient_branch_access.view',
         'clinic.medical_conditions.view',

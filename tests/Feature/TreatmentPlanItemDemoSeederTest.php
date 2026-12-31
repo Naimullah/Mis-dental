@@ -91,6 +91,9 @@ class TreatmentPlanItemDemoSeederTest extends TestCase
         $this->assertSame(0, DB::table('treatment_plan_items as i')->join('diagnoses as d', 'd.id', '=', 'i.diagnosis_id')
             ->whereNotIn('d.status', ['provisional', 'confirmed'])->count());
         $this->assertSame(16, DB::table('treatment_plan_item_events')->count());
+        // Three tooth links per plan (two items), added while the plan was a draft.
+        $this->assertSame(12, DB::table('treatment_plan_item_teeth')->count());
+        $this->assertSame(12, AuditLog::where('action', 'treatment_plan_item_tooth.added')->count());
 
         $this->assertSame(8, AuditLog::where('action', 'treatment_plan_item.created')->count());
         $this->assertSame(4, AuditLog::where('action', 'treatment_plan_item.accepted')->count());

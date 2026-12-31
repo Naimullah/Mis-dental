@@ -138,9 +138,17 @@ describe("Treatment plans page", () => {
         const text = document.body.textContent ?? "";
 
         expect(document.querySelector("main")?.getAttribute("dir")).toBe("rtl");
-        expect(document.querySelector("main header h2")?.textContent).toBe("Treatment plans");
-        expect(document.querySelectorAll("main table th[scope=col]")).toHaveLength(5);
-        expect(document.querySelector("tbody button")?.getAttribute("aria-haspopup")).toBe("dialog");
+        expect(document.querySelector("main header h2")?.textContent).toBe(
+            "Treatment plans",
+        );
+        expect(
+            document.querySelectorAll("main table th[scope=col]"),
+        ).toHaveLength(5);
+        expect(
+            document
+                .querySelector("tbody button")
+                ?.getAttribute("aria-haspopup"),
+        ).toBe("dialog");
         expect(text).toContain("Treatment plans");
         expect(text).toContain("Main branch");
         expect(text).toContain("TP-000001");
@@ -393,14 +401,12 @@ describe("Treatment plans page", () => {
         set("notes", "Demo notes");
         act(
             () =>
-                void dialog
-                    .querySelector("form")
-                    ?.dispatchEvent(
-                        new Event("submit", {
-                            bubbles: true,
-                            cancelable: true,
-                        }),
-                    ),
+                void dialog.querySelector("form")?.dispatchEvent(
+                    new Event("submit", {
+                        bubbles: true,
+                        cancelable: true,
+                    }),
+                ),
         );
         await flush();
 
@@ -771,6 +777,141 @@ describe("Treatment plan items", () => {
                     method === "PATCH" && url === `${ITEMS}/1/cancel`,
             ),
         ).toBe(true);
+    });
+
+    const toothChoices = [
+        {
+            id: 1,
+            tooth_code: "11",
+            tooth_name: "Tooth 11",
+            dentition_type: "permanent",
+            display_code: "11",
+        },
+        {
+            id: 2,
+            tooth_code: "12",
+            tooth_name: "Tooth 12",
+            dentition_type: "permanent",
+            display_code: "12",
+        },
+        {
+            id: 3,
+            tooth_code: "51",
+            tooth_name: "Tooth 51",
+            dentition_type: "primary",
+            display_code: "51",
+        },
+    ];
+    const boxes = () =>
+        [
+            ...document.body.querySelectorAll("input[name=tooth]"),
+        ] as HTMLInputElement[];
+    const submitItem = async () => {
+        act(
+            () =>
+                void document.body
+                    .querySelector('[role="dialog"] form')
+                    ?.dispatchEvent(
+                        new Event("submit", {
+                            bubbles: true,
+                            cancelable: true,
+                        }),
+                    ),
+        );
+        await flush();
+    };
+
+    it("shows item teeth, preselects the diagnosis tooth and posts the chosen set", async () => {
+        const calls = serve({
+            [`GET ${BASE}/1`]: () => detail(),
+            [`GET ${ITEMS}`]: () => ({
+                data: [itemRow(1, { tooth_codes: "11,12" })],
+                abilities: { create: true },
+            }),
+            [`GET ${ITEMS}/options`]: () => ({
+                ...choices,
+                diagnoses: [{ ...choices.diagnoses[0], tooth_id: 2 }],
+                teeth: toothChoices,
+                can_add_teeth: true,
+            }),
+            [`POST ${ITEMS}`]: () => respond(201, { id: 5 }),
+            [`GET ${ITEMS}/5`]: () => itemDetail(5),
+        });
+        await openPlan();
+        expect(document.body.textContent).toContain("Teeth: 11, 12");
+        click(button("Add item"));
+        await flush();
+        expect(document.body.textContent).toContain("Primary teeth");
+        setField("diagnosis_id", "3");
+        expect(boxes().map((x) => x.checked)).toEqual([false, true, false]);
+        click(boxes()[0]);
+        setField("clinic_service_id", "8");
+        setField("currency_code", "AFN");
+        setField("estimated_fee", "100");
+        await submitItem();
+
+        const post = calls.find(([method]) => method === "POST");
+        expect((post?.[2] as { tooth_ids: number[] }).tooth_ids).toEqual([
+            1, 2,
+        ]);
+    });
+
+    it("edits item teeth only when changed and hides them without tooth view", async () => {
+        let list: unknown = [
+            { tooth_id: 1, tooth_name: "Tooth 11", display_code: "11" },
+        ];
+        const calls = serve({
+            [`GET ${BASE}/1`]: () => detail(),
+            [`GET ${ITEMS}`]: () => ({
+                data: [itemRow(1)],
+                abilities: { create: false },
+            }),
+            [`GET ${ITEMS}/options`]: () => ({
+                ...choices,
+                teeth: toothChoices,
+                can_add_teeth: true,
+            }),
+            [`GET ${ITEMS}/1`]: () =>
+                itemDetail(1, {
+                    teeth_list: list,
+                    abilities: {
+                        update: true,
+                        teeth: list !== null,
+                        complete: false,
+                        cancel: false,
+                    },
+                }),
+            [`PUT ${ITEMS}/1`]: () => ({ id: 1 }),
+        });
+        await openPlan();
+        const open = async () => {
+            click(
+                document.body.querySelector('[data-item="1"]') as HTMLElement,
+            );
+            await flush();
+            click(button("Edit item"));
+            await flush();
+        };
+        const puts = () =>
+            calls
+                .filter(([method]) => method === "PUT")
+                .map(([, , body]) => body as { tooth_ids?: number[] });
+
+        await open();
+        expect(boxes().map((x) => x.checked)).toEqual([true, false, false]);
+        await submitItem();
+        expect(puts()[0]).not.toHaveProperty("tooth_ids");
+
+        await open();
+        click(boxes()[0]);
+        click(boxes()[2]);
+        await submitItem();
+        expect(puts()[1].tooth_ids).toEqual([3]);
+
+        list = null;
+        await open();
+        expect(boxes()).toHaveLength(0);
+        expect(document.body.textContent).not.toContain("Teeth");
     });
 
     it("shows the access-denied state when the items are refused", async () => {
