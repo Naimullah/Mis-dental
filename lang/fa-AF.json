@@ -3250,5 +3250,11 @@
     "This refund cannot be changed that way.": "این بازپرداخت را نمی‌توان چنین تغییر داد.",
     "The account balance is too low for this refund.": "موجودی حساب برای این بازپرداخت کافی نیست.",
     "This invoice has a refund, so its allocations cannot be reduced.": "این بل بازپرداخت دارد، بنابراین تخصیص‌های آن کاهش نمی‌یابد.",
-    "Unexpected refund fields were submitted.": "فیلدهای غیرمنتظره بازپرداخت ارسال شد."
+    "Unexpected refund fields were submitted.": "فیلدهای غیرمنتظره بازپرداخت ارسال شد.",
+    "Current address": "آدرس فعلی",
+    "Permanent address": "آدرس دایمی",
+    "Mailing address": "آدرس پستی",
+    "Patient addresses": "آدرس‌های مریضان",
+    "Patient number or city": "شماره مریض یا شهر",
+    "Saving an address ends the address of the same type that is in use.": "ذخیره آدرس، آدرسِ در حال استفادهٔ همان نوع را پایان می‌دهد."
 }

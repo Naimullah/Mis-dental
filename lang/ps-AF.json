@@ -3250,5 +3250,11 @@
     "This refund cannot be changed that way.": "دا بیرته ورکړه په دې ډول نه شي بدلېدای.",
     "The account balance is too low for this refund.": "د حساب پاتې پیسې د دې بیرته ورکړې لپاره بسنه نه کوي.",
     "This invoice has a refund, so its allocations cannot be reduced.": "دا بل بیرته ورکړه لري، نو وېش یې نه شي کمېدای.",
-    "Unexpected refund fields were submitted.": "د بیرته ورکړې ناغوښتل شوې برخې ولېږل شوې."
+    "Unexpected refund fields were submitted.": "د بیرته ورکړې ناغوښتل شوې برخې ولېږل شوې.",
+    "Current address": "اوسنی پته",
+    "Permanent address": "دایمي پته",
+    "Mailing address": "پستي پته",
+    "Patient addresses": "د ناروغانو پتې",
+    "Patient number or city": "د ناروغ شمېره یا ښار",
+    "Saving an address ends the address of the same type that is in use.": "د پتې ساتل د همدې ډول کارېدونکې پته پای ته رسوي."
 }

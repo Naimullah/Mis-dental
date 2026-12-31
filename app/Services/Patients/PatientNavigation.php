@@ -71,6 +71,9 @@ final class PatientNavigation
         if ($key === 'register') {
             return route('clinic.patients.create', $params, false);
         }
+        if (! $patient && $key === 'addresses') {
+            return route('clinic.patients.addresses.index', $params, false);
+        }
         if ($patient && $key === 'medications') {
             return route('clinic.patients.patient-medications.index', [...$params, $patient], false);
         }
@@ -122,6 +125,7 @@ final class PatientNavigation
         }
         $active = match (true) {
             $request->routeIs('clinic.patients.create') => 'register',
+            $request->routeIs('clinic.patients.addresses.index') => 'addresses',
             $request->routeIs('clinic.patients.patient-medications.index') => 'medications',
             $request->routeIs('clinic.patients.index') && $request->boolean('pending_reviews') => 'reviews',
             $request->routeIs('clinic.patients.*') => $request->query('section', 'patients'),

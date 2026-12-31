@@ -18,6 +18,7 @@ use Database\Seeders\DiagnosisCodes\DiagnosisCodeSeeder;
 use Database\Seeders\DocumentNumberingPolicies\DemoDocumentNumberingPolicySeeder;
 use Database\Seeders\Examinations\DemoExaminationSeeder;
 use Database\Seeders\FindingCodes\FindingCodeSeeder;
+use Database\Seeders\Patients\DemoPatientAddressSeeder;
 use Database\Seeders\Patients\DemoPatientMedicationSeeder;
 use Database\Seeders\Patients\DemoPatientSeeder;
 use Database\Seeders\Reference\ReferenceDataSeeder;
@@ -81,6 +82,7 @@ class DemoDataSeeder extends Seeder
             DemoAccountBalanceSeeder::class,
             DemoPatientCreditNoteSeeder::class,
             DemoPatientRefundSeeder::class,
+            DemoPatientAddressSeeder::class,
             DemoPatientMedicationSeeder::class,
             PlatformContentSeeder::class,
             DemoClinicContentSeeder::class,

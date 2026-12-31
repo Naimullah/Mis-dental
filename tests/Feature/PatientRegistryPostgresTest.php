@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Permissions\Permission as P;
 use App\Models\Users\User;
+use App\Services\Patients\PatientAddressService;
 use App\Services\Patients\PatientAllergyService;
 use App\Services\Patients\PatientCommunicationMethodService;
 use App\Services\Patients\PatientMedicalConditionService;
@@ -55,8 +56,9 @@ final class PatientRegistryPostgresTest extends TestCase
                 glob(database_path('migrations/patients/*_create_patient_allergies_table.php')),
                 glob(database_path('migrations/patients/*_create_patient_medications_table.php')),
                 glob(database_path('migrations/patients/*_add_patient_history_and_registry.php')),
+                glob(database_path('migrations/patients/2026_12_31_210*.php')),
             );
-            $this->assertCount(16, $migrations);
+            $this->assertCount(18, $migrations);
             foreach ($migrations as $file) {
                 (require $file)->up();
             }
@@ -69,8 +71,8 @@ final class PatientRegistryPostgresTest extends TestCase
             $this->assertTrue($patients->register($actor, $branch, $data)['likelyDuplicate']);
             $registry = app(PatientRegistry::class);
             $registry->change($actor, $branch, $id, 'decide', ['result' => 'distinct'], 1);
-            $registry->change($actor, $branch, $id, 'address', ['address_type' => 'home', 'administrative_area_id' => 1, 'street_address' => 'Sample', 'city_or_locality' => 'Demo']);
-            $registry->change($actor, $branch, $id, 'endAddress', [], 1);
+            app(PatientAddressService::class)->save($actor, $branch, $id, ['address_type' => 'current', 'administrative_area_id' => 1, 'street_address' => 'Sample', 'city_or_locality' => 'Demo']);
+            app(PatientAddressService::class)->end($actor, $branch, $id, 1);
             $registry->change($actor, $branch, $id, 'document', ['document_type_id' => 1, 'document_number' => 'DEMO1234', 'issued_on' => '2024-01-01']);
             $registry->change($actor, $branch, $id, 'verifyDocument', ['document_number' => 'DEMO1234'], 1);
             $registry->change($actor, $branch, $id, 'primary', [], 1);

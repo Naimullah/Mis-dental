@@ -146,9 +146,9 @@ export default function PatientRegistry({
     const { busy, error, saved, submit } = usePatientAction();
     const { can, addresses = [], documents = [], reviews = [] } = registry;
     const types: Record<string, string> = {
-        home: t("Home address"),
-        work: t("Work address"),
-        other: t("Other address"),
+        current: t("Current address"),
+        permanent: t("Permanent address"),
+        mailing: t("Mailing address"),
     };
     const results: Record<string, string> = {
         duplicate: t("Duplicate"),
@@ -250,7 +250,7 @@ export default function PatientRegistry({
                     {mutable && can.address && (
                         <>
                             <p>
-                                {t("Saving an address ends the current address of the same type.")}
+                                {t("Saving an address ends the address of the same type that is in use.")}
                             </p>
                             <form
                                 className={formGrid}
@@ -314,7 +314,7 @@ export default function PatientRegistry({
                             </p>
                             <p>
                                 <bdi>{row.valid_from}</bdi> —{" "}
-                                <bdi>{row.valid_to ?? t("Current")}</bdi>
+                                <bdi>{row.valid_to ?? t("In use")}</bdi>
                             </p>
                             {!row.valid_to && mutable && can.address && (
                                 <form

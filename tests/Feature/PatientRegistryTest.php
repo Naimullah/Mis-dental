@@ -170,7 +170,7 @@ final class PatientRegistryTest extends TestCase
     {
         $area = DB::table('administrative_areas')->insertGetId(['country_code' => 'AF', 'level_code' => 'province', 'canonical_name' => 'Sample', 'is_active' => true]);
 
-        return ['administrative_area_id' => $area, 'city_or_locality' => 'Sample', 'street_address' => 'Private street', 'address_type' => 'home'];
+        return ['administrative_area_id' => $area, 'city_or_locality' => 'Sample', 'street_address' => 'Private street', 'address_type' => 'current'];
     }
 
     public function test_addresses_end_in_place_and_retain_previous_versions(): void

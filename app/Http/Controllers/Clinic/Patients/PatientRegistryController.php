@@ -12,24 +12,6 @@ final class PatientRegistryController
 {
     public function __construct(private PatientRegistry $registry, private PatientCommunicationMethodService $methods) {}
 
-    public function address(Request $request, string $clinic, ClinicBranch $branch, int $patient)
-    {
-        $optional = ['nullable', 'string', 'max:160', SafeText::rule()];
-
-        return $this->save($request, $branch, $patient, [
-            'address_type' => 'required|in:home,work,other',
-            'administrative_area_id' => 'required|integer|min:1',
-            'city_or_locality' => ['required', 'string', 'max:160', SafeText::rule()],
-            'street_address' => ['required', 'string', 'max:1000', SafeText::rule()],
-            'neighborhood' => $optional, 'landmark' => $optional, 'postal_code' => ['nullable', 'string', 'max:40', SafeText::rule()],
-        ]);
-    }
-
-    public function endAddress(Request $request, string $clinic, ClinicBranch $branch, int $patient, int $record)
-    {
-        return $this->save($request, $branch, $patient, [], $record);
-    }
-
     public function document(Request $request, string $clinic, ClinicBranch $branch, int $patient)
     {
         return $this->save($request, $branch, $patient, [

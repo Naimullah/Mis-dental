@@ -6,6 +6,7 @@ use App\Enums\PatientStatus;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Permissions\Permission as P;
 use App\Models\Users\User;
+use App\Policies\PatientAddressPolicy;
 use App\Policies\PatientBranchAccessPolicy;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Audit\AuditTrail;
@@ -16,15 +17,17 @@ use Illuminate\Validation\ValidationException;
 
 final class PatientRegistry
 {
-    public function __construct(private PatientBranchAccessPolicy $patients, private BranchMembershipAccess $access, private AuditTrail $audit) {}
+    public function __construct(private PatientBranchAccessPolicy $patients, private BranchMembershipAccess $access, private AuditTrail $audit, private PatientAddressService $addresses, private PatientAddressPolicy $addressPolicy) {}
 
     private function abilities(array $permissions): array
     {
         $has = fn (...$grants) => ! array_diff([P::VIEW_PATIENTS, P::VIEW_SENSITIVE_PATIENT_DATA, ...$grants], $permissions);
 
+        $address = $this->addressPolicy->abilities($permissions);
+
         return [
-            'addresses' => $has(P::VIEW_PATIENT_ADDRESSES),
-            'address' => $has(P::VIEW_PATIENT_ADDRESSES, P::MANAGE_PATIENT_ADDRESSES),
+            'addresses' => $address['view'],
+            'address' => $address['manage'],
             'documents' => $has(P::VIEW_PATIENT_DOCUMENTS),
             'document' => $has(P::VIEW_PATIENT_DOCUMENTS, P::MANAGE_PATIENT_DOCUMENTS),
             'review' => $has(P::REVIEW_PATIENT_DUPLICATES),
@@ -55,9 +58,7 @@ final class PatientRegistry
         $this->visible($branch)->findOrFail($patient, ['patients.id']);
         $result = ['can' => $can];
         if ($can['addresses']) {
-            $result['addresses'] = DB::table('patient_addresses as a')->join('administrative_areas as area', 'area.id', '=', 'a.administrative_area_id')
-                ->where('a.clinic_id', $branch->clinic_id)->where('a.patient_id', $patient)->orderByDesc('a.id')
-                ->get(['a.id', 'a.address_type', 'a.country_code', 'a.city_or_locality', 'a.neighborhood', 'a.street_address', 'a.landmark', 'a.postal_code', 'a.valid_from', 'a.valid_to', 'area.canonical_name as area']);
+            $result['addresses'] = $this->addresses->history($branch, $patient);
             if ($can['address']) {
                 $result['areas'] = DB::table('administrative_areas')->where('is_active', true)->orderBy('country_code')->orderBy('canonical_name')->get(['id', 'country_code', 'canonical_name as name']);
             }
@@ -99,7 +100,6 @@ final class PatientRegistry
             DB::transaction(function () use ($actor, $branch, $patient, $action, $data, $id) {
                 $branch = ClinicBranch::where('clinic_id', $branch->clinic_id)->findOrFail($branch->id);
                 $ability = match ($action) {
-                    'address', 'endAddress' => 'address',
                     'document','verifyDocument','primary' => 'document',
                     'open','decide' => 'review',
                     default => abort(403),
@@ -112,25 +112,7 @@ final class PatientRegistry
                     throw ValidationException::withMessages(['status' => __('This patient record is closed for editing.')]);
                 }
                 $now = now()->utc();
-                if ($ability === 'address') {
-                    $rows = DB::table('patient_addresses')->where($key)->whereNull('valid_to');
-                    if ($action === 'endAddress') {
-                        $rows->where('id', $id)->firstOrFail();
-                        $rows->update(['valid_to' => $now]);
-                    } else {
-                        $area = DB::table('administrative_areas')->where('id', $data['administrative_area_id'])->where('is_active', true)->first();
-                        if (! $area) {
-                            $this->invalid();
-                        }
-                        $rows->where('address_type', $data['address_type']);
-                        $old = (clone $rows)->lockForUpdate()->value('id');
-                        if ($old !== null) {
-                            $rows->update(['valid_to' => $now]);
-                            $this->audit->record('patient_address.ended', 'patient_address', $old, $actor, clinicId: $clinic);
-                        }
-                        $id = DB::table('patient_addresses')->insertGetId($key + ['country_code' => $area->country_code, 'valid_from' => $now, 'created_at' => $now] + $data);
-                    }
-                } elseif ($ability === 'document') {
+                if ($ability === 'document') {
                     $rows = DB::table('patient_identity_documents')->where($key);
                     if ($action === 'document') {
                         $type = DB::table('identity_document_types')->where('id', $data['document_type_id'])->where('is_active', true)->first();
@@ -189,16 +171,16 @@ final class PatientRegistry
                         $this->invalid();
                     }
                 }
-                $entity = ['document' => 'patient_identity_document', 'address' => 'patient_address', 'review' => 'patient_duplicate_review'][$ability];
+                $entity = ['document' => 'patient_identity_document', 'review' => 'patient_duplicate_review'][$ability];
                 $event = $this->audit->record($entity.'.'.strtolower($action), $entity, $id, $actor, clinicId: $clinic);
                 $this->audit->recordChanges($event, ['branch_id' => [null, (string) $branch->id], 'patient_id' => [null, (string) $patient]]);
             }, 3);
         } catch (QueryException $error) {
             if (in_array((string) $error->getCode(), ['23000', '23505'], true)
-                && preg_match('/\bpatient_(addresses|identity_documents|duplicate_reviews)\b/', $error->getSql())) {
+                && preg_match('/\bpatient_(identity_documents|duplicate_reviews)\b/', $error->getSql())) {
                 $this->invalid();
             }
-            // Database exceptions may include bound address or document values.
+            // Database exceptions may include bound document values.
             throw new \RuntimeException('Patient registry write failed.');
         }
     }

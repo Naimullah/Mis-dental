@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Clinic\Patients\PatientAddressController;
 use App\Http\Controllers\Clinic\Patients\PatientAllergyController;
 use App\Http\Controllers\Clinic\Patients\PatientBranchAccessController;
 use App\Http\Controllers\Clinic\Patients\PatientCommunicationMethodController;
@@ -15,6 +16,12 @@ Route::get('patient-registry', [PatientController::class, 'branches'])
     ->middleware(['auth', 'cache.headers:private;no_store'])
     ->name('clinic.patients.branches');
 
+Route::get('clinics/{clinic}/branches/{branch}/patient-addresses', [PatientAddressController::class, 'index'])
+    ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+'])
+    ->middleware(['auth', 'branch.permission:'.Permission::VIEW_PATIENTS, 'branch.permission:'.Permission::VIEW_SENSITIVE_PATIENT_DATA,
+        'branch.permission:'.Permission::VIEW_PATIENT_ADDRESSES, 'cache.headers:private;no_store'])
+    ->name('clinic.patients.addresses.index');
+
 Route::prefix('clinics/{clinic}/branches/{branch}/patients')
     ->name('clinic.patients.')
     ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'patient' => '[0-9]+', 'method' => '[0-9]+', 'contact' => '[0-9]+', 'allergy' => '[0-9]+', 'medication' => '[0-9]+'])
@@ -29,8 +36,8 @@ Route::prefix('clinics/{clinic}/branches/{branch}/patients')
         Route::get('/{patient}', [PatientController::class, 'show'])->name('show');
         Route::middleware('branch.permission:'.Permission::VIEW_SENSITIVE_PATIENT_DATA)
             ->prefix('/{patient}')->controller(PatientRegistryController::class)->group(function (): void {
-                Route::post('/addresses', 'address')->name('addresses.store');
-                Route::patch('/addresses/{record}/end', 'endAddress')->whereNumber('record')->name('addresses.end');
+                Route::post('/addresses', [PatientAddressController::class, 'store'])->name('addresses.store');
+                Route::patch('/addresses/{record}/end', [PatientAddressController::class, 'end'])->whereNumber('record')->name('addresses.end');
                 Route::post('/identity-documents', 'document')->name('documents.store');
                 Route::patch('/identity-documents/{record}/verify', 'verifyDocument')->whereNumber('record')->name('documents.verify');
                 Route::patch('/identity-documents/{record}/primary', 'primary')->whereNumber('record')->name('documents.primary');
