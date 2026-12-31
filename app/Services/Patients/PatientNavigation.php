@@ -20,6 +20,7 @@ final class PatientNavigation
         'conditions' => ['Condition history', P::VIEW_SENSITIVE_PATIENT_DATA, P::VIEW_PATIENT_MEDICAL_CONDITIONS],
         'allergies' => ['Allergies', P::VIEW_PATIENT_ALLERGIES],
         'medications' => ['Medications', P::VIEW_SENSITIVE_PATIENT_DATA, P::VIEW_PATIENT_MEDICATIONS],
+        'requests' => ['Branch requests', P::VIEW_PATIENT_BRANCH_REQUESTS],
     ];
 
     public function __construct(private BranchMembershipAccess $access) {}
@@ -70,6 +71,9 @@ final class PatientNavigation
         $params = [$branch->clinic_id, $branch->id];
         if ($key === 'register') {
             return route('clinic.patients.create', $params, false);
+        }
+        if ($key === 'requests') {
+            return route('clinic.patient-branch-requests.index', $params, false);
         }
         if (! $patient && $key === 'addresses') {
             return route('clinic.patients.addresses.index', $params, false);
@@ -126,6 +130,7 @@ final class PatientNavigation
         $active = match (true) {
             $request->routeIs('clinic.patients.create') => 'register',
             $request->routeIs('clinic.patients.addresses.index') => 'addresses',
+            $request->routeIs('clinic.patient-branch-requests.*') => 'requests',
             $request->routeIs('clinic.patients.patient-medications.index') => 'medications',
             $request->routeIs('clinic.patients.index') && $request->boolean('pending_reviews') => 'reviews',
             $request->routeIs('clinic.patients.*') => $request->query('section', 'patients'),

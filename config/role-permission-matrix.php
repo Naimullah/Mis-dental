@@ -34,6 +34,7 @@ return [
         'clinic.branches.view', 'clinic.settings.view', 'clinic.users.view', 'clinic.memberships.view',
         'clinic.patients.view', 'clinic.patients.create', 'clinic.patients.update',
         'clinic.patient_branch_access.view',
+        'clinic.patient_branch_requests.view',
     ],
 
     // Front desk: registers and updates patients, sees access grants but cannot issue them.
@@ -42,6 +43,7 @@ return [
         'clinic.exchange_rates.view',
         'clinic.patients.view', 'clinic.patients.create', 'clinic.patients.update',
         'clinic.patient_branch_access.view',
+        'clinic.patient_branch_requests.view',
     ],
 
     // Clinician: reads patient records including sensitive details.
@@ -52,6 +54,7 @@ return [
         'clinic.treatment_plans.view', 'clinic.treatment_plan_items.view', 'clinic.treatment_plan_item_teeth.view', 'clinic.treatment_sessions.view', 'clinic.session_procedures.view', 'clinic.procedure_teeth.view',
         'clinic.patients.view', 'clinic.patients.view_sensitive', 'clinic.patients.update',
         'clinic.patient_branch_access.view',
+        'clinic.patient_branch_requests.view', 'clinic.patient_branch_requests.create', 'clinic.patient_branch_requests.update',
         'clinic.medical_conditions.view',
         'clinic.patient_medical_conditions.view', 'clinic.patient_medical_conditions.create', 'clinic.patient_medical_conditions.update',
         'clinic.patient_allergies.view', 'clinic.patient_allergies.create', 'clinic.patient_allergies.update',

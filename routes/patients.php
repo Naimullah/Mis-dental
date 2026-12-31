@@ -3,6 +3,8 @@
 use App\Http\Controllers\Clinic\Patients\PatientAddressController;
 use App\Http\Controllers\Clinic\Patients\PatientAllergyController;
 use App\Http\Controllers\Clinic\Patients\PatientBranchAccessController;
+use App\Http\Controllers\Clinic\Patients\PatientBranchRequestController;
+use App\Http\Controllers\Clinic\Patients\PatientBranchRequestEventController;
 use App\Http\Controllers\Clinic\Patients\PatientCommunicationMethodController;
 use App\Http\Controllers\Clinic\Patients\PatientContactController;
 use App\Http\Controllers\Clinic\Patients\PatientMedicalConditionController;
@@ -107,4 +109,20 @@ Route::prefix('clinics/{clinic}/branches/{branch}/patients/{patient}/branch-acce
             ->middleware('branch.permission:'.Permission::GRANT_PATIENT_BRANCH_ACCESS);
         Route::patch('/{grant}', [PatientBranchAccessController::class, 'revoke'])->name('revoke')
             ->middleware('branch.permission:'.Permission::REVOKE_PATIENT_BRANCH_ACCESS);
+    });
+
+Route::prefix('clinics/{clinic}/branches/{branch}/branch-requests')
+    ->name('clinic.patient-branch-requests.')
+    ->where(['clinic' => '[0-9]+', 'branch' => '[0-9]+', 'branchRequest' => '[0-9]+', 'action' => 'submit|accept|reject|start|complete|cancel'])
+    ->middleware(['auth', 'branch.permission:'.Permission::VIEW_PATIENTS, 'branch.permission:'.Permission::VIEW_PATIENT_BRANCH_REQUESTS, 'cache.headers:private;no_store'])
+    ->group(function (): void {
+        Route::get('/', [PatientBranchRequestController::class, 'index'])->name('index');
+        Route::get('/{branchRequest}/events', PatientBranchRequestEventController::class)->name('events.index')
+            ->middleware('branch.permission:'.Permission::VIEW_PATIENT_BRANCH_REQUEST_EVENTS);
+        Route::post('/', [PatientBranchRequestController::class, 'store'])->name('store')
+            ->middleware('branch.permission:'.Permission::CREATE_PATIENT_BRANCH_REQUESTS);
+        Route::put('/{branchRequest}', [PatientBranchRequestController::class, 'update'])->name('update')
+            ->middleware('branch.permission:'.Permission::UPDATE_PATIENT_BRANCH_REQUESTS);
+        // The service checks the permission and side that each named action needs.
+        Route::patch('/{branchRequest}/{action}', [PatientBranchRequestController::class, 'act'])->name('act');
     });

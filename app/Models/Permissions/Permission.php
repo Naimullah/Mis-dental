@@ -1046,6 +1046,16 @@ class Permission extends Model
 
     public const UPDATE_PATIENT_MEDICATIONS = 'clinic.patient_medications.update';
 
+    public const VIEW_PATIENT_BRANCH_REQUESTS = 'clinic.patient_branch_requests.view';
+
+    public const VIEW_PATIENT_BRANCH_REQUEST_EVENTS = 'clinic.patient_branch_request_events.view';
+
+    public const CREATE_PATIENT_BRANCH_REQUESTS = 'clinic.patient_branch_requests.create';
+
+    public const UPDATE_PATIENT_BRANCH_REQUESTS = 'clinic.patient_branch_requests.update';
+
+    public const REVIEW_PATIENT_BRANCH_REQUESTS = 'clinic.patient_branch_requests.review';
+
     public const VIEW_PATIENT_BRANCH_ACCESS = 'clinic.patient_branch_access.view';
 
     public const GRANT_PATIENT_BRANCH_ACCESS = 'clinic.patient_branch_access.grant';

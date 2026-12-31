@@ -2,6 +2,7 @@
 
 namespace App\Services\RolePermissions;
 
+use App\Models\Permissions\Permission;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -49,6 +50,10 @@ final class RolePermissionMatrixSync
                         }
 
                         continue; // wildcards silently skip permissions the role's scope cannot hold
+                    }
+                    // Sensitive patient workflows require explicit grants.
+                    if ($pattern !== $code && $code === Permission::VIEW_PATIENT_BRANCH_REQUEST_EVENTS) {
+                        continue;
                     }
                     $wanted[$code] = $permissions[$code];
                 }

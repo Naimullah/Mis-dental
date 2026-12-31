@@ -36,6 +36,7 @@ import {
     UserCog,
     Users,
     UsersRound,
+    ArrowLeftRight,
 } from "lucide-react";
 import AppLogo from "@/components/app-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -802,6 +803,7 @@ export function AppSidebar() {
             conditions: Stethoscope,
             allergies: HeartPulse,
             medications: Pill,
+            requests: ArrowLeftRight,
         };
         for (const [key, icon] of Object.entries(icons)) {
             const link = patientNavigation?.links[key];

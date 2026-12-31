@@ -14,6 +14,7 @@ use Database\Seeders\DentalFindings\DemoDentalFindingSeeder;
 use Database\Seeders\DentistSchedules\DemoDentistScheduleSeeder;
 use Database\Seeders\Diagnoses\DemoDiagnosisAccessSeeder;
 use Database\Seeders\Clinics\DemoCrossBorderApprovalSeeder;
+use Database\Seeders\Patients\DemoPatientBranchRequestSeeder;
 use Database\Seeders\Diagnoses\DemoDiagnosisSeeder;
 use Database\Seeders\DiagnosisCodes\DiagnosisCodeSeeder;
 use Database\Seeders\DocumentNumberingPolicies\DemoDocumentNumberingPolicySeeder;
@@ -91,6 +92,7 @@ class DemoDataSeeder extends Seeder
             DemoRoleUsersSeeder::class,
             DemoDiagnosisAccessSeeder::class,
             DemoCrossBorderApprovalSeeder::class,
+            DemoPatientBranchRequestSeeder::class,
         ]);
     }
 }

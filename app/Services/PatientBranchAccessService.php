@@ -120,6 +120,16 @@ final class PatientBranchAccessService
     }
 
     /**
+     * Ends a grant that a branch request (table 190) issued, when that request is completed or cancelled. The caller
+     * has authorized the request action and holds the transaction; no separate revoke permission is needed.
+     */
+    public function endForRequest(User $actor, PatientBranchAccess $grant, ClinicBranch $operating): void
+    {
+        $this->save($grant->forceFill(['grant_status' => 'revoked', 'revoked_by' => $actor->id, 'revoked_at' => $this->now()]));
+        $this->record($actor, $grant, $operating, 'revoked', 'active');
+    }
+
+    /**
      * Grant validity only. The caller must separately enforce clinical access policy and settings.
      */
     public function hasActiveGrant(int $clinicId, int $patientId, int $branchId): bool
