@@ -3,6 +3,8 @@
 namespace App\Models\CrossBorderAccess;
 
 use App\Models\Clinics\Clinic;
+use Database\Factories\CrossBorderAccess\CrossBorderAccessApprovalFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CrossBorderAccessApproval extends Model
 {
+    /** @use HasFactory<CrossBorderAccessApprovalFactory> */
+    use HasFactory;
+
     public const UPDATED_AT = null;
 
     public const STATUSES = ['pending', 'approved', 'denied', 'revoked'];

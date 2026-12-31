@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -71,15 +72,25 @@ export default function CrossBorderApprovalsIndex({
     const { t, direction } = useTrans();
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
 
+    const [loading, setLoading] = useState(false);
+    const visit = {
+        onStart: () => setLoading(true),
+        onFinish: () => setLoading(false),
+    };
+
     function sortBy(column: string) {
-        router.get(url, {
-            ...filters,
-            sort: column,
-            dir:
-                filters.sort === column && filters.dir === 'asc'
-                    ? 'desc'
-                    : 'asc',
-        });
+        router.get(
+            url,
+            {
+                ...filters,
+                sort: column,
+                dir:
+                    filters.sort === column && filters.dir === 'asc'
+                        ? 'desc'
+                        : 'asc',
+            },
+            visit,
+        );
     }
 
     function decide(
@@ -121,6 +132,7 @@ export default function CrossBorderApprovalsIndex({
                     router.get(
                         url,
                         Object.fromEntries(new FormData(event.currentTarget)),
+                        visit,
                     );
                 }}
             >
@@ -201,7 +213,8 @@ export default function CrossBorderApprovalsIndex({
                 <input type="hidden" name="dir" value={filters.dir} />
                 <Button type="submit">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto">
+            {loading && <p role="status">{t('Loading…')}</p>}
+            <div className="overflow-x-auto" aria-busy={loading}>
                 <table className="w-full text-sm">
                     <thead className="bg-muted">
                         <tr>
@@ -367,14 +380,16 @@ export default function CrossBorderApprovalsIndex({
                 </span>
                 {approvals.prev_page_url && (
                     <Button asChild variant="outline">
-                        <Link href={approvals.prev_page_url}>
+                        <Link href={approvals.prev_page_url} {...visit}>
                             {t('Previous')}
                         </Link>
                     </Button>
                 )}
                 {approvals.next_page_url && (
                     <Button asChild variant="outline">
-                        <Link href={approvals.next_page_url}>{t('Next')}</Link>
+                        <Link href={approvals.next_page_url} {...visit}>
+                            {t('Next')}
+                        </Link>
                     </Button>
                 )}
             </nav>

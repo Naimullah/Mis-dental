@@ -6,10 +6,12 @@ use App\Models\CrossBorderAccess\CrossBorderAccessApproval;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Permissions\PermissionCatalog;
+use Database\Seeders\Clinics\DemoCrossBorderApprovalSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -161,6 +163,54 @@ class CrossBorderApprovalTest extends TestCase
         $second = DB::table('cross_border_access_approvals')->insertGetId($row);
         $this->expectException(QueryException::class);
         DB::table('cross_border_access_approvals')->where('id', $second)->update(['approval_status' => 'approved', 'approved_by' => $this->owner->id]);
+    }
+
+    public function test_audit_failure_rolls_back_the_request_and_the_decision(): void
+    {
+        $row = $this->submit();
+        DB::statement("CREATE TRIGGER fail_cross_border BEFORE INSERT ON audit_logs WHEN NEW.action LIKE 'clinic.cross_border_%' BEGIN SELECT RAISE(ABORT, 'fixture failure'); END");
+
+        $this->actingAs($this->submitter)->post(self::URL, $this->payload())->assertStatus(500);
+        $this->assertDatabaseCount('cross_border_access_approvals', 1);
+        $this->actingAs($this->owner);
+        $this->decide($row->id, 'approved')->assertStatus(500);
+        $this->assertDatabaseHas('cross_border_access_approvals', ['id' => $row->id, 'approval_status' => 'pending', 'approved_by' => null]);
+    }
+
+    public function test_country_indexes_exist_and_roll_back(): void
+    {
+        $migration = require database_path('migrations/patients/2026_12_31_235900_index_cross_border_approval_countries.php');
+        $indexes = ['cross_border_approvals_source_idx', 'cross_border_approvals_destination_idx'];
+        foreach ($indexes as $index) {
+            $this->assertTrue(Schema::hasIndex('cross_border_access_approvals', $index));
+        }
+        $migration->down();
+        foreach ($indexes as $index) {
+            $this->assertFalse(Schema::hasIndex('cross_border_access_approvals', $index));
+        }
+        $migration->up();
+        $this->assertTrue(Schema::hasIndex('cross_border_access_approvals', ['source_country_code']));
+    }
+
+    public function test_factory_makes_a_pending_request(): void
+    {
+        $row = CrossBorderAccessApproval::factory()->create(['clinic_id' => 50, 'requested_by' => $this->submitter->id]);
+
+        $this->assertSame(['pending', null], [$row->fresh()->approval_status, $row->fresh()->approved_by]);
+    }
+
+    public function test_demo_seeder_submits_one_pending_request_per_demo_clinic(): void
+    {
+        $this->seed(DemoCrossBorderApprovalSeeder::class);
+        $this->assertDatabaseCount('cross_border_access_approvals', 0);
+
+        DB::table('clinics')->where('id', 50)->update(['code' => 'DEMO-KABUL']);
+        $this->seed(DemoCrossBorderApprovalSeeder::class);
+        $this->seed(DemoCrossBorderApprovalSeeder::class);
+
+        $this->assertDatabaseCount('cross_border_access_approvals', 1);
+        $this->assertDatabaseHas('cross_border_access_approvals', ['clinic_id' => 50, 'approval_status' => 'pending', 'requested_by' => $this->owner->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'clinic.cross_border_submitted', 'clinic_id' => 50]);
     }
 
     private function userWith(string $permission): User
