@@ -31,6 +31,7 @@ use App\Services\PatientBranchAccessService;
 use App\Services\Patients\PatientPortalIdentity;
 use App\Services\Patients\VerifiedPatientPortalIdentity;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +57,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
+            // `php artisan serve` drops unlisted variables. Without TEMP and TMP, SQLite on Windows looks for its
+            // temporary files in C:\Windows and larger writes fail with "unable to open database file" (error 14).
+            ServeCommand::$passthroughVariables = array_values(array_unique([...ServeCommand::$passthroughVariables, 'TEMP', 'TMP']));
+
             // Laravel scans each migration path one directory deep.
             foreach ($this->app['files']->directories(database_path('migrations')) as $path) {
                 $this->loadMigrationsFrom($path);
