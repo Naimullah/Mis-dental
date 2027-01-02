@@ -3338,5 +3338,8 @@
     "Cancel request": "لغو درخواست",
     "Request type": "نوع درخواست",
     "To branch": "به شعبه",
-    "From branch": "از شعبه"
+    "From branch": "از شعبه",
+    "Trial": "آزمایشی",
+    "Grace": "مهلت اضافی",
+    "Read only": "فقط خواندنی"
 }

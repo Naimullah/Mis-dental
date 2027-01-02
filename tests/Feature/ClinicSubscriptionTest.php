@@ -58,7 +58,7 @@ class ClinicSubscriptionTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'clinic_subscription.transitioned', 'clinic_id' => 50]);
         DB::table('subscription_plans')->where('id', $this->nextPlan)->update(['status' => 'retired']);
         $this->travelTo(now()->setDate(2030, 1, 10));
-        $this->get(self::URL.'?q=next&status=confirmed')->assertInertia(fn (Assert $page) => $page
+        $this->get(self::URL.'?q=next&status=active')->assertInertia(fn (Assert $page) => $page
             ->has('terms.data', 1)->where('coverage.plan.code', 'NEXT')->where('coverage.state', 'current'));
         $this->travelTo(now()->setDate(2030, 2, 10));
         $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('coverage.state', 'grace'));
@@ -79,7 +79,7 @@ class ClinicSubscriptionTest extends TestCase
         $this->patch($other.'/'.$first->id.'/cancel', ['reason' => 'Mistake'])->assertNotFound();
         $this->patch(self::URL.'/'.$first->id.'/cancel')->assertSessionHasErrors('reason');
         $this->patch(self::URL.'/'.$first->id.'/cancel', ['reason' => 'Mistake'])->assertSessionHasNoErrors();
-        $this->assertSame('cancelled', $first->fresh()->status);
+        $this->assertSame('cancelled', $first->fresh()->status->value);
         $this->assertFalse($first->fresh()->auto_renew);
         $this->post(self::URL, $this->input())->assertSessionHasNoErrors();
         $this->assertDatabaseHas('audit_logs', ['action' => 'clinic_subscription.renewal_changed', 'clinic_id' => 50]);

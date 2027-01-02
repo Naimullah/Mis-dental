@@ -3338,5 +3338,8 @@
     "Cancel request": "غوښتنه لغوه کول",
     "Request type": "د غوښتنې ډول",
     "To branch": "څانګې ته",
-    "From branch": "له څانګې"
+    "From branch": "له څانګې",
+    "Trial": "ازمایښتي",
+    "Grace": "اضافي مهلت",
+    "Read only": "یوازې د لوستلو"
 }

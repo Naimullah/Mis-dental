@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ClinicSubscriptionStatus;
 use App\Models\Clinics\Clinic;
 use App\Models\Subscriptions\ClinicSubscription;
 use Carbon\CarbonInterface;
@@ -15,7 +16,7 @@ class ClinicSubscriptionQuery
     {
         return $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(['confirmed', 'cancelled'])],
+            'status' => ['nullable', Rule::enum(ClinicSubscriptionStatus::class)],
             'sort' => ['sometimes', Rule::in(['starts_at', 'expires_at', 'created_at'])],
             'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]) + ['q' => null, 'status' => null, 'sort' => 'starts_at', 'direction' => 'desc'];
@@ -23,7 +24,7 @@ class ClinicSubscriptionQuery
 
     public function coverage(Clinic $clinic, CarbonInterface $at): ?ClinicSubscription
     {
-        return $clinic->subscriptions()->with('plan:id,name,code')->where('status', 'confirmed')
+        return $clinic->subscriptions()->with('plan:id,name,code')->whereIn('status', ['trial', 'active', 'grace', 'read_only'])
             ->where('starts_at', '<=', ClinicSubscription::stamp($at))->orderByDesc('starts_at')->first();
     }
 

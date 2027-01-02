@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ClinicSubscriptionStatus;
 use App\Enums\ClinicStatus;
 use App\Enums\SubscriptionPlanStatus;
 use App\Models\Clinics\Clinic;
@@ -51,7 +52,7 @@ class ClinicSubscriptions
                 $this->persist($actor, $previous, 'transitioned', $input['reason'] ?? null);
             }
 
-            if ($clinic->subscriptions()->where('status', 'confirmed')
+            if ($clinic->subscriptions()->whereIn('status', ['trial', 'active', 'grace', 'read_only'])
                 ->where('starts_at', '<', ClinicSubscription::stamp($end))->where('expires_at', '>', ClinicSubscription::stamp($start))->exists()) {
                 throw ValidationException::withMessages(['starts_at' => __('This term overlaps an existing clinic subscription.')]);
             }
@@ -70,13 +71,13 @@ class ClinicSubscriptions
     public function cancel(User $actor, Clinic $clinic, int $id, string $reason): void
     {
         $this->change($actor, $clinic, $id, $reason, function (ClinicSubscription $term): ?string {
-            if ($term->status === 'cancelled') {
+            if ($term->status === ClinicSubscriptionStatus::Cancelled) {
                 return null;
             }
             if ($term->stateAt(now()) !== 'scheduled') {
                 throw ValidationException::withMessages(['status' => __('Only a scheduled subscription can be cancelled.')]);
             }
-            $term->status = 'cancelled';
+            $term->status = ClinicSubscriptionStatus::Cancelled;
             $term->auto_renew = false;
 
             return 'cancelled';
@@ -123,17 +124,24 @@ class ClinicSubscriptions
 
     private function persist(User $actor, ClinicSubscription $term, string $event, ?string $reason): void
     {
-        $previousStatus = $event === 'assigned' ? null : $term->getOriginal('status');
+        $previousStatus = $event === 'assigned'
+            ? null
+            : ($term->getOriginal('status') instanceof ClinicSubscriptionStatus
+                ? $term->getOriginal('status')->value
+                : (string) $term->getOriginal('status'));
         if (! $term->save()) {
             throw new RuntimeException('The clinic subscription write was cancelled.');
         }
+        $newStatus = $term->status instanceof ClinicSubscriptionStatus
+            ? $term->status->value
+            : (string) $term->status;
 
         // P04.06: the history row is part of the same transaction, so neither exists without the other.
         if (! DB::table('subscription_events')->insert([
             'clinic_subscription_id' => $term->id,
             'event_type' => $event,
             'old_status' => $previousStatus,
-            'new_status' => $term->status,
+            'new_status' => $newStatus,
             'actor_user_id' => $actor->id,
             'reason' => $reason,
             'occurred_at' => ClinicSubscription::stamp(now()),

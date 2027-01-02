@@ -2,14 +2,16 @@
 
 namespace Tests\Feature;
 
-use App\Models\Subscriptions\ClinicSubscription;
 use App\Models\Permissions\Permission;
+use App\Models\Subscriptions\ClinicSubscription;
+use App\Models\Subscriptions\SubscriptionEvent;
 use App\Models\Users\User;
 use App\Services\Permissions\PermissionCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use LogicException;
 use Tests\TestCase;
 
 class SubscriptionEventTest extends TestCase
@@ -47,10 +49,44 @@ class SubscriptionEventTest extends TestCase
         $events = DB::table('subscription_events')->orderBy('id')->get(['event_type', 'old_status', 'new_status', 'reason', 'actor_user_id'])
             ->map(fn (object $row): array => array_values((array) $row))->all();
         $this->assertEquals([
-            ['assigned', null, 'confirmed', null, $this->owner->id],
-            ['renewal_changed', 'confirmed', 'confirmed', null, $this->owner->id],
-            ['cancelled', 'confirmed', 'cancelled', 'Ordered by mistake', $this->owner->id],
+            ['assigned', null, 'active', null, $this->owner->id],
+            ['renewal_changed', 'active', 'active', null, $this->owner->id],
+            ['cancelled', 'active', 'cancelled', 'Ordered by mistake', $this->owner->id],
         ], $events);
+    }
+
+    public function test_the_factory_builds_an_event_that_cannot_change(): void
+    {
+        $this->actingAs($this->owner);
+        $term = $this->assign();
+        $event = SubscriptionEvent::factory()->create(['clinic_subscription_id' => $term, 'actor_user_id' => $this->owner->id]);
+
+        $this->assertSame($term, $event->subscription->id);
+        $this->assertSame($this->owner->id, $event->actor->id);
+        foreach ([fn () => $event->forceFill(['new_status' => 'trial'])->save(), fn () => $event->delete()] as $change) {
+            try {
+                $change();
+                $this->fail('A subscription event was changed.');
+            } catch (LogicException) {
+                $this->assertDatabaseHas('subscription_events', ['id' => $event->id, 'new_status' => 'active']);
+            }
+        }
+    }
+
+    public function test_the_database_refuses_an_overlap_for_every_live_status(): void
+    {
+        $this->actingAs($this->owner);
+        $first = (array) DB::table('clinic_subscriptions')->find($this->assign());
+        unset($first['id']);
+
+        foreach (['trial', 'active', 'grace', 'read_only'] as $status) {
+            try {
+                DB::transaction(fn () => DB::table('clinic_subscriptions')->insert([...$first, 'status' => $status]));
+                $this->fail("An overlapping {$status} term was accepted.");
+            } catch (QueryException) {
+                $this->assertDatabaseCount('clinic_subscriptions', 1);
+            }
+        }
     }
 
     public function test_a_transition_needs_a_reason_and_a_failed_change_leaves_no_event(): void

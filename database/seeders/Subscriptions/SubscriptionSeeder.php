@@ -66,13 +66,13 @@ class SubscriptionSeeder extends Seeder
                     continue;
                 }
                 $subscriptionId = DB::table('clinic_subscriptions')->insertGetId([
-                    'clinic_id' => $clinicId, 'plan_id' => $ids['STANDARD'], 'status' => 'confirmed',
+                    'clinic_id' => $clinicId, 'plan_id' => $ids['STANDARD'], 'status' => 'active',
                     'starts_at' => '2026-12-01 00:00:00', 'expires_at' => '2027-12-01 00:00:00', 'auto_renew' => false,
                     'created_at' => now()->format('Y-m-d H:i:s'),
                 ]);
                 DB::table('subscription_events')->insert([
                     'clinic_subscription_id' => $subscriptionId, 'event_type' => 'assigned', 'old_status' => null,
-                    'new_status' => 'confirmed', 'actor_user_id' => $actor, 'reason' => 'Demo data seed',
+                    'new_status' => 'active', 'actor_user_id' => $actor, 'reason' => 'Demo data seed',
                     'occurred_at' => now()->format('Y-m-d H:i:s'),
                 ]);
             }

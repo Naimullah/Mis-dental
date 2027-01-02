@@ -12,17 +12,21 @@ const typeLabels = {
     cancelled: 'Cancelled',
     renewal_changed: 'Renewal changed',
 } as const;
-const statusLabels = {
-    confirmed: 'Confirmed',
+// 'confirmed' is what history recorded before table 200.
+const statusLabels: Record<string, string> = {
+    trial: 'Trial',
+    active: 'Active',
+    grace: 'Grace',
+    read_only: 'Read only',
+    expired: 'Expired',
     cancelled: 'Cancelled',
-} as const;
-
-type Status = keyof typeof statusLabels;
+    confirmed: 'Confirmed',
+};
 type SubscriptionEvent = {
     id: number;
     event_type: keyof typeof typeLabels;
-    old_status: Status | null;
-    new_status: Status;
+    old_status: string | null;
+    new_status: string;
     reason: string | null;
     occurred_at: string;
     actor_name: string;
@@ -56,6 +60,14 @@ export default function SubscriptionEvents({
 }) {
     const { t, direction } = useTrans();
     const [query, setQuery] = useState(filters);
+    const [loading, setLoading] = useState(false);
+    const visit = {
+        onStart: () => setLoading(true),
+        onFinish: () => setLoading(false),
+    };
+    // A status without a label is shown as stored rather than breaking the page.
+    const status = (value: string) =>
+        statusLabels[value] ? t(statusLabels[value]) : value;
 
     return (
         <section dir={direction} className="space-y-5 p-4 md:p-6">
@@ -77,7 +89,7 @@ export default function SubscriptionEvents({
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    router.get(eventsUrl, query);
+                    router.get(eventsUrl, query, visit);
                 }}
             >
                 <label className="grid gap-1">
@@ -149,7 +161,11 @@ export default function SubscriptionEvents({
                 </label>
                 <Button variant="outline">{t('Apply filters')}</Button>
             </form>
-            <div className="overflow-x-auto rounded-md border">
+            {loading && <p role="status">{t('Loading…')}</p>}
+            <div
+                className="overflow-x-auto rounded-md border"
+                aria-busy={loading}
+            >
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="border-b">
@@ -185,11 +201,11 @@ export default function SubscriptionEvents({
                                 </td>
                                 <td className="p-3">
                                     {row.old_status
-                                        ? t(statusLabels[row.old_status])
+                                        ? status(row.old_status)
                                         : '—'}
                                 </td>
                                 <td className="p-3">
-                                    {t(statusLabels[row.new_status])}
+                                    {status(row.new_status)}
                                 </td>
                                 <td className="p-3">
                                     <bdi>{row.actor_name}</bdi>
@@ -212,12 +228,16 @@ export default function SubscriptionEvents({
             <nav aria-label={t('Pagination')} className="flex gap-3">
                 {events.prev_page_url && (
                     <Button variant="outline" asChild>
-                        <Link href={events.prev_page_url}>{t('Previous')}</Link>
+                        <Link href={events.prev_page_url} {...visit}>
+                            {t('Previous')}
+                        </Link>
                     </Button>
                 )}
                 {events.next_page_url && (
                     <Button variant="outline" asChild>
-                        <Link href={events.next_page_url}>{t('Next')}</Link>
+                        <Link href={events.next_page_url} {...visit}>
+                            {t('Next')}
+                        </Link>
                     </Button>
                 )}
             </nav>

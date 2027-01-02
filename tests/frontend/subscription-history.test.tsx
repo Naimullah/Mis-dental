@@ -52,6 +52,61 @@ describe('subscription history', () => {
     });
 });
 
+describe('subscription statuses', () => {
+    it('labels every stored status and shows an unknown one as it is', () => {
+        const stored = [
+            'trial',
+            'active',
+            'grace',
+            'read_only',
+            'expired',
+            'cancelled',
+            'confirmed',
+            'brand_new',
+        ];
+        const html = renderToStaticMarkup(
+            <SubscriptionEvents
+                clinic={{ id: 50, name: 'Clinic' }}
+                plan={{ code: 'START', name: 'Start' }}
+                subscriptionsUrl="/subscriptions"
+                eventsUrl="/subscriptions/1/events"
+                filters={{
+                    type: null,
+                    from: null,
+                    to: null,
+                    sort: 'occurred_at',
+                    direction: 'desc',
+                }}
+                events={{
+                    data: stored.map((value, index) => ({
+                        id: index + 1,
+                        event_type: 'renewal_changed' as const,
+                        old_status: value,
+                        new_status: value,
+                        reason: null,
+                        occurred_at: '2030-01-01 00:00',
+                        actor_name: 'Owner',
+                    })),
+                    prev_page_url: null,
+                    next_page_url: null,
+                }}
+            />,
+        );
+        for (const label of [
+            'Trial',
+            'Active',
+            'Grace',
+            'Read only',
+            'Expired',
+            'Cancelled',
+            'Confirmed',
+            'brand_new',
+        ]) {
+            expect(html).toContain('>' + label + '</td>');
+        }
+    });
+});
+
 describe('plan translations', () => {
     const props = {
         plan: { id: 1, code: 'BASIC', name: 'Basic' },

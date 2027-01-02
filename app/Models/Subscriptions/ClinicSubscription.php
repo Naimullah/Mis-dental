@@ -2,6 +2,7 @@
 
 namespace App\Models\Subscriptions;
 
+use App\Enums\ClinicSubscriptionStatus;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,13 +11,14 @@ class ClinicSubscription extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $attributes = ['status' => 'confirmed', 'auto_renew' => false];
+    protected $attributes = ['status' => 'active', 'auto_renew' => false];
 
     protected $fillable = ['plan_id', 'starts_at', 'expires_at', 'grace_until', 'auto_renew'];
 
     protected function casts(): array
     {
         return [
+            'status' => ClinicSubscriptionStatus::class,
             'starts_at' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',
             'grace_until' => 'immutable_datetime',
@@ -43,7 +45,9 @@ class ClinicSubscription extends Model
     public function stateAt(CarbonInterface $at): string
     {
         return match (true) {
-            $this->status === 'cancelled' => 'cancelled',
+            $this->status === ClinicSubscriptionStatus::Cancelled => 'cancelled',
+            $this->status === ClinicSubscriptionStatus::Expired => 'expired',
+            $this->status === ClinicSubscriptionStatus::ReadOnly => 'read_only',
             $at->lt($this->starts_at) => 'scheduled',
             $at->lt($this->expires_at) => 'current',
             $this->grace_until !== null && $at->lt($this->grace_until) => 'grace',

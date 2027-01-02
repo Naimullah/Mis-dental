@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTrans } from '@/lib/i18n';
 
-type State = 'scheduled' | 'current' | 'grace' | 'expired' | 'cancelled';
+type State = 'scheduled' | 'current' | 'grace' | 'read_only' | 'expired' | 'cancelled';
 type Term = {
     id: number;
     plan: { code: string; name: string };
@@ -27,6 +27,7 @@ const labels: Record<State, string> = {
     scheduled: 'Scheduled',
     current: 'Current',
     grace: 'In grace period',
+    read_only: 'Read only',
     expired: 'Expired',
     cancelled: 'Cancelled',
 };
@@ -152,7 +153,11 @@ export default function ClinicSubscriptions({
                         }
                     >
                         <option value="">{t('All statuses')}</option>
-                        <option value="confirmed">{t('Confirmed')}</option>
+                        <option value="trial">{t('Trial')}</option>
+                        <option value="active">{t('Active')}</option>
+                        <option value="grace">{t('Grace')}</option>
+                        <option value="read_only">{t('Read only')}</option>
+                        <option value="expired">{t('Expired')}</option>
                         <option value="cancelled">{t('Cancelled')}</option>
                     </select>
                 </label>
