@@ -33,6 +33,7 @@ describe('clinic legal entities', () => {
                 legal_name: 'Example Dental',
                 registration_number: '000456',
                 registered_at: '2026-05-04',
+                has_tax_identifier: true,
                 registration_status: 'draft' as const,
             };
             const html = renderToStaticMarkup(
@@ -61,7 +62,12 @@ describe('clinic legal entities', () => {
                                 id: 2,
                                 registration_status: 'registered',
                             },
-                            { ...row, id: 3, registration_status: 'retired' },
+                            {
+                                ...row,
+                                id: 3,
+                                has_tax_identifier: false,
+                                registration_status: 'retired',
+                            },
                         ],
                         current_page: 1,
                         last_page: 1,
@@ -97,8 +103,17 @@ describe('clinic legal entities', () => {
                         .length - 1,
                 ).toBe(canManage ? 1 : 0);
             }
-            expect(html).not.toContain(
-                translate(translations, 'Tax identifier'),
+            expect(
+                html.split(`>${translate(translations, 'Yes')}</td>`).length -
+                    1,
+            ).toBe(2);
+            expect(
+                html.split(`>${translate(translations, 'No')}</td>`).length - 1,
+            ).toBe(1);
+            // The secret field lives only in the dialog, never in the list.
+            expect(html).not.toContain('type="password"');
+            expect(html).toContain(
+                translate(translations, 'Tax identifier on file'),
             );
         },
     );

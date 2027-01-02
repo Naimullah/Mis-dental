@@ -102,6 +102,10 @@ export function TypeTranslationsDialog({
             });
         };
         form.transform(({ translations }) => ({
+            expected: Object.fromEntries(Object.entries(translations)
+                .filter(([code, entry]) => entry.display_name !== (stored?.[code]?.display_name ?? '')
+                    || entry.help_text !== (stored?.[code]?.help_text ?? ''))
+                .map(([code]) => [code, stored?.[code] ?? {}])),
             translations: Object.fromEntries(
                 Object.entries(translations).filter(
                     ([code, entry]) =>

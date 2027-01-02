@@ -128,7 +128,7 @@ export default function PatientRefunds({
         <main
             dir={direction}
             aria-busy={busy}
-            className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8"
+            className="module-index"
         >
             <Head title={t("Patient refunds")} />
             <header>

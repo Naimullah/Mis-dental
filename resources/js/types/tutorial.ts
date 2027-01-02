@@ -9,6 +9,8 @@ export type TutorialStepRow = {
     sort_order: number;
     /** Role code, or null for everyone. */
     applies_to_role: string | null;
+    archived?: boolean;
+    protected?: boolean;
     is_active: boolean;
     /** Title in the interface language (or the first available language). */
     title: string;
@@ -19,16 +21,16 @@ export type TutorialFilters = {
     q: string;
     locale: string;
     audience: string;
-    status: 'all' | 'active' | 'inactive';
-    sort: 'sort_order' | 'step_code';
-    dir: 'asc' | 'desc';
+    status: "all" | "active" | "inactive" | "archived";
+    sort: "sort_order" | "step_code";
+    dir: "asc" | "desc";
     per_page: number;
 };
 
 export type TutorialLanguageOption = {
     code: string;
     name: string;
-    direction: 'ltr' | 'rtl';
+    direction: "ltr" | "rtl";
 };
 
 export type RoleOption = { code: string; name: string };

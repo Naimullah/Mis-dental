@@ -35,6 +35,9 @@ declare module "@inertiajs/core" {
                 viewPublicHolidays?: boolean;
                 viewExchangeRates?: boolean;
                 viewSpecialties?: boolean;
+                viewMedicines?: boolean;
+                viewIngredients?: boolean;
+                viewMedicineIngredients?: boolean;
                 viewMeasurementUnits?: boolean;
                 manageMasterData: boolean;
                 viewPermissionCatalog: boolean;
@@ -82,9 +85,11 @@ declare module "@inertiajs/core" {
                 viewClinicLicenses?: boolean;
                 viewClinicLegalEntities?: boolean;
                 viewTeeth?: boolean;
+                viewToothSurfaces?: boolean;
                 viewToothNumbering?: boolean;
                 manageClinics: boolean;
                 manageTutorials: boolean;
+                viewTutorialProgress?: boolean;
                 manageUserRoles: boolean;
                 viewAuditLogs: boolean;
                 manageRolePermissions: boolean;
@@ -110,6 +115,11 @@ declare module "@inertiajs/core" {
                 clinicSettingsManage?: boolean;
             };
             examinationsUrl?: string | null;
+            prescriptionsUrl?: string | null;
+            medicinesUrl?: string | null;
+            ingredientsUrl?: string | null;
+            medicineIngredientsUrl?: string | null;
+            notificationDeliveriesUrl?: string | null;
             dentalFindingsUrl?: string | null;
             diagnosesUrl?: string | null;
             treatmentPlansUrl?: string | null;
@@ -138,6 +148,7 @@ declare module "@inertiajs/core" {
                 accountingPeriods?: boolean;
                 payrollPeriods?: boolean;
                 payrolls?: boolean;
+                doctorContracts?: boolean;
                 payrollPayments?: boolean;
                 expenses?: boolean;
                 recurringExpenses?: boolean;
@@ -148,6 +159,7 @@ declare module "@inertiajs/core" {
                 journalEntries?: boolean;
                 documentTemplates?: boolean;
                 auditLogs?: boolean;
+                notificationTemplates?: boolean;
                 uiTranslations?: boolean;
                 taxRegistrations?: boolean;
                 clinic_id: number;

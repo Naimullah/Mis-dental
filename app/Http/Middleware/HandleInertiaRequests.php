@@ -12,6 +12,7 @@ use App\Policies\LaboratoryInvoicePolicy;
 use App\Policies\SupplierInvoicePolicy;
 use App\Policies\EmployeeSalaryStructurePolicy;
 use App\Policies\DocumentTemplatePolicy;
+use App\Policies\NotificationTemplatePolicy;
 use App\Policies\ExchangeRatePolicy;
 use App\Policies\ExpensePolicy;
 use App\Policies\ExpenseCategoryPolicy;
@@ -142,9 +143,11 @@ class HandleInertiaRequests extends Middleware
                 'viewClinicLicenses' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_LICENSES) ?? false,
                 'viewClinicLegalEntities' => fn (): bool => $request->user()?->can(Permission::VIEW_CLINIC_LEGAL_ENTITIES) ?? false,
                 'viewToothNumbering' => fn (): bool => $request->user()?->can(Permission::VIEW_TOOTH_NUMBERING) ?? false,
+                'viewToothSurfaces' => fn (): bool => $request->user()?->can(Permission::VIEW_TOOTH_SURFACES) ?? false,
                 'viewTeeth' => fn (): bool => $request->user()?->can(Permission::VIEW_TEETH) ?? false,
                 'manageClinics' => fn (): bool => $request->user()?->can(Permission::MANAGE_CLINICS) ?? false,
-                'manageTutorials' => fn (): bool => $request->user()?->can(Permission::MANAGE_TUTORIALS) ?? false,
+                'manageTutorials' => fn (): bool => app(\App\Policies\TutorialStepPolicy::class)->allows($request->user(), 'view'),
+                'viewTutorialProgress' => fn (): bool => app(\App\Policies\TutorialProgressPolicy::class)->allows($request->user(), 'view'),
                 'manageUserRoles' => fn (): bool => $request->user()?->can(Permission::MANAGE_USER_ROLES) ?? false,
                 'viewAuditLogs' => fn (): bool => $request->user()?->can(Permission::VIEW_AUDIT_LOGS) ?? false,
                 'manageRolePermissions' => fn (): bool => $request->user()?->can('platform.role-permissions.manage') ?? false,
@@ -168,13 +171,21 @@ class HandleInertiaRequests extends Middleware
                 'viewPublicHolidays' => fn (): bool => $request->user()?->can(Permission::VIEW_PUBLIC_HOLIDAYS) ?? false,
                 'viewExchangeRates' => fn (): bool => $request->user()?->can(Permission::VIEW_EXCHANGE_RATES) ?? false,
                 'viewSpecialties' => fn (): bool => $request->user()?->can(Permission::VIEW_SPECIALTIES) ?? false,
+                'viewMedicines' => fn (): bool => $request->user()?->can(Permission::VIEW_MEDICINES) ?? false,
+                'viewIngredients' => fn (): bool => $request->user()?->can(Permission::VIEW_INGREDIENTS) ?? false,
+                'viewMedicineIngredients' => fn (): bool => $request->user() && app(\App\Policies\MedicineIngredientPolicy::class)->allows($request->user(), 'view'),
                 'viewMeasurementUnits' => fn (): bool => $request->user()?->can(Permission::VIEW_MEASUREMENT_UNITS) ?? false,
                 'financialAccountsView' => fn (): bool => isset($financeLinks()['accounts']),
                 'clinicGendersView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_BRANCH_GENDERS),
                 'clinicSettingsView' => fn (): bool => $this->hasClinicPermission($request, Permission::VIEW_CLINIC_SETTINGS_SCOPED),
                 'clinicSettingsManage' => fn (): bool => $this->hasClinicPermission($request, Permission::UPDATE_CLINIC_SETTINGS_SCOPED),
             ],
-            'examinationsUrl' => fn (): ?string => $this->examinationsUrl($request),
+            'examinationsUrl' => fn (): ?string => $this->clinicalUrl($request, Permission::VIEW_EXAMINATIONS, 'clinic.examinations.index'),
+            'prescriptionsUrl' => fn (): ?string => $this->clinicalUrl($request, Permission::VIEW_PRESCRIPTIONS, 'clinic.prescriptions.index'),
+            'medicinesUrl' => fn (): ?string => $this->clinicalUrl($request, Permission::VIEW_BRANCH_MEDICINES, 'clinic.medicines.index'),
+            'ingredientsUrl' => fn (): ?string => $this->clinicalUrl($request, Permission::VIEW_BRANCH_INGREDIENTS, 'clinic.ingredients.index'),
+            'medicineIngredientsUrl' => fn (): ?string => $this->clinicalUrl($request, Permission::VIEW_BRANCH_MEDICINE_INGREDIENTS, 'clinic.medicine-ingredients.index'),
+            'notificationDeliveriesUrl' => fn (): ?string => $this->clinicalUrl($request, Permission::VIEW_NOTIFICATION_DELIVERIES, 'clinic.notification-deliveries.index'),
             'dentalFindingsUrl' => fn (): ?string => $this->dentalFindingsUrl($request),
             'diagnosesUrl' => fn (): ?string => $this->diagnosesUrl($request),
             'treatmentPlansUrl' => fn (): ?string => $this->treatmentPlansUrl($request),
@@ -230,6 +241,7 @@ class HandleInertiaRequests extends Middleware
                     'accountingPeriods' => app(AccountingPeriodPolicy::class)->allows($user, $clinic, 'view'),
                     'payrollPeriods' => app(PayrollPeriodPolicy::class)->allows($user, $clinic, 'view'),
                     'payrolls' => app(PayrollPolicy::class)->allows($user, $clinic, 'view'),
+                    'doctorContracts' => app(\App\Services\Finance\DoctorCompensationContracts::class)->allows($user, $clinic),
                     'payrollPayments' => app(PayrollPaymentPolicy::class)->allows($user, $clinic, 'view'),
                     'expenses' => app(ExpensePolicy::class)->access($user, $clinic)['view'] !== [],
                     'recurringExpenses' => app(RecurringExpensePolicy::class)->allows($user, $clinic, 'view'),
@@ -240,6 +252,7 @@ class HandleInertiaRequests extends Middleware
                     'journalEntries' => app(JournalEntryPolicy::class)->allows($user, $clinic, 'view'),
                     'documentTemplates' => app(DocumentTemplatePolicy::class)->allows($user, $clinic, 'view'),
                     'auditLogs' => in_array(Permission::VIEW_CLINIC_AUDIT_LOGS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
+                    'notificationTemplates' => app(NotificationTemplatePolicy::class)->allows($user, $clinic, 'view'),
                     'uiTranslations' => app(ClinicUiTranslationOverridePolicy::class)->abilities($user, $clinic)['view'],
                     'taxRegistrations' => app(LegalEntityTaxRegistrationPolicy::class)->abilities($user, $clinic)['view'],
                     'medicalConditions' => in_array(Permission::VIEW_BRANCH_MEDICAL_CONDITIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
@@ -252,7 +265,7 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
-    private function examinationsUrl(Request $request): ?string
+    private function clinicalUrl(Request $request, string $permission, string $route): ?string
     {
         $user = $request->user();
         if (! $user || $user->scope !== 'clinic' || ! $user->is_active) {
@@ -263,8 +276,13 @@ class HandleInertiaRequests extends Middleware
             ->where('status', 'active'))->orderByDesc('is_main_branch')->orderBy('id')->get();
         $access = app(BranchMembershipAccess::class);
         foreach ($branches->sortByDesc(fn ($branch) => $current instanceof ClinicBranch && $current->is($branch)) as $branch) {
-            if (array_diff([Permission::VIEW_PATIENTS, Permission::VIEW_EXAMINATIONS], $access->permissions($user, $branch)) === []) {
-                return route('clinic.examinations.index', [$branch->clinic_id, $branch->id], false);
+            $required = match ($permission) {
+                Permission::VIEW_BRANCH_MEDICINE_INGREDIENTS => [$permission, Permission::VIEW_BRANCH_MEDICINES, Permission::VIEW_BRANCH_INGREDIENTS],
+                Permission::VIEW_BRANCH_MEDICINES, Permission::VIEW_BRANCH_INGREDIENTS => [$permission],
+                default => [Permission::VIEW_PATIENTS, $permission],
+            };
+            if (array_diff($required, $access->permissions($user, $branch)) === []) {
+                return route($route, [$branch->clinic_id, $branch->id], false);
             }
         }
 

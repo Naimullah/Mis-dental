@@ -51,6 +51,10 @@ const listing = (status: 'draft' | 'published' | 'archived') => ({
     },
     branches: [{ id: 3, name: 'Main' }],
     canManage: true,
+    canCreate: true,
+    canPostClinicWide: true,
+    translationEditor: { byPost: {}, languageOptions: [], readOnly: false,
+        abilities: { view: true, create: true, update: true, remove: true, restore: true } },
 });
 
 describe('announcement management', () => {
@@ -80,9 +84,20 @@ describe('announcement management', () => {
         expect(archived).not.toContain('>Archive<');
     });
 
+    it('separates creating branch drafts from editing and publishing', () => {
+        const html = renderToStaticMarkup(
+            <Announcements {...listing('draft')} canManage={false} canPostClinicWide={false} />,
+        );
+        expect(html).toContain('Add announcement');
+        expect(html).toContain('Choose a branch');
+        expect(html).toContain('maxLength="180"');
+        expect(html).not.toContain('>Publish<');
+        expect(html).not.toContain('>Archive<');
+    });
+
     it('is read only without the manage permission', () => {
         const html = renderToStaticMarkup(
-            <Announcements {...listing('draft')} canManage={false} />,
+            <Announcements {...listing('draft')} canManage={false} canCreate={false} />,
         );
 
         expect(html).not.toContain('Add announcement');
@@ -106,7 +121,8 @@ describe('announcement translations', () => {
                 available: true,
             },
         ],
-        canManage: true,
+        readOnly: false,
+        abilities: { view: true, create: true, update: true, remove: true, restore: true },
     };
 
     it('shows the original, the translation and the editor safely', () => {
@@ -117,9 +133,20 @@ describe('announcement translations', () => {
         expect(html).not.toContain(script);
     });
 
+    it('reserves removed languages for explicit restoration', () => {
+        const removed = [{ locale_code: 'fa-AF', title: null, body: null }];
+        const html = renderToStaticMarkup(<Translations {...props} rows={removed} />);
+        expect(html).toContain('>Restore<');
+        expect(html).not.toContain('<textarea');
+        expect(html).not.toContain('>Edit<');
+        const limited = renderToStaticMarkup(<Translations {...props} rows={removed}
+            abilities={{ ...props.abilities, restore: false }} />);
+        expect(limited).not.toContain('>Restore<');
+    });
+
     it('hides the editor without permission', () => {
         const html = renderToStaticMarkup(
-            <Translations {...props} canManage={false} />,
+            <Translations {...props} readOnly />,
         );
 
         expect(html).not.toContain('>Remove<');

@@ -4,6 +4,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTrans } from '@/lib/i18n';
 import type { ClinicFilters, ClinicRow, Option } from '@/types/clinic';
+
+type ClinicSettingsRow = Pick<ClinicRow, 'id' | 'code' | 'name' | 'status'> & {
+    default_dental_numbering_code: string;
+    cross_branch_patient_access_enabled: boolean;
+    patient_portal_enabled: boolean;
+    online_booking_enabled: boolean;
+};
+
+type NumberingSystem = {
+    code: string;
+    name: string;
+    localized_name: string | null;
+};
 import type { Paginated } from '@/types/currency';
 
 const url = '/platform/tenants/clinic-settings';
@@ -13,10 +26,12 @@ export default function ClinicSettingsIndex({
     clinics,
     filters,
     statuses,
+    numberingSystems,
 }: {
-    clinics: Paginated<Pick<ClinicRow, 'id' | 'code' | 'name' | 'status'>>;
-    filters: ClinicFilters;
+    clinics: Paginated<ClinicSettingsRow>;
+    filters: ClinicFilters & { numbering: string; sharing: string };
     statuses: Option[];
+    numberingSystems: NumberingSystem[];
 }) {
     const { t, direction } = useTrans();
 
@@ -58,6 +73,33 @@ export default function ClinicSettingsIndex({
                                 {label}
                             </option>
                         ))}
+                    </select>
+                </label>
+                <label className="grid gap-1">
+                    {t('Default dental numbering system')}
+                    <select
+                        name="numbering"
+                        defaultValue={filters.numbering}
+                        className={selectClass}
+                    >
+                        <option value="all">{t('All')}</option>
+                        {numberingSystems.map((system) => (
+                            <option key={system.code} value={system.code}>
+                                {system.localized_name ?? system.name}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <label className="grid gap-1">
+                    {t('Cross-branch patient access')}
+                    <select
+                        name="sharing"
+                        defaultValue={filters.sharing}
+                        className={selectClass}
+                    >
+                        <option value="all">{t('All')}</option>
+                        <option value="on">{t('Enabled')}</option>
+                        <option value="off">{t('Disabled')}</option>
                     </select>
                 </label>
                 <label className="grid gap-1">
@@ -113,6 +155,18 @@ export default function ClinicSettingsIndex({
                             <th scope="col" className="p-3 text-start">
                                 {t('Status')}
                             </th>
+                            <th scope="col" className="p-3 text-start">
+                                {t('Default dental numbering system')}
+                            </th>
+                            <th scope="col" className="p-3 text-start">
+                                {t('Cross-branch patient access')}
+                            </th>
+                            <th scope="col" className="p-3 text-start">
+                                {t('Patient portal')}
+                            </th>
+                            <th scope="col" className="p-3 text-start">
+                                {t('Online booking')}
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -137,11 +191,33 @@ export default function ClinicSettingsIndex({
                                         )?.label
                                     }
                                 </td>
+                                <td className="p-3">
+                                    {numberingSystems.find(
+                                        ({ code }) =>
+                                            code ===
+                                            clinic.default_dental_numbering_code,
+                                    )?.localized_name ??
+                                        numberingSystems.find(
+                                            ({ code }) =>
+                                                code ===
+                                                clinic.default_dental_numbering_code,
+                                        )?.name ??
+                                        clinic.default_dental_numbering_code}
+                                </td>
+                                {[
+                                    clinic.cross_branch_patient_access_enabled,
+                                    clinic.patient_portal_enabled,
+                                    clinic.online_booking_enabled,
+                                ].map((on, index) => (
+                                    <td key={index} className="p-3">
+                                        {on ? t('Yes') : t('No')}
+                                    </td>
+                                ))}
                             </tr>
                         ))}
                         {clinics.data.length === 0 && (
                             <tr>
-                                <td colSpan={3} className="p-3">
+                                <td colSpan={7} className="p-3">
                                     {t('No clinics found.')}
                                 </td>
                             </tr>

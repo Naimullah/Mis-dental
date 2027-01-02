@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $payroll_id
  * @property int $financial_account_id
  * @property string $payment_no
+ * @property bool $amount_specified
  * @property string $amount
  * @property string $currency_code
  * @property PayrollPaymentStatus $status
@@ -40,6 +41,7 @@ final class PayrollPayment extends Model
             'payroll_id' => 'integer',
             'financial_account_id' => 'integer',
             'amount' => 'string',
+            'amount_specified' => 'boolean',
             'status' => PayrollPaymentStatus::class,
         ];
     }

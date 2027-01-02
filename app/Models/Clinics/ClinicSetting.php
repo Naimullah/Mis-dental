@@ -3,21 +3,32 @@
 namespace App\Models\Clinics;
 
 use App\Models\Teeth\ToothNumberingSystem;
+use Database\Factories\Clinics\ClinicSettingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $clinic_id
+ * @property bool|null $online_booking_enabled
+ * @property bool|null $patient_portal_enabled
+ * @property bool|null $cross_branch_patient_access_enabled
+ * @property bool|null $require_patient_grant
+ * @property int|null $appointment_buffer_minutes
+ * @property string|null $default_dental_numbering_code
+ * @property string|null $default_paper_size
+ */
 #[Fillable([
     'online_booking_enabled', 'patient_portal_enabled', 'appointment_buffer_minutes',
     'cross_branch_patient_access_enabled',
     'default_dental_numbering_code', 'default_paper_size',
 ])]
-/**
- * @property int|null $appointment_buffer_minutes
- * @property bool|null $online_booking_enabled
- */
 class ClinicSetting extends Model
 {
+    /** @use HasFactory<ClinicSettingFactory> */
+    use HasFactory;
+
     public const PAPER_SIZES = ['A4', 'Letter'];
 
     protected $attributes = [

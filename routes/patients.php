@@ -11,6 +11,8 @@ use App\Http\Controllers\Clinic\Patients\PatientMedicalConditionController;
 use App\Http\Controllers\Clinic\Patients\PatientMedicationController;
 use App\Http\Controllers\Clinic\Patients\PatientRegistryController;
 use App\Http\Controllers\Clinic\Patients\PatientController;
+use App\Http\Controllers\Clinic\Patients\PatientDocumentController;
+use App\Http\Controllers\Clinic\Patients\PatientToothEventController;
 use App\Models\Permissions\Permission;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +38,20 @@ Route::prefix('clinics/{clinic}/branches/{branch}/patients')
                 Route::put('/{entry}', PatientMedicalConditionController::class)->whereNumber('entry')->middleware('branch.permission:'.Permission::UPDATE_PATIENT_MEDICAL_CONDITIONS)->name('conditions.update');
             });
         Route::get('/{patient}', [PatientController::class, 'show'])->name('show');
+        Route::middleware(['branch.permission:'.Permission::VIEW_SENSITIVE_PATIENT_DATA, 'branch.permission:'.Permission::VIEW_CLINICAL_PATIENT_DOCUMENTS])
+            ->prefix('/{patient}/clinical-documents')->name('clinical-documents.')->controller(PatientDocumentController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'write')->name('upload');
+                Route::post('/{document}/supersede', 'write')->whereNumber('document')->name('supersede');
+                Route::patch('/{document}/mark-error', 'write')->whereNumber('document')->name('mark-error');
+                Route::post('/{document}/download', 'download')->whereNumber('document')->name('download');
+                Route::patch('/{document}/teeth', 'write')->whereNumber('document')->name('teeth');
+            });
+        Route::middleware(['branch.permission:'.Permission::VIEW_SENSITIVE_PATIENT_DATA, 'branch.permission:'.Permission::VIEW_PATIENT_TOOTH_EVENTS])
+            ->prefix('/{patient}/tooth-events')->name('tooth-events.')->controller(PatientToothEventController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->middleware('branch.permission:'.Permission::CREATE_PATIENT_TOOTH_EVENTS)->name('store');
+            });
         Route::middleware('branch.permission:'.Permission::VIEW_SENSITIVE_PATIENT_DATA)
             ->prefix('/{patient}')->controller(PatientRegistryController::class)->group(function (): void {
                 Route::post('/addresses', [PatientAddressController::class, 'store'])->name('addresses.store');
@@ -43,6 +59,7 @@ Route::prefix('clinics/{clinic}/branches/{branch}/patients')
                 Route::post('/identity-documents', 'document')->name('documents.store');
                 Route::patch('/identity-documents/{record}/verify', 'verifyDocument')->whereNumber('record')->name('documents.verify');
                 Route::patch('/identity-documents/{record}/primary', 'primary')->whereNumber('record')->name('documents.primary');
+                Route::get('/duplicate-reviews/{record}/notes', [PatientController::class, 'reviewNotes'])->whereNumber('record')->name('duplicates.notes');
                 Route::post('/duplicate-reviews', 'open')->name('duplicates.open');
                 Route::patch('/duplicate-reviews/{record}', 'decide')->whereNumber('record')->name('duplicates.decide');
                 Route::post('/contact-methods/{method}/send-code', 'send')->name('contacts.send');

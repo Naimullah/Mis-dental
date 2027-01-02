@@ -162,7 +162,7 @@ export default function BranchAccess({
     }
 
     return (
-        <main className="space-y-6 p-4 md:p-6" dir={direction} aria-busy={busy}>
+        <main className="module-index" dir={direction} aria-busy={busy}>
             <Head title={t('Patient branch access')} />
             <Link className="underline" href={profile}>
                 {t('Patient profile')}

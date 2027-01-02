@@ -58,7 +58,17 @@ describe("stock transfers page", () => {
         const host = render();
         expect(host.textContent).toContain("Surgery — North");
         expect(button(host, "Approve")!.disabled).toBe(true);
-        expect(host.textContent).toContain("not available yet");
+        expect(host.textContent).toContain("Add at least one line before posting.");
+    });
+
+    it("requires confirmation before approving a populated transfer", () => {
+        const host = render([row({items: [{item_id: 17, name: "Synthetic", lot_code: "LOT-1", quantity: "6", base_unit_code: "pcs"}]})]);
+        expect(host.textContent).toContain("LOT-1");
+        expect(button(host, "Edit")).toBeUndefined();
+        click(host, "Approve");
+        expect(inertia.router.patch).not.toHaveBeenCalled();
+        click(host, "Confirm");
+        expect(inertia.router.patch.mock.calls[0][0]).toBe("/clinics/5/branches/6/stock-transfers/1/approve");
     });
 
     it("asks before cancelling or archiving", () => {

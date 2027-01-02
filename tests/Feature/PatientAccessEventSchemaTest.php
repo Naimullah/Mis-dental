@@ -8,10 +8,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
+use Tests\Concerns\BypassesBranchLifecycle;
 use Tests\TestCase;
 
 final class PatientAccessEventSchemaTest extends TestCase
 {
+    use BypassesBranchLifecycle;
     use RefreshDatabase;
 
     private const TABLE = 'patient_access_events';
@@ -95,6 +97,7 @@ final class PatientAccessEventSchemaTest extends TestCase
 
     public function test_foreign_keys_reject_missing_and_cross_tenant_references_and_preserve_history(): void
     {
+        $this->withoutBranchLifecycleGuard();
         $event = $this->fixture(50);
         $foreign = $this->fixture(51);
         $id = DB::table(self::TABLE)->insertGetId($event);

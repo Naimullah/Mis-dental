@@ -55,7 +55,9 @@ final class DentalFindingController
             ->paginate($filters['per_page'] ?? 25, ['id', 'examination_id', 'patient_id', 'tooth_id', 'finding_code', 'severity', 'status', 'recorded_at'])
             ->appends($filters);
         $numbers = $this->patients->clinicalPatients($branch)->whereIn('patients.id', $page->getCollection()->pluck('patient_id'))->pluck('patient_no', 'patients.id');
+        $surfaces = $this->surfaceCodes($branch, $page->getCollection()->pluck('id')->all());
         foreach ($page as $item) {
+            $item->setAttribute('surface_codes', $surfaces[$item->id] ?? []);
             $item->setAttribute('patient_no', $numbers[$item->patient_id] ?? null);
         }
 
@@ -97,6 +99,9 @@ final class DentalFindingController
             'examinations' => $examinations,
             'teeth' => DB::table('teeth')->orderBy('tooth_code')->get(['id', 'tooth_code', 'dentition_type', 'tooth_name']),
             'codes' => $this->service->usableCodes(),
+            'surfaces' => DB::table('tooth_surfaces as s')->leftJoin('tooth_surface_translations as t', fn ($j) => $j
+                ->on('t.surface_id', 's.id')->where('t.locale_code', app()->getLocale())->whereNull('t.deleted_at'))
+                ->selectRaw('s.id, s.code, COALESCE(t.display_name, s.name) AS name')->orderBy('s.code')->get(),
         ]);
     }
 
@@ -111,6 +116,7 @@ final class DentalFindingController
         $examiner = $this->examinations->isExaminer($user, $branch, $examination->dentist_id);
         $patient = $row->patient()->where('clinic_id', $branch->clinic_id)->firstOrFail(['patient_no', 'status']);
         $open = in_array($patient->getRawOriginal('status'), ['active', 'inactive'], true);
+        $row->setAttribute('surface_codes', $this->surfaceCodes($branch, [$row->id])[$row->id] ?? []);
         $row->setAttribute('patient_no', $patient->getAttribute('patient_no'));
         $row->setAttribute('examination_status', $examination->status->value);
         $row->setAttribute('abilities', [
@@ -119,6 +125,23 @@ final class DentalFindingController
         ]);
 
         return response()->json($row->makeVisible(['notes']))->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * @param  list<int>  $ids  Already authorized findings only.
+     * @return array<int, list<string>>
+     */
+    private function surfaceCodes(ClinicBranch $branch, array $ids): array
+    {
+        $result = [];
+        $links = DB::table('dental_finding_surfaces as f')->join('tooth_surfaces as s', 's.id', 'f.surface_id')
+            ->where('f.clinic_id', $branch->clinic_id)->whereIn('f.finding_id', $ids)
+            ->orderBy('s.code')->get(['f.finding_id', 's.code']);
+        foreach ($links as $link) {
+            $result[$link->finding_id][] = $link->code;
+        }
+
+        return $result;
     }
 
     public function write(DentalFindingRequest $request, string $clinic, ClinicBranch $branch, ?int $finding = null): JsonResponse

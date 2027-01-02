@@ -84,6 +84,46 @@ final class StockBalanceTest extends TestCase
         }
     }
 
+    public function test_shipping_and_receiving_six_units_preserves_lot_and_cost_once(): void
+    {
+        $role = DB::table('roles')->where('code', 'clinic_admin')->value('id');
+        foreach (Permission::where('code', 'like', 'clinic.stock_transfers.%')->pluck('id') as $id) {
+            DB::table('role_permissions')->insertOrIgnore(['role_id' => $role, 'permission_id' => $id]);
+        }
+        $this->item->update(['lot_tracking' => true]);
+        $target = StockLocation::factory()->forBranch(50, $this->branch)->create();
+        $lot = InventoryLot::factory()->forItem($this->item)->create();
+        DB::table('inventory_lot_locations')->insert(['clinic_id' => 50, 'stock_location_id' => $this->location->id, 'lot_id' => $lot->id]);
+        $opening = $this->draft();
+        $this->line($opening, '20', $lot->id);
+        $this->postStock($opening);
+        $base = "/clinics/50/branches/{$this->branch}/stock-transfers";
+        $this->post($base, ['transfer_no' => 'TR-1', 'from_location_id' => $this->location->id, 'to_location_id' => $target->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $url = $base.'/'.DB::table('stock_transfers')->sole()->id;
+        $line = ['item_id' => $this->item->id, 'lot_id' => $lot->id, 'quantity_base' => '6'];
+        $this->post($url.'/items', ['quantity_base' => '21'] + $line)->assertSessionHasErrors('quantity_base');
+        $this->get($base)->assertInertia(fn ($page) => $page->where('transfers.data.0.available.0.lot_id', $lot->id));
+        $this->post($url.'/items', $line)->assertRedirect()->assertSessionHasNoErrors();
+        $this->get($base)->assertInertia(fn ($page) => $page->where('transfers.data.0.items.0.quantity', '6'));
+        $this->post($url.'/items', $line)->assertSessionHasErrors('quantity_base');
+        $this->patch($url.'/ship')->assertSessionHasErrors('status');
+        $this->patch($url.'/approve')->assertRedirect()->assertSessionHasNoErrors();
+        $this->patch($url.'/receive')->assertSessionHasErrors('status');
+        $this->patch($url.'/ship')->assertRedirect()->assertSessionHasNoErrors();
+        $this->patch($url.'/ship')->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('14.0000', StockBalance::sole()->quantity_base);
+        $this->patch($url.'/cancel')->assertSessionHasErrors('status');
+        $this->patch($url.'/receive')->assertRedirect()->assertSessionHasNoErrors();
+        $this->patch($url.'/receive')->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('stock_transfers', ['status' => 'received']);
+        $this->assertDatabaseHas('stock_balances', ['stock_location_id' => $target->id, 'lot_id' => $lot->id, 'quantity_base' => 6]);
+        $this->assertDatabaseCount('stock_transactions', 3);
+        $this->assertDatabaseCount('stock_transaction_lines', 3);
+        $this->assertSame(0, $this->balances->rebuild(50));
+        $this->assertSame([], DB::select('pragma foreign_key_check'));
+    }
+
     public function test_posting_retries_and_reversals_match_the_ledger_exactly(): void
     {
         $opening = $this->draft();

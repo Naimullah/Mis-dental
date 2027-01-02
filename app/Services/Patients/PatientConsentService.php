@@ -112,6 +112,16 @@ final class PatientConsentService
             if (! $row->save()) {
                 throw new RuntimeException('Patient consent save failed.');
             }
+            if (in_array($operation, ['withdraw', 'void'], true) && DB::getSchemaBuilder()->hasTable('patient_reviews')) {
+                // Revocation covers every publication dependent on this exact consent.
+                $published = DB::table('patient_reviews')->where('clinic_id', $clinic)->where('patient_id', $patient)
+                    ->where('consent_id', $row->id)->where('moderation_status', 'published')->lockForUpdate();
+                foreach ($published->pluck('id') as $reviewId) {
+                    (clone $published)->where('id', $reviewId)->update(['moderation_status' => 'pending', 'published_at' => null]);
+                    $this->audit->record('patient_review.consent_revoked', 'patient_review', $reviewId, $actor,
+                        clinicId: $clinic, scope: 'clinic');
+                }
+            }
             $event = match ($operation) {
                 'create' => 'created', 'edit' => 'updated', 'give' => 'given',
                 'withdraw' => 'withdrawn', 'void' => 'voided',
@@ -150,6 +160,25 @@ final class PatientConsentService
             ->where(fn ($query) => $query->whereNull('effective_to')->orWhere('effective_to', '>', $today))
             ->whereHas('template', fn ($query) => $query->where('clinic_id', $clinic)
                 ->whereNull('deleted_at')->where('is_active', true));
+    }
+
+    public function validReviewVersion(int $clinic, int $versionId): bool
+    {
+        $versions = config("patient-reviews.versions.{$clinic}", []);
+        if (! is_array($versions) || ! in_array($versionId, $versions, true)) {
+            return false;
+        }
+        $version = $this->effectiveVersions($clinic)->find($versionId);
+        if (! $version) {
+            return false;
+        }
+        try {
+            $text = $this->verifiedText($version);
+
+            return trim($text) !== '' && ! str_starts_with($text, 'SYNTHETIC PLACEHOLDER - NOT LEGAL WORDING');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException) {
+            return false;
+        }
     }
 
     private function verifiedText(ConsentTemplateVersion $version): string

@@ -70,7 +70,7 @@ export default function SubscriptionEvents({
         statusLabels[value] ? t(statusLabels[value]) : value;
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Subscription history')} />
             <Link
                 className="underline underline-offset-2"

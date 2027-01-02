@@ -12,7 +12,7 @@ final class PatientNavigation
     // Every section also requires patient view on the same effective membership.
     private const SECTIONS = [
         'register' => ['Register patient', P::CREATE_PATIENTS],
-        'reviews' => ['Duplicate reviews', P::VIEW_SENSITIVE_PATIENT_DATA, P::REVIEW_PATIENT_DUPLICATES],
+        'reviews' => ['Duplicate reviews', P::VIEW_SENSITIVE_PATIENT_DATA, P::VIEW_PATIENT_DUPLICATE_REVIEWS],
         'addresses' => ['Address history', P::VIEW_SENSITIVE_PATIENT_DATA, P::VIEW_PATIENT_ADDRESSES],
         'documents' => ['Identity documents', P::VIEW_SENSITIVE_PATIENT_DATA, P::VIEW_PATIENT_DOCUMENTS],
         'methods' => ['Contact methods', P::VIEW_SENSITIVE_PATIENT_DATA],

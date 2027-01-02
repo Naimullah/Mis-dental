@@ -75,10 +75,14 @@ final class PayrollPaymentController extends Controller
                 ->join('payroll_periods as r', fn ($join) => $join->on('r.clinic_id', '=', 'p.clinic_id')->on('r.id', '=', 'p.period_id'))
                 ->where('p.clinic_id', $clinic->id)->where('p.status', 'approved')->where('p.net_snapshot', '>', 0)
                 ->whereNotExists(fn ($sub) => $sub->from('payroll_payments as x')->whereColumn('x.clinic_id', 'p.clinic_id')
-                    ->whereColumn('x.payroll_id', 'p.id')->where('x.status', '<>', 'reversed'))
+                    ->whereColumn('x.payroll_id', 'p.id')->where('x.status', 'pending'))
                 ->orderByDesc('r.start_date')->orderBy('e.employee_no')->limit(500)
                 ->selectRaw('p.id, p.currency_code, CAST(p.net_snapshot AS TEXT) AS net, e.employee_no, e.first_name, e.last_name, r.start_date, r.end_date, r.legal_entity_id')
                 ->get();
+            $totals = $this->payments->postedTotals($clinic->id, $payable->pluck('id')->all());
+            foreach ($payable as $option) {
+                $option->remaining = (string) \Brick\Math\BigDecimal::of($option->net)->minus($totals[$option->id] ?? 0);
+            }
         }
 
         return Inertia::render('clinic/payroll-payments/index', [

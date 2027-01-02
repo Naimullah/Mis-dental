@@ -256,7 +256,7 @@ export default function Expenses({
 
     return (
         <main
-            className="min-w-0 space-y-5 p-4 md:p-6"
+            className="module-index"
             dir={direction}
             aria-busy={busy}
         >

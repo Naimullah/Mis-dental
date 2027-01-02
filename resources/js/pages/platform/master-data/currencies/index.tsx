@@ -262,7 +262,7 @@ export default function CurrenciesIndex({
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="module-filters flex flex-col gap-3 sm:flex-row sm:items-center">
                     <Input
                         type="search"
                         value={search}
@@ -416,7 +416,7 @@ export default function CurrenciesIndex({
                     </>
                 )}
 
-                <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="module-pagination flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-muted-foreground" aria-live="polite">
                         {currencies.total > 0 &&
                             t('Showing :from–:to of :total', {
@@ -673,6 +673,7 @@ function CurrencyFormDialog({
                             {t('Minor units')}
                         </Label>
                         <Select
+                            disabled={isEdit}
                             value={form.data.minor_units}
                             onValueChange={(value) =>
                                 form.setData('minor_units', value)

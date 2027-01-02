@@ -108,7 +108,7 @@ export default function PlatformUsers({
                     {t('Add user')}
                 </Button>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="module-filters flex flex-wrap gap-2">
                 <form
                     className="flex gap-2"
                     onSubmit={(event) => {

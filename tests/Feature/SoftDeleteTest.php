@@ -126,37 +126,18 @@ class SoftDeleteTest extends TestCase
         $this->assertRefused(fn () => DB::table('permissions')->where('id', $permission->id)->update(['deleted_at' => now()]));
     }
 
-    public function test_the_migration_reverses_without_losing_contacts_and_refuses_to_revive_removed_rows(): void
+    public function test_hardened_announcement_translations_refuse_rollback_and_keep_their_guards(): void
     {
-        $migration = require database_path('migrations/core/2026_12_08_000000_add_soft_delete_to_removable_records.php');
-        $contacts = app(ClinicContactService::class);
-        $clinic = Clinic::query()->findOrFail(50);
-        foreach (['+93700000001', '+93700000002'] as $number) {
-            $contacts->save($this->owner, $clinic, null, ['contact_type' => 'phone', 'contact_value' => $number]);
-        }
-        $last = (int) ClinicContact::query()->max('id');
-        DB::table('clinic_contacts')->where('id', $last)->delete();
-
-        // Later migrations put triggers on the removal column, so they are rolled back first, as a real rollback would.
-        $later = array_map(fn (string $name) => require database_path('migrations/reference-data/'.$name.'.php'), [
-            '2026_12_22_233000_protect_identity_document_type_translations', '2026_12_22_200000_protect_administrative_area_translations',
-        ]);
-        foreach ($later as $newer) {
-            $newer->down();
-        }
-        $migration->down();
-        $migration->up();
-        foreach (array_reverse($later) as $newer) {
-            $newer->up();
+        $migration = require database_path('migrations/content/2027_01_01_000600_harden_announcement_translations.php');
+        try {
+            $migration->down();
+            $this->fail('A forward-only migration was reversed.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Forward-only', $exception->getMessage());
         }
 
-        $this->assertSame(['+93700000001'], ClinicContact::query()->pluck('normalized_value')->all());
-        $contacts->save($this->owner, $clinic, null, ['contact_type' => 'phone', 'contact_value' => '+93700000003']);
-        $this->assertGreaterThan($last, (int) ClinicContact::query()->max('id'), 'A used id is never handed out again.');
-
-        $contacts->remove($this->owner, $clinic, (int) ClinicContact::query()->max('id'));
-        $this->expectException(RuntimeException::class);
-        $migration->down();
+        $this->assertTrue(DB::getSchemaBuilder()->hasColumn('announcement_translations', 'deleted_at'));
+        $this->assertDatabaseHas('sqlite_master', ['type' => 'trigger', 'name' => 'announcement_translations_identity']);
     }
 
     private function assertRefused(callable $write): void

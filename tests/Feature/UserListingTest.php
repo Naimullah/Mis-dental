@@ -38,7 +38,12 @@ class UserListingTest extends TestCase
         ];
     }
 
-    #[DataProvider('lists')]
+    public static function listRoutes(): array
+    {
+        return array_map(fn (array $row) => array_slice($row, 0, 2), self::lists());
+    }
+
+    #[DataProvider('listRoutes')]
     public function test_search_matches_each_field_literally_within_the_scope(string $scope, string $url): void
     {
         $this->account($scope, 'Éva Percent%', 'first-login', 'first@one.test');
@@ -57,7 +62,7 @@ class UserListingTest extends TestCase
         }
     }
 
-    #[DataProvider('lists')]
+    #[DataProvider('listRoutes')]
     public function test_status_filter_and_sorting(string $scope, string $url): void
     {
         $this->account($scope, 'Bravo', 'b', 'a@sort.test');
@@ -121,7 +126,12 @@ class UserListingTest extends TestCase
         $this->assertSame(['new', 'old', 'never'], $this->usernames($url.'&direction=desc', 'zz-owner'));
     }
 
-    #[DataProvider('lists')]
+    public static function listScopes(): array
+    {
+        return array_map(fn (array $row) => [$row[0]], self::lists());
+    }
+
+    #[DataProvider('listScopes')]
     public function test_each_successful_sign_in_updates_last_login_and_a_failed_one_does_not(string $scope): void
     {
         $account = $this->account($scope, 'Signs in', 'signs-in', 'signs@login.test');

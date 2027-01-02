@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
+@import './module-index.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -8,43 +9,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @layer components {
-    .module-index {
-        @apply min-w-0 max-w-full space-y-5 p-4 md:p-6;
+    [data-slot="dialog-content"] > form {
+        @apply gap-4;
     }
 
-    .module-index > form.flex {
-        @apply flex-wrap items-end gap-3;
+    [data-slot="dialog-content"] > form > label,
+    [data-slot="dialog-content"] > form > fieldset > label {
+        @apply grid min-w-0 gap-2;
     }
-
-    .module-index > form.flex > label {
-        @apply min-w-0 max-w-full;
-    }
-
-    .module-index > form.flex > label > select {
-        @apply min-w-0 max-w-full;
-    }
-}
-
-/* Keep sortable headers, row actions and mobile alternatives in their own modules. */
-.module-index table {
-    @apply w-full text-start text-base;
-}
-
-.module-index table > thead {
-    @apply bg-transparent text-foreground;
-}
-
-.module-index table > thead > tr,
-.module-index table > tbody > tr {
-    @apply border-b;
-}
-
-.module-index table :is(th, td) {
-    @apply p-3;
-}
-
-.module-index table thead th {
-    @apply font-bold;
 }
 
 @theme {

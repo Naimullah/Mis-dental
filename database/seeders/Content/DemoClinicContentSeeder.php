@@ -57,8 +57,10 @@ class DemoClinicContentSeeder extends Seeder
                 }
                 $id = DB::table('announcement_posts')->insertGetId([
                     'clinic_id' => $clinicId, 'branch_id' => null, 'title' => self::TEXT['en'][0], 'body' => self::TEXT['en'][1],
-                    'status' => 'published', 'published_at' => $now, 'created_by' => $actor,
+                    'created_by' => $actor,
                 ]);
+                DB::table('announcement_posts')->where('clinic_id', $clinicId)->where('id', $id)
+                    ->update(['status' => 'published', 'published_at' => $now]);
                 foreach (self::TEXT as $locale => [$title, $body]) {
                     DB::table('announcement_translations')->insertOrIgnore([
                         'clinic_id' => $clinicId, 'announcement_id' => $id, 'locale_code' => $locale, 'title' => $title, 'body' => $body,

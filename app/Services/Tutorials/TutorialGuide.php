@@ -3,6 +3,7 @@
 namespace App\Services\Tutorials;
 
 use App\Models\Tutorials\TutorialStep;
+use App\Models\Tutorials\TutorialStepTranslation;
 use App\Models\Users\User;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -23,18 +24,18 @@ class TutorialGuide
         $roles = $this->roleCodes($user);
         $rows = TutorialStep::query()
             ->where('is_active', true)
-            ->where(fn ($query) => $query->whereNull('applies_to_role')->orWhereIn('applies_to_role', $roles))
+            ->where(fn ($query) => $query->where('applies_to_role', '*')->orWhereIn('applies_to_role', $roles))
             ->orderBy('sort_order')->orderBy('step_code')
-            ->get()
-            ->groupBy('step_code');
+            ->with('translations')->get();
 
         $chain = array_values(array_unique([$locale, Str::before($locale, '-'), (string) config('app.fallback_locale', 'en')]));
         $activeLocales = DB::table('locales')->where('is_active', true)->pluck('code')->all();
-        $completed = $this->completedAt($user);
+        $completed = $user->scope === 'platform' && $user->is_active ? $this->completedAt($user) : [];
 
         $steps = [];
-        foreach ($rows as $code => $languages) {
-            $byLocale = $languages->filter(fn (TutorialStep $row): bool => in_array($row->locale_code, $activeLocales, true))->keyBy('locale_code');
+        foreach ($rows as $step) {
+            $code = $step->step_code;
+            $byLocale = $step->translations->filter(fn (TutorialStepTranslation $row): bool => in_array($row->locale_code, $activeLocales, true))->keyBy('locale_code');
             $chosen = null;
             foreach ($chain as $candidate) {
                 if ($byLocale->has($candidate)) {
@@ -47,7 +48,7 @@ class TutorialGuide
                 $steps[] = [
                     'step_code' => (string) $code,
                     'title' => $chosen->title,
-                    'description' => $chosen->description,
+                    'description' => $chosen->description ?? '',
                     'locale_code' => $chosen->locale_code,
                     'completed_at' => $completed[$code] ?? null,
                 ];
@@ -66,14 +67,14 @@ class TutorialGuide
     /** @return list<string> */
     private function roleCodes(User $user): array
     {
-        return DB::table('user_roles')
+        return array_values(DB::table('user_roles')
             ->join('roles', 'roles.id', '=', 'user_roles.role_id')
             ->where('user_roles.user_id', $user->getKey())
             ->whereNull('roles.clinic_id')
             ->distinct()
             ->pluck('roles.code')
             ->map(fn ($code): string => (string) $code)
-            ->all();
+            ->all());
     }
 
     /** @return array<string, string> */
@@ -82,6 +83,7 @@ class TutorialGuide
         return DB::table('tutorial_progress')
             ->where('user_id', $user->getKey())
             ->whereNull('clinic_id')
+            ->whereNull('deleted_at')->whereNotNull('completed_at')
             ->pluck('completed_at', 'step_code')
             ->map(fn ($at): string => Date::parse($at)->toIso8601String())
             ->all();

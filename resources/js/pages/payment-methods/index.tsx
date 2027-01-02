@@ -280,7 +280,7 @@ export default function PaymentMethods({
     return (
         <section
             dir={direction}
-            className="mx-auto w-full max-w-6xl min-w-0 space-y-5 p-4 md:p-6"
+            className="module-index"
         >
             <Head title={t('Payment methods')} />
             <div className="flex flex-wrap items-start justify-between gap-3">

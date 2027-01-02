@@ -4,6 +4,7 @@ namespace App\Services\Clinics;
 
 use App\Enums\ClinicStatus;
 use App\Models\Clinics\Clinic;
+use App\Models\Clinics\ClinicSetting;
 use App\Models\Permissions\Permission;
 use App\Models\Teeth\ToothNumberingSystem;
 use App\Models\Users\User;
@@ -16,10 +17,25 @@ use RuntimeException;
 
 class ClinicSettingsService
 {
+    /** Settings whose before and after values are audited. Codes, numbers and flags only. */
+    private const AUDITED = [
+        'online_booking_enabled', 'patient_portal_enabled', 'cross_branch_patient_access_enabled', 'require_patient_grant',
+        'appointment_buffer_minutes', 'default_dental_numbering_code', 'default_paper_size',
+    ];
+
     public function __construct(
         private readonly AuditTrail $audit,
         private readonly ToothNumbering $numbering,
     ) {}
+
+    /**
+     * The creation event of a clinic's settings row, with every starting value. Call inside the transaction that
+     * created the row.
+     */
+    public function recordCreated(User $actor, Clinic $clinic, ClinicSetting $record): void
+    {
+        $this->recordEvent($actor, $clinic, 'clinic.settings_created', $record, array_fill_keys(self::AUDITED, null));
+    }
 
     /** @param array<string, mixed> $settings */
     public function update(User $actor, Clinic $clinic, array $settings): void
@@ -60,25 +76,42 @@ class ClinicSettingsService
                     'patient_portal_enabled' => __('Patient portal activation requires verified patient or guardian identity mappings.'),
                 ]);
             }
-            $previousAccess = (bool) $record->getAttribute('cross_branch_patient_access_enabled');
+            $before = $record->exists ? self::auditValues($record) : array_fill_keys(self::AUDITED, null);
+            $created = ! $record->exists;
             $record->fill($settings);
-            $currentAccess = (bool) $record->getAttribute('cross_branch_patient_access_enabled');
-            if ($record->exists && ! $record->isDirty()) {
+            if (! $created && ! $record->isDirty()) {
                 return;
             }
 
             if (! $record->save()) {
                 throw new RuntimeException('The clinic settings write was cancelled.');
             }
-            $event = $this->audit->record('clinic.settings_updated', 'clinic_settings', $record->getKey(), $actor, clinicId: $clinic->id);
-            if ($previousAccess !== $currentAccess) {
-                $this->audit->recordChanges($event, [
-                    'cross_branch_patient_access_enabled' => [
-                        $previousAccess ? 'true' : 'false',
-                        $currentAccess ? 'true' : 'false',
-                    ],
-                ]);
-            }
+            $this->recordEvent($actor, $clinic, $created ? 'clinic.settings_created' : 'clinic.settings_updated', $record, $before);
         });
+    }
+
+    /**
+     * @param  array<string, string|null>  $before
+     */
+    private function recordEvent(User $actor, Clinic $clinic, string $action, ClinicSetting $record, array $before): void
+    {
+        $event = $this->audit->record($action, 'clinic_settings', $record->getKey(), $actor, clinicId: $clinic->id);
+        $changes = [];
+        foreach (self::auditValues($record) as $field => $value) {
+            $changes[$field] = [$before[$field], $value];
+        }
+        $this->audit->recordChanges($event, $changes);
+    }
+
+    /** @return array<string, string> */
+    private static function auditValues(ClinicSetting $record): array
+    {
+        $values = [];
+        foreach (self::AUDITED as $field) {
+            $value = $record->getAttribute($field);
+            $values[$field] = is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;
+        }
+
+        return $values;
     }
 }

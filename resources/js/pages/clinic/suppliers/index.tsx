@@ -107,7 +107,7 @@ export default function Suppliers({
                     </Button>
                 )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="module-filters flex flex-wrap items-center gap-2">
                 <form
                     className="flex min-w-0 flex-1 gap-2 sm:min-w-80"
                     onSubmit={(event) => {
@@ -292,7 +292,7 @@ export default function Suppliers({
                 </div>
             )}
             {suppliers.last_page > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div className="module-pagination flex flex-wrap items-center justify-between gap-2 text-sm">
                     <Button
                         variant="outline"
                         disabled={loading || suppliers.current_page <= 1}

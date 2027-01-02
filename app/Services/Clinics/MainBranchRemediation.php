@@ -7,7 +7,6 @@ use App\Enums\ClinicStatus;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
 use App\Models\Users\User;
-use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -19,7 +18,7 @@ use RuntimeException;
  */
 class MainBranchRemediation
 {
-    public function __construct(private readonly AuditTrail $audit) {}
+    public function __construct(private readonly BranchAudit $branchAudit) {}
 
     /**
      * @param  list<int>  $ids  all eligible clinics when empty
@@ -51,7 +50,7 @@ class MainBranchRemediation
                 if (! $branch->save()) {
                     throw new RuntimeException('The main branch write was cancelled.');
                 }
-                $this->audit->record('branch.created', 'clinic_branch', $branch->id, $actor, source: 'console', clinicId: $clinic->id);
+                $this->branchAudit->record('branch.created', $actor, $branch, source: 'console');
                 $created++;
             }
 

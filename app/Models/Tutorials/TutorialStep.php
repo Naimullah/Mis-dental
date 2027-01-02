@@ -2,39 +2,39 @@
 
 namespace App\Models\Tutorials;
 
-use App\Models\Localization\Locale;
+use Database\Factories\Tutorials\TutorialStepFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * P05.02 one language version of a tutorial step. Written only through TutorialStepService,
- * which keeps sort_order, applies_to_role and is_active identical across a step's languages.
- *
  * @property int $id
  * @property string $step_code
- * @property string $locale_code
- * @property string $title
- * @property string $description
  * @property int $sort_order
- * @property string|null $applies_to_role
+ * @property string $applies_to_role
  * @property bool $is_active
  */
 class TutorialStep extends Model
 {
+    /** @use HasFactory<TutorialStepFactory> */
+    use HasFactory, SoftDeletes;
+
     public const SHARED = ['sort_order', 'applies_to_role', 'is_active'];
+    public const PROTECTED_CODES = ['welcome', 'clinic.profile', 'branch.hours', 'patients.register'];
 
     public $timestamps = false;
 
-    protected $guarded = ['id'];
+    protected $fillable = ['step_code', ...self::SHARED];
 
     protected function casts(): array
     {
         return ['sort_order' => 'integer', 'is_active' => 'boolean'];
     }
 
-    /** @return BelongsTo<Locale, $this> */
-    public function locale(): BelongsTo
+    /** @return HasMany<TutorialStepTranslation, $this> */
+    public function translations(): HasMany
     {
-        return $this->belongsTo(Locale::class, 'locale_code', 'code');
+        return $this->hasMany(TutorialStepTranslation::class);
     }
 }

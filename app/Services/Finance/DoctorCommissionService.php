@@ -80,28 +80,30 @@ final class DoctorCommissionService
 
             $date = Carbon::parse($allocation->applied_at, 'UTC')->setTimezone($branch->time_zone ?: 'UTC')->toDateString();
             $this->openPeriod($branch, $date);
-            $contract = $this->sources->contracts($branch)->where('c.id', $contractId)->where('c.currency_code', $allocation->currency_code)
+            $effective = $this->sources->contracts($branch)->where('c.currency_code', $allocation->currency_code)->where('c.signed_on', '<=', $date)
                 ->where('c.effective_from', '<=', $date)->where(fn ($q) => $q->whereNull('c.effective_to')->orWhere('c.effective_to', '>=', $date))
-                ->lockForUpdate()->first(['c.dentist_id', 'c.commission_basis', DB::raw('CAST(c.commission_percent AS TEXT) AS rate')]);
-            if (! $contract || ! DB::table('dentist_branch_assignments')->where(['clinic_id' => $clinic, 'branch_id' => $branch->id, 'dentist_id' => $contract->dentist_id])
+                ->lockForUpdate();
+            $contract = (clone $effective)->where('c.id', $contractId)->first(['c.dentist_id', 'c.commission_basis', DB::raw('CAST(c.commission_percent AS TEXT) AS rate')]);
+            if (! $contract || (clone $effective)->where('c.dentist_id', $contract->dentist_id)->where('c.id', '<>', $contractId)->first()
+                || ! DB::table('dentist_branch_assignments')->where(['clinic_id' => $clinic, 'branch_id' => $branch->id, 'dentist_id' => $contract->dentist_id])
                 ->whereIn('status', ['active', 'ended'])->where('starts_on', '<=', $date)
                 ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', $date))->lockForUpdate()->first()) {
                 $this->reject();
             }
             $lines = DB::table('invoice_items')->where(['clinic_id' => $clinic, 'invoice_id' => $allocation->invoice_id])->pluck('procedure_id');
             $procedure = $lines->first();
-            if ($lines->filter()->isNotEmpty() && $lines->count() !== 1) {
+            if ($lines->count() > 1) {
                 throw ValidationException::withMessages(['commission' => __('This invoice requires an approved commission split.')]);
             }
-            $fee = null;
-            if ($procedure !== null) {
-                $fee = DB::table('session_procedures as sp')->join('treatment_sessions as s', fn ($j) => $j->on('s.id', 'sp.session_id')->on('s.clinic_id', 'sp.clinic_id'))
-                    ->where(['sp.clinic_id' => $clinic, 'sp.id' => $procedure, 's.patient_id' => $allocation->patient_id, 's.branch_id' => $branch->id,
-                        's.dentist_id' => $contract->dentist_id, 'sp.status' => 'signed', 'sp.currency_code' => $allocation->currency_code])
-                    ->lockForUpdate()->selectRaw('CAST(sp.actual_fee AS TEXT) AS fee')->first()?->fee;
-                if ($fee === null) {
-                    $this->reject();
-                }
+            if ($procedure === null) {
+                throw ValidationException::withMessages(['commission' => __('Charge requires commission review.')]);
+            }
+            $fee = DB::table('session_procedures as sp')->join('treatment_sessions as s', fn ($j) => $j->on('s.id', 'sp.session_id')->on('s.clinic_id', 'sp.clinic_id'))
+                ->where(['sp.clinic_id' => $clinic, 'sp.id' => $procedure, 's.patient_id' => $allocation->patient_id, 's.branch_id' => $branch->id,
+                    's.dentist_id' => $contract->dentist_id, 'sp.status' => 'signed', 'sp.currency_code' => $allocation->currency_code])
+                ->lockForUpdate()->selectRaw('CAST(sp.actual_fee AS TEXT) AS fee')->first()?->fee;
+            if ($fee === null) {
+                $this->reject();
             }
 
             $minor = DB::table('currencies')->where('code', $allocation->currency_code)->value('minor_units');
@@ -135,8 +137,13 @@ final class DoctorCommissionService
             if (! $next) {
                 throw ValidationException::withMessages(['commission' => __('This action is unavailable for the current commission status.')]);
             }
-            $entity = DB::table('doctor_compensation_contracts')->where(['clinic_id' => $branch->clinic_id, 'id' => $entry->contract_id])->value('legal_entity_id');
-            if ($entity !== $branch->legal_entity_id) {
+            $terms = DB::table('doctor_compensation_contracts')->where(['clinic_id' => $branch->clinic_id, 'id' => $entry->contract_id])->lockForUpdate()->firstOrFail();
+            if ($action !== 'reverse' && (! $entry->procedure_id || ! $terms->approved_by || ! trim($terms->signed_reference ?? '')
+                || ! $terms->signed_on || $terms->signed_on > $entry->accrued_on || $terms->effective_from > $entry->accrued_on
+                || ($terms->effective_to && $terms->effective_to < $entry->accrued_on))) {
+                throw ValidationException::withMessages(['commission' => __('Charge requires commission review.')]);
+            }
+            if ($terms->legal_entity_id !== $branch->legal_entity_id) {
                 $this->reject();
             }
             $this->openPeriod($branch, $entry->accrued_on);

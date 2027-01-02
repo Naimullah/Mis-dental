@@ -107,18 +107,20 @@ class IdentityDocumentTypeAccessTest extends TestCase
         $this->get(self::BASE)->assertForbidden();
     }
 
-    public function test_the_page_carries_its_abilities_usage_counts_and_the_sidebar_flag(): void
+    public function test_platform_types_expose_abilities_but_never_query_patient_documents(): void
     {
-        $type = $this->type();
-        $unused = $this->type('PASSPORT');
-
+        $this->type();
+        $this->type('PASSPORT');
         $this->login([Permission::VIEW_IDENTITY_DOCUMENT_TYPES]);
+        DB::enableQueryLog();
         $this->get(self::BASE.'?country=AF')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('abilities', ['view' => true, 'create' => false, 'update' => false])
             ->where('can.viewIdentityDocumentTypes', true)
-            ->where('documentTypes.data.0.documents_count', 0));
+            ->where('documentTypes.data.0.documents_count', null));
 
-        $this->assertSame([$type->id => 0, $unused->id => 0], app(IdentityDocumentTypeService::class)->documentCounts([$type->id, $unused->id]));
+        $queries = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+        $this->assertStringNotContainsString('patient_identity_documents', implode(' ', $queries));
 
         $this->login();
         $this->get(self::BASE)->assertInertia(fn (Assert $page) => $page->where('abilities', ['view' => true, 'create' => true, 'update' => true]));
@@ -127,18 +129,6 @@ class IdentityDocumentTypeAccessTest extends TestCase
         $this->get(self::BASE)->assertForbidden()->assertInertia(fn (Assert $page) => $page->component('errors/forbidden'));
     }
 
-    public function test_usage_counts_real_documents_and_is_unknown_when_the_table_cannot_be_read(): void
-    {
-        $type = $this->type();
-        $service = app(IdentityDocumentTypeService::class);
-
-        DB::statement('PRAGMA foreign_keys = OFF');
-        DB::statement('DROP TABLE patient_identity_documents');
-        DB::statement('PRAGMA foreign_keys = ON');
-
-        $this->assertSame([$type->id => null], $service->documentCounts([$type->id]), 'Unknown, never zero.');
-        $this->assertSame([], $service->documentCounts([]));
-    }
 
     public function test_audit_holds_field_names_and_the_flag_but_never_the_name_or_pattern(): void
     {

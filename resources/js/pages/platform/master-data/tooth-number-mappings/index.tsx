@@ -170,7 +170,7 @@ export default function ToothNumberMappingsIndex({
                     </tbody>
                 </table>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-pagination flex flex-wrap items-center gap-3">
                 <span>
                     {t('Page :page of :total', {
                         page: mappings.current_page,

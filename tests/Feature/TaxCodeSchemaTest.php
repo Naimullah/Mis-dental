@@ -54,6 +54,7 @@ class TaxCodeSchemaTest extends TestCase
     public function test_start_date_is_unique_per_code_and_country_must_exist(): void
     {
         $this->insert('AF', 'VAT_STD', '2026-01-01');
+        DB::table('tax_codes')->where('code', 'VAT_STD')->update(['effective_to' => '2026-12-31']);
         $this->insert('AF', 'VAT_STD', '2027-01-01'); // later version of the same code
         $this->insert('PK', 'VAT_STD', '2026-01-01'); // same code in another country
 
@@ -75,6 +76,31 @@ class TaxCodeSchemaTest extends TestCase
 
         $this->expectException(QueryException::class);
         DB::table('countries')->where('iso2', 'AF')->delete();
+    }
+
+    public function test_direct_writes_respect_inclusive_periods_rates_and_snapshot_identity(): void
+    {
+        $base = ['country_code' => 'AF', 'code' => 'VAT', 'description' => 'Tax', 'rate_percent' => 10,
+            'effective_from' => '2025-01-01', 'effective_to' => '2025-12-31'];
+        DB::table('tax_codes')->insert($base);
+        DB::table('tax_codes')->insert(['effective_from' => '2026-01-01', 'effective_to' => null] + $base);
+        DB::table('tax_codes')->insert(['country_code' => 'PK'] + $base);
+        foreach ([
+            fn () => DB::table('tax_codes')->insert(['effective_from' => '2025-12-31'] + $base),
+            fn () => DB::table('tax_codes')->insert(['code' => 'BAD', 'rate_percent' => 150] + $base),
+            fn () => DB::table('tax_codes')->insert(['code' => 'BAD', 'effective_to' => '2024-12-31'] + $base),
+            fn () => DB::table('tax_codes')->update(['rate_percent' => 12]),
+            fn () => DB::table('tax_codes')->whereNotNull('effective_to')->update(['effective_to' => null]),
+            fn () => DB::table('tax_codes')->delete(),
+        ] as $write) {
+            try {
+                $write();
+                $this->fail('Invalid direct tax change');
+            } catch (\Illuminate\Database\QueryException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->assertDatabaseCount('tax_codes', 3);
     }
 
     public function test_rate_keeps_five_decimal_places(): void

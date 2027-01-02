@@ -62,10 +62,16 @@ class CatalogTranslations
     {
         $locale ??= app()->getLocale();
 
-        return $names[$locale] ?? $names[Str::before($locale, '-')] ?? $canonical;
+        foreach (\App\Support\CatalogLocale::chain($locale) as $candidate) {
+            if (isset($names[$candidate])) {
+                return $names[$candidate];
+            }
+        }
+
+        return $canonical;
     }
 
-    public function update(Country|Currency $record, mixed $input): void
+    public function update(Country|Currency $record, mixed $input, mixed $expected = null): void
     {
         // The same ability as the route, so no other caller can write around it.
         if (Gate::denies($record instanceof Country ? 'manage-countries' : 'manage-reference-translations')) {
@@ -93,7 +99,7 @@ class CatalogTranslations
             'translations.*' => ['bail', 'nullable', 'string', 'max:'.$limit, SafeText::rule()],
         ])->validate();
 
-        DB::transaction(function () use ($record, $names): void {
+        DB::transaction(function () use ($record, $names, $expected): void {
             $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
             $enabled = Locale::query()->whereIn('code', array_keys($names))
                 ->where('is_active', true)->orderBy('code')->lockForUpdate()->pluck('code')->all();
@@ -113,6 +119,10 @@ class CatalogTranslations
                 $identity = [$key => $record->getKey(), 'locale_code' => $code];
                 $current = (clone $table)->where($identity)->whereNull('deleted_at')->lockForUpdate()->value('display_name');
 
+                if ($expected !== null && (! is_array($expected) || ! array_key_exists($code, $expected)
+                    || ($expected[$code] ?? '') !== ($current ?? ''))) {
+                    throw ValidationException::withMessages(["translations.{$code}" => __('Translation changed. Reload and retry.')]);
+                }
                 if ($name === $current) {
                     continue;
                 }

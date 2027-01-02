@@ -157,7 +157,23 @@ class TaxCodeService
         $taxCode->country_code = $countryCode;
         $taxCode->code = $code;
         $taxCode->description = $data['description'];
-        $taxCode->rate_percent = $this->canonicalRate($data['rate_percent']);
+        $rate = $this->canonicalRate($data['rate_percent']);
+        $taxCode->setAttribute('rate_percent', $rate);
+        $rules = config('tax-jurisdictions', []);
+        if (array_key_exists($countryCode, $rules)) {
+            $allowed = false;
+            foreach ($rules[$countryCode][$code] ?? [] as $period) {
+                if ($period['rate'] === $rate
+                    && (! isset($period['from']) || $data['effective_from'] >= $period['from'])
+                    && (! isset($period['to']) || ($to !== null && $to <= $period['to']))) {
+                    $allowed = true;
+                    break;
+                }
+            }
+            if (! $allowed) {
+                throw ValidationException::withMessages(['rate_percent' => __('This tax rate or period is outside the configured country rules.')]);
+            }
+        }
         $taxCode->effective_from = $data['effective_from'];
         $taxCode->effective_to = $to;
 

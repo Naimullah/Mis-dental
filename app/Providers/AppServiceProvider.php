@@ -181,6 +181,13 @@ class AppServiceProvider extends ServiceProvider
                 || $this->grantedByRole($user, Permission::VIEW_TEETH)
         );
         foreach ([
+            Permission::EXPORT_COUNTRIES,
+            Permission::VIEW_TOOTH_SURFACES,
+            Permission::CREATE_TOOTH_SURFACES,
+            Permission::UPDATE_TOOTH_SURFACES,
+            Permission::MANAGE_SURFACE_TRANSLATIONS,
+            Permission::MANAGE_TEETH,
+            Permission::CREATE_TOOTH_MAPPINGS,
             Permission::VIEW_TOOTH_NUMBERING,
             Permission::MANAGE_TOOTH_NUMBERING,
             Permission::MANAGE_TOOTH_TRANSLATIONS,
@@ -538,6 +545,23 @@ class AppServiceProvider extends ServiceProvider
             fn (User $user): bool => $user->can(Permission::MANAGE_ANNOUNCEMENTS)
                 || $this->grantedByRole($user, Permission::VIEW_ANNOUNCEMENTS)
         );
+        foreach ([Permission::CREATE_ANNOUNCEMENT_POSTS, Permission::UPDATE_ANNOUNCEMENT_POSTS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $user->can(Permission::MANAGE_ANNOUNCEMENTS)
+                || $this->grantedByRole($user, $ability));
+        }
+        Gate::define(Permission::VIEW_ANNOUNCEMENT_TRANSLATIONS, fn (User $user): bool =>
+            $user->can(Permission::VIEW_ANNOUNCEMENTS) || $this->grantedByRole($user, Permission::VIEW_ANNOUNCEMENT_TRANSLATIONS));
+        foreach ([Permission::CREATE_ANNOUNCEMENT_TRANSLATIONS, Permission::UPDATE_ANNOUNCEMENT_TRANSLATIONS,
+            Permission::REMOVE_ANNOUNCEMENT_TRANSLATIONS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $user->can(Permission::MANAGE_ANNOUNCEMENTS)
+                || $this->grantedByRole($user, $ability));
+        }
+        Gate::define(Permission::RESTORE_ANNOUNCEMENT_TRANSLATIONS, fn (User $user): bool =>
+            $this->isPlatformOwner($user) || $this->grantedByRole($user, Permission::RESTORE_ANNOUNCEMENT_TRANSLATIONS));
+        foreach ([Permission::VIEW_SUBSCRIPTION_PAYMENTS, Permission::CREATE_SUBSCRIPTION_PAYMENTS,
+            Permission::UPDATE_SUBSCRIPTION_PAYMENTS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
         Gate::define(
             Permission::VIEW_DEPARTMENTS,
             fn (User $user): bool => $user->can(Permission::MANAGE_DEPARTMENTS)
@@ -779,6 +803,15 @@ class AppServiceProvider extends ServiceProvider
             fn (User $user): bool => $this->isPlatformOwner($user)
                 || $this->grantedByRole($user, Permission::MANAGE_TUTORIALS)
         );
+        foreach ([Permission::VIEW_TUTORIAL_STEPS, Permission::CREATE_TUTORIAL_STEPS, Permission::UPDATE_TUTORIAL_STEPS,
+            Permission::VIEW_TUTORIAL_STEP_TRANSLATIONS, Permission::CREATE_TUTORIAL_STEP_TRANSLATIONS, Permission::UPDATE_TUTORIAL_STEP_TRANSLATIONS,
+            Permission::ARCHIVE_TUTORIAL_STEPS, Permission::RESTORE_TUTORIAL_STEPS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+        foreach ([Permission::VIEW_TUTORIAL_PROGRESS, Permission::CREATE_TUTORIAL_PROGRESS, Permission::UPDATE_TUTORIAL_PROGRESS,
+            Permission::ARCHIVE_TUTORIAL_PROGRESS, Permission::RESTORE_TUTORIAL_PROGRESS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
 
         foreach ([Permission::VIEW_SUBSCRIPTION_EVENTS, Permission::MANAGE_SUBSCRIPTION_PLAN_TRANSLATIONS] as $ability) {
             Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
@@ -952,6 +985,19 @@ class AppServiceProvider extends ServiceProvider
 
         // Exchange rates (table 145): the platform owner or a role grant for each permission; the open-access switch never applies.
         foreach ([Permission::VIEW_EXCHANGE_RATES, Permission::CREATE_EXCHANGE_RATES, Permission::UPDATE_EXCHANGE_RATES, Permission::ARCHIVE_EXCHANGE_RATES, Permission::RESTORE_EXCHANGE_RATES] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+
+        foreach ([Permission::VIEW_MEDICINES, Permission::CREATE_MEDICINES, Permission::UPDATE_MEDICINES,
+            Permission::DELETE_MEDICINES, Permission::RESTORE_MEDICINES] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+        foreach ([Permission::VIEW_INGREDIENTS, Permission::CREATE_INGREDIENTS, Permission::UPDATE_INGREDIENTS,
+            Permission::DELETE_INGREDIENTS, Permission::RESTORE_INGREDIENTS] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
+        }
+        foreach ([Permission::VIEW_MEDICINE_INGREDIENTS, Permission::CREATE_MEDICINE_INGREDIENTS, Permission::UPDATE_MEDICINE_INGREDIENTS,
+            Permission::REMOVE_MEDICINE_INGREDIENTS, Permission::RESTORE_MEDICINE_INGREDIENTS] as $ability) {
             Gate::define($ability, fn (User $user): bool => $this->isPlatformOwner($user) || $this->grantedByRole($user, $ability));
         }
 

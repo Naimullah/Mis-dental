@@ -29,6 +29,14 @@ return [
     */
 
     'disks' => [
+        'patient-documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/clinical-documents'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
 
         'local' => [
             'driver' => 'local',

@@ -92,3 +92,12 @@ The owner wrote "Accept and close", in answer to "Accept and close audit_logs on
 Not covered: PostgreSQL, native review of the Dari and Pashto text, a Dari browser check, showing before-and-after values, a commit, and any write to the development database. The production asset build in `public/build` was rebuilt for the browser check.
 
 Committed afterwards on the owner's word.
+
+## Local deployment, 2 January 2027
+
+Owner reply: **"Back up and apply"**. Applied only `2027_01_02_000800_add_branch_to_audit_logs` to the development SQLite database.
+
+- **Backup:** `database/backups/database-before-audit-branch-20270102-095248.sqlite`, matched the live database table for table (SHA-256 `cf064f21f9c4c479c239d296d147633710dffdc06ee4ee92e259d773f7ea05e7`).
+- **Rehearsal:** same migration on a copy of the backup first; a branch event was recorded there and verified.
+- **After:** integrity `ok`, 0 foreign-key violations, 231 migration entries, no existing business row altered, 2,348 audit events with 0 invalid signatures. The login page answers 200.
+- **Not done:** the other pending migrations stay pending. The `clinic.audit_logs.view` permission is not in this database, so the clinic timeline is not usable there yet. No screen save was clicked through signed in.

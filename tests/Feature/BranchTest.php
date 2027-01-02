@@ -8,6 +8,7 @@ use App\Enums\ClinicStatus;
 use App\Models\Audit\AuditLog;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
+use App\Models\Clinics\ClinicSetting;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
@@ -61,14 +62,15 @@ class BranchTest extends TestCase
         $this->owner = User::factory()->create();
         config(['role-permissions.owner_user_id' => $this->owner->id]);
 
-        $this->clinicId = app(ClinicService::class)->create($this->owner, [
+        // Most cases here build their own branches, so the clinic is written without the automatic main
+        // branch (its creation is covered by test_new_clinic_gets_one_draft_main_branch).
+        $this->clinicId = DB::table('clinics')->insertGetId([
             'code' => 'KBL-SMILE', 'name' => 'Smile Dental', 'facility_type' => 'dental_clinic',
-            'ownership_type' => 'private', 'default_locale_code' => 'fa-AF',
-        ])->id;
+            'ownership_type' => 'private', 'status' => 'draft', 'default_locale_code' => 'fa-AF',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        ClinicSetting::factory()->forClinic($this->clinicId)->create();
         $this->legalEntityId = $this->legalEntity($this->clinicId);
-
-        // Most cases here build their own branches, so start without the automatic one.
-        DB::table('clinic_branches')->where('clinic_id', $this->clinicId)->delete();
     }
 
     public function test_new_clinic_gets_one_draft_main_branch(): void

@@ -51,7 +51,7 @@ class CountryController extends Controller
             'catalogTranslations' => $translations->forPage(new Country, $countries->getCollection()->pluck('english_name', 'iso2')->all()),
             'filters' => $filters,
             'canMutate' => $request->user()?->can('manage-countries') ?? false,
-            'exportsAvailable' => ['xlsx' => false, 'pdf' => false],
+            'exportsAvailable' => $request->user()->can('platform.countries.export') ? CountryExporter::available() : ['xlsx' => false, 'pdf' => false],
             'canManageCountryLocales' => $request->user() !== null && (app(CountryLocalePolicy::class)->allows($request->user(), 'create') || app(CountryLocalePolicy::class)->allows($request->user(), 'update')),
             // P01.04: languages panel for ?languages=ISO2.
             'countryLocales' => $request->filled('languages')

@@ -214,7 +214,7 @@ export default function CountriesIndex({
                 </div>
             </div>
 
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="module-filters flex flex-wrap items-end gap-3">
                 <form
                     className="min-w-0 flex-1 space-y-2 sm:max-w-md"
                     onSubmit={search}
@@ -479,7 +479,7 @@ export default function CountriesIndex({
                 </table>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="module-pagination flex flex-wrap items-center justify-between gap-3">
                 {countries.from !== null && countries.to !== null && (
                     <p className="text-sm text-muted-foreground">
                         {t('Showing :from–:to of :total', {

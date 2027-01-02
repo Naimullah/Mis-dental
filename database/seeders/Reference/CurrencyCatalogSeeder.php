@@ -5,7 +5,7 @@ namespace Database\Seeders\Reference;
 use Database\Seeders\LocaleSeeder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use NumberFormatter;
+use App\Support\IsoCurrency;
 use ResourceBundle;
 use RuntimeException;
 
@@ -17,9 +17,6 @@ use RuntimeException;
  */
 class CurrencyCatalogSeeder extends Seeder
 {
-    /** Active ISO 4217 alphabetic codes (funds and precious metals excluded). */
-    private const CODES = 'AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWG';
-
     public function run(): void
     {
         if (! extension_loaded('intl')) {
@@ -33,15 +30,17 @@ class CurrencyCatalogSeeder extends Seeder
         $ps = ResourceBundle::create('ps', 'ICUDATA-curr')['Currencies'];
 
         DB::transaction(function () use ($en, $fa, $ps): void {
-            foreach (explode(' ', self::CODES) as $code) {
+            foreach (IsoCurrency::units() as $code => $minor) {
+                if (in_array($code, ['BOV', 'CHE', 'CHW', 'CLF', 'COU', 'MXV', 'USN', 'UYI', 'UYW', 'XAD'], true)) {
+                    continue;
+                }
                 $entry = $en[$code] ?? null;
                 if ($entry === null) {
                     continue;
                 }
                 $english = (string) $entry[1];
                 $symbol = (string) $entry[0];
-                $minor = (new NumberFormatter('en@currency='.$code, NumberFormatter::CURRENCY))
-                    ->getAttribute(NumberFormatter::FRACTION_DIGITS);
+
 
                 DB::table('currencies')->insertOrIgnore([
                     'code' => $code, 'english_name' => mb_substr($english, 0, 100),

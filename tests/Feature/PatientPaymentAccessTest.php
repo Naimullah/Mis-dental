@@ -14,11 +14,13 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\BypassesBranchLifecycle;
 use Tests\TestCase;
 
 class PatientPaymentAccessTest extends TestCase
 {
     use BuildsExaminationFixtures, RefreshDatabase;
+    use BypassesBranchLifecycle;
 
     private const ALL = [Permission::VIEW_PATIENT_PAYMENTS, Permission::CREATE_PATIENT_PAYMENTS, Permission::UPDATE_PATIENT_PAYMENTS, Permission::POST_PATIENT_PAYMENTS, Permission::REVERSE_PATIENT_PAYMENTS];
 
@@ -223,6 +225,7 @@ class PatientPaymentAccessTest extends TestCase
 
     public function test_invalid_input_is_refused_and_rounding_follows_the_currency(): void
     {
+        $this->withoutBranchLifecycleGuard();
         $f = $this->office(101);
         $data = $this->data($f);
         $url = $this->url($f);

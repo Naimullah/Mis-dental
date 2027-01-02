@@ -11,6 +11,7 @@ use App\Models\Users\User;
  */
 final class VerifiedPatientPortalIdentity implements PatientPortalIdentity
 {
+    /** @return array<string,mixed>|null */
     private function binding(User $actor, int $clinicId, int $patientId): ?array
     {
         $path = config('patient-portal.directory');
@@ -46,6 +47,34 @@ final class VerifiedPatientPortalIdentity implements PatientPortalIdentity
 
         return array_values(array_filter([Permission::VIEW_PATIENT_CONSENTS, Permission::CREATE_PATIENT_CONSENTS,
             Permission::UPDATE_PATIENT_CONSENTS, Permission::VOID_PATIENT_CONSENTS], fn ($code) => in_array($code, $grants, true)));
+    }
+
+    /** @return list<string> */
+    public function reviewGrants(User $actor, int $clinic, int $patient, int $branch): array
+    {
+        $entry = $this->binding($actor, $clinic, $patient);
+        $branches = $entry['review_branch_ids'] ?? null;
+        if (! $entry || $entry['relationship'] !== 'self' || $entry['guardian']
+            || ! is_array($branches) || ! array_is_list($branches) || ! in_array($branch, $branches, true)) {
+            return [];
+        }
+
+        return array_values(array_filter($entry['permissions'], 'is_string'));
+    }
+
+    /** @return iterable<int,\App\Models\Branches\ClinicBranch> */
+    public function reviewBranches(User $actor, int $clinic, int $patient): iterable
+    {
+        $entry = $this->binding($actor, $clinic, $patient);
+        $branches = $entry['review_branch_ids'] ?? null;
+        if (! is_array($branches) || ! array_is_list($branches) || $entry['relationship'] !== 'self'
+            || ! in_array(Permission::VIEW_PATIENT_REVIEWS, $entry['permissions'], true)
+            || ! Permission::where('code', Permission::VIEW_PATIENT_REVIEWS)->whereNull('deleted_at')->exists()) {
+            return [];
+        }
+
+        return \App\Models\Branches\ClinicBranch::query()->where('clinic_id', $clinic)
+            ->whereIn('id', array_filter($branches, 'is_int'))->where('status', 'active')->get(['id', 'name']);
     }
 
     public function canSignAs(User $actor, int $clinicId, int $patientId, string $relationship, bool $guardian): bool

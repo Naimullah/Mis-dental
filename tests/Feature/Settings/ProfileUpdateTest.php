@@ -254,6 +254,7 @@ class ProfileUpdateTest extends TestCase
     public function test_account_closure_preserves_tutorial_and_signed_audit_history(): void
     {
         $user = User::factory()->create();
+        \App\Models\Tutorials\TutorialStep::factory()->create(['step_code' => 'profile.setup']);
         $progress = ['user_id' => $user->id, 'step_code' => 'profile.setup'];
         DB::table('tutorial_progress')->insert($progress + ['completed_at' => now()]);
         $trail = app(AuditTrail::class);

@@ -35,7 +35,7 @@ class DoctorCommissionEntryTest extends TestCase
 {
     use BuildsExaminationFixtures, RefreshDatabase;
 
-    private ?string $procedureState = null;
+    private ?string $procedureState = 'signed';
 
     private bool $mixed = false;
 
@@ -78,6 +78,7 @@ class DoctorCommissionEntryTest extends TestCase
         $f['contract'] = DB::table('doctor_compensation_contracts')->insertGetId([
             'clinic_id' => $clinic, 'legal_entity_id' => $f['entity'], 'dentist_id' => $f['dentist'], 'status' => 'approved',
             'compensation_type' => 'commission', 'commission_basis' => 'gross_collected', 'commission_percent' => '30.00000',
+            'signed_reference' => 'TEST-DOC', 'signed_on' => '2025-12-30',
             'approved_by' => $f['user'], 'currency_code' => 'AFN', 'effective_from' => '2026-01-01',
         ]);
         DB::table('accounting_periods')->insert(['clinic_id' => $clinic, 'legal_entity_id' => $f['entity'], 'starts_on' => '2026-01-01']);
@@ -188,7 +189,7 @@ class DoctorCommissionEntryTest extends TestCase
             'account_name' => 'Salary account', 'account_type' => 'bank', 'currency_code' => 'AFN', 'account_identifier_encrypted' => Crypt::encryptString('1'),
             'allow_negative' => true, 'created_by' => $f['user'], 'created_at' => now()->utc()->toDateTimeString(), 'updated_at' => now()->utc()->toDateTimeString()]);
         $payments = "/clinic/{$f['clinic']}/payroll-payments";
-        $this->post($payments, ['payroll_id' => $f['payroll'], 'financial_account_id' => $account, 'paid_on' => now()->subDay()->toDateString(), 'idempotency_key' => 'k1'])
+        $this->post($payments, ['payroll_id' => $f['payroll'], 'financial_account_id' => $account, 'paid_on' => now()->subDay()->toDateString(), 'idempotency_key' => 'k1', 'installment_amount' => '0.21'])
             ->assertSessionHasNoErrors();
         $payment = $payments.'/'.DB::table('payroll_payments')->value('id');
 
@@ -198,6 +199,11 @@ class DoctorCommissionEntryTest extends TestCase
         $this->assertDatabaseHas('payrolls', ['id' => $f['payroll'], 'status' => 'approved']);
         DB::table('accounting_periods')->where('clinic_id', $f['clinic'])->update(['status' => 'open', 'closed_by' => null, 'closed_at' => null]);
         $this->post("$payment/post")->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'approved']);
+        $this->post($payments, ['payroll_id' => $f['payroll'], 'financial_account_id' => $account, 'paid_on' => now()->subDay()->toDateString(), 'idempotency_key' => 'k2'])
+            ->assertSessionHasNoErrors();
+        $last = $payments.'/'.DB::table('payroll_payments')->max('id');
+        $this->post("$last/post")->assertSessionHasNoErrors();
         $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'paid']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'doctor_commission.pay', 'entity_id' => $f['entry']]);
         $this->post($f['payrolls']."/{$f['payroll']}/reverse", ['reason' => 'Wrong', 'reference' => 'R1'])->assertSessionHasErrors('payroll');
@@ -207,6 +213,7 @@ class DoctorCommissionEntryTest extends TestCase
         $this->assertDatabaseHas('payrolls', ['id' => $f['payroll'], 'status' => 'approved']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'doctor_commission.pay_reversed', 'entity_id' => $f['entry']]);
 
+        $this->post("$last/reverse", ['reason' => 'Bounced', 'reference' => 'R2'])->assertSessionHasNoErrors();
         // Reversing the payroll afterwards releases the commission for a later payroll.
         $this->post($f['payrolls']."/{$f['payroll']}/reverse", ['reason' => 'Wrong'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('doctor_commission_entries', ['id' => $f['entry'], 'status' => 'approved']);
@@ -336,6 +343,56 @@ class DoctorCommissionEntryTest extends TestCase
         $this->postJson("$url/$id/approve")->assertUnprocessable();
     }
 
+    public function test_contract_approval_requires_evidence_and_scoped_administrator(): void
+    {
+        $f = $this->commissionPayroll($this->office());
+        $url = '/clinic/87/doctor-compensation-contracts';
+        $this->getJson($url)->assertForbidden();
+        $role = DB::table('roles')->where(['scope' => 'clinic', 'code' => 'clinic_admin'])->value('id');
+        foreach ([Permission::VIEW_DOCTOR_COMPENSATION_CONTRACTS, Permission::CREATE_DOCTOR_COMPENSATION_CONTRACTS, Permission::UPDATE_DOCTOR_COMPENSATION_CONTRACTS] as $code) {
+            DB::table('role_permissions')->insertOrIgnore(['role_id' => $role, 'permission_id' => Permission::where('code', $code)->value('id')]);
+        }
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->component('clinic/doctor-compensation-contracts/index')
+            ->where('can.create', true)->has('contracts.data', 1));
+        $data = ['dentist_id' => $f['dentist'], 'legal_entity_id' => $f['entity'], 'compensation_type' => 'commission',
+            'commission_basis' => 'gross_collected', 'commission_percent' => '35', 'effective_from' => '2025-01-01',
+            'effective_to' => '2025-12-31', 'status' => 'approved', 'currency_code' => 'AFN'];
+        $this->postJson($url, $data)->assertJsonValidationErrors(['signed_reference', 'signed_on']);
+        $this->postJson($url, ['status' => 'draft'] + $data)->assertStatus(303);
+        $draft = DB::table('doctor_compensation_contracts')->where('status', 'draft')->sole();
+        $data += ['signed_reference' => 'HR-2025-07', 'signed_on' => '2025-01-01'];
+        $this->putJson("$url/$draft->id", $data)->assertStatus(303);
+        $this->assertDatabaseHas('doctor_compensation_contracts', ['id' => $draft->id, 'approved_by' => $f['admin']->id, 'commission_percent' => 35]);
+        $this->putJson("$url/$draft->id", $data)->assertStatus(409);
+        $this->postJson($url, $data)->assertJsonValidationErrors('effective_from');
+        $this->actingAs($f['actor'])->postJson($url, $data)->assertForbidden();
+    }
+
+    public function test_manual_unsigned_and_ambiguous_charges_are_flagged_without_a_commission(): void
+    {
+        $this->procedureState = null;
+        $f = $this->office();
+        $this->get($f['path'])->assertInertia(fn (AssertableInertia $page) => $page->where('allocations.0.contract_id', null));
+        $this->postJson($f['path'].'/accrue', $f['input'])->assertJsonValidationErrors('commission');
+
+        $this->procedureState = 'signed';
+        $g = $this->office(88);
+        $this->get($g['path'])->assertInertia(fn (AssertableInertia $page) => $page->where('allocations.0.contract_id', $g['contract'])
+            ->missing('allocations.0.patient_id')->missing('contracts.0.signed_reference'));
+        $contract = DB::table('doctor_compensation_contracts')->where('id', $g['contract']);
+        foreach ([['signed_reference' => null], ['signed_reference' => 'REF', 'signed_on' => '2099-01-01'],
+            ['signed_on' => '2025-01-01', 'effective_to' => '2026-01-02']] as $change) {
+            $contract->update($change);
+            $this->get($g['path'])->assertInertia(fn (AssertableInertia $page) => $page->where('allocations.0.contract_id', null));
+            $this->postJson($g['path'].'/accrue', $g['input'])->assertUnprocessable();
+        }
+        $contract->update(['effective_to' => null]);
+        DB::table('doctor_compensation_contracts')->insert(collect($contract->first())->except('id')->all());
+        $this->get($g['path'])->assertInertia(fn (AssertableInertia $page) => $page->where('allocations.0.contract_id', null));
+        $this->postJson($g['path'].'/accrue', $g['input'])->assertUnprocessable();
+        $this->assertDatabaseCount('doctor_commission_entries', 0);
+    }
+
     public function test_service_fee_needs_a_signed_unambiguous_procedure(): void
     {
         $this->procedureState = 'signed';
@@ -355,6 +412,7 @@ class DoctorCommissionEntryTest extends TestCase
     public function test_calculation_and_repeatable_seeder(): void
     {
         $calculator = app(CommissionCalculator::class);
+        $this->assertSame('8120.0000', $calculator->calculate('gross_collected', '23200', '23500', '0', null, '35', 2)['earned_amount']);
         $this->assertSame('1.0000', $calculator->calculate('gross_collected', '1', '10', '0', null, '50', 0)['earned_amount']);
         $this->assertSame('0.1110', $calculator->calculate('net_collected', '1', '10', '1', null, '12.34567', 3)['earned_amount']);
         $this->assertSame('5.0000', $calculator->calculate('service_fee', '25', '100', '5', '80', '25', 2)['earned_amount']);

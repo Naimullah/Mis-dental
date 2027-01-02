@@ -35,6 +35,7 @@ import type {
 } from '@/types/tutorial';
 
 type Props = {
+    abilities: Record<'view' | 'create' | 'update' | 'archive' | 'restore' | 'viewTranslations' | 'createTranslation' | 'updateTranslation', boolean>;
     steps: Paginated<TutorialStepRow>;
     filters: TutorialFilters;
     /** Not named `locales`: that shared prop feeds the interface language switcher. */
@@ -45,16 +46,42 @@ type Props = {
 const PER_PAGE = [10, 25, 50, 100];
 
 export default function TutorialStepsIndex({
+    abilities,
     steps,
     filters,
     languageOptions,
     roleOptions,
 }: Props) {
-    const { t } = useTrans();
+    const { t, direction } = useTrans();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const lifecycle = {
+        onStart: () => {
+            setBusy(true);
+            setError('');
+        },
+        onFinish: () => setBusy(false),
+        preserveScroll: true,
+    };
+    const changeArchive = (step: TutorialStepRow, action: 'archive' | 'restore') =>
+        router.patch(
+            TUTORIAL_STEPS_URL + '/' + step.step_code + '/' + action,
+            {},
+            {
+                ...lifecycle,
+                onError: (errors) => setError(String(errors.step ?? Object.values(errors)[0])),
+            },
+        );
     const [search, setSearch] = useState(filters.q);
     const [adding, setAdding] = useState(false);
     const [settings, setSettings] = useState<TutorialStepRow | null>(null);
     const [languages, setLanguages] = useState<TutorialStepRow | null>(null);
+
+    const availableLanguages = (step: TutorialStepRow) =>
+        languageOptions.filter((option) =>
+            step.languages.some((item) => item.locale_code === option.code)
+            || (abilities.createTranslation && !step.archived),
+        );
 
     useEffect(() => {
         setLayoutProps({
@@ -69,7 +96,7 @@ export default function TutorialStepsIndex({
         router.get(
             TUTORIAL_STEPS_URL,
             { ...filters, ...changes },
-            { preserveState: true, preserveScroll: true, replace: true },
+            { ...lifecycle, preserveState: true, replace: true },
         );
 
     useEffect(() => {
@@ -133,7 +160,9 @@ export default function TutorialStepsIndex({
         <>
             <Head title={t('Tutorial steps')} />
 
-            <div className="module-index">
+            <div className="module-index" dir={direction} aria-busy={busy}>
+                {busy && <p role="status">{t('Loading...')}</p>}
+                {error && <p role="alert" className="text-destructive">{error}</p>}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <Heading
                         title={t('Tutorial steps')}
@@ -141,24 +170,27 @@ export default function TutorialStepsIndex({
                             'Onboarding steps shown on each user’s Getting started page, in their language. Deactivate a step instead of deleting it.',
                         )}
                     />
-                    <Button onClick={() => setAdding(true)}>
-                        <Plus aria-hidden />
-                        {t('Add tutorial step')}
-                    </Button>
+                    {abilities.create && (
+                        <Button onClick={() => setAdding(true)}>
+                            <Plus aria-hidden />
+                            {t('Add tutorial step')}
+                        </Button>
+                    )}
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="module-filters flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                     <Input
                         type="search"
                         dir="auto"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        placeholder={t('Search by code or title')}
-                        aria-label={t('Search by code or title')}
+                        placeholder={abilities.viewTranslations ? t('Search by code or title') : t('Step code')}
+                        aria-label={abilities.viewTranslations ? t('Search by code or title') : t('Step code')}
                         className="sm:max-w-xs"
                         maxLength={100}
                     />
                     <Select
+                        disabled={!abilities.viewTranslations}
                         value={filters.locale === '' ? 'all' : filters.locale}
                         onValueChange={(value) =>
                             visit({ locale: value === 'all' ? '' : value })
@@ -230,6 +262,7 @@ export default function TutorialStepsIndex({
                             <SelectItem value="inactive">
                                 {t('Inactive')}
                             </SelectItem>
+                            <SelectItem value="archived">{t('Archived')}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -311,33 +344,59 @@ export default function TutorialStepsIndex({
                                                         : 'secondary'
                                                 }
                                             >
-                                                {step.is_active
+                                                {step.archived ? t('Archived') : step.is_active
                                                     ? t('Active')
                                                     : t('Inactive')}
                                             </Badge>
                                         </td>
                                         <td className="px-3 py-2">
                                             <div className="flex flex-wrap gap-2">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        setSettings(step)
-                                                    }
-                                                >
-                                                    <Settings2 aria-hidden />
-                                                    {t('Settings')}
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        setLanguages(step)
-                                                    }
-                                                >
-                                                    <Languages aria-hidden />
-                                                    {t('Languages')}
-                                                </Button>
+                                                {abilities.update && !step.archived && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => setSettings(step)}
+                                                    >
+                                                        <Settings2 aria-hidden />
+                                                        {t('Settings')}
+                                                    </Button>
+                                                )}
+                                                {abilities.viewTranslations && availableLanguages(step).length > 0 && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => setLanguages(step)}
+                                                    >
+                                                        <Languages aria-hidden />
+                                                        {t('Languages')}
+                                                    </Button>
+                                                )}
+                                                {!step.protected &&
+                                                    !step.is_active &&
+                                                    (step.archived
+                                                        ? abilities.restore && (
+                                                              <Button
+                                                                  disabled={busy}
+                                                                  size="sm"
+                                                                  onClick={() =>
+                                                                      changeArchive(step, 'restore')
+                                                                  }
+                                                              >
+                                                                  {t('Restore')}
+                                                              </Button>
+                                                          )
+                                                        : abilities.archive && (
+                                                              <Button
+                                                                  disabled={busy}
+                                                                  size="sm"
+                                                                  variant="outline"
+                                                                  onClick={() =>
+                                                                      changeArchive(step, 'archive')
+                                                                  }
+                                                              >
+                                                                  {t('Archive')}
+                                                              </Button>
+                                                          ))}
                                             </div>
                                         </td>
                                     </tr>
@@ -347,7 +406,7 @@ export default function TutorialStepsIndex({
                     </div>
                 )}
 
-                <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="module-pagination flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-muted-foreground" aria-live="polite">
                         {steps.total > 0 &&
                             t('Showing :from–:to of :total', {
@@ -399,14 +458,16 @@ export default function TutorialStepsIndex({
                 </div>
             </div>
 
-            <AddStepDialog
-                key={adding ? 'add-open' : 'add-closed'}
-                languages={languageOptions}
-                roles={roleOptions}
-                open={adding}
-                onOpenChange={setAdding}
-            />
-            {settings && (
+            {abilities.create && (
+                <AddStepDialog
+                    key={adding ? 'add-open' : 'add-closed'}
+                    languages={languageOptions}
+                    roles={roleOptions}
+                    open={adding}
+                    onOpenChange={setAdding}
+                />
+            )}
+            {abilities.update && settings && (
                 <StepSettingsDialog
                     key={settings.step_code}
                     step={settings}
@@ -414,11 +475,12 @@ export default function TutorialStepsIndex({
                     onClose={() => setSettings(null)}
                 />
             )}
-            {languages && (
+            {abilities.viewTranslations && languages && (
                 <StepLanguagesDialog
                     key={languages.step_code}
                     step={languages}
-                    languages={languageOptions}
+                    canUpdate={abilities.updateTranslation && !languages.archived}
+                    languages={availableLanguages(languages)}
                     onClose={() => setLanguages(null)}
                 />
             )}

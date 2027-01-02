@@ -234,7 +234,7 @@ export default function RolesIndex({
                     )}
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="module-filters flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                     <Input
                         type="search"
                         dir="auto"
@@ -441,7 +441,7 @@ export default function RolesIndex({
                     </>
                 )}
 
-                <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="module-pagination flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-muted-foreground" aria-live="polite">
                         {roles.total > 0 &&
                             t('Showing :from–:to of :total', {

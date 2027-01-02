@@ -114,7 +114,7 @@ export default function EmployeeAssignments({
     return (
         <section
             dir={direction}
-            className="space-y-5 p-4 md:p-6"
+            className="module-index"
             aria-busy={loading}
         >
             <Head title={t("Branch assignments")} />

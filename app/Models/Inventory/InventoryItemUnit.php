@@ -37,6 +37,12 @@ class InventoryItemUnit extends Model
         return InventoryItemUnitFactory::new();
     }
 
+    /** Convert a count of this pack to the item's base unit without rounding the product. */
+    public function baseQuantity(string $count): \Brick\Math\BigDecimal
+    {
+        return \Brick\Math\BigDecimal::of($this->base_units_per_unit)->multipliedBy($count)->strippedOfTrailingZeros();
+    }
+
     protected function casts(): array
     {
         return ['item_id' => 'integer', 'base_units_per_unit' => 'decimal:4'];

@@ -16,10 +16,9 @@ class ToothQuery
                 ->select('display_code')
                 ->whereColumn('tooth_id', 'teeth.id')
                 ->where('numbering_system_code', $filters['numbering']),
-            'localized_name' => ToothTranslation::query()
+            'localized_name' => \App\Support\CatalogLocale::preferred(ToothTranslation::query()
                 ->select('display_name')
-                ->whereColumn('tooth_id', 'teeth.id')
-                ->where('locale_code', $locale),
+                ->whereColumn('tooth_id', 'teeth.id'), $locale),
         ]);
 
         if ($canManageTranslations) {

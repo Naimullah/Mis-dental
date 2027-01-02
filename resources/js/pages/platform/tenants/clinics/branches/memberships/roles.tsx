@@ -53,7 +53,7 @@ export default function BranchRolesIndex({
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
 
     return (
-        <div dir={direction} className="space-y-4 p-4">
+        <div dir={direction} className="module-index">
             <Head title={t('Branch roles')} />
             <Link
                 className="underline underline-offset-2"

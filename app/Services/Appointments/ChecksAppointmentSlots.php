@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Models\Appointments\Appointment;
 use App\Models\Appointments\AppointmentHold;
 use App\Models\Branches\ClinicBranch;
+use App\Support\BranchLocalTime;
 use Carbon\CarbonInterface;
 use DateTimeZone;
 use Illuminate\Database\Query\Builder;
@@ -76,12 +77,22 @@ trait ChecksAppointmentSlots
 
     private function localStart(mixed $value, string $zone): Carbon
     {
-        $start = is_string($value) ? Carbon::createFromFormat('Y-m-d H:i', $value, $zone) : false;
-        if ($start === false) {
-            throw ValidationException::withMessages(['starts_at_local' => __('Enter a valid start date and time.')]);
-        }
+        return Carbon::instance(BranchLocalTime::toUtc($zone, is_string($value) ? $value : '', 'starts_at_local'));
+    }
 
-        return $start->utc()->startOfMinute();
+    private function assertBranchOpen(ClinicBranch $branch, CarbonInterface $start, CarbonInterface $end, string $field, int $dentist): void
+    {
+        if (DB::table('dentist_time_off')->where(['clinic_id' => $branch->clinic_id, 'branch_id' => $branch->id,
+            'dentist_id' => $dentist, 'approval_status' => 'approved'])
+            ->where('starts_at', '<', $end->copy()->utc())->where('ends_at', '>', $start->copy()->utc())->exists()) {
+            throw ValidationException::withMessages([$field => __('The dentist has approved time off during this appointment.')]);
+        }
+        // Both intervals are stored in UTC. Touching a boundary is allowed.
+        if ($branch->closures()->where('clinic_id', $branch->clinic_id)
+            ->where('starts_at', '<', $end->copy()->utc())
+            ->where('ends_at', '>', $start->copy()->utc())->exists()) {
+            throw ValidationException::withMessages([$field => __('The branch is closed during this appointment.')]);
+        }
     }
 
     /** Patients of the clinic that are active and visible at the branch. */
@@ -199,6 +210,7 @@ trait ChecksAppointmentSlots
             }
         }
         $end = $start->copy()->addMinutes($length ?? self::DEFAULT_LENGTH_MINUTES);
+        $this->assertBranchOpen($branch, $start, $end, 'starts_at_local', $dentistId);
 
         if ($this->taken('dentist_id', $dentistId, $branch, $start, $end, $walkIn ? 0 : $this->buffer($branch), $ignoreId)) {
             throw ValidationException::withMessages(['starts_at_local' => __('This time is not free for the dentist.')]);

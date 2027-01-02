@@ -8,7 +8,8 @@ import { useTrans } from "@/lib/i18n";
 import type { Paginated } from "@/types/currency";
 
 type Status = "requested" | "approved" | "shipped" | "received" | "cancelled";
-type Action = "archive" | "restore" | "cancel";
+type Action = "archive" | "restore" | "cancel" | "approve" | "ship" | "receive";
+type Line = { item_id: number; name: string; lot_id?: number | null; lot_code?: string | null; quantity: string; base_unit_code: string };
 type Transfer = {
     id: number;
     transfer_no: string;
@@ -20,6 +21,9 @@ type Transfer = {
     to: string;
     to_branch: string;
     outgoing: boolean;
+    incoming?: boolean;
+    items?: Line[];
+    available?: Line[];
 };
 type Location = { id: number; name: string; branch: string; own: boolean };
 type Filters = {
@@ -34,7 +38,7 @@ type Props = {
     branch: { id: number; name: string };
     transfers: Paginated<Transfer>;
     locations: Location[];
-    abilities: Record<"view" | "create" | "update" | "approve" | "cancel", boolean>;
+    abilities: Record<"view" | "create" | "update" | "approve" | "cancel", boolean> & {post?: boolean};
     filters: Filters;
 };
 
@@ -52,7 +56,7 @@ export default function StockTransfers({ clinic, branch, transfers, locations, a
         requested: t("Requested"), approved: t("Approved"), shipped: t("Shipped"),
         received: t("Received"), cancelled: t("Cancelled"),
     };
-    const actions = { cancel: t("Cancel transfer"), archive: t("Archive"), restore: t("Restore") };
+    const actions = { approve: t("Approve"), ship: t("Ship"), receive: t("Receive"), cancel: t("Cancel transfer"), archive: t("Archive"), restore: t("Restore") };
     const [editor, setEditor] = useState<Transfer | "new" | null>(null);
     const [confirm, setConfirm] = useState<{ id: number; action: Action } | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -81,7 +85,7 @@ export default function StockTransfers({ clinic, branch, transfers, locations, a
         const path = `${base}/${id}`;
         if (action === "archive") router.delete(path, options);
         if (action === "restore") router.post(`${path}/restore`, {}, options);
-        if (action === "cancel") router.patch(`${path}/cancel`, {}, options);
+        if (["cancel", "approve", "ship", "receive"].includes(action)) router.patch(`${path}/${action}`, {}, options);
     };
     const ask = (id: number, action: Action) => (
         <Button size="sm" variant="outline" disabled={busy} onClick={() => { close(); setConfirm({ id, action }); }}>
@@ -174,6 +178,10 @@ export default function StockTransfers({ clinic, branch, transfers, locations, a
                 <ul className="divide-y rounded-xl border">
                     {transfers.data.map((transfer) => {
                         const requested = transfer.status === "requested";
+                        const lines = transfer.items ?? [];
+                        const available = (transfer.available ?? []).filter(option => !lines.some(line =>
+                            line.item_id === option.item_id && line.lot_id === option.lot_id));
+                        const describe = (line: Line) => [line.name, line.lot_code, line.quantity + " " + line.base_unit_code].filter(Boolean).join(" · ");
                         return <li key={transfer.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
                             <div className="min-w-0 space-y-1 wrap-anywhere">
                                 <div className="flex flex-wrap items-center gap-2">
@@ -182,6 +190,25 @@ export default function StockTransfers({ clinic, branch, transfers, locations, a
                                 </div>
                                 <p className="text-sm">{t("From location")}: <bdi>{transfer.from}</bdi> — <bdi>{transfer.from_branch}</bdi></p>
                                 <p className="text-sm">{t("To location")}: <bdi>{transfer.to}</bdi> — <bdi>{transfer.to_branch}</bdi></p>
+                                {lines.map((line, i) => <p key={i}><bdi>{describe(line)}</bdi></p>)}
+                                {!archived && requested && transfer.outgoing && abilities.update && available.length > 0 &&
+                                    <form className="flex flex-wrap gap-2 items-end" onSubmit={(event) => {
+                                        event.preventDefault();
+                                        const data = new FormData(event.currentTarget);
+                                        const chosen = available[Number(field(data, "item"))];
+                                        if (!chosen || busy) return;
+                                        router.post(base + "/" + transfer.id + "/items", {
+                                            item_id: chosen.item_id, lot_id: chosen.lot_id ?? null,
+                                            quantity_base: field(data, "quantity_base"),
+                                        }, options);
+                                    }}>
+                                        <label>{t("Item")}<select name="item" required className={selectClass} defaultValue="">
+                                            <option value=""/>
+                                            {available.map((line, i) => <option key={i} value={i}>{describe(line)}</option>)}
+                                        </select></label>
+                                        <label>{t("Quantity")}<Input inputMode="decimal" required name="quantity_base" /></label>
+                                        <Button disabled={busy} size="sm">{t("Add item")}</Button>
+                                    </form>}
                             </div>
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
                                 {confirm?.id === transfer.id ? <>
@@ -189,11 +216,11 @@ export default function StockTransfers({ clinic, branch, transfers, locations, a
                                     <Button size="sm" disabled={busy} onClick={() => change(transfer.id, confirm.action)}>{t("Confirm")}</Button>
                                     <Button size="sm" variant="ghost" disabled={busy} onClick={close}>{t("Cancel")}</Button>
                                 </> : archived ? abilities.update && ask(transfer.id, "restore") : <>
-                                    {requested && abilities.update && <Button size="sm" disabled={busy} variant="outline"
+                                    {requested && !lines.length && abilities.update && <Button size="sm" disabled={busy} variant="outline"
                                         onClick={() => { close(); setEditor(transfer); window.scrollTo({ top: 0 }); }}>{t("Edit")}</Button>}
-                                    {requested && abilities.approve && transfer.outgoing && unavailable(t("Approve"))}
-                                    {transfer.status === "approved" && abilities.approve && transfer.outgoing && unavailable(t("Ship"))}
-                                    {transfer.status === "shipped" && !transfer.outgoing && unavailable(t("Receive"))}
+                                    {requested && abilities.approve && transfer.outgoing && (lines.length ? ask(transfer.id, "approve") : unavailable(t("Approve")))}
+                                    {transfer.status === "approved" && abilities.post && transfer.outgoing && ask(transfer.id, "ship")}
+                                    {transfer.status === "shipped" && abilities.post && transfer.incoming && ask(transfer.id, "receive")}
                                     {(requested || transfer.status === "approved") && abilities.cancel && ask(transfer.id, "cancel")}
                                     {requested && abilities.update && ask(transfer.id, "archive")}
                                 </>}
@@ -203,7 +230,7 @@ export default function StockTransfers({ clinic, branch, transfers, locations, a
                 </ul>
             )}
             {!archived && transfers.data.some((row) => row.status !== "received" && row.status !== "cancelled") &&
-                <p id="transfer-help" className="text-sm text-muted-foreground">{t("Approving, shipping and receiving are not available yet: they need the transfer items and stock movements.")}</p>}
+                <p id="transfer-help" className="text-sm text-muted-foreground">{t("Add at least one line before posting.")}</p>}
             {transfers.last_page > 1 && <nav aria-label={t("Pagination")} className="flex items-center gap-3">
                 <Button variant="outline" disabled={busy || !transfers.prev_page_url} onClick={() => transfers.prev_page_url && router.get(transfers.prev_page_url, {}, options)}>{t("Previous")}</Button>
                 <bdi dir="ltr">{transfers.current_page} / {transfers.last_page}</bdi>

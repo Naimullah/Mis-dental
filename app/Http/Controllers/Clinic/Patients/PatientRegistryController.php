@@ -2,53 +2,54 @@
 
 namespace App\Http\Controllers\Clinic\Patients;
 
+use App\Http\Requests\Patients\PatientDuplicateReviewRequest;
+use App\Http\Requests\Patients\PatientIdentityDocumentRequest;
 use App\Models\Branches\ClinicBranch;
 use App\Services\Patients\PatientCommunicationMethodService;
-use App\Services\Patients\PatientRegistry;
-use App\Support\SafeText;
+use App\Services\Patients\PatientDuplicateReviewService;
+use App\Services\Patients\PatientIdentityDocumentService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 final class PatientRegistryController
 {
-    public function __construct(private PatientRegistry $registry, private PatientCommunicationMethodService $methods) {}
+    public function __construct(
+        private PatientDuplicateReviewService $reviews,
+        private PatientCommunicationMethodService $methods,
+        private PatientIdentityDocumentService $documents,
+    ) {}
 
-    public function document(Request $request, string $clinic, ClinicBranch $branch, int $patient)
+    public function document(PatientIdentityDocumentRequest $request, string $clinic, ClinicBranch $branch, int $patient)
     {
-        return $this->save($request, $branch, $patient, [
-            'document_number' => ['required', 'string', 'max:100', SafeText::rule()],
-            'document_type_id' => 'required|integer|min:1',
-            'issued_on' => 'required|date_format:Y-m-d|before_or_equal:today',
-            'expires_on' => 'nullable|date_format:Y-m-d|after_or_equal:issued_on',
-        ]);
+        $this->documents->change($request->user(), $branch, $patient, __FUNCTION__, $request->validated());
+
+        return back(303);
     }
 
-    public function verifyDocument(Request $request, string $clinic, ClinicBranch $branch, int $patient, int $record)
+    public function verifyDocument(PatientIdentityDocumentRequest $request, string $clinic, ClinicBranch $branch, int $patient, int $record)
     {
-        return $this->save($request, $branch, $patient, ['document_number' => ['required', 'string', 'max:100', SafeText::rule()]], $record);
+        $this->documents->change($request->user(), $branch, $patient, __FUNCTION__, $request->validated(), $record);
+
+        return back(303);
     }
 
-    public function primary(Request $request, string $clinic, ClinicBranch $branch, int $patient, int $record)
+    public function primary(PatientIdentityDocumentRequest $request, string $clinic, ClinicBranch $branch, int $patient, int $record)
     {
-        return $this->save($request, $branch, $patient, [], $record);
+        $this->documents->change($request->user(), $branch, $patient, __FUNCTION__, $request->validated(), $record);
+
+        return back(303);
     }
 
-    public function open(Request $request, string $clinic, ClinicBranch $branch, int $patient)
+    public function open(PatientDuplicateReviewRequest $request, string $clinic, ClinicBranch $branch, int $patient): RedirectResponse
     {
-        return $this->save($request, $branch, $patient, ['patient_no' => 'required|string|max:40']);
+        $this->reviews->open($request->user(), $branch, $patient, $request->validated('patient_no'));
+
+        return back(303);
     }
 
-    public function decide(Request $request, string $clinic, ClinicBranch $branch, int $patient, int $record)
+    public function decide(PatientDuplicateReviewRequest $request, string $clinic, ClinicBranch $branch, int $patient, int $record): RedirectResponse
     {
-        return $this->save($request, $branch, $patient, [
-            'result' => 'required|in:duplicate,distinct,inconclusive',
-            'notes' => ['nullable', 'string', 'max:1000', SafeText::rule()],
-        ], $record);
-    }
-
-    private function save(Request $request, ClinicBranch $branch, int $patient, array $rules, ?int $id = null)
-    {
-        abort_if(array_diff_key($request->except('_method', '_token'), $rules), 422);
-        $this->registry->change($request->user(), $branch, $patient, $request->route()->getActionMethod(), $request->validate($rules), $id);
+        $this->reviews->decide($request->user(), $branch, $patient, $record, $request->validated('result'), $request->validated('notes'));
 
         return back(303);
     }

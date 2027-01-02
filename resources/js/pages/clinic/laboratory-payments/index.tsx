@@ -175,7 +175,7 @@ export default function LaboratoryPayments({ clinic, invoice, accounts, ledger, 
                     </table>
                 </div>
             )}
-            {payments.last_page > 1 && <div className="flex flex-wrap items-center justify-between gap-2">
+            {payments.last_page > 1 && <div className="module-pagination flex flex-wrap items-center justify-between gap-2">
                 <Button variant="outline" disabled={loading || !!editor || payments.current_page <= 1} onClick={() => visit({ page: payments.current_page - 1 })}>{t("Previous")}</Button>
                 <bdi>{payments.current_page} / {payments.last_page}</bdi>
                 <Button variant="outline" disabled={loading || !!editor || payments.current_page >= payments.last_page} onClick={() => visit({ page: payments.current_page + 1 })}>{t("Next")}</Button>

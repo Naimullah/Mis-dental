@@ -29,6 +29,18 @@ class TaxCodeServiceTest extends TestCase
         $this->service = app(TaxCodeService::class);
     }
 
+    public function test_optional_country_rules_limit_the_whole_period_and_rate(): void
+    {
+        config(['tax-jurisdictions.AF.VAT_STD' => [
+            ['rate' => '10.00000', 'from' => '2026-01-01', 'to' => '2026-12-31'],
+        ]]);
+        $this->assertInvalid(fn () => $this->create(), 'rate_percent');
+        $period = ['effective_to' => '2026-12-31'];
+        $this->assertInvalid(fn () => $this->create($period + ['rate_percent' => '11']), 'rate_percent');
+        $this->assertInvalid(fn () => $this->create($period + ['code' => 'OTHER']), 'rate_percent');
+        $this->assertSame('VAT_STD', $this->create($period)->code);
+    }
+
     public function test_create_normalizes_code_and_stores_the_rate_as_a_five_place_decimal(): void
     {
         $taxCode = $this->create(['code' => ' vat_std ', 'rate_percent' => '2.5']);

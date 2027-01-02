@@ -9,7 +9,6 @@ use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
-use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Closure;
 use DateTimeZone;
@@ -32,8 +31,8 @@ use RuntimeException;
 class BranchService
 {
     public function __construct(
-        private readonly AuditTrail $audit,
         private readonly BranchSupportedLocales $supportedLocales,
+        private readonly BranchAudit $branchAudit,
     ) {}
 
     /** @param array<string, mixed> $input */
@@ -67,7 +66,7 @@ class BranchService
                 throw ValidationException::withMessages(['country_iso2' => __('Branch country cannot change while licenses exist.')]);
             }
             $this->save($branch);
-            $this->audit->record('branch.created', 'clinic_branch', $branch->id, $actor, clinicId: $clinicId, branchId: $branch->id);
+            $this->branchAudit->record('branch.created', $actor, $branch);
 
             return $branch;
         });
@@ -94,6 +93,7 @@ class BranchService
             ], $this->messages(), $this->attributeNames())->validate();
 
             $previousLocale = $branch->default_locale_code;
+            $before = $this->branchAudit->snapshot($branch);
             $branch->fill($this->details($data));
             $defaultChanged = $branch->isDirty('default_locale_code');
             if ($defaultChanged) {
@@ -108,7 +108,7 @@ class BranchService
             if ($defaultChanged) {
                 $this->supportedLocales->recordDefault($actor, $branch, $branch->default_locale_code ?? $previousLocale);
             }
-            $this->audit->record('branch.updated', 'clinic_branch', $branch->id, $actor, clinicId: $clinicId, branchId: $branch->id);
+            $this->branchAudit->record('branch.updated', $actor, $branch, $before);
 
             return $branch;
         });
@@ -145,14 +145,15 @@ class BranchService
                 throw ValidationException::withMessages(['status' => __('Make another active branch the main branch first: an active clinic needs an active main branch.')]);
             }
 
+            $before = $this->branchAudit->snapshot($branch);
             $branch->status = $next;
             $this->save($branch);
-            $this->audit->record('branch.'.match ($next) {
+            $this->branchAudit->record('branch.'.match ($next) {
                 BranchStatus::Active => 'activated',
                 BranchStatus::Suspended => 'suspended',
                 BranchStatus::Closed => 'closed',
                 BranchStatus::Draft => 'reset',
-            }, 'clinic_branch', $branch->id, $actor, clinicId: $clinicId, branchId: $branch->id);
+            }, $actor, $branch, $before);
 
             return $branch;
         });
@@ -178,12 +179,16 @@ class BranchService
                 throw ValidationException::withMessages(['status' => __('Assign a registered legal entity from this clinic first.')]);
             }
 
+            $before = $this->branchAudit->snapshot($branch);
+            $previousMain = ClinicBranch::query()->where('clinic_id', $clinicId)->where('is_main_branch', true)->value('id');
             ClinicBranch::query()->where('clinic_id', $clinicId)->where('is_main_branch', true)
                 ->update(['is_main_branch' => false, 'updated_at' => now()]);
 
             $branch->is_main_branch = true;
             $this->save($branch);
-            $this->audit->record('branch.main_changed', 'clinic_branch', $branch->id, $actor, clinicId: $clinicId, branchId: $branch->id);
+            $this->branchAudit->record('branch.main_changed', $actor, $branch, $before, [
+                'main_branch' => [$previousMain === null ? null : (string) $previousMain, (string) $branch->id],
+            ]);
 
             return $branch;
         });

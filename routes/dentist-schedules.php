@@ -11,6 +11,9 @@ Route::prefix('clinics/{clinic}/branches/{branch}/dentist-schedules')->name('cli
     ->middleware(['auth', 'cache.headers:private;no_store', 'branch.permission:'.Permission::VIEW_DENTIST_SCHEDULES])
     ->controller(DentistScheduleController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
+        Route::post('/time-off', 'requestTimeOff')->middleware('branch.permission:'.Permission::CREATE_DENTIST_SCHEDULES)->name('time-off');
+        Route::patch('/time-off/{leave}/{action}', 'changeTimeOff')->whereNumber('leave')->whereIn('action', ['approved', 'cancelled'])
+            ->middleware('branch.permission:'.Permission::UPDATE_DENTIST_SCHEDULES)->name('time-off.change');
         Route::get('/options', 'options')->name('options');
         Route::post('/', 'store')->middleware('branch.permission:'.Permission::CREATE_DENTIST_SCHEDULES)->name('store');
         Route::put('/{schedule}', 'update')->middleware('branch.permission:'.Permission::UPDATE_DENTIST_SCHEDULES)->name('update');

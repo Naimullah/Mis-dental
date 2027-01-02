@@ -5,6 +5,7 @@ namespace App\Services\Teeth;
 use App\Models\Localization\Locale;
 use App\Models\Permissions\Permission;
 use App\Models\Teeth\Tooth;
+use App\Models\Teeth\ToothSurface;
 use App\Models\Teeth\ToothNumberingSystem;
 use App\Models\Users\User;
 use App\Services\Access\PlatformAccess;
@@ -17,12 +18,12 @@ class DentalCatalogTranslations
 {
     public function __construct(private readonly AuditTrail $audit) {}
 
-    public function save(Tooth|ToothNumberingSystem $record, Locale $locale, string $name, User $actor): void
+    public function save(Tooth|ToothNumberingSystem|ToothSurface $record, Locale $locale, string $name, User $actor, ?string $expected = null): void
     {
         $permission = $this->permission($record);
         Gate::forUser($actor)->authorize($permission);
 
-        DB::transaction(function () use ($record, $locale, $name, $actor, $permission): void {
+        DB::transaction(function () use ($record, $locale, $name, $actor, $permission, $expected): void {
             $actor = $this->lockActor($actor, $permission);
             $record->newQuery()->lockForUpdate()->findOrFail($record->getKey());
             $locale = Locale::query()->lockForUpdate()->findOrFail($locale->code);
@@ -34,6 +35,9 @@ class DentalCatalogTranslations
             $table = $relation->getRelated()->getTable();
             $key = [$relation->getForeignKeyName() => $record->getKey(), 'locale_code' => $locale->code];
             $previous = DB::table($table)->where($key)->whereNull('deleted_at')->value('display_name');
+            if ($expected !== null && ($previous ?? '') !== $expected) {
+                throw ValidationException::withMessages(['display_name' => __('Translation changed. Reload and retry.')]);
+            }
             if ($previous === $name) {
                 return;
             }
@@ -43,7 +47,7 @@ class DentalCatalogTranslations
         });
     }
 
-    public function remove(Tooth|ToothNumberingSystem $record, Locale $locale, User $actor): void
+    public function remove(Tooth|ToothNumberingSystem|ToothSurface $record, Locale $locale, User $actor): void
     {
         $permission = $this->permission($record);
         Gate::forUser($actor)->authorize($permission);
@@ -58,14 +62,22 @@ class DentalCatalogTranslations
         });
     }
 
-    private function permission(Tooth|ToothNumberingSystem $record): string
+    private function permission(Tooth|ToothNumberingSystem|ToothSurface $record): string
     {
+        if ($record instanceof ToothSurface) {
+            return Permission::MANAGE_SURFACE_TRANSLATIONS;
+        }
+
         return $record instanceof Tooth ? Permission::MANAGE_TOOTH_TRANSLATIONS : Permission::MANAGE_TOOTH_NUMBERING_TRANSLATIONS;
     }
 
-    private function auditChange(string $action, Tooth|ToothNumberingSystem $record, Locale $locale, User $actor): void
+    private function auditChange(string $action, Tooth|ToothNumberingSystem|ToothSurface $record, Locale $locale, User $actor): void
     {
-        $entity = $record instanceof Tooth ? 'tooth' : 'tooth_numbering_system';
+        $entity = match (true) {
+            $record instanceof Tooth => 'tooth',
+            $record instanceof ToothSurface => 'tooth_surface',
+            default => 'tooth_numbering_system',
+        };
         $this->audit->record($entity.'.translation_'.$action, $entity.'_translation', $record->getKey().':'.$locale->code, $actor);
     }
 

@@ -246,6 +246,9 @@ final class AppointmentService
             if (! $from->canBecome($target)) {
                 throw ValidationException::withMessages(['status' => __('This status change is not allowed.')]);
             }
+            if ($action === 'confirm') {
+                $this->assertBranchOpen($branch, $appointment->starts_at, $appointment->ends_at, 'status', $appointment->dentist_id);
+            }
             if ($action === 'expire' && ! $isLapsed) {
                 throw ValidationException::withMessages(['status' => __('The hold has not lapsed yet.')]);
             }

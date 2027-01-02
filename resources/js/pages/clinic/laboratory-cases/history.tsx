@@ -56,7 +56,7 @@ export default function LaboratoryCaseHistory({ branch, case: record, casesUrl, 
                 <Heading title={`${t("Case history")} · ${record.case_no}`} description={branch.name} />
                 <Button variant="outline" asChild><Link href={casesUrl}>{t("Laboratory cases")}</Link></Button>
             </div>
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="module-filters flex flex-wrap items-end gap-2">
                 <select className={selectClass} value={filters.status} aria-label={t("Status")} onChange={(e) => visit({ status: e.target.value })}>
                     <option value="all">{t("All")}</option>
                     {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
@@ -102,7 +102,7 @@ export default function LaboratoryCaseHistory({ branch, case: record, casesUrl, 
             )}
             <p className="text-xs text-muted-foreground">{t("Times are in the branch time zone (:zone).", { zone: branch.time_zone })}</p>
             {events.last_page > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div className="module-pagination flex flex-wrap items-center justify-between gap-2 text-sm">
                     <Button variant="outline" disabled={loading || events.current_page <= 1} onClick={() => visit({ page: events.current_page - 1 })}>{t("Previous")}</Button>
                     <span>{t("Page :page of :pages", { page: events.current_page, pages: events.last_page })}</span>
                     <Button variant="outline" disabled={loading || events.current_page >= events.last_page} onClick={() => visit({ page: events.current_page + 1 })}>{t("Next")}</Button>

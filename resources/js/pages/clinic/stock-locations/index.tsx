@@ -22,10 +22,10 @@ export default function StockLocations({ clinic, branch, filters, locations, abi
     const open = (item: Location | "new") => { setEditor(item); form.setData({ code: item === "new" ? "" : item.code, name: item === "new" ? "" : item.name, location_type: item === "new" ? "stockroom" : item.location_type }); form.clearErrors(); };
     const save = (event: FormEvent) => { event.preventDefault(); const options = { preserveScroll: true, onSuccess: () => setEditor(null) }; if (editor === "new") form.post(base, options); else if (editor) form.put(`${base}/${editor.id}`, options); };
     const action = (url: string, method: "patch" | "delete" | "post") => { if (method === "patch") router.patch(url, {}, { preserveScroll: true }); else if (method === "delete") router.delete(url, { preserveScroll: true }); else router.post(url, {}, { preserveScroll: true }); };
-    return <div dir={direction} className="module-index space-y-6 p-4 md:p-8">
+    return <div dir={direction} className="module-index">
         <Head title={t("Stock locations")} />
         <Heading title={t("Stock locations")} description={`${clinic.name} · ${branch.name}`} />
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="module-filters flex flex-wrap items-end gap-3">
             <label className="grid gap-1 text-sm">{t("Search")}<Input value={filters.q} onChange={(e) => visit({ q: e.target.value })} placeholder={t("Code, name, or type")} /></label>
             <label className="grid gap-1 text-sm">{t("Status")}<select className="h-9 rounded-md border bg-background px-3 text-sm" value={filters.status} onChange={(e) => visit({ status: e.target.value as Filters["status"] })}><option value="all">{t("All")}</option><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option><option value="archived">{t("Archived")}</option></select></label>
             {abilities.create && <Button onClick={() => open("new")}>{t("Add stock location")}</Button>}

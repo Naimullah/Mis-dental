@@ -20,7 +20,7 @@ class CurrencyService
     {
         return $this->writeDetails(function () use ($input): Currency {
             $input = $this->normalizeCurrencyInput($input);
-            $attributes = Validator::make($input, $this->currencyRules(creating: true))->validate();
+            $attributes = Validator::make($input, $this->currencyRules(creating: true, code: $input['code'] ?? null))->validate();
 
             $currency = new Currency;
             $currency->code = $attributes['code'];
@@ -37,6 +37,10 @@ class CurrencyService
             $currency = Currency::query()->lockForUpdate()->findOrFail($code);
             $input = $this->normalizeCurrencyInput($input);
             $attributes = Validator::make($input, $this->currencyRules(creating: false))->validate();
+
+            if ((int) $attributes['minor_units'] !== $currency->minor_units) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['minor_units' => __('Currency precision is fixed after creation.')]);
+            }
 
             return $this->save($currency->fill($attributes));
         });

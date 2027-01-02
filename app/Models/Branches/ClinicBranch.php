@@ -7,7 +7,9 @@ use App\Models\Clinics\Clinic;
 use App\Models\LegalEntities\ClinicLegalEntity;
 use App\Models\Localization\Locale;
 use App\Models\Users\UserBranchMembership;
+use Database\Factories\Branches\ClinicBranchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -36,6 +38,9 @@ use LogicException;
 #[Fillable(['name', 'country_iso2', 'time_zone', 'currency_code', 'default_locale_code', 'opened_on', 'legal_entity_id'])]
 class ClinicBranch extends Model
 {
+    /** @use HasFactory<ClinicBranchFactory> */
+    use HasFactory;
+
     protected $table = 'clinic_branches';
 
     protected $attributes = ['status' => 'draft', 'is_main_branch' => false];
@@ -64,6 +69,7 @@ class ClinicBranch extends Model
         return $this->belongsTo(Clinic::class);
     }
 
+    /** @return BelongsToMany<Locale, $this, BranchSupportedLocale, 'pivot'> */
     public function supportedLocales(): BelongsToMany
     {
         return $this->belongsToMany(Locale::class, 'branch_supported_locales', 'branch_id', 'locale_code')
@@ -82,6 +88,7 @@ class ClinicBranch extends Model
         return $this->belongsTo(Locale::class, 'default_locale_code', 'code');
     }
 
+    /** @return BelongsTo<ClinicLegalEntity, $this> */
     public function legalEntity(): BelongsTo
     {
         return $this->belongsTo(ClinicLegalEntity::class);
@@ -93,16 +100,19 @@ class ClinicBranch extends Model
         return $this->hasMany(BranchContact::class, 'branch_id');
     }
 
+    /** @return HasMany<BranchLicense, $this> */
     public function licenses(): HasMany
     {
         return $this->hasMany(BranchLicense::class, 'branch_id');
     }
 
+    /** @return HasMany<BranchWorkingHour, $this> */
     public function workingHours(): HasMany
     {
         return $this->hasMany(BranchWorkingHour::class, 'branch_id');
     }
 
+    /** @return HasMany<BranchTranslation, $this> */
     public function translations(): HasMany
     {
         return $this->hasMany(BranchTranslation::class, 'branch_id');

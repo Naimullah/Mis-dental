@@ -155,7 +155,7 @@ export default function SupplierInvoices({
                     </Button>
                 )}
             </div>
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="module-filters flex flex-wrap items-end gap-2">
                 <form
                     className="flex min-w-0 flex-1 gap-2 sm:min-w-80"
                     onSubmit={(event) => {
@@ -419,7 +419,7 @@ export default function SupplierInvoices({
                 </div>
             )}
             {invoices.last_page > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div className="module-pagination flex flex-wrap items-center justify-between gap-2 text-sm">
                     <Button
                         variant="outline"
                         disabled={loading || invoices.current_page <= 1}

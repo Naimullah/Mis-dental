@@ -51,13 +51,17 @@ class PlatformContentSeeder extends Seeder
             }
 
             foreach (self::STEPS as $code => [$sort, $enTitle, $enText, $faTitle, $faText, $psTitle, $psText]) {
+                $step = DB::table('tutorial_steps')->where('step_code', $code)->first();
+                if ($step && $step->deleted_at !== null) {
+                    continue;
+                }
+                $id = $step->id ?? DB::table('tutorial_steps')->insertGetId([
+                    'step_code' => $code, 'sort_order' => $sort, 'applies_to_role' => '*', 'is_active' => true,
+                ]);
                 foreach (['en' => [$enTitle, $enText], 'fa-AF' => [$faTitle, $faText], 'ps-AF' => [$psTitle, $psText]] as $locale => [$title, $text]) {
-                    $exists = DB::table('tutorial_steps')->where(['step_code' => $code, 'locale_code' => $locale])->exists();
-                    if (! $exists) {
-                        DB::table('tutorial_steps')->insert([
-                            'step_code' => $code, 'locale_code' => $locale, 'title' => $title,
-                            'description' => $text, 'sort_order' => $sort, 'is_active' => 1,
-                        ]);
+                    $key = ['tutorial_step_id' => $id, 'locale_code' => $locale];
+                    if (! DB::table('tutorial_step_translations')->where($key)->exists()) {
+                        DB::table('tutorial_step_translations')->insert($key + ['title' => $title, 'description' => $text]);
                     }
                 }
             }

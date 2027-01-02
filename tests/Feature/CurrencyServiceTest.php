@@ -13,6 +13,15 @@ class CurrencyServiceTest extends CurrencyDatabaseTestCase
 {
     private CurrencyService $service;
 
+    public function test_legacy_currency_check_is_read_only(): void
+    {
+        DB::table('currencies')->insert([
+            'code' => 'IQD', 'english_name' => 'Iraqi dinar', 'minor_units' => 0, 'is_active' => true,
+        ]);
+        $this->artisan('catalog:check-currencies')->expectsOutput('IQD stored 0, ISO 3')->assertFailed();
+        $this->assertDatabaseHas('currencies', ['code' => 'IQD', 'minor_units' => 0]);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -66,17 +75,33 @@ class CurrencyServiceTest extends CurrencyDatabaseTestCase
         $this->service->create([
             'code' => 'USD', 'english_name' => 'US Dollar', 'symbol' => '$', 'minor_units' => 2, 'is_active' => true,
         ]);
-        $details = ['english_name' => ' United States Dollar ', 'minor_units' => '3', 'is_active' => false];
+        $details = ['english_name' => ' United States Dollar ', 'minor_units' => '2', 'is_active' => false];
 
         $currency = $this->service->update('USD', $details)->refresh();
         $this->assertSame('$', $currency->symbol);
         $this->assertSame('United States Dollar', $currency->english_name);
-        $this->assertSame(3, $currency->minor_units);
+        $this->assertSame(2, $currency->minor_units);
         $this->assertFalse($currency->is_active);
 
         $currency = $this->service->update('USD', $details + ['symbol' => null])->refresh();
         $this->assertSame('USD', $currency->getKey());
         $this->assertNull($currency->symbol);
+    }
+
+    public function test_currency_membership_precision_and_history(): void
+    {
+        $data = ['english_name' => 'Demo', 'symbol' => null, 'minor_units' => 2, 'is_active' => true];
+        foreach (['ZZZ' => 'code', 'JPY' => 'minor_units'] as $code => $field) {
+            try {
+                $this->service->create(['code' => $code] + $data);
+                $this->fail('Invalid ISO currency accepted');
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                $this->assertArrayHasKey($field, $error->errors());
+            }
+        }
+        $this->service->create(['code' => 'USD'] + $data);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->service->update('USD', ['minor_units' => 3] + $data);
     }
 
     public function test_update_rejects_code_changes_and_invalid_minor_units(): void

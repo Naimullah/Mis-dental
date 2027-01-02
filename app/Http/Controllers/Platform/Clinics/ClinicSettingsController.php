@@ -8,7 +8,7 @@ use App\Http\Requests\UpdateClinicSettingsRequest;
 use App\Models\Clinics\Clinic;
 use App\Models\Clinics\ClinicSetting;
 use App\Models\Permissions\Permission;
-use App\Services\Clinics\ClinicQuery;
+use App\Services\Clinics\ClinicSettingsListing;
 use App\Services\Clinics\ClinicSettingsService;
 use App\Services\Teeth\ToothNumbering;
 use Illuminate\Http\RedirectResponse;
@@ -18,13 +18,13 @@ use Inertia\Response;
 
 class ClinicSettingsController extends Controller
 {
-    public function index(Request $request, ClinicQuery $query): Response
+    public function index(Request $request, ClinicSettingsListing $listing, ToothNumbering $numbering): Response
     {
-        $filters = $query->filters($request);
+        $filters = $listing->filters($request);
 
         return Inertia::render('platform/tenants/clinic-settings/index', [
-            'clinics' => $query->build($filters)->paginate($filters['per_page'], ['id', 'code', 'name', 'status'])
-                ->appends($filters),
+            'clinics' => $listing->paginate($filters),
+            'numberingSystems' => $numbering->activeSystems(app()->getLocale()),
             'filters' => $filters,
             'statuses' => array_map(fn (ClinicStatus $status): array => ['value' => $status->value, 'label' => $status->label()], ClinicStatus::cases()),
         ]);

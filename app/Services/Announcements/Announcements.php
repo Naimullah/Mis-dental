@@ -4,18 +4,20 @@ namespace App\Services\Announcements;
 
 use App\Enums\ClinicStatus;
 use App\Models\Announcements\AnnouncementPost;
+use App\Models\Announcements\AnnouncementTranslation;
+use App\Policies\AnnouncementTranslationPolicy;
 use App\Models\Clinics\Clinic;
-use App\Models\Permissions\Permission;
+use App\Enums\AnnouncementStatus;
+use App\Policies\AnnouncementPostPolicy;
 use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
 use Closure;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -29,26 +31,40 @@ class Announcements
 {
     private const BODY_MAX = 10000;
 
-    public function __construct(private readonly AuditTrail $audit) {}
+    public function __construct(private readonly AuditTrail $audit, private readonly AnnouncementPostPolicy $policy,
+        private readonly AnnouncementTranslationPolicy $translations) {}
 
-    /** @return array{q: string|null, status: string|null, branch_id: int|string|null, sort: string, direction: string} */
+    /** @return array{q:?string,status:?string,branch_id:?int,sort:string,direction:'asc'|'desc'} */
     public function filters(Request $request): array
     {
-        return $request->validate([
+        $values = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(AnnouncementPost::STATUSES)],
+            'status' => ['nullable', Rule::in(array_column(AnnouncementStatus::cases(), 'value'))],
             'branch_id' => ['nullable', 'integer', 'min:1'],
             'sort' => ['sometimes', Rule::in(['id', 'title', 'status', 'published_at'])],
             'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
-        ]) + ['q' => null, 'status' => null, 'branch_id' => null, 'sort' => 'id', 'direction' => 'desc'];
+        ]);
+
+        return [
+            'q' => isset($values['q']) ? (string) $values['q'] : null,
+            'status' => isset($values['status']) ? (string) $values['status'] : null,
+            'branch_id' => isset($values['branch_id']) ? (int) $values['branch_id'] : null,
+            'sort' => (string) ($values['sort'] ?? 'id'),
+            'direction' => ($values['direction'] ?? null) === 'asc' ? 'asc' : 'desc',
+        ];
     }
 
-    public function paginate(Clinic $clinic, array $filters): LengthAwarePaginator
+    /**
+     * @param array{q:?string,status:?string,branch_id:?int,sort:string,direction:'asc'|'desc'} $filters
+     * @return LengthAwarePaginator<int,AnnouncementPost>
+     */
+    public function paginate(User $actor, Clinic $clinic, array $filters): LengthAwarePaginator
     {
-        $query = AnnouncementPost::query()->where('clinic_id', $clinic->id)
+        $query = $this->policy->visible($actor, $clinic)
             ->select('announcement_posts.*')
             ->selectSub(DB::table('announcement_translations')->selectRaw('count(*)')
-                ->whereColumn('announcement_id', 'announcement_posts.id')->whereNull('deleted_at'), 'translation_count')
+                ->whereColumn('announcement_translations.clinic_id', 'announcement_posts.clinic_id')
+                    ->whereColumn('announcement_id', 'announcement_posts.id')->whereNull('deleted_at'), 'translation_count')
             ->with('branch:id,name', 'creator:id,name');
 
         if (filled($filters['q'])) {
@@ -58,13 +74,17 @@ class Announcements
             $query->where('status', $filters['status']);
         }
         if ($filters['branch_id'] !== null) {
+            $this->policy->audience($actor, $clinic, (int) $filters['branch_id']);
             $query->where('branch_id', (int) $filters['branch_id']);
         }
 
         return $query->orderBy($filters['sort'], $filters['direction'])->orderByDesc('id')->paginate(20)->withQueryString();
     }
 
-    /** Matches the original or any translation, with LIKE wildcards taken literally. */
+    /**
+     * Matches the original or any translation, with LIKE wildcards taken literally.
+     * @param Builder<AnnouncementPost> $query
+     */
     public static function search(Builder $query, string $search): void
     {
         $term = '%'.strtr(mb_strtolower($search), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
@@ -74,6 +94,7 @@ class Announcements
 
         $query->where(fn ($outer) => $matches($outer, 'announcement_posts')
             ->orWhereExists(fn ($sub) => $sub->selectRaw('1')->from('announcement_translations')
+                ->whereColumn('announcement_translations.clinic_id', 'announcement_posts.clinic_id')
                 ->whereColumn('announcement_translations.announcement_id', 'announcement_posts.id')
                 ->whereNull('announcement_translations.deleted_at')
                 ->where(fn ($inner) => $matches($inner, 'announcement_translations'))));
@@ -82,12 +103,12 @@ class Announcements
     /** @param array<string, mixed> $input */
     public function save(User $actor, Clinic $clinic, ?int $id, array $input): AnnouncementPost
     {
-        return $this->write($actor, $clinic, function (Clinic $clinic) use ($actor, $id, $input): AnnouncementPost {
-            $post = $id === null ? new AnnouncementPost : $this->locked($clinic, $id);
+        return $this->write($actor, $clinic, $id === null ? 'create' : 'update', function (Clinic $clinic) use ($actor, $id, $input): AnnouncementPost {
+            $post = $id === null ? new AnnouncementPost : $this->locked($actor, $clinic, $id);
             $this->assertEditable($post);
 
             $data = Validator::make($this->normalize($input), [
-                ...$this->textRules(),
+                ...$this->textRules(180),
                 'branch_id' => ['present', 'nullable', 'integer', Rule::exists('clinic_branches', 'id')
                     ->where(fn ($branch) => $branch->where('clinic_id', $clinic->id)->where('status', '<>', 'closed'))],
                 'expires_at' => ['nullable', 'date'],
@@ -98,8 +119,9 @@ class Announcements
             ])->validate();
 
             $branch = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
+            $this->policy->audience($actor, $clinic, $branch);
             $expires = isset($data['expires_at']) ? Date::parse($data['expires_at'])->utc()->startOfSecond() : null;
-            if ($post->status === 'published') {
+            if ($post->status === AnnouncementStatus::Published) {
                 if ($post->branch_id !== $branch) {
                     throw ValidationException::withMessages(['branch_id' => __('The branch of a published announcement cannot be changed.')]);
                 }
@@ -131,20 +153,24 @@ class Announcements
     /** @param array<string, mixed> $input an optional future publication time */
     public function publish(User $actor, Clinic $clinic, int $id, array $input): void
     {
-        $this->write($actor, $clinic, function (Clinic $clinic) use ($actor, $id, $input): AnnouncementPost {
-            $post = $this->locked($clinic, $id);
-            if ($post->status !== 'draft') {
+        $this->write($actor, $clinic, 'update', function (Clinic $clinic) use ($actor, $id, $input): AnnouncementPost {
+            $post = $this->locked($actor, $clinic, $id);
+            if (! $post->status->permits(AnnouncementStatus::Published)) {
                 throw ValidationException::withMessages(['status' => __('Only a draft can be published.')]);
             }
 
             $data = Validator::make($input, ['published_at' => ['nullable', 'date']])->validate();
+            $now = Date::now()->utc()->startOfSecond();
             $published = isset($data['published_at'])
                 ? Date::parse($data['published_at'])->utc()->startOfSecond()
-                : Date::now()->utc()->startOfSecond();
+                : $now;
+            if ($published < $now) {
+                throw ValidationException::withMessages(['published_at' => __('Choose now or a future publication time.')]);
+            }
             $this->assertExpiryAfter($post->expires_at, $published);
 
             $post->published_at = $published;
-            $post->status = 'published';
+            $post->status = AnnouncementStatus::Published;
             $post->saveOrFail();
             $this->record('published', $actor, $post);
 
@@ -154,66 +180,75 @@ class Announcements
 
     public function archive(User $actor, Clinic $clinic, int $id): void
     {
-        $this->write($actor, $clinic, function (Clinic $clinic) use ($actor, $id): AnnouncementPost {
-            $post = $this->locked($clinic, $id);
-            if ($post->status !== 'archived') {
-                $post->status = 'archived';
-                $post->saveOrFail();
-                $this->record('archived', $actor, $post);
+        $this->write($actor, $clinic, 'update', function (Clinic $clinic) use ($actor, $id): AnnouncementPost {
+            $post = $this->locked($actor, $clinic, $id);
+            if (! $post->status->permits(AnnouncementStatus::Archived)) {
+                throw ValidationException::withMessages(['status' => __('An archived announcement cannot be changed.')]);
             }
+            $post->status = AnnouncementStatus::Archived;
+            $post->saveOrFail();
+            $this->record('archived', $actor, $post);
 
             return $post;
         });
     }
 
     /** @param array<string, mixed> $input */
-    public function saveTranslation(User $actor, Clinic $clinic, int $id, string $locale, array $input): void
+    public function changeTranslation(User $actor, Clinic $clinic, int $id, string $locale, string $action, array $input): void
     {
-        $this->write($actor, $clinic, function (Clinic $clinic) use ($actor, $id, $locale, $input): AnnouncementPost {
-            $post = $this->locked($clinic, $id);
+        abort_unless(in_array($action, ['create', 'update', 'remove', 'restore'], true), 403);
+        $this->write($actor, $clinic, 'view', function (Clinic $clinic) use ($actor, $id, $locale, $action, $input): AnnouncementPost {
+            $post = $this->translations->post($actor, $clinic, $id, $action, true);
             $this->assertEditable($post);
-
-            $data = Validator::make([...$this->normalize($input), 'locale_code' => $locale], [
-                ...$this->textRules(),
-                'locale_code' => ['bail', 'required', 'string', 'max:20', Rule::exists('locales', 'code')
-                    ->where(fn ($query) => $query->where('is_active', true))],
-                'clinic_id' => ['missing'],
-                'announcement_id' => ['missing'],
-            ], ['locale_code.exists' => __('Choose an active language.')])->validate();
-
-            $where = ['clinic_id' => $clinic->id, 'announcement_id' => $post->id, 'locale_code' => $locale];
-            $current = DB::table('announcement_translations')->where($where)->whereNull('deleted_at')->first(['title', 'body']);
-            if ($current !== null && $current->title === $data['title'] && $current->body === $data['body']) {
-                return $post;
+            $key = ['clinic_id' => $clinic->id, 'announcement_id' => $id, 'locale_code' => $locale];
+            $row = AnnouncementTranslation::query()->where($key)->lockForUpdate()->first();
+            if ($action === 'create' && $row) {
+                throw ValidationException::withMessages(['locale_code' => __('This language already has a current or removed translation.')]);
             }
-
-            DB::table('announcement_translations')->updateOrInsert($where, ['title' => $data['title'], 'body' => $data['body'], 'deleted_at' => null]);
-            $this->recordTranslation($current === null ? 'created' : 'updated', $actor, $post, $locale);
-
-            return $post;
-        });
-    }
-
-    public function removeTranslation(User $actor, Clinic $clinic, int $id, string $locale): void
-    {
-        $this->write($actor, $clinic, function (Clinic $clinic) use ($actor, $id, $locale): AnnouncementPost {
-            $post = $this->locked($clinic, $id);
-            $this->assertEditable($post);
-
-            if (DB::table('announcement_translations')->where(['announcement_id' => $post->id, 'locale_code' => $locale])->whereNull('deleted_at')->update(['deleted_at' => now()]) > 0) {
-                $this->recordTranslation('removed', $actor, $post, $locale);
+            if ($action !== 'create' && (! $row || ($row->deleted_at !== null) !== ($action === 'restore'))) {
+                throw ValidationException::withMessages(['locale_code' => __('The translation has changed. Refresh and try again.')]);
             }
+            $query = AnnouncementTranslation::forPost($post, $action === 'restore')->where('locale_code', $locale);
+            if ($action === 'remove') {
+                $changed = $query->update(['deleted_at' => now('UTC')]);
+                $event = 'removed';
+            } else {
+                // Restoration validates the retained text without accepting replacement content.
+                $source = $action === 'restore' ? ['title' => $row->title, 'body' => $row->body] : $this->normalize($input);
+                $data = Validator::make([...$source, 'locale_code' => $locale], [
+                    ...$this->textRules(),
+                    'locale_code' => ['bail', 'required', 'string', 'max:20', Rule::exists('locales', 'code')
+                        ->where(fn ($query) => $query->where('is_active', true))],
+                ], ['locale_code.exists' => __('Choose an active language.')])->validate();
+                $text = ['title' => $data['title'], 'body' => $data['body']];
+                if ($action === 'restore') {
+                    $changed = $query->update(['deleted_at' => null]);
+                    $event = 'restored';
+                } elseif ($action === 'create') {
+                    $changed = (int) DB::table('announcement_translations')->insert($key + $text);
+                    $event = 'created';
+                } else {
+                    if ($row->title === $text['title'] && $row->body === $text['body']) {
+                        return $post;
+                    }
+                    $changed = $query->update($text);
+                    $event = 'updated';
+                }
+            }
+            if ($changed !== 1) {
+                throw ValidationException::withMessages(['locale_code' => __('The translation has changed. Refresh and try again.')]);
+            }
+            $this->recordTranslation($event, $actor, $post, $locale);
 
             return $post;
         });
     }
 
     /** @param Closure(Clinic): AnnouncementPost $operation */
-    private function write(User $actor, Clinic $clinic, Closure $operation): AnnouncementPost
+    private function write(User $actor, Clinic $clinic, string $action, Closure $operation): AnnouncementPost
     {
-        Gate::forUser($actor)->authorize(Permission::MANAGE_ANNOUNCEMENTS);
-
-        return DB::transaction(function () use ($clinic, $operation): AnnouncementPost {
+        return DB::transaction(function () use ($actor, $clinic, $action, $operation): AnnouncementPost {
+            $this->policy->authorize($actor, $clinic, $action);
             $locked = Clinic::query()->lockForUpdate()->findOrFail($clinic->id);
             if ($locked->status === ClinicStatus::Closed) {
                 throw ValidationException::withMessages(['status' => __('A closed clinic cannot be changed.')]);
@@ -224,14 +259,14 @@ class Announcements
     }
 
     /** Another clinic's announcement does not exist as far as this clinic is concerned. */
-    private function locked(Clinic $clinic, int $id): AnnouncementPost
+    private function locked(User $actor, Clinic $clinic, int $id): AnnouncementPost
     {
-        return AnnouncementPost::query()->where('clinic_id', $clinic->id)->lockForUpdate()->findOrFail($id);
+        return $this->policy->visible($actor, $clinic)->lockForUpdate()->findOrFail($id);
     }
 
     private function assertEditable(AnnouncementPost $post): void
     {
-        if ($post->status === 'archived') {
+        if ($post->status === AnnouncementStatus::Archived) {
             throw ValidationException::withMessages(['status' => __('An archived announcement cannot be changed.')]);
         }
     }
@@ -244,10 +279,10 @@ class Announcements
     }
 
     /** @return array<string, list<mixed>> */
-    private function textRules(): array
+    private function textRules(int $limit = 200): array
     {
         return [
-            'title' => ['bail', 'required', 'string', 'max:200', SafeText::rule()],
+            'title' => ['bail', 'required', 'string', 'max:'.$limit, SafeText::rule()],
             'body' => ['bail', 'required', 'string', 'max:'.self::BODY_MAX, function (string $attribute, mixed $value, Closure $fail): void {
                 if (is_string($value) && ($problem = SafeText::problem(str_replace("\n", '', $value))) !== null) {
                     $fail($problem);

@@ -10,9 +10,8 @@ use App\Models\Clinics\Clinic;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Services\Audit\AuditTrail;
+use App\Support\BranchLocalTime;
 use Carbon\CarbonImmutable;
-use DateTimeImmutable;
-use DateTimeZone;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -107,8 +106,8 @@ class BranchClosureService
         if ($branch->time_zone === null) {
             throw ValidationException::withMessages(['starts_at' => __('Set the branch time zone before scheduling a closure.')]);
         }
-        $starts = $this->toUtc($branch->time_zone, $input['starts_at'], 'starts_at');
-        $ends = $this->toUtc($branch->time_zone, $input['ends_at'], 'ends_at');
+        $starts = BranchLocalTime::toUtc($branch->time_zone, $input['starts_at'], 'starts_at');
+        $ends = BranchLocalTime::toUtc($branch->time_zone, $input['ends_at'], 'ends_at');
         if ($starts->lessThan($this->now())) {
             throw ValidationException::withMessages(['starts_at' => __('A closure cannot start in the past.')]);
         }
@@ -117,29 +116,6 @@ class BranchClosureService
         }
 
         return [$starts, $ends];
-    }
-
-    /**
-     * Convert branch wall-clock time to UTC. A time skipped or repeated by a daylight-saving
-     * change has no single meaning, so it is refused instead of guessed.
-     */
-    private function toUtc(string $zoneName, string $local, string $field): CarbonImmutable
-    {
-        $zone = new DateTimeZone($zoneName);
-        $naive = CarbonImmutable::createFromFormat(self::LOCAL_FORMAT, $local, 'UTC')->getTimestamp();
-        $offsetAt = fn (int $timestamp): int => $zone->getOffset(new DateTimeImmutable('@'.$timestamp));
-        $valid = array_values(array_filter(
-            array_unique([$offsetAt($naive - 86400), $offsetAt($naive + 86400)]),
-            fn (int $offset): bool => $offsetAt($naive - $offset) === $offset,
-        ));
-        if (count($valid) === 0) {
-            throw ValidationException::withMessages([$field => __('This local time does not exist because of a daylight-saving change. Choose another time.')]);
-        }
-        if (count($valid) > 1) {
-            throw ValidationException::withMessages([$field => __('This local time occurs twice because of a daylight-saving change. Choose another time.')]);
-        }
-
-        return CarbonImmutable::createFromTimestampUTC($naive - $valid[0]);
     }
 
     private function assertFree(ClinicBranch $branch, CarbonImmutable $starts, CarbonImmutable $ends, ?int $ignoreId): void

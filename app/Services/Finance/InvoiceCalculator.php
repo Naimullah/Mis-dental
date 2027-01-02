@@ -60,10 +60,12 @@ final class InvoiceCalculator
             'tax_total_snapshot' => (string) $tax, 'grand_total_snapshot' => (string) $grand];
     }
 
-    /** A stored amount (SQLite keeps it as a number) as an exact decimal. */
-    public function stored(mixed $value, int $scale): BigDecimal
+    /** Preserve DECIMAL strings. SQLite may already have returned a native float. */
+    public function stored(string|int|float $value, int $scale): BigDecimal
     {
-        return BigDecimal::of(number_format((float) $value, 4, '.', ''))->toScale(max(0, $scale), RoundingMode::HalfUp);
+        $decimal = is_float($value) ? json_encode($value, JSON_THROW_ON_ERROR) : $value;
+
+        return BigDecimal::of($decimal)->toScale(max(0, $scale), RoundingMode::HalfUp);
     }
 
     /** Tax code versions of a country in effect on a date (Y-m-d), both ends inclusive. */

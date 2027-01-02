@@ -47,6 +47,20 @@ final class AccountingPeriodTest extends TestCase
         }
     }
 
+    public function test_close_shows_and_records_drafts_only_within_the_period(): void
+    {
+        $id = $this->create();
+        foreach (['2025-12-31','2026-01-01','2026-12-31','2027-01-01'] as $date) {
+            \App\Models\Finance\JournalEntry::factory()->create(['clinic_id' => 50, 'legal_entity_id' => $this->entity,
+                'created_by' => auth()->id(), 'accounting_date' => $date]);
+        }
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('periods.data.0.draft_journals', 2));
+        $this->post(self::URL."/$id/start-closing")->assertSessionHasNoErrors();
+        $this->post(self::URL."/$id/close")->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('audit_log_changes', ['field' => 'draft_journals', 'new_value' => '2']);
+        $this->assertDatabaseCount('journal_entries', 4);
+    }
+
     private function create(array $overrides = []): int
     {
         $period = new AccountingPeriod;

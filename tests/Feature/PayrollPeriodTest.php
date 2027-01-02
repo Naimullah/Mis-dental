@@ -11,11 +11,13 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\BypassesBranchLifecycle;
 use Tests\TestCase;
 
 final class PayrollPeriodTest extends TestCase
 {
     use BuildsClinicUiAdmin, RefreshDatabase;
+    use BypassesBranchLifecycle;
 
     private const URL = '/clinic/50/payroll-periods';
 
@@ -175,6 +177,7 @@ final class PayrollPeriodTest extends TestCase
 
     public function test_archive_and_restore_recheck_entity_and_overlap(): void
     {
+        $this->withoutBranchLifecycleGuard();
         $id = $this->row();
         $this->delete(self::URL.'/'.$id)->assertSessionHasNoErrors();
         $this->get(self::URL.'?status=archived')->assertInertia(fn (Assert $page) => $page->where('periods.total', 1));

@@ -59,7 +59,8 @@ class CurrencyValidationTest extends CurrencyDatabaseTestCase
     #[DataProvider('validMinorUnits')]
     public function test_store_accepts_minor_units_from_zero_to_four(int|string $units): void
     {
-        $this->assertFalse($this->currencyValidator($this->storeRequest(['minor_units' => $units]))->fails());
+        $code = [0 => 'JPY', 2 => 'USD', 3 => 'KWD', 4 => 'CLF'][(int) $units];
+        $this->assertFalse($this->currencyValidator($this->storeRequest(['code' => $code, 'minor_units' => $units]))->fails());
     }
 
     public static function validMinorUnits(): array

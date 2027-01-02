@@ -122,6 +122,27 @@ class SubscriptionPlanPriceTest extends TestCase
         $this->actingAs(User::factory()->create(['scope' => 'clinic']))->get($this->url)->assertForbidden();
     }
 
+    public function test_restore_is_authorized_unstarted_and_overlap_safe(): void
+    {
+        $id = $this->row(['effective_from' => '2092-01-01']);
+        $this->actingAs($this->owner);
+
+        $this->delete("{$this->url}/{$id}")->assertSessionHasNoErrors();
+        $this->get($this->url.'?phase=removed')->assertInertia(fn (Assert $page) => $page
+            ->has('prices.data', 1)->where('prices.data.0.phase', 'removed'));
+        $this->patch("{$this->url}/{$id}/restore", [])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('subscription_plan_prices', ['id' => $id, 'deleted_at' => null]);
+
+        $this->delete("{$this->url}/{$id}")->assertSessionHasNoErrors();
+        $this->row(['effective_from' => '2093-01-01']);
+        $this->patch("{$this->url}/{$id}/restore", [])
+            ->assertSessionHasErrors('effective_from');
+
+        $plain = User::factory()->create();
+        $this->actingAs($plain)->patch("{$this->url}/{$id}/restore", [])
+            ->assertForbidden();
+    }
+
     public function test_database_protects_history_and_periods(): void
     {
         $id = $this->row(['effective_from' => '2000-01-01']);

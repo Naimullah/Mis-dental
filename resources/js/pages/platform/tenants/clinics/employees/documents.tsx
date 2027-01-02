@@ -172,7 +172,7 @@ export default function EmployeeDocuments({
                     </Button>
                 </form>
             )}
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="module-filters flex flex-wrap items-end gap-3">
                 <label className="grid gap-1">
                     {t("Search by type")}
                     <select
@@ -352,7 +352,7 @@ export default function EmployeeDocuments({
                     </tbody>
                 </table>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="module-pagination flex flex-wrap items-center gap-2">
                 {documents.prev_page_url && (
                     <Link href={documents.prev_page_url} preserveScroll>
                         {t("Previous")}

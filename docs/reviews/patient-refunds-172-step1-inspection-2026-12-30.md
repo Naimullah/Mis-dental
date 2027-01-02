@@ -146,3 +146,34 @@ No code, migration, test or database write. No tests were run. Nothing committed
 ## Step 2 approval recorded on 30 December 2026
 
 The owner replied **"Approve as recommended"**. All sixteen recommendations are approved as written. The development database stays unchanged until the owner asks, after a backup.
+
+## Build and test evidence | 30-31 December 2026
+
+**Built as approved**
+- New: migration `database/migrations/finance/2026_12_31_200000_create_patient_refunds_table.php`, `PatientRefundStatus`, `PatientRefund`, `PatientRefundPolicy`, `PatientRefundService`, `PatientRefundRequest`, `PatientRefundController`, `routes/patient-refunds.php` (6 routes, no delete), factory, `DemoPatientRefundSeeder`, page `resources/js/pages/clinic/patient-refunds/index.tsx`, `tests/Feature/PatientRefundTest.php`, `tests/frontend/patient-refunds.test.tsx`.
+- Additions to existing files: `PaymentAllocationService` (refunded money is not free; no reduction on an invoice with a refund), `PatientPaymentService` (no reversal with a refund), `AccountBalanceService::rebuild()`, `FinancialAccountService`, `Permission.php`, `config/permissions.php`, `bootstrap/app.php`, `HandleInertiaRequests.php`, `global.d.ts`, `app-sidebar.tsx`, `DemoDataSeeder.php`, `lang/fa-AF.json`, `lang/ps-AF.json` (29 strings each).
+- Five permissions, granted to no role.
+- The database guards the states, amounts, limits, decimals and the account's currency and branch. That the account is active and of the branch's legal entity is checked by the service only.
+
+**Results**
+- `PatientRefundTest`: 9 tests pass. Refund page tests (5) and sidebar tests pass.
+- Full PHP suite: 2,316 tests, 2,310 passed, 6 skipped, 0 failed. An earlier run failed while table 177 was being edited in the same folder (its permission constants were not yet there).
+- Frontend suite: 818 tests, 817 passed, 1 failed: `master-data-pages.test.tsx` (identity document types translations), the same failure recorded for tables 170 and 171.
+- After other work changed shared files on 31 December: refund, credit note, allocation, payment and balance PHP tests (49) and refund and sidebar page tests pass again; this table's additions are still in place.
+- `tsc --noEmit` clean; Pint passed on the new PHP files; PHPStan clean on the new classes. PHPStan on `PaymentAllocationService` reports type-annotation errors on lines this work did not add.
+- Copy of the development database: this migration alone ran, integrity ok, foreign key check empty; copy deleted. The real database was not migrated or synced by this work.
+
+**Open**
+1. The development database is not migrated and permissions are not synced; this needs a backup and the owner's word.
+2. No role holds `clinic.patient_refunds.*`, and the development database has no numbering policy, financial account or patient payment, so no refund can be created there yet.
+3. Once an invoice has a refund that is not rejected, none of its allocations can be reduced. After a paid refund this is permanent.
+4. Dari and Pashto strings are machine-drafted and need native review.
+5. The screen and right-to-left layout are not checked in a real browser; assets were not rebuilt.
+6. SQLite only; no concurrency run of two simultaneous requests or payments.
+7. Nothing is committed.
+
+**Close:** waits for the owner's sign-off. Table 173 has not been started.
+
+## Close recorded on 31 December 2026
+
+The owner replied **"Sign off and close"** to the question "Do you sign off and close table 172?". **Table 172 `patient_refunds` is closed** on the evidence above. The items under "Open" remain open.

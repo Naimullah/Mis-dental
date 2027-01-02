@@ -103,6 +103,7 @@ class Clinic extends Model
         return $this->hasMany(ClinicBranch::class);
     }
 
+    /** @return HasMany<ClinicLegalEntity, $this> */
     public function legalEntities(): HasMany
     {
         return $this->hasMany(ClinicLegalEntity::class);

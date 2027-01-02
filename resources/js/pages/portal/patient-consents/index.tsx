@@ -49,6 +49,7 @@ type Version = {
     locale_code: string;
 };
 type Props = {
+    reviewLinks?: { name: string; url: string }[];
     base: string;
     consents: Paginated<Row>;
     versions: Version[];
@@ -376,7 +377,7 @@ function Sheet({
     );
 }
 
-export default function PatientConsents({ base, consents, filters, versions, abilities }: Props) {
+export default function PatientConsents({ reviewLinks = [], base, consents, filters, versions, abilities }: Props) {
     const { t, direction, locale } = useTrans();
     const [editor, setEditor] = useState<Editor | null>(null);
     const [busy, setBusy] = useState(false);
@@ -396,6 +397,11 @@ export default function PatientConsents({ base, consents, filters, versions, abi
             <Head title={t("My consents")} />
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <Heading title={t("My consents")} description={t("Patient portal")} />
+                {reviewLinks.map((item) => (
+                    <Button key={item.url} asChild variant="outline">
+                        <a href={item.url}>{t("My reviews")} · <bdi>{item.name}</bdi></a>
+                    </Button>
+                ))}
                 {abilities.create &&
                     (versions.length ? (
                         <Button onClick={() => setEditor({ action: "create" })}>

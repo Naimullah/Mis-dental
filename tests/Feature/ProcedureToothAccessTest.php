@@ -171,6 +171,34 @@ class ProcedureToothAccessTest extends TestCase
         return "$base/$procedure/teeth";
     }
 
+    public function test_tooth_history_keeps_voided_procedures_out_of_the_current_chart(): void
+    {
+        $this->withoutVite();
+        $f = $this->fixture(51, true);
+        $this->actingAs($this->staff($f, true, [...self::ALL, Permission::VIEW_SENSITIVE_PATIENT_DATA,
+            Permission::VIEW_PATIENT_TOOTH_EVENTS, Permission::CREATE_PATIENT_TOOTH_EVENTS]));
+        config(['tooth-status-codes.reviewed_labels' => ['TEST' => 'Fixture']]);
+        DB::table('tooth_status_codes')->insert(['code' => 'TEST', 'english_name' => 'Fixture', 'is_active' => true]);
+        $p = $this->plan($f);
+        $s = $this->makeSession($f, $p['plan']);
+        $base = $this->base($f, $s);
+        [$a, $b] = $this->toothIds(2);
+        $id = $this->postJson($base, $this->data($p['services'][0], ['tooth_ids' => [$a]]))->assertCreated()->json('id');
+        $url = "/clinics/51/branches/{$f['branch']}/patients/{$f['patient']}/tooth-events";
+        $data = ['procedure_id' => $id, 'tooth_id' => $a, 'tooth_status_code' => 'TEST'];
+        $this->patchJson("$base/$id/perform")->assertOk();
+        $this->postJson($url, $data)->assertJsonValidationErrors('procedure_id');
+        $this->patchJson("$base/$id/sign")->assertOk();
+        $this->postJson($url, ['tooth_id' => $b] + $data)->assertJsonValidationErrors('tooth_id');
+        $this->postJson("/clinics/51/branches/{$f['branch']}/patients/{$f['patient2']}/tooth-events", $data)->assertJsonValidationErrors('procedure_id');
+        $event = $this->postJson($url, $data)->assertCreated()->json('id');
+        $this->get($url)->assertInertia(fn ($page) => $page->where('chart', fn ($rows) => collect($rows)->contains('event_id', $event)));
+        $this->patchJson("$base/$id/void", ['reason' => 'Synthetic error'])->assertOk();
+        $this->get($url)->assertInertia(fn ($page) => $page->where('events.data.0.procedure_status', 'entered_in_error')
+            ->where('chart', fn ($rows) => collect($rows)->pluck('event_id')->filter()->isEmpty()));
+        $this->postJson($url, $data)->assertJsonValidationErrors('procedure_id');
+    }
+
     public function test_teeth_ride_on_create_and_update_are_replaced_as_a_set_and_are_audited_by_id_only(): void
     {
         $f = $this->fixture(51, true);

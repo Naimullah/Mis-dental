@@ -50,6 +50,7 @@ type Props = {
         amount: string;
         currency_code: string;
         replaces_id: number | null;
+        contract_id: number | null;
     }[];
     contracts: {
         id: number;
@@ -96,7 +97,7 @@ export default function DoctorCommissions({
         router.get(url, { ...filters, ...changes }, options);
     const accrue = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (!allocation) return;
+        if (!allocation?.contract_id) return;
         const data = new FormData(event.currentTarget);
         router.post(
             url + "/accrue",
@@ -175,7 +176,17 @@ export default function DoctorCommissions({
                             </Button>
                         </form>
                     </div>
-                    {allocations.length === 0 || contracts.length === 0 ? (
+                    {allocations.some((a) => !a.contract_id) && (
+                        <details open className="text-sm">
+                            <summary>{t("Charge requires commission review.")}</summary>
+                            <ul>
+                                {allocations.filter((a) => !a.contract_id).map((a) => (
+                                    <li key={a.id}><bdi>#{a.id} · {a.invoice_no} / {a.receipt_no}</bdi></li>
+                                ))}
+                            </ul>
+                        </details>
+                    )}
+                    {!allocations.some((a) => a.contract_id) ? (
                         <p className="text-muted-foreground text-sm">
                             {t("An available allocation and an approved contract are required.")}
                         </p>
@@ -194,7 +205,7 @@ export default function DoctorCommissions({
                                     onChange={(e) => setSelected(e.target.value)}
                                 >
                                     <option value="">{t("Choose an allocation")}</option>
-                                    {allocations.map((a) => (
+                                    {allocations.filter((a) => a.contract_id).map((a) => (
                                         <option key={a.id} value={a.id}>
                                             {/* Keeps numbers in order inside a right-to-left list. */}
                                             {`\u2066#${a.id} · ${a.invoice_no} / ${a.receipt_no} · ${a.amount} ${a.currency_code}\u2069`}
@@ -215,8 +226,7 @@ export default function DoctorCommissions({
                                     {contracts
                                         .filter(
                                             (c) =>
-                                                !allocation ||
-                                                allocation.currency_code === c.currency_code,
+                                                allocation?.contract_id === c.id,
                                         )
                                         .map((c) => (
                                             <option value={c.id} key={c.id}>
@@ -227,7 +237,7 @@ export default function DoctorCommissions({
                                         ))}
                                 </select>
                             </label>
-                            <Button disabled={busy || !allocation}>
+                            <Button disabled={busy || !allocation?.contract_id}>
                                 {allocation?.replaces_id ? t("Accrue replacement") : t("Accrue")}
                             </Button>
                             {allocation?.replaces_id && (
@@ -411,7 +421,7 @@ export default function DoctorCommissions({
                         </tbody>
                     </table>
                 </div>
-                <div className="flex items-center justify-end gap-3">
+                <div className="module-pagination flex items-center justify-end gap-3">
                     <Button
                         variant="outline"
                         disabled={busy || entries.current_page <= 1}

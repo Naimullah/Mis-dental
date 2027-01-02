@@ -38,6 +38,9 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/public-holidays.php',
             __DIR__.'/../routes/exchange-rates.php',
             __DIR__.'/../routes/specialties.php',
+            __DIR__.'/../routes/medicines.php',
+            __DIR__.'/../routes/ingredients.php',
+            __DIR__.'/../routes/medicine-ingredients.php',
             __DIR__.'/../routes/measurement-units.php',
             __DIR__.'/../routes/dentist-specialties.php',
             __DIR__.'/../routes/dentist-competencies.php',
@@ -74,6 +77,8 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/journal-entries.php',
             __DIR__.'/../routes/financial-transfers.php',
             __DIR__.'/../routes/document-templates.php',
+            __DIR__.'/../routes/notification-templates.php',
+            __DIR__.'/../routes/notification-deliveries.php',
             __DIR__.'/../routes/employee-documents.php',
             __DIR__.'/../routes/employee-salary-structures.php',
             __DIR__.'/../routes/chart-of-accounts.php',
@@ -84,18 +89,21 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/clinics.php',
             __DIR__.'/../routes/subscription-plans.php',
             __DIR__.'/../routes/teeth.php',
+            __DIR__.'/../routes/dental-catalog.php',
             __DIR__.'/../routes/service-categories.php',
             __DIR__.'/../routes/services.php',
             __DIR__.'/../routes/genders.php',
             __DIR__.'/../routes/medical-conditions.php',
             __DIR__.'/../routes/consent-templates.php',
             __DIR__.'/../routes/patient-consents.php',
+            __DIR__.'/../routes/patient-reviews.php',
             __DIR__.'/../routes/consent-template-versions.php',
             __DIR__.'/../routes/clinic-rooms.php',
             __DIR__.'/../routes/dentist-schedules.php',
             __DIR__.'/../routes/appointments.php',
             __DIR__.'/../routes/appointment-holds.php',
             __DIR__.'/../routes/examinations.php',
+            __DIR__.'/../routes/prescriptions.php',
             __DIR__.'/../routes/dental-findings.php',
             __DIR__.'/../routes/diagnoses.php',
             __DIR__.'/../routes/treatment-plans.php',
@@ -105,6 +113,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/financial-accounts.php',
             __DIR__.'/../routes/patient-payments.php',
             __DIR__.'/../routes/payment-allocations.php',
+            __DIR__.'/../routes/doctor-compensation-contracts.php',
             __DIR__.'/../routes/doctor-commission-entries.php',
             __DIR__.'/../routes/invoices.php',
             __DIR__.'/../routes/invoice-items.php',
@@ -152,12 +161,16 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['review_text', 'revision']);
+        $exceptions->dontFlash(['idempotency_key', 'medicine_name_snapshot', 'strength', 'dose', 'route', 'frequency', 'duration', 'quantity', 'quantity_unit', 'instructions']);
+        $exceptions->dontFlash(['patient_allergy_id', 'finding_text', 'decision_reason', 'context_fingerprint']);
+        $exceptions->dontFlash(['storage_key', 'original_name', 'sha256_hex', 'file']);
         $exceptions->dontFlash(['hold_token', 'hold_token_hash']);
         $exceptions->dontFlash(['base_salary', 'fixed_allowance', 'amount']);
-        $exceptions->dontFlash(['document_number', 'verification_code', 'contact_name', 'address_type', 'street_address', 'city_or_locality', 'neighborhood', 'landmark', 'postal_code', 'substance_name', 'reaction', 'dose_text', 'frequency_text', 'medication_name', 'phone_e164']);
+        $exceptions->dontFlash(['document_number', 'document_number_encrypted', 'document_number_hmac', 'verification_code', 'contact_name', 'address_type', 'street_address', 'city_or_locality', 'neighborhood', 'landmark', 'postal_code', 'substance_name', 'reaction', 'dose_text', 'frequency_text', 'medication_name', 'phone_e164']);
         $exceptions->dontFlash(['reversal_reason', 'idempotency_key', 'tax_identifier', 'tax_number', 'tax_number_encrypted', 'evidence_storage_key', 'chief_complaint', 'clinical_notes', 'notes', 'material_specification', 'description', 'note', 'diagnosis_code', 'diagnosis_text', 'account_identifier']);
         $exceptions->render(function (ValidationException $exception, Request $request) {
-            if ($request->routeIs('clinic.dental-laboratories.*', 'clinic.suppliers.*', 'clinic.patients.*', 'portal.patient-consents.*') && (! $request->expectsJson() || $request->inertia())) {
+            if ($request->routeIs('clinic.dental-laboratories.*', 'clinic.suppliers.*', 'clinic.patients.*', 'portal.patient-consents.*', 'portal.patient-reviews.*', 'clinic.patient-reviews.*') && (! $request->expectsJson() || $request->inertia())) {
                 return redirect($exception->redirectTo ?? url()->previous())
                     ->withErrors($exception->errors(), $exception->errorBag);
             }
@@ -171,9 +184,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 && $request->user() && ($request->inertia() || ! $request->expectsJson())) {
                 return Inertia::render('errors/forbidden')->toResponse($request)->setStatusCode(403);
             }
-            if ($response->getStatusCode() === 403 && $request->routeIs('portal.patient-consents.*')
+            if ($response->getStatusCode() === 403 && $request->routeIs('portal.patient-consents.*', 'portal.patient-reviews.*', 'clinic.patient-reviews.*')
                 && $request->user() && ($request->inertia() || ! $request->expectsJson())) {
                 return Inertia::render('portal/forbidden')->toResponse($request)->setStatusCode(403);
+            }
+
+            if ($response->getStatusCode() === 403 && $request->routeIs('clinic.patients.documents.*', 'clinic.patients.duplicates.*', 'clinic.patients.tooth-events.*', 'clinic.patients.clinical-documents.*', 'clinic.prescriptions.*', 'platform.master-data.medicines.*', 'clinic.medicines.*', 'platform.master-data.ingredients.*', 'clinic.ingredients.*', 'platform.master-data.medicine-ingredients.*', 'clinic.medicine-ingredients.*', 'platform.tenants.tutorial-steps.*', 'platform.tenants.tutorial-progress.*', 'platform.tenants.clinics.subscriptions.payments.*', 'platform.tenants.clinics.announcements.*', 'announcements', 'clinic.notification-deliveries.*', 'clinic.notification-templates.*')
+                && $request->user() && ($request->inertia() || ! $request->expectsJson())) {
+                return Inertia::render('errors/forbidden')->toResponse($request)->setStatusCode(403);
             }
 
             // Replace the open screen if access is revoked during an Inertia write.

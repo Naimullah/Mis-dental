@@ -15,11 +15,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\BypassesBranchLifecycle;
 use Tests\TestCase;
 
 /** The whole path: a platform owner sets a clinic user up, and that user signs in and is checked. */
 class ClinicAccessAcceptanceTest extends TestCase
 {
+    use BypassesBranchLifecycle;
     use RefreshDatabase;
 
     private const PERMISSION = 'clinic.schedule.view';
@@ -120,6 +122,7 @@ class ClinicAccessAcceptanceTest extends TestCase
 
     public function test_suspended_and_closed_clinics_and_branches_deny_access_over_http(): void
     {
+        $this->withoutBranchLifecycleGuard();
         $user = $this->createClinicUser();
         $membership = $this->grant($user, $this->branch);
         $this->post("{$this->memberships($this->branch)}/{$membership}/roles", ['role_id' => $this->role])->assertSessionHasNoErrors();

@@ -93,7 +93,7 @@ export default function DentistAssignments({
     }
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Dentist assignments')} />
             {dentistsUrl && (
                 <Link

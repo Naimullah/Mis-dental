@@ -1,3 +1,4 @@
+import { CatalogEditor } from '@/components/teeth/catalog-editor';
 import { Head, Link, router } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import {
@@ -42,6 +43,7 @@ export default function TeethIndex({
     filters,
     numberingSystems,
     canManageTranslations = false,
+    canMaintain = false, missing = [],
     translationLocales = [],
 }: {
     teeth: Paginated<Tooth>;
@@ -52,6 +54,7 @@ export default function TeethIndex({
         localized_name?: string | null;
     }[];
     canManageTranslations?: boolean;
+    canMaintain?: boolean; missing?:string[];
     translationLocales?: ToothTranslationLocale[];
 }) {
     const { t, direction } = useTrans();
@@ -64,6 +67,7 @@ export default function TeethIndex({
         <div className="module-index" dir={direction}>
             <Head title={t('Teeth')} />
             <Heading title={t('Teeth')} />
+            {canMaintain && missing.length > 0 && <CatalogEditor kind="tooth" url={url+'/complete'} label="Restore missing tooth" missing={missing} />}
             <form
                 key={JSON.stringify(filters)}
                 action={url}
@@ -185,7 +189,7 @@ export default function TeethIndex({
                                     {t(label)}
                                 </th>
                             ))}
-                            {canManageTranslations && (
+                            {(canManageTranslations || canMaintain) && (
                                 <th scope="col" className="p-3 text-start">
                                     {t('Actions')}
                                 </th>
@@ -214,16 +218,17 @@ export default function TeethIndex({
                                 <td className="p-3">
                                     {t(dentitions[tooth.dentition_type])}
                                 </td>
-                                {canManageTranslations && (
+                                {(canManageTranslations || canMaintain) && (
                                     <td className="p-3">
-                                        <DentalTranslationDialog
+                                        {canMaintain && <CatalogEditor kind="rename" url={url+'/'+tooth.id+'/name'} name={tooth.tooth_name} label="Edit" />}
+                                        {canManageTranslations && <DentalTranslationDialog
                                             translationsUrl={`${url}/${tooth.id}/translations`}
                                             canonicalName={tooth.tooth_name}
                                             locales={translationLocales}
                                             translations={
                                                 tooth.translations ?? []
                                             }
-                                        />
+                                        />}
                                     </td>
                                 )}
                             </tr>
@@ -234,7 +239,7 @@ export default function TeethIndex({
                                     colSpan={
                                         3 +
                                         Number(Boolean(alternateSystem)) +
-                                        Number(canManageTranslations)
+                                        Number(canManageTranslations || canMaintain)
                                     }
                                     className="p-4"
                                 >
@@ -245,7 +250,7 @@ export default function TeethIndex({
                     </tbody>
                 </table>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-pagination flex flex-wrap items-center gap-3">
                 <span>
                     {t('Page :page of :total', {
                         page: teeth.current_page,

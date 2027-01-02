@@ -18,8 +18,12 @@ use RuntimeException;
 
 class ClinicLegalEntityService
 {
+    /** Entity fields whose before and after values are audited. The tax identifier is never among them. */
+    private const AUDITED = ['country_code', 'legal_name', 'registration_number', 'registered_at', 'registration_status'];
+
     public function __construct(private readonly AuditTrail $audit) {}
 
+    /** @param array<string, mixed> $data */
     public function save(User $actor, Clinic $clinic, ?int $id, array $data): void
     {
         Gate::forUser($actor)->authorize(Permission::MANAGE_CLINIC_LEGAL_ENTITIES);
@@ -28,8 +32,17 @@ class ClinicLegalEntityService
             $clinic = $this->openClinic($clinic);
             $entity = $id === null ? $clinic->legalEntities()->make() : $this->lockEntity($clinic, $id);
             $this->requireStatus($entity, Status::Draft);
+            $before = $this->values($entity);
+            $hadTax = $entity->tax_identifier_encrypted !== null;
             $entity->fill($data);
+            $taxChange = null;
             if (array_key_exists('tax_identifier', $data)) {
+                $taxChange = match (true) {
+                    $data['tax_identifier'] === $entity->tax_identifier_encrypted => null,
+                    $data['tax_identifier'] === null => ['on_file', 'cleared'],
+                    $hadTax => ['on_file', 'changed'],
+                    default => ['none', 'set'],
+                };
                 $entity->tax_identifier_encrypted = $data['tax_identifier'];
             }
 
@@ -37,7 +50,7 @@ class ClinicLegalEntityService
                 return;
             }
 
-            $this->write($actor, $entity, $id === null ? 'created' : 'updated');
+            $this->write($actor, $entity, $id === null ? 'created' : 'updated', $before, $taxChange);
         });
     }
 
@@ -79,8 +92,9 @@ class ClinicLegalEntityService
                 ]);
             }
 
+            $before = $this->values($entity);
             $entity->registration_status = $next;
-            $this->write($actor, $entity, $next->value);
+            $this->write($actor, $entity, $next->value, $before);
         });
     }
 
@@ -106,12 +120,45 @@ class ClinicLegalEntityService
         }
     }
 
-    private function write(User $actor, ClinicLegalEntity $entity, string $action): void
+    /**
+     * @param  array<string, string|null>  $before
+     * @param  array{0: string, 1: string}|null  $taxChange  only the state of the tax identifier, never its value
+     */
+    private function write(User $actor, ClinicLegalEntity $entity, string $action, array $before = [], ?array $taxChange = null): void
     {
         if (! $entity->save()) {
             throw new RuntimeException('The legal entity write was cancelled.');
         }
 
-        $this->audit->record('clinic.legal_entity_'.$action, 'clinic_legal_entity', $entity->id, $actor, clinicId: $entity->clinic_id);
+        $event = $this->audit->record('clinic.legal_entity_'.$action, 'clinic_legal_entity', $entity->id, $actor, clinicId: $entity->clinic_id);
+        $changes = [];
+        foreach ($this->values($entity) as $field => $value) {
+            $changes[$field] = [$before[$field] ?? null, $value];
+        }
+        if ($taxChange !== null) {
+            $changes['tax_identifier'] = $taxChange;
+        }
+        $this->audit->recordChanges($event, $changes);
+    }
+
+    /** @return array<string, string|null> */
+    private function values(ClinicLegalEntity $entity): array
+    {
+        if (! $entity->exists) {
+            return array_fill_keys(self::AUDITED, null);
+        }
+
+        $values = [];
+        foreach (self::AUDITED as $field) {
+            $value = $entity->getAttribute($field);
+            $values[$field] = match (true) {
+                $value === null => null,
+                $value instanceof Status => $value->value,
+                $value instanceof \DateTimeInterface => $value->format('Y-m-d'),
+                default => (string) $value,
+            };
+        }
+
+        return $values;
     }
 }

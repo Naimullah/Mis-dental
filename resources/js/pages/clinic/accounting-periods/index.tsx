@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useTrans } from "@/lib/i18n";
 import type { Paginated } from "@/types/currency";
 
-type Period = { id: number; legal_entity_id: number; legal_entity: { legal_name: string }; starts_on: string; ends_on: string | null; status: "open" | "closing" | "closed"; closed_by: number | null; closed_at: string | null; deleted_at: string | null };
+type Period = { id: number; draft_journals?: number; legal_entity_id: number; legal_entity: { legal_name: string }; starts_on: string; ends_on: string | null; status: "open" | "closing" | "closed"; closed_by: number | null; closed_at: string | null; deleted_at: string | null };
 type Entity = { id: number; legal_name: string };
 type Filters = { q: string; status: string; sort: "starts_on" | "ends_on" | "status"; dir: "asc" | "desc" };
 
@@ -47,6 +47,10 @@ export default function AccountingPeriods({ clinic, periods, legalEntities, filt
         {loading && <p role="status">{t("Loading…")}</p>}
         <InputError message={actionError} />
         {periods.data.length === 0 ? <p role="status" className="text-sm text-muted-foreground">{t("No accounting periods found.")}</p> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr>{([ ["legal_name", "Legal entity"], ["starts_on", "Starts on"], ["ends_on", "Ends on"], ["status", "Status"] ] as const).map(([field, label]) => <th key={field} className="p-3 text-start"><button type="button" onClick={() => field !== "legal_name" && visit({ sort: field as Filters["sort"], dir: filters.sort === field && filters.dir === "asc" ? "desc" : "asc" })}>{t(label)}</button></th>)}{abilities.update && <th className="p-3 text-start">{t("Actions")}</th>}</tr></thead><tbody>{periods.data.map((period) => <tr key={period.id} className="border-t"><td className="p-3">{period.legal_entity?.legal_name}</td><td className="p-3"><bdi dir="ltr">{period.starts_on}</bdi></td><td className="p-3"><bdi dir="ltr">{period.ends_on ?? "—"}</bdi></td><td className="p-3">{t(period.status[0].toUpperCase() + period.status.slice(1))}</td>{abilities.update && <td className="flex flex-wrap gap-2 p-3">
+                {!!period.draft_journals && !period.deleted_at && <p role="status" className="w-full font-medium">
+                    {t("Draft journals to review")} · {period.draft_journals}
+                    {period.status !== "closed" && <> · {t("Review the draft journals before closing.")}</>}
+                </p>}
                 {period.deleted_at ? <Button size="sm" variant="outline" onClick={() => action(period, "restore", "post")}>{t("Restore")}</Button> : <>
                     {period.status === "open" && <><Button size="sm" variant="outline" onClick={() => openEditor(period)}>{t("Edit")}</Button><Button size="sm" variant="ghost" onClick={() => action(period, "start-closing", "post")}>{t("Start closing")}</Button><Button size="sm" variant="ghost" onClick={() => action(period, "", "delete")}>{t("Archive")}</Button></>}
                     {period.status === "closing" && <Button size="sm" onClick={() => action(period, "close", "post")}>{t("Close period")}</Button>}

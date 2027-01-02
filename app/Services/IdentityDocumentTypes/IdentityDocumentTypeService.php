@@ -6,7 +6,6 @@ use App\Concerns\IdentityDocumentTypeValidationRules;
 use App\Models\IdentityDocumentTypes\IdentityDocumentType;
 use App\Services\Audit\MasterDataAudit;
 use Closure;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -88,34 +87,6 @@ class IdentityDocumentTypeService
 
             return $this->save($type);
         });
-    }
-
-    /**
-     * How many patient documents use each type; null when the patient documents table cannot be read, which the screen
-     * shows as "unknown" and never as zero.
-     *
-     * @param  list<int>  $ids
-     * @return array<int, int|null>
-     */
-    public function documentCounts(array $ids): array
-    {
-        $counts = array_fill_keys($ids, null);
-        if ($ids === []) {
-            return $counts;
-        }
-
-        try {
-            $found = DB::table('patient_identity_documents')->whereIn('document_type_id', $ids)
-                ->selectRaw('document_type_id, count(*) as total')->groupBy('document_type_id')->pluck('total', 'document_type_id');
-        } catch (QueryException) {
-            return $counts;
-        }
-
-        foreach ($ids as $id) {
-            $counts[$id] = (int) ($found[$id] ?? 0);
-        }
-
-        return $counts;
     }
 
     /** @param Closure(): IdentityDocumentType $operation */

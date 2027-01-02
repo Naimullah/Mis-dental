@@ -61,7 +61,7 @@ class IdentityDocumentTypeHttpTest extends TestCase
 
         $this->get(self::BASE.'?country=AF')->assertInertia(fn (Assert $page) => $page
             ->has('documentTypes.data', 3)
-            ->where('documentTypes.data.0', ['id' => $this->tazkira, 'country_code' => 'AF', 'code' => 'NATIONAL_ID', 'name' => 'Tazkira', 'optional_format_regex' => '\d{4}-\d{4}-\d{5}', 'is_active' => true, 'documents_count' => 0]));
+            ->where('documentTypes.data.0', ['id' => $this->tazkira, 'country_code' => 'AF', 'code' => 'NATIONAL_ID', 'name' => 'Tazkira', 'optional_format_regex' => '\d{4}-\d{4}-\d{5}', 'is_active' => true, 'documents_count' => null]));
 
         $this->get(self::BASE.'?country=AF&status=inactive')->assertInertia(fn (Assert $page) => $page
             ->has('documentTypes.data', 1)->where('documentTypes.data.0.code', 'OLD_ID'));

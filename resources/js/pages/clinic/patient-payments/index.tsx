@@ -49,7 +49,7 @@ function newKey() {
         b.toString(16).padStart(2, "0"),
     ).join("");
 }
-const select = "h-10 max-w-full rounded-md border bg-background px-3";
+const select = "h-10 w-full min-w-0 max-w-full rounded-md border bg-background px-3";
 export default function PatientPayments({
     branchName,
     url,
@@ -99,7 +99,7 @@ export default function PatientPayments({
     function fields(row?: Payment) {
         return (
             <>
-                <label>
+                <label className="grid min-w-0 gap-1">
                     {t("Amount")}
                     <Input
                         dir="ltr"
@@ -112,7 +112,7 @@ export default function PatientPayments({
                     />
                     <InputError message={errors.amount} />
                 </label>
-                <label>
+                <label className="grid min-w-0 gap-1">
                     {t("External reference")}
                     <Input
                         name="external_reference"
@@ -128,7 +128,7 @@ export default function PatientPayments({
         <main
             dir={direction}
             aria-busy={busy}
-            className="mx-auto w-full max-w-6xl space-y-5 p-4 md:p-8"
+            className="module-index"
         >
             <Head title={t("Patient payments")} />
             <header>
@@ -157,7 +157,7 @@ export default function PatientPayments({
                             defaultValue={filters.patient_q}
                             placeholder={t("Find patient")}
                         />
-                        <Button variant="outline" disabled={busy}>
+                        <Button className="w-full sm:w-auto" variant="outline" disabled={busy}>
                             {t("Find patient")}
                         </Button>
                     </form>
@@ -178,7 +178,7 @@ export default function PatientPayments({
                             )
                         }
                     >
-                        <label className="grid">
+                        <label className="grid min-w-0 gap-1">
                             {t("Patient")}
                             <select className={select} name="patient_id" required defaultValue="">
                                 <option value="">—</option>
@@ -190,7 +190,7 @@ export default function PatientPayments({
                             </select>
                             <InputError message={errors.patient_id} />
                         </label>
-                        <label className="grid">
+                        <label className="grid min-w-0 gap-1">
                             {t("Financial account")}
                             <select
                                 className={select}
@@ -207,7 +207,7 @@ export default function PatientPayments({
                             </select>
                             <InputError message={errors.financial_account_id} />
                         </label>
-                        <label className="grid">
+                        <label className="grid min-w-0 gap-1">
                             {t("Payment method")}
                             <select
                                 className={select}
@@ -225,13 +225,18 @@ export default function PatientPayments({
                             <InputError message={errors.payment_method} />
                         </label>
                         {fields()}
-                        <Button disabled={busy}>{t("Create payment")}</Button>
+                        <Button className="w-full sm:w-auto" disabled={busy}>
+                            {t("Create payment")}
+                        </Button>
                     </form>
                 </section>
             )}
-            <form className="flex flex-wrap gap-2" onSubmit={(e) => visit(values(e))}>
+            <form
+                className="grid min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]"
+                onSubmit={(e) => visit(values(e))}
+            >
                 <Input
-                    className="min-w-52 flex-1"
+                    className="min-w-0"
                     name="q"
                     defaultValue={filters.q}
                     aria-label={t("Receipt or reference")}
@@ -269,7 +274,9 @@ export default function PatientPayments({
                     <option value="desc">{t("Descending")}</option>
                     <option value="asc">{t("Ascending")}</option>
                 </select>
-                <Button disabled={busy}>{t("Search")}</Button>
+                <Button className="w-full sm:w-auto" disabled={busy}>
+                    {t("Search")}
+                </Button>
             </form>
             {!payments.data.length && (
                 <p className="rounded-xl border p-8 text-center">{t("No payments found.")}</p>
@@ -277,9 +284,9 @@ export default function PatientPayments({
             {payments.data.map((row) => {
                 const path = url + "/" + row.id;
                 return (
-                    <article key={row.id} className="space-y-3 rounded-xl border p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
+                    <article key={row.id} className="min-w-0 space-y-3 rounded-xl border p-4">
+                        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+                            <div className="min-w-0">
                                 <strong>
                                     <bdi>{row.receipt_no}</bdi>
                                 </strong>{" "}
@@ -288,17 +295,17 @@ export default function PatientPayments({
                                     {t("Patient")} #{row.patient_id} · <bdi>{row.paid_at} UTC</bdi>
                                 </p>
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <strong dir="ltr">
                                     {money(row.amount, row.currency_code)}
                                 </strong>
                                 <p>
-                                    <bdi>
+                                    <bdi dir="auto" className="break-all">
                                         {row.payment_method} {row.external_reference}
                                     </bdi>
                                 </p>
                             </div>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex min-w-0 flex-wrap gap-2">
                                 {row.status === "pending" && can.update && (
                                     <Button
                                         variant="outline"
@@ -328,20 +335,23 @@ export default function PatientPayments({
                             </div>
                         </div>
                         {row.reversal_reason && (
-                            <p>
+                            <p className="break-words">
                                 {t("Reversal reason")} · {row.reversal_reason}
                             </p>
                         )}
                         {active === "edit" + row.id && (
                             <form
-                                className="flex flex-wrap items-end gap-2"
+                                className="grid min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
                                 onSubmit={(e) => router.put(path, values(e), options)}
                             >
                                 {fields(row)}
-                                <Button disabled={busy}>{t("Save changes")}</Button>
+                                <Button className="w-full sm:w-auto" disabled={busy}>
+                                    {t("Save changes")}
+                                </Button>
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    className="w-full sm:w-auto"
                                     onClick={() => setActive("")}
                                 >
                                     {t("Cancel")}
@@ -350,12 +360,12 @@ export default function PatientPayments({
                         )}
                         {active === "reverse" + row.id && (
                             <form
-                                className="flex flex-wrap items-end gap-2"
+                                className="grid min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_auto_auto]"
                                 onSubmit={(e) =>
                                     router.patch(path + "/reverse", values(e), options)
                                 }
                             >
-                                <label className="grow">
+                                <label className="grid min-w-0 gap-1">
                                     {t("Reversal reason")}
                                     <Input
                                         autoComplete="off"
@@ -365,12 +375,17 @@ export default function PatientPayments({
                                     />
                                     <InputError message={errors.reversal_reason} />
                                 </label>
-                                <Button variant="destructive" disabled={busy}>
+                                <Button
+                                    className="w-full sm:w-auto"
+                                    variant="destructive"
+                                    disabled={busy}
+                                >
                                     {t("Confirm reversal")}
                                 </Button>
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    className="w-full sm:w-auto"
                                     onClick={() => setActive("")}
                                 >
                                     {t("Cancel")}
@@ -380,7 +395,7 @@ export default function PatientPayments({
                     </article>
                 );
             })}
-            <footer className="flex items-center justify-between">
+            <footer className="flex flex-wrap items-center justify-between gap-2">
                 <Button
                     variant="outline"
                     disabled={busy || payments.current_page === 1}

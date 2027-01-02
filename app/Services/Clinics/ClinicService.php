@@ -57,10 +57,12 @@ class ClinicService
             $clinic->status = ClinicStatus::Draft;
             $clinic->fill($this->details($data));
             $this->save($clinic);
-            if (! $clinic->settings()->create()->exists) {
+            $settings = $clinic->settings()->create();
+            if (! $settings->exists) {
                 throw new RuntimeException('The clinic settings write was cancelled.');
             }
             $this->recordChange($actor, $clinic, 'created', [], $clinic->only(['code', ...self::AUDITED]));
+            app(ClinicSettingsService::class)->recordCreated($actor, $clinic, $settings);
             $this->createMainBranch($actor, $clinic);
 
             return $clinic;
@@ -187,7 +189,7 @@ class ClinicService
         if (! $branch->save()) {
             throw new RuntimeException('The main branch write was cancelled.');
         }
-        $this->audit->record('branch.created', 'clinic_branch', $branch->id, $actor, clinicId: $clinic->id);
+        app(BranchAudit::class)->record('branch.created', $actor, $branch);
     }
 
     /** @return array<string, list<mixed>> */

@@ -84,9 +84,12 @@ final class AccountingPeriods
             if ($period->status !== AccountingPeriodStatus::Closing) {
                 $this->refuse($actor, $clinic, $id, 'close', 'Only a period in closing can be closed.');
             }
+            $drafts = DB::table('journal_entries')->where(['clinic_id' => $clinic->id, 'legal_entity_id' => $period->legal_entity_id, 'status' => 'draft'])
+                ->where('accounting_date', '>=', $period->starts_on->toDateString())
+                ->when($period->ends_on, fn ($q) => $q->where('accounting_date', '<=', $period->ends_on->toDateString()))->count();
             $period->forceFill(['status' => AccountingPeriodStatus::Closed, 'closed_by' => $actor->id, 'closed_at' => now()->utc()]);
             $this->persist($period);
-            $this->record($actor, $period, 'closed', ['status' => ['closing', 'closed'], 'closed_by' => [null, (string) $actor->id], 'closed_at' => [null, $period->closed_at->toISOString()]]);
+            $this->record($actor, $period, 'closed', ['draft_journals' => [null, (string) $drafts], 'status' => ['closing', 'closed'], 'closed_by' => [null, (string) $actor->id], 'closed_at' => [null, $period->closed_at->toISOString()]]);
         });
     }
 

@@ -1,5 +1,6 @@
-import { Link, router } from "@inertiajs/react";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import PatientDuplicateReviews from "./patient-duplicate-reviews";
+import { usePatientAction } from "./use-patient-action";
 import { useTrans } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +39,6 @@ export type Registry = {
         patient_no: string;
         result: string | null;
         reviewed_at: string | null;
-        notes: string | null;
     }[];
 };
 const select = "block w-full rounded-md border bg-background p-2";
@@ -46,37 +46,6 @@ const formGrid = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 items-end";
 const section = "space-y-4 rounded-xl border p-4";
 const item = "space-y-2 border-t pt-3 break-words";
 const heading = "text-lg font-semibold";
-
-function usePatientAction() {
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState("");
-    const [saved, setSaved] = useState("");
-    function submit(
-        event: FormEvent<HTMLFormElement>,
-        url: string,
-        method: "post" | "patch" = "post",
-    ) {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
-        form.querySelectorAll<HTMLInputElement>("input[type=password]").forEach((input) => {
-            input.value = "";
-        });
-        setError("");
-        setSaved("");
-        setBusy(true);
-        router[method](url, data, {
-            preserveScroll: true,
-            onError: (errors) => setError(Object.values(errors).join(" ")),
-            onFinish: () => setBusy(false),
-            onSuccess: () => {
-                form.reset();
-                setSaved(url);
-            },
-        });
-    }
-    return { busy, error, saved, submit };
-}
 
 export function Verification({
     url,
@@ -144,16 +113,11 @@ export default function PatientRegistry({
 }) {
     const { t } = useTrans();
     const { busy, error, saved, submit } = usePatientAction();
-    const { can, addresses = [], documents = [], reviews = [] } = registry;
+    const { can, addresses = [] } = registry;
     const types: Record<string, string> = {
         current: t("Current address"),
         permanent: t("Permanent address"),
         mailing: t("Mailing address"),
-    };
-    const results: Record<string, string> = {
-        duplicate: t("Duplicate"),
-        distinct: t("Different patients"),
-        inconclusive: t("Inconclusive"),
     };
     const choices = (rows: Choice[] = []) =>
         rows.map((row) => (
@@ -179,9 +143,6 @@ export default function PatientRegistry({
             />
         </label>
     );
-    const number = () => field("document_number", t("Document number"), true, 100, "password");
-    const docUrl = path + "/identity-documents";
-    const reviewUrl = path + "/duplicate-reviews";
     return (
         <>
             {busy && <p role="status">{t("Loading…")}</p>}
@@ -192,57 +153,14 @@ export default function PatientRegistry({
             )}
             {saved && <p role="status">{t("Changes saved.")}</p>}
             {can.review && (
-                <section className={section}>
-                    <h2 id="patient-reviews-title" className={heading}>{t("Duplicate reviews")}</h2>
-                    <p>{t("Review decisions do not merge patients.")}</p>
-                    {mutable && (
-                        <form className={formGrid} onSubmit={(e) => submit(e, reviewUrl)}>
-                            {field("patient_no", t("Other patient number"), true, 40)}
-                            <Button disabled={busy}>{t("Open review")}</Button>
-                        </form>
-                    )}
-                    {!reviews.length && <p>{t("No duplicate reviews.")}</p>}
-                    {reviews.map((row) => (
-                        <article key={row.id} className={item}>
-                            <Link
-                                className="font-semibold underline"
-                                href={base + "/" + row.other_id}
-                            >
-                                <bdi>{row.patient_no}</bdi>
-                            </Link>
-                            {row.result ? (
-                                <p>
-                                    {results[row.result]} · <bdi>{row.reviewed_at}</bdi>{" "}
-                                    <bdi>{row.notes}</bdi>
-                                </p>
-                            ) : (
-                                <form
-                                    className={formGrid}
-                                    onSubmit={(e) => submit(e, reviewUrl + "/" + row.id, "patch")}
-                                >
-                                    <label>
-                                        {t("Decision")}
-                                        <select
-                                            name="result"
-                                            className={select}
-                                            required
-                                            defaultValue=""
-                                        >
-                                            <option value="">—</option>
-                                            {Object.entries(results).map(([v, label]) => (
-                                                <option key={v} value={v}>
-                                                    {label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                    {field("notes", t("Notes"), false, 1000)}
-                                    <Button disabled={busy}>{t("Record decision")}</Button>
-                                </form>
-                            )}
-                        </article>
-                    ))}
-                </section>
+                <PatientDuplicateReviews
+                    key={path}
+                    reviews={registry.reviews ?? []}
+                    base={base}
+                    url={path + "/duplicate-reviews"}
+                    canOpen={mutable && can.openReview}
+                    canDecide={can.decideReview}
+                />
             )}
             {can.addresses && (
                 <section className={section}>
@@ -332,77 +250,191 @@ export default function PatientRegistry({
                 </section>
             )}
             {can.documents && (
-                <section className={section}>
-                    <h2 id="patient-documents-title" className={heading}>{t("Identity documents")}</h2>
-                    {mutable && can.document && (
-                        <form className={formGrid} onSubmit={(e) => submit(e, docUrl)}>
-                            <label>
-                                {t("Document type")}
-                                <select
-                                    name="document_type_id"
-                                    required
-                                    className={select}
-                                    defaultValue=""
-                                >
-                                    <option value="">—</option>
-                                    {choices(registry.types)}
-                                </select>
-                            </label>
-                            {number()}
-                            {field("issued_on", t("Issue date"), true, 10, "date")}
-                            {field("expires_on", t("Expiry date"), false, 10, "date")}
-                            <Button disabled={busy}>{t("Add document")}</Button>
-                        </form>
-                    )}
-                    {!documents.length && <p>{t("No documents recorded.")}</p>}
-                    {documents.map((row) => (
-                        <article key={row.id} className={item}>
-                            <strong>
-                                <bdi>
-                                    {row.issuing_country_code} · {row.name} · {row.masked}
-                                </bdi>{" "}
-                                {row.is_primary ? t("Primary") : ""}
-                            </strong>
-                            <p>
-                                {t("Issue date")} <bdi>{row.issued_on}</bdi>{" "}
-                                {row.expires_on && (
-                                    <>
-                                        {t("Expiry date")} <bdi>{row.expires_on}</bdi>
-                                    </>
-                                )}
-                            </p>
-                            <p>
-                                {row.verified_at ? t("Verified") : t("Unverified")}{" "}
-                                <bdi>{row.verified_at}</bdi>
-                            </p>
-                            {mutable && can.document && !row.verified_at && (
-                                <form
-                                    className={formGrid}
-                                    onSubmit={(e) =>
-                                        submit(e, docUrl + "/" + row.id + "/verify", "patch")
-                                    }
-                                >
-                                    {number()}
-                                    <Button disabled={busy} variant="outline">
-                                        {t("Confirm original document")}
-                                    </Button>
-                                </form>
-                            )}
-                            {mutable && can.document && row.verified_at && !row.is_primary && (
-                                <form
-                                    onSubmit={(e) =>
-                                        submit(e, docUrl + "/" + row.id + "/primary", "patch")
-                                    }
-                                >
-                                    <Button disabled={busy} variant="outline">
-                                        {t("Make primary")}
-                                    </Button>
-                                </form>
-                            )}
-                        </article>
-                    ))}
-                </section>
+                <DocumentPanel registry={registry} docUrl={path + "/identity-documents"} mutable={mutable} />
             )}
         </>
+    );
+}
+
+const pageSize = 5;
+
+function DocumentPanel({
+    registry,
+    docUrl,
+    mutable,
+}: {
+    registry: Registry;
+    docUrl: string;
+    mutable: boolean;
+}) {
+    const { t, direction } = useTrans();
+    const { can, documents = [], types = [] } = registry;
+    const { busy, error, saved, submit } = usePatientAction();
+    const [query, setQuery] = useState("");
+    const [status, setStatus] = useState("");
+    const [sort, setSort] = useState("primary");
+    const [page, setPage] = useState(1);
+
+    // Keep searches local to this patient's masked list and out of request URLs.
+    const term = query.trim().toLowerCase();
+    const filtered = documents.filter((row) => {
+        if (status === "primary" && !row.is_primary) return false;
+        if (status === "verified" && !row.verified_at) return false;
+        if (status === "unverified" && row.verified_at) return false;
+        return [row.name, row.issuing_country_code].some((value) =>
+            value.toLowerCase().includes(term),
+        );
+    });
+    if (sort !== "primary") {
+        filtered.sort((a, b) =>
+            sort === "newest"
+                ? b.issued_on.localeCompare(a.issued_on)
+                : a.issued_on.localeCompare(b.issued_on),
+        );
+    }
+    const pages = Math.ceil(filtered.length / pageSize);
+    const current = Math.min(page, Math.max(pages, 1));
+    const visible = filtered.slice((current - 1) * pageSize, current * pageSize);
+    const number = (
+        <label className="min-w-0">
+            {t("Document number")}
+            <Input type="password" dir="ltr" name="document_number" required autoComplete="off" maxLength={100} />
+        </label>
+    );
+
+    return (
+        <section className={section} dir={direction} aria-labelledby="patient-documents-title" aria-busy={busy}>
+            <h2 id="patient-documents-title" className={heading}>{t("Identity documents")}</h2>
+            <p className="text-sm text-muted-foreground">
+                {t("No identity document is ever required to register a patient.")}
+            </p>
+            {mutable && can.document && (types.length ? (
+                <form className={formGrid} onSubmit={(event) => submit(event, docUrl)}>
+                    <label className="min-w-0">
+                        {t("Document type")}
+                        <select name="document_type_id" required className={select} defaultValue="">
+                            <option value="">—</option>
+                            {types.map((type) => (
+                                <option key={type.id} value={type.id}>
+                                    {type.country_code} · {type.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    {number}
+                    <label className="min-w-0">
+                        {t("Issue date")}
+                        <Input name="issued_on" type="date" required dir="ltr" />
+                    </label>
+                    <label className="min-w-0">
+                        {t("Expiry date")}
+                        <Input name="expires_on" type="date" dir="ltr" />
+                    </label>
+                    <Button disabled={busy}>{t("Add document")}</Button>
+                </form>
+            ) : <p>{t("No document types found.")}</p>)}
+            {busy && <p role="status">{t("Loading…")}</p>}
+            {error && <p role="alert" className="text-destructive">{error}</p>}
+            {saved && <p role="status">{t("Changes saved.")}</p>}
+            {documents.length > 0 && (
+                <div className={formGrid}>
+                    <label className="min-w-0">
+                        {t("Search by document type or country code")}
+                        <Input
+                            type="search"
+                            autoComplete="off"
+                            maxLength={120}
+                            value={query}
+                            onChange={(event) => { setQuery(event.target.value); setPage(1); }}
+                        />
+                    </label>
+                    <label className="min-w-0">
+                        {t("Status")}
+                        <select
+                            className={select}
+                            value={status}
+                            onChange={(event) => { setStatus(event.target.value); setPage(1); }}
+                        >
+                            <option value="">{t("All statuses")}</option>
+                            <option value="primary">{t("Primary")}</option>
+                            <option value="verified">{t("Verified")}</option>
+                            <option value="unverified">{t("Unverified")}</option>
+                        </select>
+                    </label>
+                    <label className="min-w-0">
+                        {t("Sort by")}
+                        <select
+                            className={select}
+                            value={sort}
+                            onChange={(event) => { setSort(event.target.value); setPage(1); }}
+                        >
+                            <option value="primary">{t("Primary first")}</option>
+                            <option value="newest">{t("Issue date")} · {t("Newest first")}</option>
+                            <option value="oldest">{t("Issue date")} · {t("Oldest first")}</option>
+                        </select>
+                    </label>
+                </div>
+            )}
+            {!filtered.length && (
+                <p role="status">{documents.length ? t("No documents found.") : t("No documents recorded.")}</p>
+            )}
+            {visible.map((row) => (
+                <article key={row.id} className={item}>
+                    <strong>
+                        <bdi>
+                            {row.issuing_country_code} · {row.name} · <bdi dir="ltr">{row.masked}</bdi>
+                        </bdi>{" "}
+                        {row.is_primary ? t("Primary") : ""}
+                    </strong>
+                    <p>
+                        {t("Issue date")} <bdi>{row.issued_on}</bdi>{" "}
+                        {row.expires_on && (
+                            <>
+                                {t("Expiry date")} <bdi>{row.expires_on}</bdi>
+                            </>
+                        )}
+                    </p>
+                    <p>
+                        {row.verified_at ? t("Verified") : t("Unverified")}{" "}
+                        <bdi>{row.verified_at}</bdi>
+                    </p>
+                    {mutable && can.updateDocument && !row.verified_at && (
+                        <form
+                            className={formGrid}
+                            onSubmit={(e) =>
+                                submit(e, docUrl + "/" + row.id + "/verify", "patch")
+                            }
+                        >
+                            {number}
+                            <Button disabled={busy} variant="outline">
+                                {t("Confirm original document")}
+                            </Button>
+                        </form>
+                    )}
+                    {mutable && can.updateDocument && row.verified_at && !row.is_primary && (
+                        <form
+                            onSubmit={(e) =>
+                                submit(e, docUrl + "/" + row.id + "/primary", "patch")
+                            }
+                        >
+                            <Button disabled={busy} variant="outline">
+                                {t("Make primary")}
+                            </Button>
+                        </form>
+                    )}
+                </article>
+            ))}
+            {pages > 1 && (
+                <nav aria-label={t("Identity documents")} className="flex flex-wrap items-center justify-between gap-2">
+                    <Button variant="outline" disabled={current === 1} onClick={() => setPage(current - 1)}>
+                        {t("Previous")}
+                    </Button>
+                    <bdi dir="ltr" aria-live="polite">{current} / {pages}</bdi>
+                    <Button variant="outline" disabled={current === pages} onClick={() => setPage(current + 1)}>
+                        {t("Next")}
+                    </Button>
+                </nav>
+            )}
+        </section>
     );
 }

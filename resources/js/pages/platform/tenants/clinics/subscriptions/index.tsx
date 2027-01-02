@@ -42,6 +42,7 @@ export default function ClinicSubscriptions({
     plans,
     canManage,
     canViewEvents = false,
+    canViewPayments = false,
 }: {
     clinic: { id: number; name: string };
     clinicSubscriptionsUrl: string;
@@ -55,6 +56,7 @@ export default function ClinicSubscriptions({
     plans: { id: number; name: string; code: string }[];
     canManage: boolean;
     canViewEvents?: boolean;
+    canViewPayments?: boolean;
 }) {
     const { t, direction } = useTrans();
     const [query, setQuery] = useState(filters);
@@ -331,6 +333,14 @@ export default function ClinicSubscriptions({
                             >
                                 <th scope="row" className="p-3 text-start">
                                     <bdi>{row.plan.name}</bdi>
+                                    {canViewPayments && (
+                                        <Link
+                                            className="block font-normal underline underline-offset-2"
+                                            href={`${url}/${row.id}/payments`}
+                                        >
+                                            {t('Subscription payments')}
+                                        </Link>
+                                    )}
                                     {canViewEvents && (
                                         <Link
                                             className="block font-normal underline underline-offset-2"

@@ -126,6 +126,8 @@ final class PayrollPaymentTest extends TestCase
         $this->assertSame(50000.0, $this->balance());
 
         $this->post(self::URL, $this->input(['idempotency_key' => 'key-2']))->assertSessionHasErrors('payroll_id');
+        $this->post(self::URL, $this->input(['paid_on' => '2026-01-27']))->assertSessionHasErrors('idempotency_key');
+        $this->assertSame('2026-01-28', substr($payment->refresh()->paid_at, 0, 10));
         $this->post(self::URL, $this->input(['payroll_id' => $this->payroll('E-102')]))->assertSessionHasErrors('idempotency_key');
 
         $other = $this->account('SECOND');
@@ -137,6 +139,60 @@ final class PayrollPaymentTest extends TestCase
             $this->assertTrue(app(AuditTrail::class)->verify($log));
         }
         $this->assertDatabaseMissing('audit_log_changes', ['new_value' => '12399.995']);
+    }
+
+    public function test_journal_review_ignores_cancellation_before_posting(): void
+    {
+        $url = $this->pending();
+        $this->post($url.'/cancel', ['reason' => 'Wrong account'])->assertSessionHasNoErrors();
+        $this->artisan('finance:review-journals 50')->expectsOutput('Review items: 0')->assertSuccessful();
+    }
+
+    public function test_journal_review_only_flags_completed_sources_and_never_posts(): void
+    {
+        $payment = $this->pending();
+        $this->artisan('finance:review-journals 0')->assertExitCode(2);
+        $this->artisan('finance:review-journals 50')->expectsOutput('Review items: 0')->assertSuccessful();
+        $this->post($payment.'/post')->assertSessionHasNoErrors();
+        $balance = $this->balance();
+        $this->artisan('finance:review-journals 50 --ids')
+            ->expectsOutput('payroll_payments #'.PayrollPayment::sole()->id.' posted (mapping review)')
+            ->expectsOutput('payroll_payments (mapping review): 1')->assertFailed();
+        $this->assertSame($balance, $this->balance());
+        $this->assertDatabaseCount('journal_entries', 0);
+    }
+
+    public function test_installments_settle_once_and_reversing_an_earlier_payment_reopens_only_its_share(): void
+    {
+        $first = $this->input(['installment_amount' => '4000.50']);
+        $this->post(self::URL, $first)->assertSessionHasNoErrors();
+        $this->post(self::URL, $first)->assertSessionHasNoErrors();
+        $this->post(self::URL, $this->input())->assertSessionHasErrors('idempotency_key');
+        $this->post(self::URL, ['installment_amount' => '4001'] + $first)->assertSessionHasErrors('idempotency_key');
+        $this->assertDatabaseCount('payroll_payments', 1);
+        $url = self::URL.'/'.PayrollPayment::sole()->id;
+        $this->post($url.'/post')->assertSessionHasNoErrors();
+        $this->assertPayroll('approved');
+        $this->assertSame(45999.5, $this->balance());
+        $this->get(self::URL)->assertInertia(fn (Assert $page) => $page->where('payable.0.remaining', '8399.495'));
+        $second = $this->input(['idempotency_key' => 'key-2']);
+        foreach (['0', '-1', '1e2', '1.00001', '8399.4951'] as $bad) {
+            $this->post(self::URL, ['installment_amount' => $bad] + $second)->assertSessionHasErrors('installment_amount');
+        }
+        $this->post(self::URL, $second)->assertSessionHasNoErrors();
+        $last = self::URL.'/'.PayrollPayment::latest('id')->firstOrFail()->id;
+        $this->post($last.'/post')->assertSessionHasNoErrors();
+        $this->assertPayroll('paid');
+        $this->assertEqualsWithDelta(37600.005, $this->balance(), 0.00001);
+        $reverse = ['reference' => 'R1', 'reason' => 'Returned'];
+        $this->post($url.'/reverse', $reverse)->assertSessionHasNoErrors();
+        $this->post($url.'/reverse', $reverse)->assertSessionHasErrors('payment');
+        $this->assertPayroll('approved');
+        $this->assertEqualsWithDelta(41600.505, $this->balance(), 0.00001);
+        $this->post(self::URL, $first)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('payroll_payments', 2);
+        $this->post(self::URL, $this->input(['idempotency_key' => 'key-3']))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('payroll_payments', ['status' => 'pending', 'amount' => '4000.5']);
     }
 
     public function test_values_are_validated(): void
@@ -256,7 +312,7 @@ final class PayrollPaymentTest extends TestCase
     {
         $columns = array_column(DB::select('PRAGMA table_info(payroll_payments)'), 'name');
         $this->assertSame(['id', 'clinic_id', 'payroll_id', 'financial_account_id', 'payment_no', 'amount', 'currency_code', 'status', 'paid_at',
-            'journal_entry_id', 'idempotency_key'], $columns);
+            'journal_entry_id', 'idempotency_key', 'amount_specified'], $columns);
         $this->pending();
         $row = (array) DB::table('payroll_payments')->first();
         $id = $row['id'];
@@ -277,7 +333,7 @@ final class PayrollPaymentTest extends TestCase
             fn () => DB::table('payroll_payments')->insert(['payment_no' => 'PP-000001'] + $second),
             fn () => DB::table('payroll_payments')->insert(['idempotency_key' => 'key-1'] + $second),
             fn () => DB::table('payroll_payments')->insert(['payroll_id' => $this->payroll] + $second),
-            fn () => DB::table('payroll_payments')->insert(['amount' => '1'] + $second),
+            fn () => DB::table('payroll_payments')->insert(['amount' => '12400'] + $second),
             fn () => DB::table('payroll_payments')->insert(['status' => 'posted'] + $second),
             fn () => $table()->update(['amount' => '1']),
             fn () => $table()->delete(),

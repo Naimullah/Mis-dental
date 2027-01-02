@@ -19,6 +19,7 @@ type Entity = {
     legal_name: string;
     registration_number: string | null;
     registered_at: string | null;
+    has_tax_identifier: boolean;
     registration_status: 'draft' | 'registered' | 'retired';
 };
 type Filters = {
@@ -214,6 +215,7 @@ export default function ClinicLegalEntitiesIndex({
                                 'Registration number',
                                 'Registration date',
                                 'Status',
+                                'Tax identifier on file',
                                 ...(canManage ? ['Actions'] : []),
                             ].map((label) => (
                                 <th
@@ -256,6 +258,11 @@ export default function ClinicLegalEntitiesIndex({
                                                 entity.registration_status,
                                         )?.label
                                     }
+                                </td>
+                                <td className="p-3">
+                                    {entity.has_tax_identifier
+                                        ? t('Yes')
+                                        : t('No')}
                                 </td>
                                 {canManage && (
                                     <td className="p-3">
@@ -314,7 +321,7 @@ export default function ClinicLegalEntitiesIndex({
                         ))}
                         {entities.data.length === 0 && (
                             <tr>
-                                <td colSpan={canManage ? 7 : 6} className="p-3">
+                                <td colSpan={canManage ? 8 : 7} className="p-3">
                                     {t('No legal entities found.')}
                                 </td>
                             </tr>
@@ -529,6 +536,15 @@ function EntityDialog({
                             />
                             {t('Clear stored tax identifier')}
                         </label>
+                    )}
+                    {entity && (
+                        <p className="text-sm text-muted-foreground">
+                            {entity.has_tax_identifier
+                                ? t(
+                                      'A tax identifier is stored. Leave the field empty to keep it.',
+                                  )
+                                : t('No tax identifier is stored.')}
+                        </p>
                     )}
                     <InputError
                         message={

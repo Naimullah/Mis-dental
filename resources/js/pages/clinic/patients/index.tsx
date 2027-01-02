@@ -21,6 +21,7 @@ type Filters = {
 type Props = Context & {
     sectionTitle?: string;
     canReview?: boolean;
+    moderationUrl?: string | null;
     patients: {
         data: Patient[];
         prev_page_url: string | null;
@@ -36,6 +37,7 @@ export default function ClinicPatients({
     canCreate,
     canViewSensitive,
     canReview = false,
+    moderationUrl,
     sectionTitle = 'Patients',
     patients,
     filters,
@@ -62,6 +64,11 @@ export default function ClinicPatients({
             <Head title={t(sectionTitle)} />
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <Heading title={t(sectionTitle)} description={branchName} />
+                {moderationUrl && (
+                    <Button asChild variant="outline">
+                        <a href={moderationUrl}>{t('Review moderation')}</a>
+                    </Button>
+                )}
                 {canCreate && (
                     <Button asChild>
                         <Link href={`${base}/register`}>

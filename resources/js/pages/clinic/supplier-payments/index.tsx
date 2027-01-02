@@ -495,7 +495,7 @@ export default function SupplierPayments({
                 </div>
             )}
             {payments.last_page > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="module-pagination flex flex-wrap items-center justify-between gap-2">
                     <Button
                         variant="outline"
                         disabled={

@@ -87,6 +87,14 @@ class Permission extends Model
 
     public const VERIFY_CLINIC_LICENSES = 'platform.clinic_licenses.verify';
 
+    public const EXPORT_COUNTRIES = 'platform.countries.export';
+    public const VIEW_TOOTH_SURFACES = 'platform.tooth_surfaces.view';
+    public const CREATE_TOOTH_SURFACES = 'platform.tooth_surfaces.create';
+    public const UPDATE_TOOTH_SURFACES = 'platform.tooth_surfaces.update';
+    public const MANAGE_SURFACE_TRANSLATIONS = 'platform.tooth_surfaces.translations.manage';
+    public const MANAGE_TEETH = 'platform.teeth.manage';
+    public const CREATE_TOOTH_MAPPINGS = 'platform.tooth_number_mappings.create';
+
     public const VIEW_TEETH = 'platform.teeth.view';
 
     public const MANAGE_TOOTH_TRANSLATIONS = 'platform.teeth.translations.manage';
@@ -104,6 +112,32 @@ class Permission extends Model
     public const UPDATE_CLINICS = 'platform.clinics.update';
 
     public const MANAGE_TUTORIALS = 'platform.tutorials.manage';
+
+    public const VIEW_TUTORIAL_STEP_TRANSLATIONS = 'platform.tutorial_step_translations.view';
+
+    public const CREATE_TUTORIAL_STEP_TRANSLATIONS = 'platform.tutorial_step_translations.create';
+
+    public const UPDATE_TUTORIAL_STEP_TRANSLATIONS = 'platform.tutorial_step_translations.update';
+
+    public const VIEW_TUTORIAL_STEPS = 'platform.tutorial_steps.view';
+
+    public const CREATE_TUTORIAL_STEPS = 'platform.tutorial_steps.create';
+
+    public const UPDATE_TUTORIAL_STEPS = 'platform.tutorial_steps.update';
+
+    public const ARCHIVE_TUTORIAL_STEPS = 'platform.tutorial_steps.archive';
+
+    public const RESTORE_TUTORIAL_STEPS = 'platform.tutorial_steps.restore';
+
+    public const VIEW_TUTORIAL_PROGRESS = 'platform.tutorial_progress.view';
+
+    public const CREATE_TUTORIAL_PROGRESS = 'platform.tutorial_progress.create';
+
+    public const UPDATE_TUTORIAL_PROGRESS = 'platform.tutorial_progress.update';
+
+    public const ARCHIVE_TUTORIAL_PROGRESS = 'platform.tutorial_progress.archive';
+
+    public const RESTORE_TUTORIAL_PROGRESS = 'platform.tutorial_progress.restore';
 
     public const VIEW_BRANCH_ADDRESSES = 'platform.branch_addresses.view';
 
@@ -471,6 +505,22 @@ class Permission extends Model
 
     public const REVERSE_FINANCIAL_TRANSFERS = 'clinic.financial_transfers.reverse';
 
+    public const VIEW_NOTIFICATION_DELIVERIES = 'clinic.notification_deliveries.view';
+
+    public const CREATE_NOTIFICATION_DELIVERIES = 'clinic.notification_deliveries.create';
+
+    public const UPDATE_NOTIFICATION_DELIVERIES = 'clinic.notification_deliveries.update';
+
+    public const VIEW_NOTIFICATION_TEMPLATES = 'clinic.notification_templates.view';
+
+    public const CREATE_NOTIFICATION_TEMPLATES = 'clinic.notification_templates.create';
+
+    public const UPDATE_NOTIFICATION_TEMPLATES = 'clinic.notification_templates.update';
+
+    public const ARCHIVE_NOTIFICATION_TEMPLATES = 'clinic.notification_templates.archive';
+
+    public const RESTORE_NOTIFICATION_TEMPLATES = 'clinic.notification_templates.restore';
+
     public const VIEW_DOCUMENT_TEMPLATES = 'clinic.document_templates.view';
 
     public const CREATE_DOCUMENT_TEMPLATES = 'clinic.document_templates.create';
@@ -623,6 +673,12 @@ class Permission extends Model
 
     public const REVIEW_PATIENT_DUPLICATES = 'clinic.patient_duplicate_reviews.manage';
 
+    public const VIEW_PATIENT_DUPLICATE_REVIEWS = 'clinic.patient_duplicate_reviews.view';
+
+    public const CREATE_PATIENT_DUPLICATE_REVIEWS = 'clinic.patient_duplicate_reviews.create';
+
+    public const UPDATE_PATIENT_DUPLICATE_REVIEWS = 'clinic.patient_duplicate_reviews.update';
+
     public const VIEW_PATIENT_ADDRESSES = 'clinic.patient_addresses.view';
 
     public const MANAGE_PATIENT_ADDRESSES = 'clinic.patient_addresses.manage';
@@ -630,6 +686,26 @@ class Permission extends Model
     public const VIEW_PATIENT_DOCUMENTS = 'clinic.patient_identity_documents.view';
 
     public const MANAGE_PATIENT_DOCUMENTS = 'clinic.patient_identity_documents.manage';
+
+    public const CREATE_PATIENT_DOCUMENTS = 'clinic.patient_identity_documents.create';
+
+    public const UPDATE_PATIENT_DOCUMENTS = 'clinic.patient_identity_documents.update';
+
+    public const VIEW_CLINICAL_PATIENT_DOCUMENTS = 'clinic.patient_documents.view';
+
+    public const CREATE_CLINICAL_PATIENT_DOCUMENTS = 'clinic.patient_documents.create';
+
+    public const UPDATE_CLINICAL_PATIENT_DOCUMENTS = 'clinic.patient_documents.update';
+
+    public const DOWNLOAD_CLINICAL_PATIENT_DOCUMENTS = 'clinic.patient_documents.download';
+
+    public const DOWNLOAD_HISTORICAL_CLINICAL_PATIENT_DOCUMENTS = 'clinic.patient_documents.download_historical';
+
+    public const VIEW_PATIENT_DOCUMENT_TEETH = 'clinic.patient_document_teeth.view';
+
+    public const CREATE_PATIENT_DOCUMENT_TEETH = 'clinic.patient_document_teeth.create';
+
+    public const UPDATE_PATIENT_DOCUMENT_TEETH = 'clinic.patient_document_teeth.update';
 
     public const VERIFY_PATIENT_CONTACT = 'clinic.patient_communication_methods.verify';
 
@@ -654,6 +730,18 @@ class Permission extends Model
     public const CREATE_CONSENT_TEMPLATE_VERSIONS = 'clinic.consent_template_versions.create';
 
     public const UPDATE_CONSENT_TEMPLATE_VERSIONS = 'clinic.consent_template_versions.update';
+
+    public const VIEW_PATIENT_REVIEWS = 'portal.patient_reviews.view';
+
+    public const CREATE_PATIENT_REVIEWS = 'portal.patient_reviews.create';
+
+    public const UPDATE_PATIENT_REVIEWS = 'portal.patient_reviews.update';
+
+    public const DELETE_PATIENT_REVIEWS = 'portal.patient_reviews.delete';
+
+    public const RESTORE_PATIENT_REVIEWS = 'portal.patient_reviews.restore';
+
+    public const MODERATE_PATIENT_REVIEWS = 'clinic.patient_reviews.moderate';
 
     public const VIEW_PATIENT_CONSENTS = 'portal.patient_consents.view';
 
@@ -738,6 +826,36 @@ class Permission extends Model
     public const ARCHIVE_DOCUMENT_NUMBERING_POLICIES = 'clinic.document_numbering_policies.archive';
 
     public const RESTORE_DOCUMENT_NUMBERING_POLICIES = 'clinic.document_numbering_policies.restore';
+
+    public const VIEW_PRESCRIPTION_ITEMS = 'clinic.prescription_items.view';
+
+    public const CREATE_PRESCRIPTION_ITEMS = 'clinic.prescription_items.create';
+
+    public const UPDATE_PRESCRIPTION_ITEMS = 'clinic.prescription_items.update';
+
+    public const VIEW_PRESCRIPTION_SAFETY_REVIEWS = 'clinic.prescription_safety_reviews.view';
+
+    public const CREATE_PRESCRIPTION_SAFETY_REVIEWS = 'clinic.prescription_safety_reviews.create';
+
+    public const UPDATE_PRESCRIPTION_SAFETY_REVIEWS = 'clinic.prescription_safety_reviews.update';
+
+    public const OVERRIDE_PRESCRIPTION_SAFETY_REVIEWS = 'clinic.prescription_safety_reviews.override';
+
+    public const VIEW_PRESCRIPTIONS = 'clinic.prescriptions.view';
+
+    public const CREATE_PRESCRIPTIONS = 'clinic.prescriptions.create';
+
+    public const UPDATE_PRESCRIPTIONS = 'clinic.prescriptions.update';
+
+    public const SIGN_PRESCRIPTIONS = 'clinic.prescriptions.sign';
+
+    public const CANCEL_PRESCRIPTIONS = 'clinic.prescriptions.cancel';
+
+    public const PRINT_PRESCRIPTIONS = 'clinic.prescriptions.print';
+
+    public const VIEW_PATIENT_TOOTH_EVENTS = 'clinic.patient_tooth_events.view';
+
+    public const CREATE_PATIENT_TOOTH_EVENTS = 'clinic.patient_tooth_events.create';
 
     public const VIEW_EXAMINATIONS = 'clinic.examinations.view';
 
@@ -892,6 +1010,42 @@ class Permission extends Model
     public const ARCHIVE_EXCHANGE_RATES = 'platform.exchange_rates.archive';
 
     public const RESTORE_EXCHANGE_RATES = 'platform.exchange_rates.restore';
+
+    public const VIEW_MEDICINES = 'platform.medicines.view';
+
+    public const CREATE_MEDICINES = 'platform.medicines.create';
+
+    public const UPDATE_MEDICINES = 'platform.medicines.update';
+
+    public const DELETE_MEDICINES = 'platform.medicines.delete';
+
+    public const RESTORE_MEDICINES = 'platform.medicines.restore';
+
+    public const VIEW_BRANCH_MEDICINES = 'clinic.medicines.view';
+
+    public const VIEW_INGREDIENTS = 'platform.ingredients.view';
+
+    public const CREATE_INGREDIENTS = 'platform.ingredients.create';
+
+    public const UPDATE_INGREDIENTS = 'platform.ingredients.update';
+
+    public const DELETE_INGREDIENTS = 'platform.ingredients.delete';
+
+    public const RESTORE_INGREDIENTS = 'platform.ingredients.restore';
+
+    public const VIEW_BRANCH_INGREDIENTS = 'clinic.ingredients.view';
+
+    public const VIEW_MEDICINE_INGREDIENTS = 'platform.medicine_ingredients.view';
+
+    public const CREATE_MEDICINE_INGREDIENTS = 'platform.medicine_ingredients.create';
+
+    public const UPDATE_MEDICINE_INGREDIENTS = 'platform.medicine_ingredients.update';
+
+    public const REMOVE_MEDICINE_INGREDIENTS = 'platform.medicine_ingredients.remove';
+
+    public const RESTORE_MEDICINE_INGREDIENTS = 'platform.medicine_ingredients.restore';
+
+    public const VIEW_BRANCH_MEDICINE_INGREDIENTS = 'clinic.medicine_ingredients.view';
 
     public const VIEW_SPECIALTIES = 'platform.specialties.view';
 
@@ -1101,6 +1255,26 @@ class Permission extends Model
     public const VIEW_ANNOUNCEMENTS = 'platform.announcements.view';
 
     public const MANAGE_ANNOUNCEMENTS = 'platform.announcements.manage';
+
+    public const CREATE_ANNOUNCEMENT_POSTS = 'platform.announcements.create';
+
+    public const UPDATE_ANNOUNCEMENT_POSTS = 'platform.announcements.update';
+
+    public const VIEW_ANNOUNCEMENT_TRANSLATIONS = 'platform.announcement_translations.view';
+
+    public const CREATE_ANNOUNCEMENT_TRANSLATIONS = 'platform.announcement_translations.create';
+
+    public const UPDATE_ANNOUNCEMENT_TRANSLATIONS = 'platform.announcement_translations.update';
+
+    public const REMOVE_ANNOUNCEMENT_TRANSLATIONS = 'platform.announcement_translations.remove';
+
+    public const RESTORE_ANNOUNCEMENT_TRANSLATIONS = 'platform.announcement_translations.restore';
+
+    public const VIEW_SUBSCRIPTION_PAYMENTS = 'platform.subscription_payments.view';
+
+    public const CREATE_SUBSCRIPTION_PAYMENTS = 'platform.subscription_payments.create';
+
+    public const UPDATE_SUBSCRIPTION_PAYMENTS = 'platform.subscription_payments.update';
 
     public const VIEW_CLINIC_USERS = 'platform.clinic_users.view';
 

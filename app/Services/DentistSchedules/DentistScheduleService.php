@@ -180,6 +180,77 @@ final class DentistScheduleService
      * Checks the actor against this exact branch and returns the branch as stored. Memberships of suspended or closed
      * branches are not effective (BranchMembershipAccess), so such a branch takes no new or changed schedules.
      */
+    public function timeOff(User $actor, ClinicBranch $branch): array
+    {
+        $branch = $this->authorize($actor, $branch);
+        $zone = $branch->time_zone ?: 'UTC';
+
+        return DB::table('dentist_time_off as l')
+            ->join('dentists as d', fn ($j) => $j->on('d.clinic_id', 'l.clinic_id')->on('d.id', 'l.dentist_id'))
+            ->join('employees as e', fn ($j) => $j->on('e.clinic_id', 'l.clinic_id')->on('e.id', 'd.employee_id'))
+            ->where('l.clinic_id', $branch->clinic_id)->where('l.branch_id', $branch->id)
+            ->where('l.approval_status', '<>', 'cancelled')->where('l.ends_at', '>', now('UTC'))->orderBy('l.starts_at')
+            ->get(['l.id', 'l.approval_status', 'l.starts_at', 'l.ends_at', 'e.first_name', 'e.last_name'])
+            ->map(function ($row) use ($zone) {
+                foreach (['starts_at', 'ends_at'] as $field) {
+                    $row->$field = \Illuminate\Support\Carbon::parse($row->$field, 'UTC')->setTimezone($zone)->format('Y-m-d H:i');
+                }
+
+                return $row;
+            })->all();
+    }
+
+    public function changeTimeOff(User $actor, ClinicBranch $branch, ?int $id, string $next, array $data = []): void
+    {
+        DB::transaction(function () use ($actor, $branch, $id, $next, $data): void {
+            $branch = $this->authorize($actor, $branch, $id ? Permission::UPDATE_DENTIST_SCHEDULES : Permission::CREATE_DENTIST_SCHEDULES);
+            if ($branch->status === BranchStatus::Closed) {
+                throw ValidationException::withMessages(['schedule' => __('A closed branch takes no schedule changes.')]);
+            }
+            $scope = ['clinic_id' => $branch->clinic_id, 'branch_id' => $branch->id];
+            $zone = $branch->time_zone ?: 'UTC';
+            $before = null;
+            if ($id) {
+                $leave = DB::table('dentist_time_off')->where($scope)->where('id', $id)->lockForUpdate()->firstOrFail();
+                $before = $leave->approval_status;
+                if ($before === 'cancelled' || $before === $next || ! in_array($next, ['approved', 'cancelled'], true)) {
+                    throw ValidationException::withMessages(['schedule' => __('This status change is not allowed.')]);
+                }
+                $dentist = $leave->dentist_id;
+                $start = \Carbon\CarbonImmutable::parse($leave->starts_at, 'UTC');
+                $end = \Carbon\CarbonImmutable::parse($leave->ends_at, 'UTC');
+            } else {
+                abort_unless($next === 'pending', 422);
+                $dentist = (int) $data['dentist_id'];
+                $start = \App\Support\BranchLocalTime::toUtc($zone, $data['starts_at_local'], 'starts_at_local');
+                $end = \App\Support\BranchLocalTime::toUtc($zone, $data['ends_at_local'], 'ends_at_local');
+            }
+            $scope['dentist_id'] = $dentist;
+            if ($next !== 'cancelled') {
+                $active = DB::table('dentists')->where(['id' => $dentist, 'clinic_id' => $branch->clinic_id, 'professional_status' => 'active'])
+                    ->lockForUpdate()->first();
+                if (! $active || $end <= $start || $end->isPast()
+                    || ! DB::table('dentist_branch_assignments')->where($scope)->where('status', 'active')
+                        ->where('starts_on', '<=', $start->setTimezone($zone)->toDateString())
+                        ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', $end->subSecond()->setTimezone($zone)->toDateString()))->exists()
+                    || DB::table('dentist_time_off')->where($scope)->when($id, fn ($q) => $q->where('id', '<>', $id))
+                        ->where('approval_status', '<>', 'cancelled')->where('starts_at', '<', $end)->where('ends_at', '>', $start)->exists()) {
+                    throw ValidationException::withMessages(['schedule' => __('Check the assignment and time off dates.')]);
+                }
+            }
+
+            if ($id) {
+                DB::table('dentist_time_off')->where($scope)->where('id', $id)->update(['approval_status' => $next]
+                    + ($next === 'approved' ? ['approved_by' => $actor->id] : []));
+            } else {
+                $id = DB::table('dentist_time_off')->insertGetId($scope + ['created_by' => $actor->id,
+                    'starts_at' => $start, 'ends_at' => $end, 'reason' => $data['reason'] ?? null]);
+            }
+            $log = $this->audit->record('dentist_time_off.'.$next, 'dentist_time_off', $id, $actor, clinicId: $branch->clinic_id, branchId: $branch->id);
+            $this->audit->recordChanges($log, ['approval_status' => [$before, $next], 'dentist_id' => [null, (string) $dentist]]);
+        }, 3);
+    }
+
     private function authorize(User $actor, ClinicBranch $branch, string ...$required): ClinicBranch
     {
         $branch = ClinicBranch::query()->where('clinic_id', $branch->clinic_id)->whereKey($branch->getKey())->firstOrFail();
@@ -287,7 +358,7 @@ final class DentistScheduleService
     /** @param array<string, array{0: ?string, 1: ?string}> $changes Field names, ids, weekday, times and dates only. */
     private function record(User $actor, DentistSchedule $schedule, string $event, array $changes): void
     {
-        $eventId = $this->audit->record('dentist_schedule.'.$event, 'dentist_schedule', $schedule->getKey(), $actor, clinicId: (int) $schedule->clinic_id);
+        $eventId = $this->audit->record('dentist_schedule.'.$event, 'dentist_schedule', $schedule->getKey(), $actor, clinicId: (int) $schedule->clinic_id, branchId: (int) $schedule->branch_id);
         $this->audit->recordChanges($eventId, ['branch_id' => [null, (string) $schedule->branch_id], ...$changes]);
     }
 }

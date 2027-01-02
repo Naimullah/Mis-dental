@@ -113,7 +113,7 @@ function render(
                 per_page: 25,
             }}
             statusOptions={[
-                { value: 'draft', label: 'Draft' },
+                { value: 'draft', label: 'Planned' },
                 { value: 'active', label: 'Active' },
                 { value: 'suspended', label: 'Suspended' },
                 { value: 'closed', label: 'Closed' },
@@ -194,5 +194,12 @@ describe('Branches screen', () => {
 
         expect(screen).toContain('Legal entity assignment required');
         expect(screen).not.toContain('Make main branch');
+    });
+    it('shows a draft branch as Planned in the list and the status filter', () => {
+        const screen = render({ rows: [draft] });
+
+        expect(screen).toContain('>Planned<');
+        expect(screen).not.toContain('>Draft<');
+        expect(screen).toContain('>Activate</button>');
     });
 });

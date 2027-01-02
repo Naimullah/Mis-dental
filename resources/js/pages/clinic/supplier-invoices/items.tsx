@@ -301,7 +301,7 @@ export default function SupplierInvoiceItems({
                 </div>
             )}
             {items.last_page > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div className="module-pagination flex flex-wrap items-center justify-between gap-2 text-sm">
                     <Button
                         variant="outline"
                         disabled={loading || items.current_page <= 1}

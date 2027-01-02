@@ -12,10 +12,12 @@ use App\Services\Audit\AuditTrail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\BypassesBranchLifecycle;
 use Tests\TestCase;
 
 class DentistScheduleAccessTest extends TestCase
 {
+    use BypassesBranchLifecycle;
     use RefreshDatabase;
 
     private const ALL = [
@@ -97,6 +99,30 @@ class DentistScheduleAccessTest extends TestCase
     {
         return DentistSchedule::factory()->forDentist((int) $branch->clinic_id, $branch->id, $dentist)
             ->state($override + ['effective_from' => $this->day()])->create();
+    }
+
+    public function test_branch_time_off_is_authorized_audited_and_private(): void
+    {
+        [$staff, $branch] = $this->staff(41);
+        $dentist = $this->dentist(41, $branch);
+        DB::table('clinic_branches')->where('id', $branch->id)->update(['time_zone' => 'Asia/Kabul']);
+        $url = $this->url($branch, '/time-off');
+        $data = ['dentist_id' => $dentist, 'starts_at_local' => $this->day().'T08:30', 'ends_at_local' => $this->day().'T09:30', 'reason' => 'Private leave'];
+        $this->actingAs($staff)->postJson($url, ['ends_at_local' => $data['starts_at_local']] + $data)->assertUnprocessable();
+        $this->postJson($url, $data)->assertRedirect();
+        $this->postJson($url, $data)->assertUnprocessable();
+        $leave = DB::table('dentist_time_off')->sole();
+        $this->assertSame($this->day().' 04:00:00', $leave->starts_at);
+        $this->assertSame('pending', $leave->approval_status);
+        [$viewer] = $this->staff(41, [Permission::VIEW_DENTIST_SCHEDULES], $branch);
+        $this->actingAs($viewer)->patchJson("$url/$leave->id/approved")->assertForbidden();
+        $this->actingAs($staff)->patchJson("$url/$leave->id/approved")->assertRedirect();
+        $this->withoutVite()->get($this->url($branch))->assertInertia(fn (Assert $page) => $page
+            ->where('timeOff.0.approval_status', 'approved')->missing('timeOff.0.reason'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'dentist_time_off.approved', 'branch_id' => $branch->id]);
+        $this->assertDatabaseMissing('audit_log_changes', ['new_value' => 'Private leave']);
+        $this->patchJson("$url/$leave->id/cancelled")->assertRedirect();
+        $this->patchJson("$url/$leave->id/approved")->assertUnprocessable();
     }
 
     public function test_lifecycle_is_audited_and_signed_and_states_move_only_by_named_actions(): void
@@ -211,6 +237,7 @@ class DentistScheduleAccessTest extends TestCase
 
     public function test_started_period_keeps_its_start_date_and_closed_branches_refuse_changes(): void
     {
+        $this->withoutBranchLifecycleGuard();
         [$staff, $branch] = $this->staff(41);
         $dentist = $this->dentist(41, $branch);
         $started = $this->make($branch, $dentist, ['effective_from' => '2026-02-01']);

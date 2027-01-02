@@ -12,7 +12,7 @@ export default function PatientBranches({
     const { t, direction } = useTrans();
 
     return (
-        <main className="space-y-4 p-4 md:p-6" dir={direction}>
+        <main className="module-index" dir={direction}>
             <Head title={t(sectionTitle)} />
             <Heading title={t(sectionTitle)} description={t('Choose a branch')} />
             <ul className="space-y-2">

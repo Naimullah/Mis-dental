@@ -80,7 +80,7 @@ function TranslationForm({
     const existingName = (localeCode: string) =>
         translations.find((item) => item.locale_code === localeCode)
             ?.display_name;
-    const form = useForm<{ display_name: string; locale_code?: string }>({
+    const form = useForm<{ display_name: string; locale_code?: string; expected_name?: string }>({
         display_name: existingName(code) ?? '',
     });
     const active = locales.some(
@@ -95,6 +95,7 @@ function TranslationForm({
             onSubmit={(event) => {
                 event.preventDefault();
                 if (active) {
+                    form.transform(data => ({ ...data, expected_name: existingName(code) ?? '' }));
                     form.put(url, { preserveScroll: true, onSuccess: close });
                 }
             }}

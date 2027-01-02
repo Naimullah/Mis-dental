@@ -126,6 +126,29 @@ class DentalFindingAccessTest extends TestCase
         $this->assertStringContainsString('CARIES', $everything);
     }
 
+    public function test_surfaces_are_clinic_scoped_and_frozen_with_the_original_tooth(): void
+    {
+        $this->seed(\Database\Seeders\ToothSurfaceSeeder::class);
+        $f = $this->fixture(51);
+        $this->actingAs($this->staff($f));
+        $url = $this->url($f);
+        $ids = DB::table('tooth_surfaces')->whereIn('code', ['M', 'B', 'D'])->pluck('id')->all();
+        $data = $this->data($f, $this->examination($f), ['tooth_id' => $this->tooth('11'), 'surface_ids' => $ids]);
+        $this->postJson($url, ['tooth_id' => null] + $data)->assertUnprocessable();
+        $this->postJson($url, ['surface_ids' => [$ids[0], $ids[0]]] + $data)->assertUnprocessable();
+        $this->postJson($url, ['surface_ids' => [999999]] + $data)->assertUnprocessable();
+        $this->assertDatabaseCount('dental_findings', 0);
+        $id = $this->postJson($url, $data)->assertCreated()->json('id');
+        $this->getJson("$url/$id")->assertJsonPath('surface_codes', ['B', 'D', 'M']);
+        $this->getJson($url)->assertJsonPath('data.0.surface_codes', ['B', 'D', 'M']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'dental_finding.created', 'branch_id' => $f['branch']]);
+        $this->putJson("$url/$id", ['severity' => 'mild', 'surface_ids' => []])->assertUnprocessable();
+        $this->patchJson("$url/$id/withdraw")->assertOk();
+        $this->assertDatabaseCount('dental_finding_surfaces', 3);
+        $this->expectException(\Illuminate\Database\QueryException::class);
+        DB::table('dental_finding_surfaces')->where('finding_id', $id)->delete();
+    }
+
     public function test_rejects_bad_input_inactive_or_unreviewed_codes_duplicates_and_unexpected_fields(): void
     {
         $f = $this->fixture(51);

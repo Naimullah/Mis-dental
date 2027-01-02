@@ -172,6 +172,7 @@ final class SupplierPaymentTest extends TestCase
         $this->assertDatabaseHas('supplier_invoices', ['status' => 'partly_paid']);
         $this->assertDatabaseCount('journal_entries', 1);
         $this->assertDatabaseCount('journal_entry_lines', 2);
+        $this->artisan('finance:review-journals 50')->expectsOutput('Review items: 0')->assertSuccessful();
         $journal = SupplierPayment::where('payment_no', 'ONE')->sole()->journal_entry_id;
         $this->assertDatabaseHas('journal_entry_lines', ['journal_entry_id' => $journal, 'debit' => 400, 'account_id' => $this->posting['debit_account_id']]);
         $this->assertDatabaseHas('journal_entry_lines', ['journal_entry_id' => $journal, 'credit' => 400, 'financial_account_id' => $this->cash->id]);
@@ -190,6 +191,7 @@ final class SupplierPaymentTest extends TestCase
         $this->assertDatabaseHas('supplier_payments', ['payment_no' => 'ONE', 'status' => 'reversed', 'journal_entry_id' => $journal]);
         $this->assertDatabaseHas('journal_entries', ['reversal_of_id' => $journal, 'status' => 'posted']);
         $this->assertDatabaseCount('journal_entries', 4);
+        $this->artisan('finance:review-journals 50')->expectsOutput('Review items: 0')->assertSuccessful();
         $this->assertEquals(0, app(AccountBalanceService::class)->rebuild(50, $this->cash->id));
         $this->assertSame(2, AuditLog::where('action', 'supplier_payment.reversed')->count());
         $this->assertSame(2, AuditLog::where('action', 'supplier_payment.posted')->count());

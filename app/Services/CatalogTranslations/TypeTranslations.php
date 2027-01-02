@@ -27,14 +27,14 @@ class TypeTranslations
 {
     public function licenseTypeName(string $parentColumn, string $locale): Builder
     {
-        $base = Str::before($locale, '-');
+        $chain = \App\Support\CatalogLocale::chain($locale);
         $translations = DB::table('license_type_translations as translation')
             ->join('locales', 'locales.code', '=', 'translation.locale_code')
             ->whereColumn('translation.license_type_id', 'catalog_license_type.id')
             ->where('locales.is_active', true)
             ->whereNull('translation.deleted_at')
-            ->whereIn('translation.locale_code', [$locale, $base])
-            ->orderByRaw('CASE WHEN translation.locale_code = ? THEN 0 ELSE 1 END', [$locale])
+            ->whereIn('translation.locale_code', $chain)
+            ->orderByRaw('CASE translation.locale_code '.implode(' ', array_map(fn ($i) => "WHEN ? THEN {$i}", array_keys($chain))).' END', $chain)
             ->limit(1)
             ->select('translation.display_name');
 
@@ -77,9 +77,15 @@ class TypeTranslations
         }
 
         $localized = [];
-        $base = Str::before($locale, '-');
+        $chain = \App\Support\CatalogLocale::chain($locale);
         foreach ($translations as $id => $options) {
-            $translation = $options[$locale] ?? $options[$base] ?? null;
+            $translation = null;
+            foreach ($chain as $candidate) {
+                if (isset($options[$candidate])) {
+                    $translation = $options[$candidate];
+                    break;
+                }
+            }
             if ($translation !== null) {
                 $localized[$id] = $translation;
             }
@@ -88,7 +94,7 @@ class TypeTranslations
         return compact('locales', 'translations', 'localized');
     }
 
-    public function update(LicenseType|TaxCode $type, mixed $input): void
+    public function update(LicenseType|TaxCode $type, mixed $input, mixed $expected = null): void
     {
         // The same ability as the route, so no other caller can write around it.
         if (Gate::denies('manage-reference-translations')) {
@@ -141,7 +147,7 @@ class TypeTranslations
             throw ValidationException::withMessages($errors);
         }
 
-        DB::transaction(function () use ($type, $input, $table, $key, $helpColumn): void {
+        DB::transaction(function () use ($type, $input, $table, $key, $helpColumn, $expected): void {
             $type->newQuery()->whereKey($type->id)->lockForUpdate()->firstOrFail();
             $enabled = Locale::query()->whereIn('code', array_keys($input))
                 ->where('is_active', true)->orderBy('code')->lockForUpdate()->pluck('code')->all();
@@ -160,6 +166,11 @@ class TypeTranslations
                 $help = $entry['help_text'] ?? '';
 
                 $current = DB::table($table)->where($identity)->whereNull('deleted_at')->lockForUpdate()->first(['display_name', $helpColumn.' as help_text']);
+                if ($expected !== null && (! is_array($expected) || ! is_array($expected[$code] ?? null)
+                    || ($expected[$code]['display_name'] ?? '') !== ($current?->display_name ?? '')
+                    || ($expected[$code]['help_text'] ?? '') !== ($current?->help_text ?? ''))) {
+                    throw ValidationException::withMessages(["translations.{$code}.display_name" => __('Translation changed. Reload and retry.')]);
+                }
                 $help = $help === '' ? null : $help;
 
                 if ($name === '') {

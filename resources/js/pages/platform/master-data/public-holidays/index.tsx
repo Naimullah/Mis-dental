@@ -164,7 +164,7 @@ export default function PublicHolidays({
                     </div>
                 )}
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-filters flex flex-wrap items-center gap-3">
                 <select
                     className={`${selectClass} sm:w-64`}
                     aria-label={t("Country")}
@@ -366,7 +366,7 @@ export default function PublicHolidays({
                             </tbody>
                         </table>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="module-pagination flex flex-wrap items-center gap-2">
                         <PageLink
                             href={holidays.prev_page_url}
                             label={t("Previous")}

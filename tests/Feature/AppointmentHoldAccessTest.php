@@ -52,6 +52,41 @@ final class AppointmentHoldAccessTest extends TestCase
         $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
     }
 
+    public function test_time_off_between_hold_and_conversion_keeps_the_hold(): void
+    {
+        [$user, $branch, $patient, $dentist, $service] = $this->world();
+        $url = $this->holds($branch);
+        $this->actingAs($user)->postJson($url, $this->slot($patient, $dentist))->assertStatus(303);
+        $this->keepSessionCookie();
+        $hold = AppointmentHold::sole();
+        DB::table('dentist_time_off')->insert([
+            'clinic_id' => 41, 'branch_id' => $branch->id, 'dentist_id' => $dentist, 'created_by' => $user->id,
+            'approved_by' => $user->id, 'approval_status' => 'approved',
+            'starts_at' => $this->monday().' 08:15:00', 'ends_at' => $this->monday().' 09:00:00',
+        ]);
+        $this->postJson($url, $this->slot($patient, $dentist, '08:30'))->assertJsonValidationErrors('starts_at_local');
+        $this->patchJson("$url/$hold->id/convert", ['clinic_service_id' => $service])->assertJsonValidationErrors('starts_at_local');
+        $this->assertSame('held', AppointmentHold::sole()->getRawOriginal('status'));
+        $this->assertSame(0, Appointment::count());
+    }
+
+    public function test_a_closure_blocks_new_holds_and_rolls_back_conversion_of_an_existing_hold(): void
+    {
+        [$user, $branch, $patient, $dentist, $service] = $this->world();
+        $url = $this->holds($branch);
+        $this->actingAs($user)->postJson($url, $this->slot($patient, $dentist))->assertStatus(303);
+        $this->keepSessionCookie();
+        $hold = AppointmentHold::sole();
+        DB::table('branch_closures')->insert([
+            'clinic_id' => 41, 'branch_id' => $branch->id, 'created_by' => $user->id, 'reason' => 'Maintenance',
+            'starts_at' => $this->monday().' 08:15:00', 'ends_at' => $this->monday().' 09:00:00',
+        ]);
+        $this->postJson($url, $this->slot($patient, $dentist, '08:30'))->assertUnprocessable()->assertJsonValidationErrors('starts_at_local');
+        $this->patchJson("$url/$hold->id/convert", ['clinic_service_id' => $service])->assertUnprocessable()->assertJsonValidationErrors('starts_at_local');
+        $this->assertSame('held', AppointmentHold::sole()->getRawOriginal('status'));
+        $this->assertSame(0, Appointment::count());
+    }
+
     public function test_browser_page_scopes_options_and_navigation_and_handles_revoked_access(): void
     {
         [$user, $branch, $patient, $dentist] = $this->world();

@@ -24,7 +24,28 @@
 $dashboards = ['clinic.dashboard.view', 'clinic.branch.dashboard.view', 'clinic.genders.view'];
 
 return [
-    // Clinic super administrator: everything a clinic can do.
+    // Platform onboarding progress management.
+    'platform_admin' => [
+        'platform.tutorial_progress.view',
+        'platform.tutorial_progress.create',
+        'platform.tutorial_progress.update',
+        'platform.tutorial_progress.archive',
+        'platform.tutorial_progress.restore',
+        'platform.subscription_plans.view',
+        'platform.subscription_plans.edit',
+        'platform.subscription_plans.status',
+        'platform.subscription_plan_prices.view',
+        'platform.subscription_plan_prices.manage',
+        'platform.plan_entitlements.view',
+        'platform.plan_entitlements.manage',
+        'platform.clinic_subscriptions.view',
+        'platform.clinic_subscriptions.manage',
+        'platform.subscription_events.view',
+        'platform.subscription_plan_translations.view',
+        'platform.subscription_plan_translations.manage',
+    ],
+
+    // Clinical documents, identity document writes, duplicate reviews, tooth history, prescriptions, items and safety reviews need explicit codes.
     'clinic_admin' => ['clinic.*'],
 
     // Day-to-day clinic administration without user/membership management or access grants.

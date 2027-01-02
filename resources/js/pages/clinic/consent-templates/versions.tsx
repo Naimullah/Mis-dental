@@ -138,7 +138,7 @@ export default function ConsentTemplateVersions({
 
     return (
         <main
-            className="space-y-5 p-4 md:p-6"
+            className="module-index"
             dir={direction}
             aria-busy={loading}
         >
@@ -459,7 +459,7 @@ export default function ConsentTemplateVersions({
                 </ul>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="module-pagination flex flex-wrap items-center justify-between gap-2 text-sm">
                 <Button
                     variant="outline"
                     disabled={loading || versions.current_page <= 1}

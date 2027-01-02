@@ -1,3 +1,4 @@
+import { CatalogEditor, type Choice } from '@/components/teeth/catalog-editor';
 import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -28,15 +29,22 @@ const URL = '/platform/master-data/tooth-numbering-systems';
 export default function ToothNumberingSystemsIndex({
     systems,
     canManage,
+    canMap = false,
     canTranslate = false,
     translationLocales = [],
 }: {
-    systems: ToothNumberingSystemRow[];
+    systems: (ToothNumberingSystemRow & {missing?:Choice[]})[];
+    canMap?: boolean;
     canManage: boolean;
     canTranslate?: boolean;
     translationLocales?: ToothTranslationLocale[];
 }) {
-    const { t } = useTrans();
+    const { t, direction } = useTrans();
+    const [search, setSearch] = useState('');
+    const [page, setPage] = useState(1);
+    const rows = systems.filter(s => [s.code,s.name,s.localized_name].some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
+    const last = Math.max(1,Math.ceil(rows.length/10));
+    const current = Math.min(page,last);
     const [editing, setEditing] = useState<ToothNumberingSystemRow | null>(
         null,
     );
@@ -79,7 +87,7 @@ export default function ToothNumberingSystemsIndex({
         <>
             <Head title={t('Tooth numbering systems')} />
 
-            <div className="module-index">
+            <div className="module-index" dir={direction}>
                 <Heading
                     title={t('Tooth numbering systems')}
                     description={t(
@@ -87,6 +95,12 @@ export default function ToothNumberingSystemsIndex({
                     )}
                 />
 
+                <div className="my-4 flex flex-wrap items-center gap-3">
+                    <Input className="max-w-sm" type="search" value={search} aria-label={t('Search')} placeholder={t('Search')}
+                        onChange={event=>{setSearch(event.target.value); setPage(1);}} />
+                    {canManage && <CatalogEditor url={URL+'/create'} kind="system" label="Add numbering system" />}
+                </div>
+                {!rows.length && <p>{t('No numbering systems found.')}</p>}
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-muted-foreground">
@@ -100,7 +114,7 @@ export default function ToothNumberingSystemsIndex({
                                 <th className="px-3 py-2 text-start font-medium">
                                     {t('Status')}
                                 </th>
-                                {(canManage || canTranslate) && (
+                                {(canManage || canTranslate || canMap) && (
                                     <th className="px-3 py-2 text-start font-medium">
                                         {t('Actions')}
                                     </th>
@@ -108,7 +122,7 @@ export default function ToothNumberingSystemsIndex({
                             </tr>
                         </thead>
                         <tbody>
-                            {systems.map((system) => (
+                            {rows.slice((current-1)*10,current*10).map((system) => (
                                 <tr
                                     key={system.code}
                                     className="border-t align-top"
@@ -146,7 +160,7 @@ export default function ToothNumberingSystemsIndex({
                                                 : t('Inactive')}
                                         </Badge>
                                     </td>
-                                    {(canManage || canTranslate) && (
+                                    {(canManage || canTranslate || canMap) && (
                                         <td className="px-3 py-2">
                                             <div className="flex flex-wrap gap-2">
                                                 {canManage && (
@@ -161,6 +175,7 @@ export default function ToothNumberingSystemsIndex({
                                                         {t('Edit')}
                                                     </Button>
                                                 )}
+                                                {canMap && !!system.missing?.length && <CatalogEditor kind="mapping" url={URL+'/'+system.code+'/mappings'} choices={system.missing} label="Add mapping" />}
                                                 {canTranslate && (
                                                     <DentalTranslationDialog
                                                         translationsUrl={`${URL}/${system.code}/translations`}
@@ -205,6 +220,11 @@ export default function ToothNumberingSystemsIndex({
                         </tbody>
                     </table>
                 </div>
+                {last>1 && <footer className="flex justify-between">
+                    <Button disabled={current===1} onClick={()=>setPage(current-1)}>{t('Previous')}</Button>
+                    <bdi>{current} / {last}</bdi>
+                    <Button disabled={current===last} onClick={()=>setPage(current+1)}>{t('Next')}</Button>
+                </footer>}
             </div>
 
             {canManage && (

@@ -252,7 +252,7 @@ export default function IdentityDocumentTypesIndex({
                     )}
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="module-filters flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                     <Select
                         value={filters.country === "" ? undefined : filters.country}
                         onValueChange={(value) => visit({ country: value, q: "" })}
@@ -390,7 +390,7 @@ export default function IdentityDocumentTypesIndex({
                 )}
 
                 {documentTypes && (
-                    <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                    <div className="module-pagination flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-muted-foreground" aria-live="polite">
                             {documentTypes.total > 0 &&
                                 t("Showing :from–:to of :total", {
@@ -399,7 +399,7 @@ export default function IdentityDocumentTypesIndex({
                                     total: documentTypes.total,
                                 })}
                         </p>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <PageLink href={documentTypes.prev_page_url} label={t("Previous")} />
                             <span className="text-muted-foreground">
                                 {t("Page :current of :last", {

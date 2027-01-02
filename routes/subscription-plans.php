@@ -38,6 +38,7 @@ Route::prefix('platform/subscription-plans/{plan}/prices')
             Route::post('/', [SubscriptionPlanPriceController::class, 'store'])->name('store');
             Route::put('/{price}', [SubscriptionPlanPriceController::class, 'update'])->name('update');
             Route::patch('/{price}/end', [SubscriptionPlanPriceController::class, 'end'])->name('end');
+            Route::patch('/{price}/restore', [SubscriptionPlanPriceController::class, 'restore'])->name('restore');
             Route::delete('/{price}', [SubscriptionPlanPriceController::class, 'destroy'])->name('destroy');
         });
     });

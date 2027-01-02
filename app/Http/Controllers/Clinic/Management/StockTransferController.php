@@ -63,14 +63,37 @@ final class StockTransferController extends Controller
                 ->orWhereRaw("lower(target.name) LIKE ? ESCAPE '!'", [$term]));
         }
 
+        $page = $query->orderBy('stock_transfers.'.$filters['sort'], $filters['dir'])->orderByDesc('stock_transfers.id')
+            ->paginate(25)->withQueryString();
+        $rights = app(\App\Policies\StockTransactionLinePolicy::class)->abilities($request->user(), $clinic, $branch);
+        $abilities['post'] = $abilities['update'] && $rights['post'];
+        $list = fn ($query) => $query
+            ->join('inventory_items as i', fn ($j) => $j->on('i.clinic_id', 'l.clinic_id')->on('i.id', 'l.item_id'))
+            ->leftJoin('inventory_lots as b', fn ($j) => $j->on('b.clinic_id', 'l.clinic_id')->on('b.id', 'l.lot_id'))
+            ->where('l.clinic_id', $clinic->id)->orderBy('i.name')
+            ->select(['l.item_id', 'i.name', 'i.base_unit_code'])->selectRaw('CAST(l.quantity_base AS TEXT) AS quantity')
+            ->when($rights['lots'], fn ($q) => $q->addSelect('l.lot_id', 'b.lot_code'));
+        $items = $list(DB::table('stock_transfer_items as l'))->whereIn('l.transfer_id', $page->getCollection()->pluck('id'))
+            ->addSelect('l.transfer_id')->get()->groupBy('transfer_id');
+        $outgoing = $page->getCollection()->filter(fn ($row) => $row->from_branch_id === $branch->id
+            && $row->status === StockTransferStatus::Requested && ! $row->deleted_at)->pluck('from_location_id');
+        $available = $abilities['update'] && $rights['view']
+            ? $list(DB::table('stock_balances as l'))->whereIn('l.stock_location_id', $outgoing)
+                ->where('l.quantity_base', '>', 0)->where('i.is_active', true)->whereNull('i.deleted_at')
+                ->when(! $rights['lots'], fn ($q) => $q->whereNull('l.lot_id'))
+                ->addSelect('l.stock_location_id')->get()->groupBy('stock_location_id')
+            : collect();
+
         return Inertia::render('clinic/stock-transfers/index', [
             'clinic' => $clinic->only('id', 'name'),
             'branch' => $branch->only('id', 'name'),
             'abilities' => $abilities,
             'filters' => $filters,
             'locations' => $abilities['create'] || $abilities['update'] ? $this->locations($clinic, $branch) : [],
-            'transfers' => $query->orderBy('stock_transfers.'.$filters['sort'], $filters['dir'])->orderByDesc('stock_transfers.id')
-                ->paginate(25)->withQueryString()->through(fn (StockTransfer $transfer): array => [
+            'transfers' => $page->through(fn (StockTransfer $transfer): array => [
+                    'items' => $items->get($transfer->id, []),
+                    'available' => $available->get($transfer->from_location_id, []),
+                    'incoming' => (int) $transfer->getAttribute('to_branch_id') === (int) $branch->id,
                     ...$transfer->only('id', 'transfer_no', 'from_location_id', 'to_location_id'),
                     'status' => $transfer->status->value,
                     'from' => $transfer->getAttribute('from_name'), 'from_branch' => $transfer->getAttribute('from_branch'),
@@ -106,6 +129,25 @@ final class StockTransferController extends Controller
     public function update(StockTransferRequest $request, Clinic $clinic, ClinicBranch $branch, int $transfer): RedirectResponse
     {
         $this->transfers->save($request->user(), $clinic, $branch, $request->validated(), $transfer);
+
+        return back(303);
+    }
+
+    public function addItem(Request $request, Clinic $clinic, ClinicBranch $branch, int $transfer): RedirectResponse
+    {
+        $data = $request->validate([
+            'item_id' => ['required', 'integer', 'min:1'],
+            'lot_id' => ['nullable', 'integer', 'min:1'],
+            'quantity_base' => ['required', 'regex:/\A\d{1,14}(\.\d{1,4})?\z/'],
+        ]);
+        $this->transfers->addItem($request->user(), $clinic, $branch, $transfer, $data);
+
+        return back(303);
+    }
+
+    public function move(Request $request, Clinic $clinic, ClinicBranch $branch, int $transfer, string $movement): RedirectResponse
+    {
+        $this->transfers->move($request->user(), $clinic, $branch, $transfer, $movement === 'receive');
 
         return back(303);
     }

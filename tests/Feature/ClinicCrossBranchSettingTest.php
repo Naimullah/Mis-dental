@@ -79,7 +79,10 @@ final class ClinicCrossBranchSettingTest extends TestCase
         $this->ensureClinic(60);
         $this->ensureClinic(61);
         $this->withoutVite();
-        DB::table('clinic_settings')->insert(['clinic_id' => 61, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('clinic_settings')->insert([
+            ['clinic_id' => 60, 'created_at' => now(), 'updated_at' => now()],
+            ['clinic_id' => 61, 'created_at' => now(), 'updated_at' => now()],
+        ]);
         $manager = User::factory()->create();
         config(['role-permissions.owner_user_id' => $manager->id]);
         $path = route('platform.tenants.clinic-settings.update', 60);

@@ -7,7 +7,7 @@ use App\Models\Branches\ClinicBranch;
 use App\Models\Users\User;
 use App\Models\Users\UserBranchMembership;
 use App\Services\Access\BranchMembershipAccess;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,9 +21,11 @@ class AnnouncementFeed
 {
     public function __construct(private readonly BranchMembershipAccess $access) {}
 
+    /** @return LengthAwarePaginator<int,array{id:int,title:string,body:string,locale_code:?string,direction:string,branch:?string,published_at:?string}> */
     public function paginate(User $user, string $locale, ?string $search): LengthAwarePaginator
     {
         $branches = $this->effectiveBranches($user);
+        abort_unless(count($branches) === 1, 403);
         $now = Date::now()->utc()->format('Y-m-d H:i:s');
 
         $query = AnnouncementPost::query()
@@ -45,10 +47,13 @@ class AnnouncementFeed
 
         $page = $query->orderByDesc('published_at')->orderByDesc('id')->paginate(20)->withQueryString();
 
-        $chain = array_values(array_unique([$locale, Str::before($locale, '-')]));
+        $clinicId = array_key_first($branches);
+        $default = (string) DB::table('clinics')->where('id', $clinicId)->value('default_locale_code');
+        $chain = array_values(array_unique([$locale, Str::before($locale, '-'), $default, Str::before($default, '-')]));
         $translations = DB::table('announcement_translations as t')
             ->join('locales as l', 'l.code', '=', 't.locale_code')
             ->where('l.is_active', true)
+            ->where('t.clinic_id', $clinicId)
             ->whereNull('t.deleted_at')
             ->whereIn('t.announcement_id', $page->getCollection()->modelKeys())
             ->whereIn('t.locale_code', $chain)
@@ -61,9 +66,9 @@ class AnnouncementFeed
 
             return [
                 'id' => $post->id,
-                'title' => $chosen->title ?? $post->title,
-                'body' => $chosen->body ?? $post->body,
-                'locale_code' => $chosen->locale_code ?? null,
+                'title' => (string) ($chosen->title ?? $post->title),
+                'body' => (string) ($chosen->body ?? $post->body),
+                'locale_code' => isset($chosen->locale_code) ? (string) $chosen->locale_code : null,
                 'direction' => $chosen === null ? 'auto' : strtolower($chosen->text_direction),
                 'branch' => $post->branch?->name,
                 'published_at' => $post->published_at?->toIso8601String(),

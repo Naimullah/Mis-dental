@@ -120,7 +120,7 @@ export default function MeasurementUnits({
                     )}
                 </p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-filters flex flex-wrap items-center gap-3">
                 <form
                     className="flex gap-2"
                     onSubmit={(event) => {
@@ -284,7 +284,7 @@ export default function MeasurementUnits({
                     </tbody>
                 </table>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-pagination flex flex-wrap items-center gap-3">
                 {units.prev_page_url && (
                     <Link href={units.prev_page_url} preserveScroll>
                         {t("Previous")}

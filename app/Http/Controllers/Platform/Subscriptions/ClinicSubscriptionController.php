@@ -33,6 +33,7 @@ class ClinicSubscriptionController extends Controller
             'plans' => $manage ? SubscriptionPlan::query()->where('status', 'active')->orderBy('code')->get(['id', 'name', 'code']) : [],
             'canManage' => $manage,
             'canViewEvents' => $request->user()->can(Permission::VIEW_SUBSCRIPTION_EVENTS),
+            'canViewPayments' => app(\App\Policies\SubscriptionPaymentPolicy::class)->allows($request->user(), 'view'),
         ]);
     }
 

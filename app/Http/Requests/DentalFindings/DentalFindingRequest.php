@@ -45,6 +45,8 @@ final class DentalFindingRequest extends FormRequest
             'create' => $edit + [
                 'examination_id' => ['required', 'integer', 'min:1'],
                 'tooth_id' => ['nullable', 'integer', 'min:1', 'exists:teeth,id'],
+                'surface_ids' => ['sometimes', 'array', 'list', 'max:32'],
+                'surface_ids.*' => ['integer', 'min:1', 'distinct'],
                 'finding_code' => ['required', 'string', 'max:40', 'regex:/^[A-Z0-9_]+$/'],
                 'recorded_at' => ['nullable', 'date_format:Y-m-d H:i:s'],
             ],

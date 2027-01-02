@@ -24,9 +24,9 @@ final class DemoDoctorCommissionEntrySeeder extends Seeder
                 if (! $allocation || DB::table('doctor_commission_entries')->where(['clinic_id' => $clinic, 'branch_id' => $branch->id, 'payment_allocation_id' => $allocation->id])->exists()) {
                     continue;
                 }
-                $contracts = $sources->contracts($branch)->pluck('c.id');
-                if ($contracts->count() === 1) {
-                    $service->accrue(User::query()->whereKey($allocation->received_by)->firstOrFail(), $branch, $allocation->id, $contracts->sole());
+                $match = $sources->choices($branch, 'DEMO-087')['allocations']->firstWhere('id', $allocation->id);
+                if ($match?->contract_id) {
+                    $service->accrue(User::query()->whereKey($allocation->received_by)->firstOrFail(), $branch, $allocation->id, $match->contract_id);
                 }
             }
         }

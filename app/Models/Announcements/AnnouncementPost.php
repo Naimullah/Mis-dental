@@ -2,12 +2,15 @@
 
 namespace App\Models\Announcements;
 
+use App\Enums\AnnouncementStatus;
+use Database\Factories\Announcements\AnnouncementPostFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Branches\ClinicBranch;
 use App\Models\Clinics\Clinic;
 use App\Models\Users\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonImmutable;
 
 /**
  * P05.04 an internal notice of one clinic, for the whole clinic or one branch. Not a public
@@ -18,14 +21,15 @@ use Illuminate\Support\Carbon;
  * @property int|null $branch_id
  * @property string $title
  * @property string $body
- * @property Carbon|null $published_at
- * @property Carbon|null $expires_at
+ * @property CarbonImmutable|null $published_at
+ * @property CarbonImmutable|null $expires_at
  * @property int $created_by
- * @property 'draft'|'published'|'archived' $status
+ * @property AnnouncementStatus $status
  */
 class AnnouncementPost extends Model
 {
-    public const STATUSES = ['draft', 'published', 'archived'];
+    /** @use HasFactory<AnnouncementPostFactory> */
+    use HasFactory;
 
     public $timestamps = false;
 
@@ -35,7 +39,7 @@ class AnnouncementPost extends Model
 
     protected function casts(): array
     {
-        return ['published_at' => 'datetime', 'expires_at' => 'datetime'];
+        return ['status' => AnnouncementStatus::class, 'published_at' => 'immutable_datetime', 'expires_at' => 'immutable_datetime'];
     }
 
     /** @return BelongsTo<Clinic, $this> */

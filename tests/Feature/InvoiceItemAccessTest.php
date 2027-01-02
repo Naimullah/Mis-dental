@@ -399,6 +399,45 @@ class InvoiceItemAccessTest extends TestCase
         $this->assertSame(0, InvoiceItem::count());
     }
 
+    public function test_changing_a_price_leaves_existing_invoices_unchanged(): void
+    {
+        // The price guard in the database reads the real clock, so this test cannot run on the frozen date.
+        $this->travelBack();
+        [$today, $tomorrow] = [now()->utc()->toDateString(), now()->utc()->addDay()->toDateString()];
+        $f = $this->office(61);
+        $user = $this->staff($f);
+        $invoice = $this->invoice($f, $user);
+        $procedure = $this->procedure($f);
+        $service = (int) DB::table('session_procedures')->where('id', $procedure)->value('clinic_service_id');
+        $owner = User::factory()->create();
+        config(['role-permissions.owner_user_id' => $owner->id]);
+        $prices = "/platform/tenants/clinics/61/services/{$service}/prices";
+        $price = fn (string $amount, string $from) => $this->actingAs($owner)
+            ->post($prices, ['currency_code' => 'AFN', 'unit_price' => $amount, 'effective_from' => $from, 'effective_to' => null])
+            ->assertSessionHasNoErrors();
+
+        // The procedure was performed at the price in force, and is billed from it.
+        $price('1500.50', $today);
+        $this->actingAs($user)->postJson($this->url($f, $invoice), ['procedure_id' => $procedure])->assertStatus(303);
+        $line = InvoiceItem::sole();
+        $stored = [$line->unit_price_snapshot, $line->line_total_snapshot, $this->totals($invoice)];
+        $this->assertSame(['1500.5000', '1500.5000'], [$stored[0], $stored[1]]);
+
+        // A started price cannot be rewritten: it is ended and a new one follows.
+        $first = (int) DB::table('clinic_service_prices')->where('clinic_service_id', $service)->value('id');
+        $this->actingAs($owner)->patch("{$prices}/{$first}/end", ['effective_to' => $tomorrow])->assertSessionHasNoErrors();
+        $price('9000', $tomorrow);
+        $this->travelTo(now()->addDay());
+
+        $now = fn () => [$line->fresh()->unit_price_snapshot, $line->fresh()->line_total_snapshot, $this->totals($invoice)];
+        $this->assertSame($stored, $now());
+
+        // Saving the line again recalculates from its own copy, not from the new price.
+        $this->actingAs($user)->putJson($this->url($f, $invoice, "/{$line->id}"), ['line_discount_snapshot' => '0'])->assertStatus(303);
+        $this->actingAs($user)->postJson("/clinics/61/branches/{$f['branch']}/invoices/{$invoice}/issue")->assertStatus(303);
+        $this->assertSame($stored, $now());
+    }
+
     private function tooth(string $code): int
     {
         return (int) DB::table('teeth')->where('tooth_code', $code)->value('id');

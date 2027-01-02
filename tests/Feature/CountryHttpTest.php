@@ -26,6 +26,18 @@ class CountryHttpTest extends TestCase
         $this->withoutVite();
     }
 
+    public function test_platform_owner_can_download_the_filtered_catalog(): void
+    {
+        $owner = User::factory()->create();
+        config(['role-permissions.owner_user_id' => $owner->id]);
+        DB::table('countries')->insert(['iso2' => 'AF', 'iso3' => 'AFG', 'english_name' => 'Afghanistan', 'is_active' => true]);
+        $this->actingAs($owner);
+        $pdf = $this->get(self::BASE.'/export/pdf?search=AFG')->assertOk();
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+        $sheet = $this->get(self::BASE.'/export/xlsx?search=AFG')->assertOk();
+        $this->assertStringStartsWith('PK', $sheet->streamedContent());
+    }
+
     public function test_guests_are_redirected_to_login(): void
     {
         $this->get(self::BASE)->assertRedirect(route('login'));

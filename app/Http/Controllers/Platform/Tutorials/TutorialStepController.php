@@ -6,6 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Localization\Locale;
 use App\Models\Roles\Role;
 use App\Models\Tutorials\TutorialStep;
+use App\Http\Requests\TutorialStepRequest;
+use App\Models\Tutorials\TutorialStepTranslation;
+use App\Policies\TutorialStepPolicy;
+use App\Policies\TutorialStepTranslationPolicy;
 use App\Models\Users\User;
 use App\Services\Tutorials\TutorialStepService;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,57 +26,76 @@ class TutorialStepController extends Controller
 
     public function __construct(private readonly TutorialStepService $steps) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, TutorialStepPolicy $policy, TutorialStepTranslationPolicy $translations): Response
     {
+        $abilities = $policy->abilities($this->actor($request));
+        abort_unless($abilities['view'], 403);
+        $actor = $this->actor($request);
+        $canRead = $translations->allows($actor, 'view');
+        $abilities['viewTranslations'] = $canRead;
+        $abilities['createTranslation'] = $abilities['update'] && $translations->allows($actor, 'create');
+        $abilities['updateTranslation'] = $abilities['update'] && $translations->allows($actor, 'update');
+        $abilities['create'] = $abilities['create'] && $translations->allows($actor, 'create');
         $languages = Locale::query()->where('is_active', true)->orderBy('code')->get(['code', 'english_name', 'native_name', 'text_direction']);
         $roles = Role::query()->whereNull('clinic_id')->orderBy('name')->get(['code', 'name', 'scope']);
-        $filters = $this->filters($request, $languages->pluck('code')->all(), $roles->pluck('code')->all());
+        $filters = $this->filters($request, array_values($languages->map(fn (Locale $locale): string => $locale->code)->all()), array_values($roles->map(fn (Role $role): string => $role->code)->all()));
 
-        $matching = TutorialStep::query()->select('step_code')
-            ->when($filters['q'] !== '', function (Builder $query) use ($filters): void {
-                $term = '%'.addcslashes(mb_strtolower($filters['q']), '\\%_').'%';
-                $query->where(fn (Builder $where) => $where
-                    ->whereRaw("LOWER(step_code) LIKE ? ESCAPE '\\'", [$term])
-                    ->orWhereRaw("LOWER(title) LIKE ? ESCAPE '\\'", [$term]));
-            })
-            ->when($filters['locale'] !== '', fn (Builder $query) => $query->where('locale_code', $filters['locale']));
-
-        // The shared settings are identical on every language row, so grouping by them is safe.
-        $page = TutorialStep::query()
-            ->select(['step_code', 'sort_order', 'applies_to_role', 'is_active'])
-            ->whereIn('step_code', $matching)
-            ->when($filters['audience'] === 'everyone', fn (Builder $query) => $query->whereNull('applies_to_role'))
+        $query = $filters['status'] === 'archived' ? TutorialStep::onlyTrashed() : TutorialStep::query();
+        if (! $canRead) {
+            $filters['locale'] = '';
+            if ($filters['q'] !== '') {
+                $query->whereRaw('instr(step_code, ?) > 0', [mb_strtolower($filters['q'])]);
+            }
+        } elseif ($filters['q'] !== '' || $filters['locale'] !== '') {
+            $query->whereHas('translations', function (Builder $language) use ($filters): void {
+                if ($filters['locale'] !== '') {
+                    $language->where('locale_code', $filters['locale']);
+                }
+                if ($filters['q'] !== '') {
+                    $term = '%'.addcslashes(mb_strtolower($filters['q']), '\\%_').'%';
+                    $language->where(fn (Builder $where) => $where
+                        ->whereRaw("LOWER(tutorial_steps.step_code) LIKE ? ESCAPE '\\'", [$term])
+                        ->orWhereRaw("LOWER(title) LIKE ? ESCAPE '\\'", [$term]));
+                }
+            });
+        }
+        if ($canRead) {
+            $query->with(['translations' => fn ($languages) => $languages->orderBy('locale_code')]);
+        }
+        $page = $query
+            ->when($filters['audience'] === 'everyone', fn (Builder $query) => $query->where('applies_to_role', '*'))
             ->when(! in_array($filters['audience'], ['all', 'everyone'], true), fn (Builder $query) => $query->where('applies_to_role', $filters['audience']))
-            ->when($filters['status'] !== 'all', fn (Builder $query) => $query->where('is_active', $filters['status'] === 'active'))
-            ->groupBy(['step_code', 'sort_order', 'applies_to_role', 'is_active'])
+            ->when(in_array($filters['status'], ['active', 'inactive'], true), fn (Builder $query) => $query->where('is_active', $filters['status'] === 'active'))
             ->orderBy($filters['sort'], $filters['dir'])
             ->orderBy('step_code')
             ->paginate($filters['per_page'])
             ->withQueryString();
 
-        $rows = TutorialStep::query()->whereIn('step_code', $page->getCollection()->pluck('step_code'))->orderBy('locale_code')->get()->groupBy('step_code');
         $chain = array_values(array_unique([app()->getLocale(), Str::before(app()->getLocale(), '-'), (string) config('app.fallback_locale', 'en')]));
 
         return Inertia::render('platform/tenants/tutorial-steps/index', [
-            'steps' => $page->through(function (TutorialStep $step) use ($rows, $chain): array {
-                $languages = $rows->get($step->step_code, collect());
+            'steps' => $page->through(function (TutorialStep $step) use ($chain, $canRead): array {
+                $languages = $canRead ? $step->translations : collect();
                 $display = collect($chain)->map(fn (string $code) => $languages->firstWhere('locale_code', $code))->filter()->first()
                     ?? $languages->first();
 
                 return [
                     'step_code' => $step->step_code,
                     'sort_order' => (int) $step->sort_order,
-                    'applies_to_role' => $step->applies_to_role,
+                    'applies_to_role' => $step->applies_to_role === '*' ? null : $step->applies_to_role,
+                    'archived' => $step->trashed(),
+                    'protected' => in_array($step->step_code, TutorialStep::PROTECTED_CODES, true),
                     'is_active' => (bool) $step->is_active,
-                    'title' => $display?->title ?? $step->step_code,
-                    'languages' => $languages->map(fn (TutorialStep $row): array => [
+                    'title' => $display->title ?? $step->step_code,
+                    'languages' => $languages->map(fn (TutorialStepTranslation $row): array => [
                         'locale_code' => $row->locale_code,
                         'title' => $row->title,
-                        'description' => $row->description,
+                        'description' => $row->description ?? '',
                     ])->values()->all(),
                 ];
             }),
             'filters' => $filters,
+            'abilities' => $abilities,
             // Not named "locales": that shared prop feeds the interface language switcher.
             'languageOptions' => $languages->map(fn (Locale $locale): array => [
                 'code' => $locale->code,
@@ -83,37 +106,45 @@ class TutorialStepController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(TutorialStepRequest $request): RedirectResponse
     {
-        $step = $this->steps->create($this->actor($request), $request->only([
-            'step_code', 'locale_code', 'title', 'description', 'sort_order', 'applies_to_role', 'is_active',
-        ]));
+        $step = $this->steps->create($this->actor($request), $request->validated());
 
         return $this->done(__('Tutorial step :code added.', ['code' => $step->step_code]));
     }
 
-    public function updateSettings(Request $request, string $stepCode): RedirectResponse
+    public function updateSettings(TutorialStepRequest $request, string $stepCode): RedirectResponse
     {
-        $this->steps->updateSettings($this->actor($request), $stepCode, $request->only([
-            'sort_order', 'applies_to_role', 'is_active', 'step_code', 'locale_code', 'title', 'description',
-        ]));
+        $this->steps->updateSettings($this->actor($request), $stepCode, $request->validated());
 
         return $this->done(__('Tutorial step :code updated.', ['code' => $stepCode]));
     }
 
-    public function saveLanguage(Request $request, string $stepCode, string $localeCode): RedirectResponse
+    public function saveLanguage(TutorialStepRequest $request, string $stepCode, string $localeCode): RedirectResponse
     {
-        $this->steps->saveLanguage($this->actor($request), $stepCode, $localeCode, $request->only([
-            'title', 'description', 'step_code', 'sort_order', 'applies_to_role', 'is_active',
-        ]));
+        $this->steps->saveLanguage($this->actor($request), $stepCode, $localeCode, $request->validated());
 
         return $this->done(__('Tutorial step :code saved in :language.', ['code' => $stepCode, 'language' => $localeCode]));
+    }
+
+    public function archive(TutorialStepRequest $request, string $stepCode): RedirectResponse
+    {
+        $this->steps->archive($this->actor($request), $stepCode);
+
+        return $this->done(__('Tutorial step archived.'));
+    }
+
+    public function restore(TutorialStepRequest $request, string $stepCode): RedirectResponse
+    {
+        $this->steps->restore($this->actor($request), $stepCode);
+
+        return $this->done(__('Tutorial step restored as inactive.'));
     }
 
     /**
      * @param  list<string>  $locales
      * @param  list<string>  $roles
-     * @return array{q: string, locale: string, audience: string, status: string, sort: string, dir: string, per_page: int}
+     * @return array{q: string, locale: string, audience: string, status: string, sort: string, dir: 'asc'|'desc', per_page: int}
      */
     private function filters(Request $request, array $locales, array $roles): array
     {
@@ -127,7 +158,7 @@ class TutorialStepController extends Controller
             'q' => is_string($q) ? mb_substr(trim($q), 0, 100) : '',
             'locale' => in_array($locale, $locales, true) ? $locale : '',
             'audience' => is_string($audience) && ($audience === 'everyone' || in_array($audience, $roles, true)) ? $audience : 'all',
-            'status' => in_array($status, ['active', 'inactive'], true) ? $status : 'all',
+            'status' => in_array($status, ['active', 'inactive', 'archived'], true) ? $status : 'all',
             'sort' => $request->query('sort') === 'step_code' ? 'step_code' : 'sort_order',
             'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc',
             'per_page' => in_array($perPage, self::PER_PAGE, true) ? $perPage : 25,

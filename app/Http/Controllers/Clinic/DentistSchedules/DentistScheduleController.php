@@ -85,6 +85,7 @@ final class DentistScheduleController extends Controller
         return Inertia::render('clinic/dentist-schedules/index', [
             'branch' => ['id' => $branch->getKey(), 'name' => $branch->name],
             'schedules' => $page,
+            'timeOff' => $this->schedules->timeOff($request->user(), $branch),
             'filters' => $filters,
             'options' => $writes ? $this->schedules->options($request->user(), $branch) : ['dentists' => [], 'rooms' => []],
             'base' => route('clinic.dentist_schedules.index', [$branch->clinic_id, $branch->getKey()], false),
@@ -95,6 +96,26 @@ final class DentistScheduleController extends Controller
                 'restore' => $can(Permission::RESTORE_DENTIST_SCHEDULES),
             ],
         ]);
+    }
+
+    public function requestTimeOff(Request $request, string $clinic, ClinicBranch $branch): RedirectResponse
+    {
+        $data = $request->validate([
+            'dentist_id' => ['required', 'integer', 'min:1'],
+            'starts_at_local' => ['required', 'string', 'max:16'],
+            'ends_at_local' => ['required', 'string', 'max:16'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+        $this->schedules->changeTimeOff($request->user(), $branch, null, 'pending', $data);
+
+        return back(303);
+    }
+
+    public function changeTimeOff(Request $request, string $clinic, ClinicBranch $branch, int $leave, string $action): RedirectResponse
+    {
+        $this->schedules->changeTimeOff($request->user(), $branch, $leave, $action);
+
+        return back(303);
     }
 
     public function options(Request $request, string $clinic, ClinicBranch $branch): JsonResponse

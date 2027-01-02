@@ -8,6 +8,7 @@ use App\Models\Users\User;
 use App\Services\Patients\PatientAddressService;
 use App\Services\Patients\PatientAllergyService;
 use App\Services\Patients\PatientCommunicationMethodService;
+use App\Services\Patients\PatientDuplicateReviewService;
 use App\Services\Patients\PatientMedicalConditionService;
 use App\Services\Patients\PatientMedicationService;
 use App\Services\Patients\PatientRegistry;
@@ -58,7 +59,7 @@ final class PatientRegistryPostgresTest extends TestCase
                 glob(database_path('migrations/patients/*_add_patient_history_and_registry.php')),
                 glob(database_path('migrations/patients/2026_12_31_210*.php')),
             );
-            $this->assertCount(18, $migrations);
+            $this->assertCount(20, $migrations);
             foreach ($migrations as $file) {
                 (require $file)->up();
             }
@@ -70,12 +71,13 @@ final class PatientRegistryPostgresTest extends TestCase
             $id = $patients->register($actor, $branch, $data)['patient']->id;
             $this->assertTrue($patients->register($actor, $branch, $data)['likelyDuplicate']);
             $registry = app(PatientRegistry::class);
-            $registry->change($actor, $branch, $id, 'decide', ['result' => 'distinct'], 1);
+            app(PatientDuplicateReviewService::class)->decide($actor, $branch, $id, 1, 'distinct', null);
             app(PatientAddressService::class)->save($actor, $branch, $id, ['address_type' => 'current', 'administrative_area_id' => 1, 'street_address' => 'Sample', 'city_or_locality' => 'Demo']);
             app(PatientAddressService::class)->end($actor, $branch, $id, 1);
-            $registry->change($actor, $branch, $id, 'document', ['document_type_id' => 1, 'document_number' => 'DEMO1234', 'issued_on' => '2024-01-01']);
-            $registry->change($actor, $branch, $id, 'verifyDocument', ['document_number' => 'DEMO1234'], 1);
-            $registry->change($actor, $branch, $id, 'primary', [], 1);
+            $documents = app(\App\Services\Patients\PatientIdentityDocumentService::class);
+            $documents->change($actor, $branch, $id, 'document', ['document_type_id' => 1, 'document_number' => 'DEMO1234', 'issued_on' => '2024-01-01']);
+            $documents->change($actor, $branch, $id, 'verifyDocument', ['document_number' => 'DEMO1234'], 1);
+            $documents->change($actor, $branch, $id, 'primary', [], 1);
             $profile = $registry->profile($branch, $id, $actor);
             $this->assertSame('distinct', $profile['reviews'][0]->result);
             $this->assertNotNull($profile['addresses'][0]->valid_to);
@@ -127,7 +129,8 @@ final class PatientRegistryPostgresTest extends TestCase
 
     private const GRANTS = [
         P::VIEW_PATIENTS, P::CREATE_PATIENTS, P::UPDATE_PATIENTS, P::VIEW_SENSITIVE_PATIENT_DATA,
-        P::VIEW_PATIENT_DOCUMENTS, P::MANAGE_PATIENT_DOCUMENTS, P::REVIEW_PATIENT_DUPLICATES,
+        P::VIEW_PATIENT_DOCUMENTS, P::CREATE_PATIENT_DOCUMENTS, P::UPDATE_PATIENT_DOCUMENTS,
+        P::VIEW_PATIENT_DUPLICATE_REVIEWS, P::CREATE_PATIENT_DUPLICATE_REVIEWS, P::UPDATE_PATIENT_DUPLICATE_REVIEWS,
         P::VIEW_PATIENT_ADDRESSES, P::MANAGE_PATIENT_ADDRESSES, P::VERIFY_PATIENT_CONTACT,
         P::VIEW_PATIENT_ALLERGIES, P::CREATE_PATIENT_ALLERGIES, P::UPDATE_PATIENT_ALLERGIES,
         P::VIEW_PATIENT_MEDICAL_CONDITIONS, P::CREATE_PATIENT_MEDICAL_CONDITIONS, P::UPDATE_PATIENT_MEDICAL_CONDITIONS,
@@ -162,6 +165,7 @@ final class PatientRegistryPostgresTest extends TestCase
             CREATE TABLE administrative_areas (id bigint PRIMARY KEY,country_code char(2),canonical_name text,is_active boolean, UNIQUE(country_code,id));
             INSERT INTO administrative_areas VALUES (1,'AF','Fixture',true);
             CREATE TABLE identity_document_types (id bigint PRIMARY KEY,country_code char(2),name text,is_active boolean,UNIQUE(country_code,id));
+            CREATE TABLE identity_document_type_translations (document_type_id bigint, locale_code text, display_name text, deleted_at timestamptz);
             INSERT INTO identity_document_types VALUES (1,'AF','Fixture',true);
             CREATE TABLE audit_logs (id char(26) PRIMARY KEY, occurred_at timestamptz, actor_id bigint, action text, entity_type text,
                 entity_id text, clinic_id bigint, result text, source text, scope text, integrity_hash char(64));

@@ -82,6 +82,15 @@ afterEach(() => {
 });
 
 describe("Doctor commissions", () => {
+    it("shows unmatched charges without an accrue action", () => {
+        const node = render(props({ allocations: [{ id: 32, invoice_no: "INV-32", receipt_no: "R-1",
+            amount: "20", currency_code: "AFN", replaces_id: null, contract_id: null }] }));
+        expect(node.textContent).toContain("Charge requires commission review.");
+        expect(node.textContent).toContain("INV-32");
+        expect(node.querySelector("[name=contract_id]")).toBeNull();
+        expect(buttons(node)).not.toContain("Accrue");
+    });
+
     it("offers only the actions that the state and the user allow", () => {
         const expected: [Status, string[]][] = [
             ["accrued", ["Approve", "Reverse"]],

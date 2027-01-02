@@ -45,11 +45,12 @@ final class StockPosting
         $this->access($actor, $branch, $reason !== null);
         $field = match ($type) {
             StockTransactionType::GoodsReceipt => 'goods_receipt_id',
+            StockTransactionType::TransferOut, StockTransactionType::TransferIn => 'transfer_id',
             StockTransactionType::TreatmentUsage => 'treatment_usage_id',
             default => throw new RuntimeException('Unsupported stock source.'),
         };
         $existing = StockTransaction::where('clinic_id', $branch->clinic_id)->where('branch_id', $branch->id)
-            ->where($field, $sourceId)->lockForUpdate()->first();
+            ->where('transaction_type', $type->value)->where($field, $sourceId)->lockForUpdate()->first();
         if ($reason !== null) {
             if (! $existing || ! $existing->posted_at) {
                 $this->fail('The original stock transaction is missing.');
@@ -63,7 +64,7 @@ final class StockPosting
         $header = $this->makeHeader($actor, $branch, $type, $field, $sourceId);
         $this->lockItems($branch, array_column($values, 'item_id'));
         foreach ($values as $data) {
-            if ($type === StockTransactionType::GoodsReceipt && $data['lot_id'] !== null) {
+            if (in_array($type, [StockTransactionType::GoodsReceipt, StockTransactionType::TransferIn], true) && $data['lot_id'] !== null) {
                 $this->assignLot($actor, $branch, $data['item_id'], $data['lot_id'], $data['stock_location_id']);
             }
             $this->makeLine($actor, $branch, $header, $data, $money);

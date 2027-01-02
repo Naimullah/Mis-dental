@@ -400,7 +400,7 @@ export default function FindingCodes({ codes, filters, base, abilities }: Props)
                 </p>
             )}
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="module-pagination flex flex-wrap items-center gap-4">
                 <Button
                     variant="link"
                     className="px-0 text-base font-normal"

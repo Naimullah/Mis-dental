@@ -215,6 +215,31 @@ describe("Dental findings page", () => {
         expect(document.body.textContent).toContain("Finding details");
     });
 
+    it("records multiple surfaces and resets them when the tooth changes", async () => {
+        const fetcher = vi.fn().mockResolvedValueOnce(respond(200, {
+            examinations: [{ id: 7, patient_no: "PT-1", status: "draft", examined_at: "2026-12-19 04:00:00" }],
+            teeth, codes, surfaces: [{ id: 4, code: "M", name: "Mesial" }, { id: 8, code: "D", name: "Distal" }],
+        })).mockResolvedValueOnce(respond(201, { id: 9 })).mockResolvedValueOnce(respond(200, detail({ id: 9 })));
+        vi.stubGlobal("fetch", fetcher);
+        mount();
+        click(button("New finding"));
+        await flush();
+        const dialog = document.querySelector('[role="dialog"]')!;
+        const tooth = dialog.querySelector<HTMLSelectElement>('[name="tooth_id"]')!;
+        const select = (value: string) => act(() => {
+            tooth.value = value;
+            tooth.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        select("1");
+        click(dialog.querySelector('[name="surface_ids"]'));
+        select("2");
+        expect(dialog.querySelectorAll("input:checked")).toHaveLength(0);
+        for (const el of dialog.querySelectorAll('[name="surface_ids"]')) click(el);
+        act(() => void dialog.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+        await flush();
+        expect(JSON.parse(fetcher.mock.calls[1][1].body)).toMatchObject({ tooth_id: "2", surface_ids: [4, 8] });
+    });
+
     it("says so when no reviewed finding code exists", async () => {
         vi.stubGlobal(
             "fetch",

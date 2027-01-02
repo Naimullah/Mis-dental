@@ -94,6 +94,7 @@ it.each([
             const entry = (value: string) =>
                 simple ? value : { display_name: value, help_text: '' };
             expect(put.mock.calls[0][1]).toEqual({
+                expected: { 'fa-AF': simple ? 'Old' : {display_name:'Old',help_text:null} },
                 translations: { 'fa-AF': entry('Edited') },
             });
             const key = simple
@@ -115,6 +116,7 @@ it.each([
             edit(inputs[2], 'New');
             act(() => save.click());
             expect(put.mock.calls[1][1]).toEqual({
+                expected: { 'fa-AF': simple ? 'Old' : {display_name:'Old',help_text:null}, 'ps-AF':simple?'':{} },
                 translations: { 'fa-AF': entry(''), 'ps-AF': entry('New') },
             });
             await act(async () => {

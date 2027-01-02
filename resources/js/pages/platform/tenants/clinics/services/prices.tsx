@@ -112,7 +112,7 @@ export default function ClinicServicePrices({
         : (errors.effective_to ?? errors.effective_from ?? errors.unit_price);
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Service prices')} />
             <Link className="underline underline-offset-2" href={servicesUrl}>
                 {t('Back to clinic services')}

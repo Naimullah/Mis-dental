@@ -17,6 +17,7 @@ export type Row = {
     patient_id: number;
     patient_no: string | null;
     tooth_id: number | null;
+    surface_codes?: string[];
     finding_code: string;
     severity: Severity;
     status: Status;
@@ -31,6 +32,7 @@ type Detail = Row & {
 type Tooth = { id: number; tooth_code: string; tooth_name: string };
 type Code = { code: string; english_name: string };
 type Choices = {
+    surfaces?: { id: number; code: string; name: string }[];
     examinations: { id: number; patient_no: string | null; status: string; examined_at: string }[];
     teeth: Tooth[];
     codes: Code[];
@@ -108,6 +110,7 @@ function FindingPanel({
     const [error, setError] = useState("");
     const [term, setTerm] = useState("");
     const [choices, setChoices] = useState<Choices | null>(null);
+    const [tooth, setTooth] = useState("");
     const [looking, setLooking] = useState(false);
     const active = useRef(true);
     function fail(e: unknown) {
@@ -164,9 +167,11 @@ function FindingPanel({
             return;
         setBusy(true);
         setError("");
-        const values: Record<string, FormDataEntryValue> = form
-            ? Object.fromEntries(new FormData(form))
-            : {};
+        const fields = form ? new FormData(form) : new FormData();
+        const surfaces = fields.getAll("surface_ids").map(Number);
+        fields.delete("surface_ids");
+        const values: Record<string, FormDataEntryValue | number[]> = Object.fromEntries(fields);
+        if (surfaces.length) values.surface_ids = surfaces;
         if (values.tooth_id === "") delete values.tooth_id;
         const target = record?.id ?? id;
         try {
@@ -231,6 +236,7 @@ function FindingPanel({
                                 <dd>
                                     <bdi>
                                         {toothLabel(record.tooth_id, teeth, t("Whole mouth"))}
+                                        {record.surface_codes?.length ? " · " + record.surface_codes.join(" / ") : ""}
                                     </bdi>
                                 </dd>
                             </div>
@@ -326,7 +332,7 @@ function FindingPanel({
                                 )}
                                 <label>
                                     {t("Tooth")}
-                                    <select className={field} name="tooth_id" defaultValue="">
+                                    <select className={field} name="tooth_id" value={tooth} onChange={(e) => setTooth(e.target.value)}>
                                         <option value="">{t("Whole mouth")}</option>
                                         {(choices?.teeth ?? []).map((x) => (
                                             <option key={x.id} value={x.id}>
@@ -335,6 +341,19 @@ function FindingPanel({
                                         ))}
                                     </select>
                                 </label>
+                                {tooth && choices?.surfaces?.length ? (
+                                    <fieldset key={tooth} className="space-y-2">
+                                        <legend>{t("Tooth surfaces")}</legend>
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            {choices.surfaces.map((s) => (
+                                                <label key={s.id} className="flex items-center gap-2">
+                                                    <input type="checkbox" name="surface_ids" value={s.id} />
+                                                    <bdi dir="ltr">{s.code}</bdi> {s.name}
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </fieldset>
+                                ) : null}
                                 <label>
                                     {t("Finding code")}
                                     <select className={field} required name="finding_code">
@@ -617,6 +636,7 @@ export default function DentalFindings({
                                     <td className="p-3">
                                         <bdi>
                                             {toothLabel(row.tooth_id, teeth, t("Whole mouth"))}
+                                            {row.surface_codes?.length ? " · " + row.surface_codes.join(" / ") : ""}
                                         </bdi>
                                     </td>
                                     <td className="p-3">

@@ -84,6 +84,35 @@ class SubscriptionPlanPrices
         });
     }
 
+    public function restore(User $actor, SubscriptionPlan $plan, int $id): void
+    {
+        $this->write($actor, $plan, function (SubscriptionPlan $plan) use ($actor, $id): void {
+            $this->ensureNotRetired($plan);
+            $price = SubscriptionPlanPrice::withTrashed()->where('plan_id', $plan->id)->lockForUpdate()->findOrFail($id);
+            if ($price->deleted_at === null) {
+                throw ValidationException::withMessages(['amount' => __('This price is not removed.')]);
+            }
+            $this->ensureNotStarted($price);
+            if ($price->effective_to !== null && $price->effective_to <= $price->effective_from) {
+                throw ValidationException::withMessages(['effective_to' => __('The end must be later than the start.')]);
+            }
+
+            $overlaps = SubscriptionPlanPrice::query()
+                ->where($price->only(['plan_id', 'country_code', 'currency_code', 'billing_period_months']))
+                ->where('id', '<>', $price->id)
+                ->where(fn ($query) => $query->whereNull('effective_to')->orWhere('effective_to', '>', $price->effective_from))
+                ->when($price->effective_to !== null, fn ($query) => $query->where('effective_from', '<', $price->effective_to))
+                ->exists();
+            if ($overlaps) {
+                throw ValidationException::withMessages(['effective_from' => __('Another price already covers part of this period.')]);
+            }
+            if (! $price->restore()) {
+                throw new RuntimeException('The plan price restore was cancelled.');
+            }
+            $this->audit->record('subscription_plan_price.restored', 'subscription_plan_price', $id, $actor);
+        });
+    }
+
     private function write(User $actor, SubscriptionPlan $plan, callable $operation): mixed
     {
         Gate::forUser($actor)->authorize(Permission::MANAGE_SUBSCRIPTION_PLAN_PRICES);

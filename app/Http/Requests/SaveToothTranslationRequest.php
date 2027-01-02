@@ -17,8 +17,13 @@ class SaveToothTranslationRequest extends FormRequest
 
     public function rules(): array
     {
+        if ($this->isMethod('DELETE')) {
+            return [];
+        }
+
         return [
-            'display_name' => ['bail', 'required', 'string', 'max:120', SafeText::rule()],
+            'expected_name' => ['nullable', 'string', 'max:180'],
+            'display_name' => ['bail', 'required', 'string', $this->route('surface') ? 'max:180' : 'max:120', SafeText::rule()],
         ];
     }
 }

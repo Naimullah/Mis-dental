@@ -29,6 +29,14 @@ export type Schedule = {
 type Props = {
     branch: { id: number; name: string };
     schedules: Paginated<Schedule>;
+    timeOff?: {
+        id: number;
+        first_name: string;
+        last_name: string;
+        starts_at: string;
+        ends_at: string;
+        approval_status: "pending" | "approved";
+    }[];
     filters: {
         q?: string;
         status?: string;
@@ -68,6 +76,7 @@ const blank = {
 export default function DentistSchedules({
     branch,
     schedules,
+    timeOff = [],
     filters,
     options,
     base,
@@ -79,6 +88,20 @@ export default function DentistSchedules({
     const [error, setError] = useState("");
     const form = useForm(blank);
     const select = "rounded border bg-background p-2";
+    const [showLeave, setShowLeave] = useState(false);
+    const [leaveError, setLeaveError] = useState("");
+    const leaveAction = (suffix: string, data: Record<string, string> = {}) => {
+        router.visit(base + "/time-off" + suffix, {
+            method: suffix ? "patch" : "post",
+            data,
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => { setLoading(true); setLeaveError(""); },
+            onFinish: () => setLoading(false),
+            onSuccess: () => setShowLeave(false),
+            onError: issues => setLeaveError(String(Object.values(issues)[0])),
+        });
+    };
     const canWrite = Object.values(abilities).some(Boolean);
     const formErrors = form.errors as Record<string, string | undefined>;
     const order = direction === "rtl" ? [6, 7, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6, 7];
@@ -185,6 +208,42 @@ export default function DentistSchedules({
                     <Button onClick={() => open({ mode: "create" })}>{t("Add schedule")}</Button>
                 )}
             </div>
+            <section className="space-y-2 rounded border p-3">
+                <h2 className="font-medium">{t("Dentist time off")}</h2>
+                {abilities.create && (
+                    <Button disabled={loading} variant="outline" onClick={() => setShowLeave(!showLeave)}>
+                        {showLeave ? t("Cancel") : t("Request time off")}
+                    </Button>
+                )}
+                {showLeave && abilities.create && (
+                    <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+                        event.preventDefault();
+                        leaveAction("", Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>);
+                    }}>
+                        <label>{t("Dentist")}
+                            <select className={select} name="dentist_id" required defaultValue="">
+                                <option value=""/>
+                                {options.dentists.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                            </select>
+                        </label>
+                        <label>{t("Start")}<Input type="datetime-local" name="starts_at_local" required /></label>
+                        <label>{t("End")}<Input type="datetime-local" name="ends_at_local" required /></label>
+                        <Button disabled={loading}>{t("Save")}</Button>
+                    </form>
+                )}
+                {leaveError && <p className="text-destructive" role="alert">{leaveError}</p>}
+                {timeOff.map(item => (
+                    <div className="flex flex-wrap items-center gap-3 text-sm" key={item.id}>
+                        <span>{item.first_name} {item.last_name}</span>
+                        <bdi dir="ltr">{item.starts_at} – {item.ends_at}</bdi>
+                        {item.approval_status === "pending" ? t("Pending") : t("Approved")}
+                        {abilities.update && <>
+                            {item.approval_status === "pending" && <Button disabled={loading} size="sm" onClick={() => leaveAction("/" + item.id + "/approved")}>{t("Approve")}</Button>}
+                            <Button disabled={loading} size="sm" variant="outline" onClick={() => leaveAction("/" + item.id + "/cancelled")}>{t("Cancel time off")}</Button>
+                        </>}
+                    </div>
+                ))}
+            </section>
             {!canWrite && (
                 <p className="text-sm text-muted-foreground" role="note">
                     {t("You can view schedules but not change them.")}
@@ -542,7 +601,7 @@ export default function DentistSchedules({
                 </p>
             )}
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="module-pagination flex flex-wrap items-center gap-4">
                 <Button
                     variant="link"
                     className="px-0 text-base font-normal"

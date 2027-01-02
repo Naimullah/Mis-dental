@@ -24,6 +24,7 @@ final class PayrollCommissions
         return DB::table('doctor_commission_entries as e')
             ->join('dentists as d', fn ($join) => $join->on('d.clinic_id', '=', 'e.clinic_id')->on('d.id', '=', 'e.dentist_id'))
             ->join('clinic_branches as b', fn ($join) => $join->on('b.clinic_id', '=', 'e.clinic_id')->on('b.id', '=', 'e.branch_id'))
+            ->whereNotNull('e.procedure_id')->whereExists(fn ($q) => $this->contractEvidence($q))
             ->where('e.clinic_id', $clinic->id)->where('e.status', 'approved')->where('d.employee_id', $employeeId)
             ->where('e.currency_code', $currency)->where('b.legal_entity_id', $period->legal_entity_id)->where('e.accrued_on', '<=', $period->end_date)
             ->whereNotExists(fn ($query) => $query->from('payroll_items as i')
@@ -36,7 +37,7 @@ final class PayrollCommissions
     {
         foreach ($this->linked($clinic, $payrollId) as $entry) {
             $today = now($entry->time_zone ?: 'UTC')->toDateString();
-            if ($entry->status !== 'approved' || $entry->accrued_on > $today) {
+            if (! $entry->procedure_id || ! $entry->has_evidence || $entry->status !== 'approved' || $entry->accrued_on > $today) {
                 return false;
             }
             if (! $this->open($clinic, (int) $entry->legal_entity_id, [$entry->accrued_on, $today])) {
@@ -107,6 +108,16 @@ final class PayrollCommissions
             ->where('i.clinic_id', $clinicId)->where('i.commission_entry_id', $entryId)->whereIn('p.status', ['draft', 'approved'])->exists();
     }
 
+    private function contractEvidence(Builder $query): Builder
+    {
+        return $query->from('doctor_compensation_contracts as c')->whereColumn('c.clinic_id', 'e.clinic_id')
+            ->whereColumn('c.id', 'e.contract_id')->whereColumn('c.dentist_id', 'e.dentist_id')
+            ->whereColumn('c.currency_code', 'e.currency_code')->whereColumn('c.legal_entity_id', 'b.legal_entity_id')
+            ->whereNotNull('c.approved_by')->whereRaw('length(trim(c.signed_reference)) > 0')
+            ->whereColumn('c.signed_on', '<=', 'e.accrued_on')->whereColumn('c.effective_from', '<=', 'e.accrued_on')
+            ->where(fn ($q) => $q->whereNull('c.effective_to')->orWhereColumn('c.effective_to', '>=', 'e.accrued_on'));
+    }
+
     /** @return list<stdClass> */
     private function linked(Clinic $clinic, int $payrollId): array
     {
@@ -114,6 +125,7 @@ final class PayrollCommissions
             ->join('doctor_commission_entries as e', fn ($join) => $join->on('e.clinic_id', '=', 'i.clinic_id')->on('e.id', '=', 'i.commission_entry_id'))
             ->join('clinic_branches as b', fn ($join) => $join->on('b.clinic_id', '=', 'e.clinic_id')->on('b.id', '=', 'e.branch_id'))
             ->where('i.clinic_id', $clinic->id)->where('i.payroll_id', $payrollId)->orderBy('e.id')
-            ->get(['e.id', 'e.status', 'e.accrued_on', 'e.branch_id', 'b.legal_entity_id', 'b.time_zone'])->all());
+            ->select(['e.id', 'e.status', 'e.accrued_on', 'e.branch_id', 'b.legal_entity_id', 'b.time_zone', 'e.procedure_id'])
+            ->selectSub(fn ($q) => $this->contractEvidence($q)->selectRaw('count(*)'), 'has_evidence')->get()->all());
     }
 }

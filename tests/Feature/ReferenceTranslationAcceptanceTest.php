@@ -100,6 +100,22 @@ class ReferenceTranslationAcceptanceTest extends TestCase
     }
 
     #[DataProvider('tables')]
+    public function test_conflicting_creation_does_not_replace_an_existing_translation(string $table): void
+    {
+        $this->actingAs($this->owner);
+        $this->put($this->url($table), $this->payload($table, 'First'))->assertSessionHasNoErrors();
+        $new = $this->payload($table, 'Second');
+        if ($table === 'identity_document_type_translations') {
+            $new['translations'][0]['action'] = 'create';
+            unset($new['translations'][0]['expected_name']);
+        } else {
+            $new['expected'] = ['fa-AF' => is_string($new['translations']['fa-AF']) ? '' : []];
+        }
+        $this->putJson($this->url($table), $new)->assertUnprocessable();
+        $this->assertDatabaseHas($table, ['locale_code' => 'fa-AF', 'display_name' => 'First']);
+    }
+
+    #[DataProvider('tables')]
     public function test_before_and_after_values_are_signed_and_append_only(string $table): void
     {
         $this->actingAs($this->owner);

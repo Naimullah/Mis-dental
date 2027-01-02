@@ -95,9 +95,15 @@ class DemoRoleUsersSeederTest extends TestCase
         $this->assertSame($passwords, DB::table('users')->orderBy('id')->pluck('password')->all());
         $this->assertDatabaseCount('role_permissions', $grants);
         $this->assertDatabaseCount('user_branch_roles', 8);
+        $clinicRoles = collect(config('roles.definitions'))->where('scope', 'clinic')->pluck('code');
         foreach (config('role-permission-matrix') as $role => $codes) {
             $actual = DB::table('role_permissions as rp')->join('permissions as p', 'rp.permission_id', '=', 'p.id')
                 ->join('roles as r', 'rp.role_id', '=', 'r.id')->where('r.code', $role)->pluck('p.code')->all();
+            if (! $clinicRoles->containsStrict($role)) {
+                $this->assertSame([], $actual, "Clinic seeding must not grant access to {$role}.");
+
+                continue;
+            }
             $expected = $role === 'clinic_admin' ? collect($catalog)->pluck('code')
                 ->filter(fn ($code) => str_starts_with($code, 'clinic.'))->values()->all() : $codes;
             $this->assertEqualsCanonicalizing($expected, $actual);

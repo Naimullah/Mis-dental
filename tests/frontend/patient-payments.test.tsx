@@ -179,6 +179,30 @@ describe("patient payments page", () => {
         expect(div.textContent).toContain("2 / 3");
     });
 
+    it("uses responsive single-column layouts for create, filter and payment actions", () => {
+        const div = mount();
+        const createForm = div.querySelector("select[name=patient_id]")?.closest("form");
+        const filterForm = div.querySelector("input[name=q]")?.closest("form");
+
+        for (const form of [createForm, filterForm]) {
+            expect(form?.className).toContain("grid-cols-1");
+            expect(form?.className).toContain("sm:grid-cols-2");
+        }
+
+        click(buttons(div, "Edit")[0]);
+        const editForm = div.querySelector("article form");
+        expect(editForm?.className).toContain("grid-cols-1");
+        expect(editForm?.className).toContain("sm:grid-cols-2");
+
+        const posted = mount({
+            payments: { current_page: 1, last_page: 1, data: [{ ...row, status: "posted" }] },
+        });
+        click(buttons(posted, "Reverse payment")[0]);
+        const reversalForm = posted.querySelector("input[name=reversal_reason]")?.closest("form");
+        expect(reversalForm?.className).toContain("grid-cols-1");
+        expect(reversalForm?.className).toContain("sm:grid-cols-2");
+    });
+
     it("has Dari and Pashto strings for every label it uses", () => {
         const source = readFileSync("resources/js/pages/clinic/patient-payments/index.tsx", "utf8");
         const keys = [...source.matchAll(/\bt\(\s*"([^"]+)"/g)].map((match) => match[1]);

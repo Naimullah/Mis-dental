@@ -48,6 +48,25 @@ class PatientRefundTest extends TestCase
         DB::table('locales')->insertOrIgnore(['code' => 'en', 'english_name' => 'English', 'text_direction' => 'LTR', 'is_active' => true]);
     }
 
+    public function test_prior_returns_cap_a_second_refund_without_another_cash_movement(): void
+    {
+        $f = $this->office(61);
+        [$maker, $approver] = [$this->staff($f), $this->staff($f)];
+        $payment = $this->payment($f, $maker, '1200');
+        $this->send($maker, 'post', $this->url($f), $this->data($payment, '800'))->assertStatus(303);
+        $refund = PatientRefund::sole();
+        $url = $this->url($f, "/{$refund->id}");
+        $this->send($approver, 'patch', $url.'/approve')->assertStatus(303);
+        $this->send($approver, 'patch', $url.'/pay')->assertStatus(303);
+        $this->assertSame('400.0000', $this->balance($payment));
+        $this->send($maker, 'post', $this->url($f), $this->data($payment, '401'))->assertUnprocessable();
+        $this->assertSame('400.0000', $this->balance($payment));
+        $this->assertDatabaseCount('patient_refunds', 1);
+        $this->assertDatabaseCount('journal_entries', 0);
+        $this->assertDatabaseCount('doctor_commission_entries', 0);
+        $this->send($maker, 'post', $this->url($f), $this->data($payment, '400'))->assertStatus(303);
+    }
+
     public function test_request_edit_approve_and_pay_are_audited_and_lower_the_balance(): void
     {
         $f = $this->office(61);

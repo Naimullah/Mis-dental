@@ -53,11 +53,15 @@ class TutorialTest extends TestCase
     public function test_schemas_match_the_specification(): void
     {
         $this->assertEqualsCanonicalizing(
-            ['id', 'step_code', 'locale_code', 'title', 'description', 'sort_order', 'applies_to_role', 'is_active'],
+            ['id', 'tutorial_step_id', 'locale_code', 'title', 'description'],
+            array_column(Schema::getColumns('tutorial_step_translations'), 'name'),
+        );
+        $this->assertEqualsCanonicalizing(
+            ['id', 'step_code', 'sort_order', 'applies_to_role', 'is_active', 'deleted_at'],
             array_column(Schema::getColumns('tutorial_steps'), 'name'),
         );
         $this->assertEqualsCanonicalizing(
-            ['id', 'clinic_id', 'user_id', 'step_code', 'completed_at'],
+            ['id', 'clinic_id', 'user_id', 'step_code', 'completed_at', 'deleted_at'],
             array_column(Schema::getColumns('tutorial_progress'), 'name'),
         );
 
@@ -81,11 +85,12 @@ class TutorialTest extends TestCase
 
         $user = User::factory()->create();
         $this->ensureClinic(9);
+        $member = User::factory()->create(['scope' => 'clinic']);
         DB::table('tutorial_progress')->insert(['clinic_id' => null, 'user_id' => $user->id, 'step_code' => 'welcome', 'completed_at' => now()]);
-        DB::table('tutorial_progress')->insert(['clinic_id' => 9, 'user_id' => $user->id, 'step_code' => 'welcome', 'completed_at' => now()]);
+        DB::table('tutorial_progress')->insert(['clinic_id' => 9, 'user_id' => $member->id, 'step_code' => 'welcome', 'completed_at' => now()]);
         foreach ([null, 9] as $clinic) {
             try {
-                DB::table('tutorial_progress')->insert(['clinic_id' => $clinic, 'user_id' => $user->id, 'step_code' => 'welcome', 'completed_at' => now()]);
+                DB::table('tutorial_progress')->insert(['clinic_id' => $clinic, 'user_id' => $clinic ? $member->id : $user->id, 'step_code' => 'welcome', 'completed_at' => now()]);
                 $this->fail('Duplicate progress accepted.');
             } catch (QueryException) {
                 $this->addToAssertionCount(1);
@@ -100,7 +105,7 @@ class TutorialTest extends TestCase
     {
         $step = $this->steps()->create($this->owner, $this->input(['step_code' => ' Clinic.Add_Branch ', 'applies_to_role' => 'platform_admin']));
 
-        $this->assertSame(['clinic.add_branch', 'en', 'platform_admin', true], [$step->step_code, $step->locale_code, $step->applies_to_role, $step->is_active]);
+        $this->assertSame(['clinic.add_branch', 'en', 'platform_admin', true], [$step->step_code, $step->translations()->sole()->locale_code, $step->applies_to_role, $step->is_active]);
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'tutorial_step.created')->where('entity_id', 'clinic.add_branch')->count());
 
         foreach ([
@@ -121,15 +126,16 @@ class TutorialTest extends TestCase
         $this->steps()->create($this->owner, $this->input(['sort_order' => 5, 'applies_to_role' => 'dentist']));
 
         $dari = $this->steps()->saveLanguage($this->owner, 'welcome', 'fa-AF', ['title' => 'خوش آمدید', 'description' => "سطر اول\r\nسطر دوم"]);
-        $this->assertSame([5, 'dentist', true, "سطر اول\nسطر دوم"], [$dari->sort_order, $dari->applies_to_role, $dari->is_active, $dari->description]);
+        $this->assertSame([5, 'dentist', true, "سطر اول\nسطر دوم"], [$dari->step->sort_order, $dari->step->applies_to_role, $dari->step->is_active, $dari->description]);
         $this->steps()->saveLanguage($this->owner, 'welcome', 'fa-AF', ['title' => 'خوش آمدید!', 'description' => 'متن']);
-        $this->assertSame(2, TutorialStep::query()->count());
+        $this->assertSame(1, TutorialStep::query()->count());
+        $this->assertDatabaseCount('tutorial_step_translations', 2);
 
         $this->assertRejected(fn () => $this->steps()->saveLanguage($this->owner, 'welcome', 'ps-AF', ['title' => 'x', 'description' => 'y']), 'locale_code');
         $this->assertRejected(fn () => $this->steps()->saveLanguage($this->owner, 'welcome', 'fa', ['title' => 'x', 'description' => 'y', 'sort_order' => 1]), 'sort_order');
 
         $this->steps()->updateSettings($this->owner, 'welcome', ['sort_order' => 2, 'applies_to_role' => '', 'is_active' => false]);
-        $this->assertSame([[2, null, 0], [2, null, 0]], TutorialStep::query()->orderBy('locale_code')->get()
+        $this->assertSame([[2, '*', 0]], TutorialStep::query()->get()
             ->map(fn (TutorialStep $row): array => [$row->sort_order, $row->applies_to_role, (int) $row->is_active])->all());
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'tutorial_step.updated')->count());
 
@@ -169,7 +175,7 @@ class TutorialTest extends TestCase
         $this->assertSame(['welcome'], $codes($this->guide()->stepsFor($user, 'en')));
         $this->assertSame('Dari welcome', $this->guide()->stepsFor($user, 'fa-AF')[0]['title']);
 
-        DB::table('tutorial_steps')->where(['step_code' => 'welcome', 'locale_code' => 'fa-AF'])->delete();
+        DB::table('locales')->where('code', 'fa-AF')->update(['is_active' => false]);
         $this->assertSame('Persian welcome', $this->guide()->stepsFor($user, 'fa-AF')[0]['title'], 'base language');
         $this->assertSame('Welcome', $this->guide()->stepsFor($user, 'de')[0]['title'], 'default language');
 
@@ -203,7 +209,10 @@ class TutorialTest extends TestCase
         }
 
         $this->progress()->uncomplete($user, 'welcome');
-        $this->assertSame(0, DB::table('tutorial_progress')->where('user_id', $user->id)->count());
+        $this->assertDatabaseHas('tutorial_progress', ['user_id' => $user->id, 'completed_at' => null]);
+        $this->assertNull($this->guide()->stepsFor($user, 'en')[0]['completed_at']);
+        $this->assertSame(2, DB::table('audit_logs')->where('action', 'tutorial_progress.completed')->count());
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'tutorial_progress.cleared')->count());
         $this->assertSame(1, DB::table('tutorial_progress')->where('user_id', $other->id)->count(), 'other users are untouched');
 
         $clinicUser = User::factory()->create(['scope' => 'clinic']);
@@ -230,6 +239,13 @@ class TutorialTest extends TestCase
         DB::table('role_permissions')->insert(['role_id' => $role, 'permission_id' => (int) DB::table('permissions')->where('code', Permission::MANAGE_TUTORIALS)->value('id')]);
         DB::table('user_roles')->insert(['user_id' => $plain->id, 'role_id' => $role, 'assigned_by' => null, 'assigned_at' => now()]);
         $this->actingAs($plain)->get(self::URL)->assertOk();
+        $this->patch(self::URL.'/welcome/archive')->assertForbidden();
+        $this->patch(self::URL.'/welcome/restore')->assertForbidden();
+        $this->postJson(self::URL, $this->input())->assertForbidden();
+        foreach ([Permission::VIEW_TUTORIAL_STEP_TRANSLATIONS, Permission::CREATE_TUTORIAL_STEP_TRANSLATIONS] as $grant) {
+            DB::table('role_permissions')->insert(['role_id' => $role,
+                'permission_id' => DB::table('permissions')->where('code', $grant)->value('id')]);
+        }
         $this->actingAs($plain)->from(self::URL)->post(self::URL, $this->input())->assertRedirect(self::URL)->assertSessionHasNoErrors();
         $this->assertSame(1, TutorialStep::query()->count());
     }
@@ -241,14 +257,16 @@ class TutorialTest extends TestCase
         $this->post(self::URL, $this->input(['step_code' => 'Bad Code']))->assertRedirect(self::URL)->assertSessionHasErrors('step_code');
         $this->post(self::URL, $this->input())->assertRedirect(self::URL)->assertSessionHasNoErrors();
 
+        $this->assertDatabaseHas('audit_logs', ['action' => 'tutorial_step_translation.created', 'entity_id' => 'welcome:en']);
+        $this->putJson(self::URL.'/welcome/languages/en', ['title' => 'Changed'])->assertJsonValidationErrors('description');
         $this->put(self::URL.'/welcome/languages/fa-AF', ['title' => 'خوش آمدید', 'description' => 'متن'])->assertSessionHasNoErrors();
         $this->put(self::URL.'/welcome/languages/fa-AF', ['title' => 'x', 'description' => 'y', 'is_active' => false])->assertSessionHasErrors('is_active');
         $this->put(self::URL.'/welcome', ['sort_order' => 7, 'applies_to_role' => null, 'is_active' => false])->assertSessionHasNoErrors();
         $this->put(self::URL.'/missing.step', ['sort_order' => 1, 'is_active' => true])->assertNotFound();
         $this->delete(self::URL.'/welcome')->assertStatus(405);
 
-        $this->assertSame([7, 7], TutorialStep::query()->pluck('sort_order')->all());
-        $this->assertSame([false, false], TutorialStep::query()->pluck('is_active')->map(fn ($value) => (bool) $value)->all());
+        $this->assertSame([7], TutorialStep::query()->pluck('sort_order')->all());
+        $this->assertSame([false], TutorialStep::query()->pluck('is_active')->map(fn ($value) => (bool) $value)->all());
     }
 
     public function test_listing_groups_languages_and_filters(): void
@@ -302,13 +320,200 @@ class TutorialTest extends TestCase
         $this->assertSame(1, DB::table('tutorial_progress')->where('user_id', $user->id)->count());
         $this->actingAs($user)->post('/getting-started/hidden/complete')->assertNotFound();
         $this->actingAs($user)->delete('/getting-started/welcome/complete')->assertRedirect();
-        $this->assertSame(0, DB::table('tutorial_progress')->count());
+        $this->assertSame(0, DB::table('tutorial_progress')->whereNotNull('completed_at')->count());
 
         $clinicUser = User::factory()->create(['scope' => 'clinic']);
         $this->actingAs($clinicUser)->get('/getting-started')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('canTrack', false));
         $this->actingAs($clinicUser)->post('/getting-started/welcome/complete')->assertForbidden();
-        $this->assertSame(0, DB::table('tutorial_progress')->count());
+        $this->assertSame(0, DB::table('tutorial_progress')->whereNotNull('completed_at')->count());
+    }
+
+    public function test_view_only_does_not_grant_mutation_rights(): void
+    {
+        app(PermissionCatalog::class)->sync(true);
+        $viewer = User::factory()->create();
+        $role = DB::table('roles')->where('code', 'platform_admin')->value('id');
+        DB::table('role_permissions')->insert([
+            'role_id' => $role,
+            'permission_id' => DB::table('permissions')->where('code', Permission::VIEW_TUTORIAL_STEPS)->value('id'),
+        ]);
+        DB::table('user_roles')->insert(['user_id' => $viewer->id, 'role_id' => $role, 'assigned_at' => now()]);
+        $this->row('demo', 'en', ['is_active' => false]);
+        $this->actingAs($viewer)->get(self::URL)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('steps.data.0.title', 'demo')->has('steps.data.0.languages', 0)
+            ->where('abilities.view', true)->where('abilities.create', false)->where('abilities.update', false)
+            ->where('abilities.archive', false)->where('abilities.restore', false));
+        $this->post(self::URL, $this->input())->assertForbidden();
+        $this->put(self::URL.'/demo/languages/en', ['title' => 'Changed'])->assertForbidden();
+        $this->patch(self::URL.'/demo/archive')->assertForbidden();
+        $this->assertDatabaseHas('tutorial_step_translations', ['title' => 'Title']);
+    }
+
+    public function test_populated_upgrade_preserves_ids_languages_and_completion(): void
+    {
+        $migration = require database_path('migrations/content/2027_01_01_000300_normalize_tutorial_steps.php');
+        $progressMigration = require database_path('migrations/content/2027_01_01_000400_scope_tutorial_progress.php');
+        $validation = require database_path('migrations/content/2027_01_02_000600_require_tutorial_translation_descriptions.php');
+        $validation->down();
+        $progressMigration->down();
+        $migration->down();
+        $id = 10;
+        foreach (TutorialStep::PROTECTED_CODES as $order => $code) {
+            foreach (['en', 'fa-AF', 'ps-AF'] as $locale) {
+                DB::table('tutorial_steps')->insert($this->input([
+                    'id' => ++$id, 'step_code' => $code, 'locale_code' => $locale,
+                    'title' => $locale.' '.$code, 'sort_order' => $order,
+                ]));
+            }
+        }
+        DB::table('tutorial_progress')->insert(['user_id' => $this->owner->id, 'step_code' => 'welcome', 'completed_at' => now()]);
+        DB::table('tutorial_steps')->where('id', 11)->update(['sort_order' => 999]);
+        try {
+            $migration->up();
+            $this->fail('Conflicting settings were silently merged.');
+        } catch (\RuntimeException $error) {
+            $this->assertStringContainsString('incompatible tutorial', $error->getMessage());
+            $this->assertFalse(Schema::hasTable('tutorial_steps_legacy'));
+            $this->assertDatabaseCount('tutorial_steps', 12);
+        }
+        DB::table('tutorial_steps')->where('id', 11)->update(['sort_order' => 0]);
+        $migration->up();
+        $progressMigration->up();
+        // Table 193 permitted a missing description before 204.
+        DB::table('tutorial_step_translations')->where('id', 11)->update(['description' => null]);
+        $validation->up();
+        $this->assertDatabaseHas('tutorial_step_translations', ['id' => 11, 'description' => null]);
+        $this->seed(\Database\Seeders\Content\PlatformContentSeeder::class);
+        $this->seed(\Database\Seeders\Content\PlatformContentSeeder::class);
+        $this->assertDatabaseCount('tutorial_steps', 4);
+        $this->assertDatabaseCount('tutorial_step_translations', 12);
+        $this->assertDatabaseCount('tutorial_steps_legacy', 12);
+        $this->assertDatabaseHas('tutorial_step_translations', ['id' => 12, 'tutorial_step_id' => 11, 'title' => 'fa-AF welcome']);
+        $first = $this->guide()->stepsFor($this->owner, 'fa-AF')[0];
+        $this->assertSame('fa-AF welcome', $first['title']);
+        $this->assertNotNull($first['completed_at']);
+        $this->expectException(QueryException::class);
+        DB::table('tutorial_steps_legacy')->update(['title' => 'Changed']);
+    }
+
+    public function test_archive_and_restore_preserve_content_and_require_fresh_checks(): void
+    {
+        $step = TutorialStep::factory()->withLanguage()->create();
+        $code = $step->step_code;
+        $url = self::URL.'/'.$code;
+        $this->actingAs($this->owner)->from(self::URL)->patch($url.'/archive')->assertSessionHasNoErrors();
+        $this->assertSoftDeleted($step);
+        $this->assertDatabaseCount('tutorial_step_translations', 1);
+        $this->get(self::URL.'?status=archived')->assertInertia(fn (Assert $page) => $page->where('steps.data.0.archived', true));
+        $this->post(self::URL, $this->input(['step_code' => $code]))->assertSessionHasErrors('step_code');
+        $this->put($url.'/languages/en', ['title' => 'Changed', 'description' => 'Text'])->assertNotFound();
+        $this->actingAs(User::factory()->create())->patch($url.'/restore')->assertForbidden();
+        DB::table('locales')->where('code', 'en')->update(['is_active' => false]);
+        $this->actingAs($this->owner)->patch($url.'/restore')->assertSessionHasErrors('step');
+        DB::table('locales')->where('code', 'en')->update(['is_active' => true]);
+        $this->patch($url.'/restore')->assertSessionHasNoErrors();
+        $this->assertFalse(TutorialStep::sole()->is_active);
+        $this->assertSame('Demo step', $step->translations()->sole()->title);
+        foreach (['archived', 'restored'] as $action) {
+            $this->assertDatabaseHas('audit_logs', ['action' => 'tutorial_step.'.$action, 'entity_id' => $code]);
+        }
+        $this->row('welcome', 'en', ['is_active' => false]);
+        $this->row('enabled', 'en');
+        DB::table('tutorial_progress')->insert(['user_id' => $this->owner->id, 'step_code' => $code, 'completed_at' => now()]);
+        foreach (['welcome', 'enabled', $code] as $blocked) {
+            $this->patch(self::URL.'/'.$blocked.'/archive')->assertSessionHasErrors('step');
+        }
+        $this->assertDatabaseCount('tutorial_steps', 3);
+        $this->expectException(QueryException::class);
+        DB::table('tutorial_step_translations')->delete();
+    }
+
+    public function test_translation_grants_separate_new_and_existing_languages(): void
+    {
+        app(PermissionCatalog::class)->sync(true);
+        $this->row('demo', 'en');
+        $url = self::URL.'/demo/languages/';
+        $body = ['title' => 'Translated', 'description' => 'Translated description'];
+        foreach (['view', 'create', 'update'] as $action) {
+            $user = User::factory()->create();
+            $role = DB::table('roles')->insertGetId(['code' => 'translator_'.$action, 'name' => 'Translator '.$action,
+                'scope' => 'platform', 'is_system' => false]);
+            $codes = [Permission::VIEW_TUTORIAL_STEPS, Permission::UPDATE_TUTORIAL_STEPS,
+                Permission::VIEW_TUTORIAL_STEP_TRANSLATIONS, 'platform.tutorial_step_translations.'.$action];
+            foreach (array_unique($codes) as $code) {
+                DB::table('role_permissions')->insert(['role_id' => $role,
+                    'permission_id' => DB::table('permissions')->where('code', $code)->value('id')]);
+            }
+            DB::table('user_roles')->insert(['user_id' => $user->id, 'role_id' => $role, 'assigned_at' => now()]);
+            $this->actingAs($user)->from(self::URL)->get(self::URL)->assertInertia(fn (Assert $page) => $page
+                ->where('abilities.createTranslation', $action === 'create')
+                ->where('abilities.updateTranslation', $action === 'update')
+                ->where('steps.data.0.title', 'Title'));
+            if ($action === 'create') {
+                $this->put($url.'fa', $body)->assertRedirect()->assertSessionHasNoErrors();
+                $this->putJson($url.'fa', $body)->assertForbidden();
+            } else {
+                $this->putJson($url.'fa-AF', $body)->assertForbidden();
+            }
+            if ($action === 'update') {
+                $this->put($url.'en', $body)->assertRedirect()->assertSessionHasNoErrors();
+                $this->put($url.'en', $body)->assertSessionHasNoErrors();
+            } else {
+                $this->putJson($url.'en', $body)->assertForbidden();
+            }
+        }
+        $this->assertDatabaseCount('tutorial_step_translations', 2);
+        $logs = DB::table('audit_logs')->where('entity_type', 'tutorial_step_translation')->orderBy('id')->get();
+        $this->assertSame(['tutorial_step_translation.created', 'tutorial_step_translation.updated'], $logs->pluck('action')->all());
+        $this->assertStringNotContainsString('Translated', json_encode($logs, JSON_THROW_ON_ERROR));
+    }
+
+    public function test_translation_factory_pagination_and_database_validation(): void
+    {
+        $rows = \App\Models\Tutorials\TutorialStepTranslation::factory()->count(11)->create();
+        $this->actingAs($this->owner)->get(self::URL.'?per_page=10&page=2')
+            ->assertInertia(fn (Assert $page) => $page->has('steps.data', 1)->where('steps.total', 11));
+        $row = $rows->first();
+        foreach ([null, '', " \n\t", "\u{00a0}"] as $invalid) {
+            foreach ([true, false] as $insert) {
+                try {
+                    $query = DB::table('tutorial_step_translations');
+                    if ($insert) {
+                        $query->insert(['tutorial_step_id' => $row->tutorial_step_id, 'locale_code' => 'fa',
+                            'title' => 'Example', 'description' => $invalid]);
+                    } else {
+                        $query->where('id', $row->id)->update(['description' => $invalid]);
+                    }
+                    $this->fail('Blank description accepted');
+                } catch (QueryException $error) {
+                    $this->assertStringContainsString('Tutorial description required', $error->getMessage());
+                }
+            }
+        }
+    }
+
+    public function test_required_description_and_atomic_audit_failure(): void
+    {
+        $this->assertRejected(fn () => $this->steps()->create($this->owner, $this->input(['step_code' => str_repeat('a', 41)])), 'step_code');
+        $this->assertRejected(fn () => $this->steps()->create($this->owner, $this->input(['description' => null])), 'description');
+        $this->steps()->create($this->owner, $this->input(['title' => str_repeat('t', 180)]));
+        DB::statement("CREATE TRIGGER reject_tutorial_audit BEFORE INSERT ON audit_logs BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END");
+        foreach ([
+            fn () => $this->steps()->create($this->owner, $this->input(['step_code' => 'second'])),
+            fn () => $this->steps()->saveLanguage($this->owner, 'welcome', 'fa', ['title' => 'New', 'description' => 'Text']),
+            fn () => $this->steps()->saveLanguage($this->owner, 'welcome', 'en', ['title' => 'Edit', 'description' => 'Text']),
+        ] as $action) {
+            try {
+                $action();
+                $this->fail('Unaudited write succeeded.');
+            } catch (QueryException $error) {
+                $this->assertStringContainsString('audit unavailable', $error->getMessage());
+            }
+        }
+        $this->assertDatabaseCount('tutorial_steps', 1);
+        $this->assertDatabaseHas('tutorial_step_translations', ['title' => str_repeat('t', 180)]);
+        $this->assertDatabaseCount('tutorial_step_translations', 1);
     }
 
     private function steps(): TutorialStepService
@@ -343,15 +548,18 @@ class TutorialTest extends TestCase
 
     private function row(string $code, string $locale, array $overrides = []): void
     {
-        DB::table('tutorial_steps')->insert([
-            'step_code' => $code,
+        $id = DB::table('tutorial_steps')->where('step_code', $code)->value('id')
+            ?? DB::table('tutorial_steps')->insertGetId([
+                'step_code' => $code,
+                'sort_order' => $overrides['sort_order'] ?? 0,
+                'applies_to_role' => $overrides['applies_to_role'] ?? '*',
+                'is_active' => $overrides['is_active'] ?? true,
+            ]);
+        DB::table('tutorial_step_translations')->insert([
+            'tutorial_step_id' => $id,
             'locale_code' => $locale,
-            'title' => 'Title',
-            'description' => 'Text',
-            'sort_order' => 0,
-            'applies_to_role' => null,
-            'is_active' => true,
-            ...$overrides,
+            'title' => $overrides['title'] ?? 'Title',
+            'description' => $overrides['description'] ?? 'Text',
         ]);
     }
 

@@ -14,7 +14,7 @@ class ToothTranslationController extends Controller
 {
     public function update(SaveToothTranslationRequest $request, Tooth $tooth, Locale $locale, DentalCatalogTranslations $translations): RedirectResponse
     {
-        $translations->save($tooth, $locale, $request->validated('display_name'), $request->user());
+        $translations->save($tooth, $locale, $request->validated('display_name'), $request->user(), $request->has('expected_name') ? (string) $request->input('expected_name') : null);
 
         return back();
     }

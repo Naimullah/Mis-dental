@@ -63,4 +63,11 @@ class SubscriptionPlanPriceController extends Controller
 
         return back();
     }
+
+    public function restore(Request $request, SubscriptionPlan $plan, int $price, SubscriptionPlanPrices $prices): RedirectResponse
+    {
+        $prices->restore($request->user(), $plan, $price);
+
+        return back();
+    }
 }

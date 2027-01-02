@@ -16,10 +16,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\BypassesBranchLifecycle;
 use Tests\TestCase;
 
 class ClinicRoomAccessTest extends TestCase
 {
+    use BypassesBranchLifecycle;
     use RefreshDatabase;
 
     private const ALL = [
@@ -250,6 +252,7 @@ class ClinicRoomAccessTest extends TestCase
 
     public function test_closed_or_suspended_branches_take_no_new_or_restored_rooms_and_usable_reflects_state(): void
     {
+        $this->withoutBranchLifecycleGuard();
         [$staff, $branch] = $this->staff(41);
         $url = $this->url($branch);
         $this->actingAs($staff);

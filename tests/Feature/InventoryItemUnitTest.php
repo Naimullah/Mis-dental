@@ -107,6 +107,12 @@ class InventoryItemUnitTest extends TestCase
         return InventoryItemUnit::withTrashed()->where('clinic_id', 50)->where('barcode', $barcode)->sole();
     }
 
+    public function test_pack_quantity_is_multiplied_by_base_units_per_pack(): void
+    {
+        $this->post(self::URL, $this->input(['base_units_per_unit' => '10']))->assertSessionHasNoErrors();
+        $this->assertSame('20', (string) $this->mine()->baseQuantity('2'));
+    }
+
     public function test_a_valid_create_and_update_succeed_and_are_audited(): void
     {
         $this->post(self::URL, $this->input(['barcode' => ' 0042 ']))->assertSessionHasNoErrors();

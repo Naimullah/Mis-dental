@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Clinic branch lifecycle: draft → active ⇄ suspended → closed (final). */
+/** Clinic branch lifecycle: draft (shown as Planned) → active ⇄ suspended → closed (final). */
 enum BranchStatus: string
 {
     case Draft = 'draft';
@@ -13,7 +13,7 @@ enum BranchStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => __('Draft'),
+            self::Draft => __('Planned'),
             self::Active => __('Active'),
             self::Suspended => __('Suspended'),
             self::Closed => __('Closed'),

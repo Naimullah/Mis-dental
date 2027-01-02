@@ -107,11 +107,19 @@ final class DentalFindingService
                     abort_unless($this->examinations->isExaminer($actor, $branch, $examination->dentist_id), 403);
                 }
 
+                $surfaces = [];
+                if ($action === 'create' && ! empty($data['surface_ids'])) {
+                    $surfaces = array_map('intval', $data['surface_ids']);
+                    if (empty($data['tooth_id']) || count($surfaces) > 32
+                        || DB::table('tooth_surfaces')->whereIn('id', $surfaces)->count() !== count($surfaces)) {
+                        throw ValidationException::withMessages(['surface_ids' => __('Select a tooth and valid, distinct surfaces.')]);
+                    }
+                }
                 $previous = $id === null ? null : $row->status->value;
                 if ($id === null) {
                     $row->forceFill(['clinic_id' => $branch->clinic_id, 'branch_id' => $branch->id, 'examination_id' => $examination->id,
                         'patient_id' => $examination->patient_id, 'tooth_id' => $data['tooth_id'] ?? null, 'finding_code' => $data['finding_code'],
-                        'created_by' => $actor->id, 'status' => DentalFindingStatus::Recorded,
+                        'surface_count' => count($surfaces), 'created_by' => $actor->id, 'status' => DentalFindingStatus::Recorded,
                         'recorded_at' => isset($data['recorded_at']) ? Carbon::createFromFormat('Y-m-d H:i:s', $data['recorded_at'], 'UTC') : Carbon::now('UTC')]);
                     $row->fill(array_intersect_key($data, array_flip(['severity', 'notes'])));
                     $this->validateNew($row);
@@ -131,8 +139,13 @@ final class DentalFindingService
                     return $row;
                 }
                 throw_unless($row->save(), new RuntimeException('Dental finding save failed.'));
+                if ($surfaces !== []) {
+                    DB::table('dental_finding_surfaces')->insert(array_map(fn (int $surface) => [
+                        'clinic_id' => $branch->clinic_id, 'finding_id' => $row->id, 'surface_id' => $surface,
+                    ], $surfaces));
+                }
                 $event = ['create' => 'created', 'update' => 'updated', 'withdraw' => 'withdrawn'][$action];
-                $auditId = $this->audit->record('dental_finding.'.$event, 'dental_finding', $row->id, $actor, clinicId: $branch->clinic_id);
+                $auditId = $this->audit->record('dental_finding.'.$event, 'dental_finding', $row->id, $actor, clinicId: $branch->clinic_id, branchId: $branch->id);
                 $changes = ['status' => [$previous, $row->status->value]];
                 foreach (['examination_id', 'patient_id', 'tooth_id', 'finding_code'] as $field) {
                     $changes[$field] = [null, (string) ($row->$field ?? 'none')];

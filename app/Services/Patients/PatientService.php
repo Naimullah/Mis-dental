@@ -8,6 +8,7 @@ use App\Models\Patients\Patient;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
 use App\Policies\PatientBranchAccessPolicy;
+use App\Policies\PatientDuplicateReviewPolicy;
 use App\Services\Access\BranchMembershipAccess;
 use App\Services\Audit\AuditTrail;
 use App\Support\SafeText;
@@ -28,6 +29,8 @@ final class PatientService
         private readonly PatientNumberAllocator $numbers,
         private readonly AuditTrail $audit,
         private readonly PatientBranchAccessPolicy $grantPolicy,
+        private readonly PatientDuplicateReviewPolicy $reviewPolicy,
+        private readonly PatientDuplicateReviewService $reviews,
     ) {}
 
     /**
@@ -102,17 +105,17 @@ final class PatientService
             return false;
         }
 
+        $canOpen = $this->reviewPolicy->abilities($granted)['create'];
         $patients = $this->branchPatients($branch);
         $first = self::searchName($registered->first_name);
         $last = self::searchName($registered->last_name);
         $found = false;
-        foreach ($patients->whereKeyNot($registered->getKey())->select('patients.id', 'patients.first_name', 'patients.last_name')->lazyById() as $candidate) {
+        foreach ($patients->whereKeyNot($registered->getKey())->select('patients.id', 'patients.patient_no', 'patients.first_name', 'patients.last_name')->lazyById() as $candidate) {
             if (self::searchName($candidate->first_name) === $first && self::searchName($candidate->last_name) === $last) {
-                $id = DB::table('patient_duplicate_reviews')->insertGetId([
-                    'clinic_id' => $branch->clinic_id, 'candidate_patient_id' => $registered->id,
-                    'matched_patient_id' => $candidate->id,
-                ]);
-                $this->audit->record('patient_duplicate_review.opened', 'patient_duplicate_review', $id, $actor, clinicId: $branch->clinic_id);
+                if (! $canOpen) {
+                    return true;
+                }
+                $this->reviews->open($actor, $branch, $registered->getKey(), $candidate->getAttribute('patient_no'));
                 $found = true;
             }
         }

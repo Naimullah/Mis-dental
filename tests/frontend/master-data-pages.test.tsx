@@ -8,6 +8,7 @@ import LicenseTypes from '@/pages/platform/master-data/license-types/index';
 import Locales from '@/pages/platform/master-data/locales/index';
 import PublicHolidays from '@/pages/platform/master-data/public-holidays/index';
 import TaxCodes from '@/pages/platform/master-data/tax-codes/index';
+import ToothSurfaces from '@/pages/platform/master-data/tooth-surfaces/index';
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
@@ -54,6 +55,23 @@ const translations = {
     displayNames: {},
 };
 const typeTranslations = { locales: [], translations: {}, localized: {} };
+it('shows localized surfaces in RTL and limits actions to granted permissions', () => {
+    const readOnly = renderToStaticMarkup(
+        <ToothSurfaces surfaces={page([{ id: 1, code: 'M', name: 'Mesial', localized_name: 'مزیال' }])}
+            filters={{}} create={false} update={false} locales={null} />,
+    );
+    expect(readOnly).toContain('dir="rtl"');
+    expect(readOnly).toContain('مزیال');
+    expect(readOnly).toContain('Mesial');
+    expect(readOnly).not.toContain('Add surface');
+    expect(readOnly).not.toContain('Edit');
+    const empty = renderToStaticMarkup(
+        <ToothSurfaces surfaces={page([])} filters={{}} create update locales={[]} />,
+    );
+    expect(empty).toContain('No tooth surfaces found.');
+    expect(empty).toContain('Add surface');
+});
+
 const noExports = { xlsx: false, pdf: false };
 const exports = { xlsx: true, pdf: true };
 const listing = {
@@ -287,6 +305,16 @@ describe.each(pages)('P01 %s page', (_name, Page, props, text) => {
             return;
         }
         const base = { ...props, exportsAvailable: noExports };
+
+        if (_name === 'identity document types') {
+            const viewer = { ...base, abilities: { view: true, create: false, update: false } };
+            const pageWith = (view: boolean) => render(Page, { ...viewer,
+                translationData: { ...typeTranslations, abilities: { view } },
+            });
+            expect(pageWith(false)).not.toContain('>Translations<');
+            expect(pageWith(true)).toContain('>Translations<');
+            return;
+        }
 
         if (_name === 'currencies') {
             expect(render(Page, base)).not.toContain('>Translations<');

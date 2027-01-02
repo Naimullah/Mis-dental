@@ -185,9 +185,10 @@ class MasterDataAuditTest extends TestCase
         $this->get(self::COUNTRIES)->assertInertia(fn ($page) => $page->where('canMutate', true)
             ->where('can.manageMasterData', true));
         $this->get('/platform/master-data/currencies')->assertOk();
-        $this->get(self::COUNTRIES.'/export/pdf')->assertForbidden();
+        $this->get(self::COUNTRIES.'/export/pdf')->assertOk()->assertHeader('content-type', 'application/pdf');
 
         $this->actingAs(User::factory()->create());
+        $this->get(self::COUNTRIES.'/export/pdf')->assertForbidden();
         $this->get(self::COUNTRIES)->assertForbidden();
         $this->put(self::COUNTRIES.'/AF', $input)->assertForbidden();
 

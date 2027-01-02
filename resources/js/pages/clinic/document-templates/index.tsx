@@ -158,7 +158,7 @@ export default function DocumentTemplates({
                     {t("You can view these templates but cannot change them.")}
                 </p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-filters flex flex-wrap items-center gap-3">
                 <form
                     className="flex gap-2"
                     onSubmit={(event) => {
@@ -344,7 +344,7 @@ export default function DocumentTemplates({
                     </tbody>
                 </table>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-pagination flex flex-wrap items-center gap-3">
                 {templates.prev_page_url && (
                     <Link href={templates.prev_page_url} preserveScroll>
                         {t("Previous")}

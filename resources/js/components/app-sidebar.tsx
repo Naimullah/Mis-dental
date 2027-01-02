@@ -5,6 +5,8 @@ import {
     BookUser,
     HeartPulse,
     Phone,
+    FlaskConical,
+    Bell,
     Pill,
     UserPlus,
     BadgeCheck,
@@ -209,6 +211,11 @@ export function AppSidebar() {
         appointmentHoldsUrl,
         invoicesUrl,
         examinationsUrl,
+        prescriptionsUrl,
+        medicinesUrl,
+        ingredientsUrl,
+        medicineIngredientsUrl,
+        notificationDeliveriesUrl,
         dentalFindingsUrl,
         diagnosesUrl,
         treatmentPlansUrl,
@@ -316,6 +323,16 @@ export function AppSidebar() {
                             title: t("Document templates"),
                             href: `/clinic/${clinicNavigationContext.clinic_id}/document-templates`,
                             icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.notificationTemplates
+                  ? [
+                        {
+                            title: t("Notification templates"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/notification-templates`,
+                            icon: Bell,
                             prefetch: false,
                         },
                     ]
@@ -495,6 +512,16 @@ export function AppSidebar() {
                         {
                             title: t("Payrolls"),
                             href: `/clinic/${clinicNavigationContext.clinic_id}/payrolls`,
+                            icon: Coins,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
+              ...(clinicNavigationContext.doctorContracts
+                  ? [
+                        {
+                            title: t("Dentist compensation contracts"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/doctor-compensation-contracts`,
                             icon: Coins,
                             prefetch: false,
                         },
@@ -897,6 +924,16 @@ export function AppSidebar() {
         });
     }
 
+    if (can?.viewMedicines) {
+        masterDataItems.push({ title: t("Medicines"), href: "/platform/master-data/medicines", icon: Pill });
+    }
+    if (can?.viewIngredients) {
+        masterDataItems.push({ title: t("Ingredients"), href: "/platform/master-data/ingredients", icon: FlaskConical });
+    }
+    if (can?.viewMedicineIngredients) {
+        masterDataItems.push({ title: t("Medicine ingredients"), href: "/platform/master-data/medicine-ingredients", icon: FlaskConical });
+    }
+
     if (can?.viewSpecialties) {
         masterDataItems.push({
             title: t("Specialties"),
@@ -1208,6 +1245,14 @@ export function AppSidebar() {
         });
     }
 
+    if (can?.viewTutorialProgress) {
+        tenantItems.push({
+            title: t("Tutorial progress"),
+            href: "/platform/tenants/tutorial-progress",
+            icon: ListChecks,
+        });
+    }
+
     if (can?.viewCountryLocales) {
         masterDataItems.push({
             title: t("Country languages"),
@@ -1296,6 +1341,14 @@ export function AppSidebar() {
         });
     }
 
+    if (can?.viewToothSurfaces) {
+        clinicalItems.push({
+            title: t("Tooth surfaces"),
+            href: "/platform/master-data/tooth-surfaces",
+            icon: ListChecks,
+        });
+    }
+
     if (can?.viewToothNumbering) {
         clinicalItems.push({
             title: t("Tooth numbering systems"),
@@ -1321,6 +1374,20 @@ export function AppSidebar() {
                               title: t("Examinations"),
                               href: examinationsUrl,
                               icon: Stethoscope,
+                              prefetch: false,
+                          },
+                      ]
+                    : []),
+                ...(medicinesUrl ? [{ title: t("Medicines"), href: medicinesUrl, icon: Pill, prefetch: false }] : []),
+                ...(ingredientsUrl ? [{ title: t("Ingredients"), href: ingredientsUrl, icon: FlaskConical, prefetch: false }] : []),
+                ...(medicineIngredientsUrl ? [{ title: t("Medicine ingredients"), href: medicineIngredientsUrl, icon: FlaskConical, prefetch: false }] : []),
+                ...(notificationDeliveriesUrl ? [{ title: t("Notification deliveries"), href: notificationDeliveriesUrl, icon: Bell, prefetch: false }] : []),
+                ...(prescriptionsUrl
+                    ? [
+                          {
+                              title: t("Prescriptions"),
+                              href: prescriptionsUrl,
+                              icon: Pill,
                               prefetch: false,
                           },
                       ]

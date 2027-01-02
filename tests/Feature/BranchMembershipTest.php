@@ -13,10 +13,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\BypassesBranchLifecycle;
 use Tests\TestCase;
 
 class BranchMembershipTest extends TestCase
 {
+    use BypassesBranchLifecycle;
     use RefreshDatabase;
 
     private User $owner;
@@ -70,6 +72,7 @@ class BranchMembershipTest extends TestCase
 
     public function test_suspension_revocation_and_inactive_parents_deny_access(): void
     {
+        $this->withoutBranchLifecycleGuard();
         $this->actingAs($this->owner)->post($this->url, $this->payload())->assertSessionHasNoErrors();
         $id = UserBranchMembership::query()->sole()->id;
         $status = fn (string $next) => $this->patch("{$this->url}/{$id}/status", ['status' => $next]);

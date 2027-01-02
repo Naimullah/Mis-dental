@@ -24,10 +24,9 @@ class ToothNumberingSystem extends Model
     public function scopeWithLocalizedName(Builder $query, string $locale): Builder
     {
         return $query->addSelect([
-            'localized_name' => ToothNumberingSystemTranslation::query()
+            'localized_name' => \App\Support\CatalogLocale::preferred(ToothNumberingSystemTranslation::query()
                 ->select('display_name')
-                ->whereColumn('numbering_system_code', 'tooth_numbering_systems.code')
-                ->where('locale_code', $locale),
+                ->whereColumn('numbering_system_code', 'tooth_numbering_systems.code'), $locale),
         ]);
     }
 

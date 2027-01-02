@@ -35,6 +35,7 @@ use App\Http\Controllers\Platform\Positions\PositionController;
 use App\Http\Controllers\Platform\Roles\BranchRoleController;
 use App\Http\Controllers\Platform\Subscriptions\ClinicSubscriptionController;
 use App\Http\Controllers\Platform\Subscriptions\SubscriptionEventController;
+use App\Http\Controllers\Platform\Subscriptions\SubscriptionPaymentController;
 use App\Http\Controllers\Platform\Users\BranchMembershipController;
 use App\Http\Controllers\Platform\Users\ClinicUserController;
 use App\Models\Permissions\Permission;
@@ -98,7 +99,7 @@ Route::prefix('clinic')
                 });
             });
         Route::get('/{clinic}/dashboard', [ClinicDashboardController::class, 'clinic'])
-            ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_DASHBOARD)
+            ->middleware(['clinic.permission:'.Permission::VIEW_CLINIC_DASHBOARD, 'cache.headers:private;no_store'])
             ->name('dashboard');
         Route::get('/{clinic}/users', [ClinicUserController::class, 'clinicIndex'])
             ->middleware('clinic.permission:'.Permission::VIEW_CLINIC_USERS_SCOPED)
@@ -119,7 +120,7 @@ Route::prefix('clinic')
             ->middleware('clinic.permission:'.Permission::UPDATE_CLINIC_USER_STATUS_SCOPED)
             ->name('users.status');
         Route::get('/{clinic}/branches/{branch}/dashboard', [ClinicDashboardController::class, 'branch'])
-            ->middleware('branch.permission:'.Permission::VIEW_CLINIC_BRANCH_DASHBOARD)
+            ->middleware(['branch.permission:'.Permission::VIEW_CLINIC_BRANCH_DASHBOARD, 'cache.headers:private;no_store'])
             ->name('branches.dashboard');
         Route::get('/{clinic}/branches/{branch}/users', [ClinicUserController::class, 'branchIndex'])
             ->middleware('branch.permission:'.Permission::VIEW_CLINIC_USERS_SCOPED)
@@ -349,6 +350,17 @@ Route::prefix('platform/tenants/clinics')
     ->name('platform.tenants.clinics.')
     ->middleware(['auth'])
     ->group(function () {
+        Route::prefix('/{clinic}/subscriptions/{term}/payments')->name('subscriptions.payments.')
+            ->where(['clinic' => '[0-9]+', 'term' => '[0-9]+', 'payment' => '[0-9]+'])
+            ->middleware(['can:'.Permission::VIEW_CLINIC_SUBSCRIPTIONS, 'can:'.Permission::VIEW_SUBSCRIPTION_PAYMENTS, 'cache.headers:private;no_store'])
+            ->controller(SubscriptionPaymentController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::patch('/{payment}/confirm', 'confirm')->name('confirm');
+                Route::patch('/{payment}/fail', 'fail')->name('fail');
+                Route::patch('/{payment}/reverse', 'reverse')->name('reverse');
+            });
+
         // P04.06 read-only history of one subscription.
         Route::get('/{clinic}/subscriptions/{term}/events', [SubscriptionEventController::class, 'index'])
             ->where(['clinic' => '[0-9]+', 'term' => '[0-9]+'])

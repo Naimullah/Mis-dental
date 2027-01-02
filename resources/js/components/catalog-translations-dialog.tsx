@@ -82,6 +82,9 @@ export function CatalogTranslationsDialog({
             });
         };
         form.transform(({ translations }) => ({
+            expected: Object.fromEntries(Object.keys(translations)
+                .filter(key => translations[key] !== (data.names[code]?.[key] ?? ''))
+                .map(key => [key, data.names[code]?.[key] ?? ''])),
             translations: Object.fromEntries(
                 Object.entries(translations).filter(
                     ([locale, value]) =>

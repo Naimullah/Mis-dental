@@ -114,9 +114,18 @@ class P05RulesTest extends TestCase
     /** @param array<string, mixed> $overrides */
     private function step(string $code, string $locale, array $overrides = []): void
     {
-        DB::table('tutorial_steps')->insert([
-            'step_code' => $code, 'locale_code' => $locale, 'title' => 'Title', 'description' => 'Text',
-            'sort_order' => 0, 'applies_to_role' => null, 'is_active' => true, ...$overrides,
+        $id = DB::table('tutorial_steps')->where('step_code', $code)->value('id')
+            ?? DB::table('tutorial_steps')->insertGetId([
+                'step_code' => $code,
+                'sort_order' => $overrides['sort_order'] ?? 0,
+                'applies_to_role' => $overrides['applies_to_role'] ?? '*',
+                'is_active' => $overrides['is_active'] ?? true,
+            ]);
+        DB::table('tutorial_step_translations')->insert([
+            'tutorial_step_id' => $id,
+            'locale_code' => $locale,
+            'title' => $overrides['title'] ?? 'Title',
+            'description' => $overrides['description'] ?? 'Text',
         ]);
     }
 }

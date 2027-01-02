@@ -170,7 +170,7 @@ export default function UserRoles({
             <InputError
                 message={grant.errors.user_id || grant.errors.role_id}
             />
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="module-filters flex flex-wrap items-end gap-3">
                 <label className="grid gap-1 text-sm">
                     {t('Search')}
                     <Input
@@ -340,7 +340,7 @@ export default function UserRoles({
                     </tbody>
                 </table>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="module-pagination flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-muted-foreground" aria-live="polite">
                     {assignments.total > 0 &&
                         t('Showing :from–:to of :total', {

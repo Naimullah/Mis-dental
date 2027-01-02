@@ -38,7 +38,6 @@ class IdentityDocumentTypeController extends Controller
         $hasCountry = $this->countryExists($filters['country']);
 
         $types = $hasCountry ? $this->query->build($filters)->paginate($filters['per_page'])->withQueryString() : null;
-        $counts = $types === null ? [] : $this->types->documentCounts(array_values($types->getCollection()->pluck('id')->all()));
         $types = $types?->through(fn (IdentityDocumentType $type): array => [
             'id' => $type->id,
             'country_code' => $type->country_code,
@@ -46,7 +45,8 @@ class IdentityDocumentTypeController extends Controller
             'name' => $type->name,
             'optional_format_regex' => $type->optional_format_regex,
             'is_active' => $type->is_active,
-            'documents_count' => $counts[$type->id] ?? null,
+            // Platform reference data has no authorized patient clinic.
+            'documents_count' => null,
         ]);
 
         return Inertia::render('platform/master-data/identity-document-types/index', [

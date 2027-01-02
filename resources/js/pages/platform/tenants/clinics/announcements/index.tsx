@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTrans } from '@/lib/i18n';
+import { TranslationFields, type TranslationEditor } from './translations';
 
 const selectStyle = 'h-9 rounded-md border bg-background px-3 text-sm';
 const textareaStyle = 'min-h-32 rounded-md border bg-background p-3 text-sm';
@@ -66,6 +67,9 @@ export default function Announcements({
     announcements,
     branches,
     canManage,
+    canCreate,
+    canPostClinicWide,
+    translationEditor,
 }: {
     clinic: { id: number; name: string };
     url: string;
@@ -79,8 +83,16 @@ export default function Announcements({
     };
     branches: { id: number; name: string }[];
     canManage: boolean;
+    canCreate: boolean;
+    canPostClinicWide: boolean;
+    translationEditor: TranslationEditor;
 }) {
     const { t, direction, locale } = useTrans();
+    const [busy, setBusy] = useState(false);
+    const visit = {
+        onStart: () => setBusy(true),
+        onFinish: () => setBusy(false),
+    };
     const [query, setQuery] = useState(filters);
     const [editing, setEditing] = useState<Announcement | null>(null);
     const [publishAt, setPublishAt] = useState('');
@@ -107,7 +119,8 @@ export default function Announcements({
         iso ? new Date(iso).toLocaleString(locale) : '—';
 
     return (
-        <section dir={direction} className="module-index">
+        <section dir={direction} className="module-index" aria-busy={busy || form.processing}>
+            {(busy || form.processing) && <p role="status">{t('Loading...')}</p>}
             <Head title={t('Announcements')} />
             <Link
                 className="underline underline-offset-2"
@@ -125,7 +138,7 @@ export default function Announcements({
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    router.get(url, query);
+                    router.get(url, query, visit);
                 }}
             >
                 <label>
@@ -210,7 +223,7 @@ export default function Announcements({
                 </label>
                 <Button variant="outline">{t('Apply filters')}</Button>
             </form>
-            {canManage && (
+            {(editing ? canManage : canCreate) && (
                 <form
                     id="announcement-editor"
                     className="max-w-3xl space-y-3 rounded-md border p-4"
@@ -242,7 +255,7 @@ export default function Announcements({
                         <Input
                             required
                             dir="auto"
-                            maxLength={200}
+                            maxLength={180}
                             value={form.data.title}
                             onChange={(event) =>
                                 form.setData('title', event.target.value)
@@ -268,13 +281,18 @@ export default function Announcements({
                         {t('Audience')}
                         <select
                             className={selectStyle}
+                            required={!canPostClinicWide}
                             disabled={editing?.status === 'published'}
                             value={form.data.branch_id}
                             onChange={(event) =>
                                 form.setData('branch_id', event.target.value)
                             }
                         >
-                            <option value="">{t('Whole clinic')}</option>
+                            {canPostClinicWide ? (
+                                <option value="">{t('Whole clinic')}</option>
+                            ) : (
+                                <option value="" disabled>{t('Choose a branch')}</option>
+                            )}
                             {branches.map((branch) => (
                                 <option key={branch.id} value={branch.id}>
                                     {branch.name}
@@ -296,7 +314,7 @@ export default function Announcements({
                     </label>
                     <InputError message={formErrors.status} />
                     <div className="flex gap-2">
-                        <Button disabled={form.processing}>{t('Save')}</Button>
+                        <Button disabled={busy || form.processing}>{t('Save')}</Button>
                         {editing && (
                             <Button
                                 type="button"
@@ -308,6 +326,15 @@ export default function Announcements({
                         )}
                     </div>
                 </form>
+            )}
+            {editing && (
+                <TranslationFields
+                    key={editing.id}
+                    {...translationEditor}
+                    rows={translationEditor.byPost[editing.id] ?? []}
+                    readOnly={translationEditor.readOnly || editing.status === 'archived'}
+                    url={url + '/' + editing.id + '/translations'}
+                />
             )}
             {canManage && (
                 <label className="grid max-w-xs gap-1">
@@ -321,7 +348,7 @@ export default function Announcements({
                 </label>
             )}
             <InputError message={errors.status ?? errors.expires_at} />
-            <div className="overflow-x-auto">
+            <div className="min-w-0 overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="border-b">
@@ -399,6 +426,7 @@ export default function Announcements({
                                                     </Button>
                                                     {row.status === 'draft' && (
                                                         <Button
+                                                            disabled={busy}
                                                             size="sm"
                                                             onClick={() =>
                                                                 router.patch(
@@ -410,6 +438,7 @@ export default function Announcements({
                                                                             ),
                                                                     },
                                                                     {
+                                                                        ...visit,
                                                                         preserveScroll: true,
                                                                     },
                                                                 )
@@ -421,6 +450,7 @@ export default function Announcements({
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
+                                                        disabled={busy}
                                                         onClick={() => {
                                                             if (
                                                                 window.confirm(
@@ -433,6 +463,7 @@ export default function Announcements({
                                                                     `${url}/${row.id}/archive`,
                                                                     {},
                                                                     {
+                                                                        ...visit,
                                                                         preserveScroll: true,
                                                                     },
                                                                 );
@@ -460,7 +491,7 @@ export default function Announcements({
             {announcements.last_page > 1 && (
                 <nav
                     aria-label={t('Pagination')}
-                    className="flex items-center gap-3"
+                    className="flex flex-wrap items-center gap-3"
                 >
                     {announcements.prev_page_url && (
                         <Button variant="outline" asChild>

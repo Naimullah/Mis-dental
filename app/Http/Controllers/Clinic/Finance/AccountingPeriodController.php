@@ -31,6 +31,13 @@ final class AccountingPeriodController extends Controller
             'dir' => $request->query('dir') === 'asc' ? 'asc' : 'desc',
         ];
         $query = AccountingPeriod::query()->where('clinic_id', $clinic->id)->with('legalEntity:id,clinic_id,legal_name');
+        if ($this->policy->abilities($request->user(), $clinic)['update']) {
+            $query->select('accounting_periods.*')->selectSub(fn ($q) => $q->from('journal_entries as j')
+                ->whereColumn('j.clinic_id', 'accounting_periods.clinic_id')->whereColumn('j.legal_entity_id', 'accounting_periods.legal_entity_id')
+                ->where('j.status', 'draft')->whereColumn('j.accounting_date', '>=', 'accounting_periods.starts_on')
+                ->where(fn ($dates) => $dates->whereNull('accounting_periods.ends_on')->orWhereColumn('j.accounting_date', '<=', 'accounting_periods.ends_on'))
+                ->selectRaw('count(*)'), 'draft_journals');
+        }
         if ($filters['status'] === 'archived') {
             $query->onlyTrashed();
         } elseif ($filters['status'] !== 'all') {

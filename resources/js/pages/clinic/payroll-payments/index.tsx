@@ -8,7 +8,7 @@ import { useTrans } from "@/lib/i18n";
 import type { Paginated } from "@/types/currency";
 
 type Payment = { id: number; payment_no: string; financial_account_id: number; currency_code: string; status: string; paid_on: string; employee_no: string; first_name: string; last_name: string; start_date: string; end_date: string; legal_entity_id: number; amount?: string };
-type Payable = { id: number; currency_code: string; net: string; employee_no: string; first_name: string; last_name: string; start_date: string; end_date: string; legal_entity_id: number };
+type Payable = { id: number; currency_code: string; net: string; remaining?: string; employee_no: string; first_name: string; last_name: string; start_date: string; end_date: string; legal_entity_id: number };
 type Account = { id: number; account_name: string; currency_code: string; legal_entity_id: number; is_active: boolean | number };
 type Period = { id: number; start_date: string; end_date: string };
 type Filters = { q: string; status: string; period: number; account: number; sort: "payment_no" | "paid_at"; dir: "asc" | "desc" };
@@ -29,7 +29,7 @@ export default function PayrollPayments({ clinic, payments, payable, accounts, p
     const [move, setMove] = useState<Move | null>(null);
     const [loading, setLoading] = useState(false);
     const [actionError, setActionError] = useState("");
-    const blank = () => ({ payroll_id: 0, financial_account_id: 0, paid_on: "", idempotency_key: newKey() });
+    const blank = () => ({ payroll_id: 0, financial_account_id: 0, paid_on: "", installment_amount: "", idempotency_key: newKey() });
     const form = useForm(blank);
     const moveForm = useForm({ reason: "", reference: "" });
     const base = `/clinic/${clinic.id}/payroll-payments`;
@@ -40,7 +40,7 @@ export default function PayrollPayments({ clinic, payments, payable, accounts, p
         setEditing(payment ?? null);
         setMove(null);
         setActionError("");
-        form.setData(payment ? { payroll_id: 0, financial_account_id: payment.financial_account_id, paid_on: payment.paid_on, idempotency_key: "" } : blank());
+        form.setData(payment ? { installment_amount: "", payroll_id: 0, financial_account_id: payment.financial_account_id, paid_on: payment.paid_on, idempotency_key: "" } : blank());
         form.clearErrors();
     };
     const openMove = (payment: Payment, name: Move["name"]) => {
@@ -151,7 +151,7 @@ export default function PayrollPayments({ clinic, payments, payable, accounts, p
             {move && (
                 <form onSubmit={confirmMove} aria-label={t(moveLabels[move.name])} className="space-y-3 rounded-lg border p-4">
                     <h2 className="font-semibold">{t(moveLabels[move.name])}: <bdi dir="ltr">{move.payment.payment_no}</bdi> <bdi>{name(move.payment)}</bdi></h2>
-                    {move.name === "post" && <p role="note">{t("Posting takes the amount from the account and marks the payroll paid. No journal entry is made yet.")}</p>}
+                    {move.name === "post" && <p role="note">{t("Posting reduces the account balance. The final installment settles payroll. Journal reconciliation is separate.")}</p>}
                     {move.name !== "post" && (
                         <label className="block space-y-1 text-sm">
                             {t("Reason")}
@@ -175,17 +175,26 @@ export default function PayrollPayments({ clinic, payments, payable, accounts, p
             {!move && (editing || abilities.create) && (
                 <form onSubmit={save} className="space-y-3 rounded-lg border p-4">
                     <h2 className="font-semibold">{editing ? <>{t("Edit salary payment")} <bdi dir="ltr">{editing.payment_no}</bdi></> : t("Add salary payment")}</h2>
-                    <p role="note" className="text-sm text-muted-foreground">{t("The amount is the payroll's net pay. Part payments are not possible.")}</p>
+                    <p role="note" className="text-sm text-muted-foreground">{t("Leave the installment blank to pay the remaining balance.")}</p>
                     {!editing && payable.length === 0 && <p role="note">{t("No approved payroll is waiting for payment.")}</p>}
                     <div className="grid gap-3 sm:grid-cols-2">
                         {!editing && (
                             <label className="block space-y-1 text-sm">
                                 {t("Payroll")}
-                                <select name="payroll_id" className={`w-full ${selectClass}`} required value={form.data.payroll_id || ""} onChange={(event) => form.setData({ ...form.data, payroll_id: Number(event.target.value), financial_account_id: 0 })}>
+                                <select name="payroll_id" className={`w-full ${selectClass}`} required value={form.data.payroll_id || ""} onChange={(event) => form.setData({ ...form.data, payroll_id: Number(event.target.value), installment_amount: "", financial_account_id: 0 })}>
                                     <option value="">{t("Select a payroll")}</option>
-                                    {payable.map((row) => <option key={row.id} value={row.id}>{`${row.employee_no} ${name(row)} · ${row.start_date} · ${money(row.net)} ${row.currency_code}`}</option>)}
+                                    {payable.map((row) => <option key={row.id} value={row.id}>{`${row.employee_no} ${name(row)} · ${row.start_date} · ${money(row.remaining ?? row.net)} ${row.currency_code}`}</option>)}
                                 </select>
                                 <InputError message={form.errors.payroll_id} />
+                            </label>
+                        )}
+                        {!editing && (
+                            <label className="block space-y-1 text-sm">
+                                {t("Installment amount")}
+                                <Input name="installment_amount" type="text" inputMode="decimal" dir="ltr"
+                                    value={form.data.installment_amount}
+                                    onChange={(event) => form.setData("installment_amount", event.target.value)} />
+                                <InputError message={form.errors.installment_amount} />
                             </label>
                         )}
                         <label className="block space-y-1 text-sm">

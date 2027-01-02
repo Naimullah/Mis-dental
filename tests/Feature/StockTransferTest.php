@@ -143,6 +143,9 @@ final class StockTransferTest extends TestCase
             ->component('clinic/stock-transfers/index')->where('transfers.data.0.outgoing', false)->where('clinicContext.stockTransfers', true));
         $this->get($this->url('target').'?direction=out')->assertInertia(fn (Assert $page) => $page->where('transfers.total', 0));
         $this->patch($this->url('target', "/{$transfer->id}/approve"))->assertForbidden();
+        $this->patch($this->url('target', "/{$transfer->id}/ship"))->assertForbidden();
+        $this->post($this->url('target', "/{$transfer->id}/items"), ['item_id' => 1, 'quantity_base' => '1'])->assertForbidden();
+        $this->actingAs($this->actor)->patch($this->url('source', "/{$transfer->id}/receive"))->assertForbidden();
         // A branch that holds neither end sees nothing and reaches nothing.
         $third = $this->staff('third');
         $this->actingAs($third)->get($this->url('third'))->assertInertia(fn (Assert $page) => $page->where('transfers.total', 0));

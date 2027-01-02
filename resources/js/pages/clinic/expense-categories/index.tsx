@@ -106,7 +106,7 @@ export default function ExpenseCategories({
                     )}
                 </p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-filters flex flex-wrap items-center gap-3">
                 <form
                     className="flex gap-2"
                     onSubmit={(event) => {
@@ -247,7 +247,7 @@ export default function ExpenseCategories({
                     </tbody>
                 </table>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-pagination flex flex-wrap items-center gap-3">
                 {categories.prev_page_url && (
                     <Link href={categories.prev_page_url} preserveScroll>
                         {t("Previous")}

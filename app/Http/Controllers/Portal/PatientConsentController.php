@@ -62,7 +62,15 @@ final class PatientConsentController extends Controller
             ];
         });
 
+        $reviews = app(\App\Services\Patients\VerifiedPatientPortalIdentity::class);
+        $links = [];
+        foreach ($reviews->reviewBranches($actor, $clinic, $patient) as $branch) {
+            $links[] = ['name' => $branch->name, 'url' => route('portal.patient-reviews.index',
+                ['clinic' => $clinic, 'patient' => $patient, 'branch' => $branch->id], false)];
+        }
+
         return Inertia::render('portal/patient-consents/index', [
+            'reviewLinks' => $links,
             'base' => route('portal.patient-consents.index', compact('clinic', 'patient'), false),
             'consents' => $consents,
             'filters' => $filters,

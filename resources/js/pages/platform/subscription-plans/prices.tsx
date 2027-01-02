@@ -11,6 +11,7 @@ const phaseLabels = {
     upcoming: 'Upcoming',
     current: 'Current',
     ended: 'Ended',
+    removed: 'Removed',
 } as const;
 const sortLabels = {
     effective_from: 'Effective from',
@@ -116,7 +117,7 @@ export default function SubscriptionPlanPrices({
     };
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index">
             <Head title={t('Plan prices')} />
             <Link
                 className="underline underline-offset-2"
@@ -370,7 +371,22 @@ export default function SubscriptionPlanPrices({
                                 {canManage && (
                                     <td className="p-3">
                                         <div className="flex flex-wrap gap-2">
-                                            {!isRetired && !price.started && (
+                                            {!isRetired && price.phase === 'removed' && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        router.patch(
+                                                            `${url}/${price.id}/restore`,
+                                                            {},
+                                                            { preserveScroll: true },
+                                                        )
+                                                    }
+                                                >
+                                                    {t('Restore')}
+                                                </Button>
+                                            )}
+                                            {!isRetired && price.phase !== 'removed' && !price.started && (
                                                 <>
                                                     <Button
                                                         variant="outline"

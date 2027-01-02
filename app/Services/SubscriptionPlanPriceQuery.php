@@ -18,7 +18,7 @@ class SubscriptionPlanPriceQuery
             'country' => ['nullable', 'string', 'size:2'],
             'currency' => ['nullable', 'string', 'size:3'],
             'period' => ['nullable', 'integer', Rule::in(SubscriptionPlanPrices::PERIODS)],
-            'phase' => ['nullable', Rule::in(['upcoming', 'current', 'ended'])],
+            'phase' => ['nullable', Rule::in(['upcoming', 'current', 'ended', 'removed'])],
             'sort' => ['sometimes', Rule::in(['effective_from', 'country_code', 'currency_code', 'billing_period_months', 'amount'])],
             'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]) + ['country' => null, 'currency' => null, 'period' => null, 'phase' => null, 'sort' => 'effective_from', 'direction' => 'desc'];
@@ -29,6 +29,9 @@ class SubscriptionPlanPriceQuery
         $today = SubscriptionPlanPrices::today();
         $decimals = DB::table('currencies')->pluck('minor_units', 'code');
         $query = SubscriptionPlanPrice::query()->where('plan_id', $plan->id);
+        if ($filters['phase'] === 'removed') {
+            $query = SubscriptionPlanPrice::withTrashed()->where('plan_id', $plan->id)->whereNotNull('deleted_at');
+        }
 
         foreach (['country' => 'country_code', 'currency' => 'currency_code', 'period' => 'billing_period_months'] as $filter => $column) {
             if ($filters[$filter] !== null) {
@@ -40,6 +43,7 @@ class SubscriptionPlanPriceQuery
             'current' => $query->where('effective_from', '<=', $today)
                 ->where(fn ($open) => $open->whereNull('effective_to')->orWhere('effective_to', '>', $today)),
             'ended' => $query->where('effective_to', '<=', $today),
+            'removed' => null,
             default => null,
         };
 
@@ -49,6 +53,7 @@ class SubscriptionPlanPriceQuery
                 ...$row->only(['id', 'country_code', 'currency_code', 'billing_period_months', 'effective_from', 'effective_to']),
                 'amount' => number_format((float) $row->amount, min(4, (int) ($decimals[$row->currency_code] ?? 4)), '.', ''),
                 'phase' => match (true) {
+                    $row->deleted_at !== null => 'removed',
                     $row->effective_from > $today => 'upcoming',
                     $row->effective_to !== null && $row->effective_to <= $today => 'ended',
                     default => 'current',

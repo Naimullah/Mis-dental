@@ -27,17 +27,22 @@ export default function AnnouncementFeed({
     };
 }) {
     const { t, direction, locale } = useTrans();
+    const [busy, setBusy] = useState(false);
     const [search, setSearch] = useState(filters.q ?? '');
 
     return (
-        <section dir={direction} className="space-y-5 p-4 md:p-6">
+        <section dir={direction} className="module-index" aria-busy={busy}>
+            {busy && <p role="status">{t('Loading...')}</p>}
             <Head title={t('Announcements')} />
             <Heading title={t('Announcements')} />
             <form
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    router.get('/announcements', { q: search });
+                    router.get('/announcements', { q: search }, {
+                        onStart: () => setBusy(true),
+                        onFinish: () => setBusy(false),
+                    });
                 }}
             >
                 <label>

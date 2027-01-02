@@ -135,6 +135,7 @@ describe("salary payments page", () => {
     it("offers only matching accounts and creates and edits", () => {
         const div = mount([payment(1, "pending")]);
         select(div, "payroll_id", "9");
+        expect(div.querySelector('input[name="installment_amount"]')).not.toBeNull();
         expect(options(div, "financial_account_id")).toEqual(["Select an account", "Cash"]);
         submit(div.querySelectorAll("form")[1]);
         expect(inertia.post).toHaveBeenCalledWith("/clinic/50/payroll-payments", expect.anything());

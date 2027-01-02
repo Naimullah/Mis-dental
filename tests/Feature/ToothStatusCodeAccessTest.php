@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Audit\AuditLog;
 use App\Models\Branches\ClinicBranch;
+use App\Models\Examinations\Examination;
+use App\Models\Patients\PatientToothEvent;
 use App\Models\Permissions\Permission;
 use App\Models\ToothStatusCodes\ToothStatusCode;
 use App\Models\Users\User;
@@ -16,7 +18,7 @@ use Tests\TestCase;
 
 class ToothStatusCodeAccessTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsExaminationFixtures, RefreshDatabase;
 
     private const URL = '/platform/master-data/tooth-status-codes';
 
@@ -164,19 +166,29 @@ class ToothStatusCodeAccessTest extends TestCase
         $this->assertSame('LOWER_OK', $row->fresh()->code);
     }
 
-    public function test_archive_guard_checks_the_later_findings_table_and_fails_closed(): void
+    public function test_archive_guard_retains_codes_referenced_by_real_tooth_events(): void
     {
         $this->actingAs($this->platform());
         $free = ToothStatusCode::factory()->create();
-        $used = ToothStatusCode::factory()->create();
-        $odd = ToothStatusCode::factory()->create();
-
-        DB::unprepared('CREATE TABLE patient_tooth_events (id INTEGER PRIMARY KEY, tooth_status_code VARCHAR(40) NOT NULL)');
-        DB::table('patient_tooth_events')->insert(['tooth_status_code' => $used->code]);
+        $used = ToothStatusCode::factory()->create(['is_active' => true]);
+        $f = $this->fixture(51, true);
+        $exam = Examination::factory()->forBranch(51, $f['branch'])->signed($f['user'])->create([
+            'patient_id' => $f['patient'], 'dentist_id' => $f['dentist'], 'created_by' => $f['user'],
+        ]);
+        PatientToothEvent::factory()->forExamination($exam, $used->code)->create();
+        $used->update(['is_active' => false]);
         $this->deleteJson(self::URL.'/'.$used->id)->assertStatus(422)->assertJsonValidationErrors('tooth_status');
+        $this->assertNull($used->fresh()->deleted_at);
         $this->deleteJson(self::URL.'/'.$free->id)->assertRedirect();
+    }
 
-        DB::unprepared('DROP TABLE patient_tooth_events');
+    public function test_archive_fails_closed_for_an_unexpected_event_schema(): void
+    {
+        $this->actingAs($this->platform());
+        $odd = ToothStatusCode::factory()->create();
+        // This test uses its own RefreshDatabase transaction on in-memory SQLite.
+        $migration = require database_path('migrations/findings/2026_12_31_211000_create_patient_tooth_events_table.php');
+        $migration->down();
         DB::unprepared('CREATE TABLE patient_tooth_events (id INTEGER PRIMARY KEY, something_else TEXT)');
         $this->deleteJson(self::URL.'/'.$odd->id)->assertStatus(422);
         $this->assertNull($odd->fresh()->deleted_at);

@@ -71,11 +71,19 @@ final class ToothStatusCodeCatalog
             if ($row->is_active || in_array($row->code, ToothStatusCode::PROTECTED_CODES, true)) {
                 throw ValidationException::withMessages(['tooth_status' => __('Active or protected codes cannot be archived.')]);
             }
-            if ($this->inUse($row)) {
-                throw ValidationException::withMessages(['tooth_status' => __('This code may still be in use.')]);
-            }
-            if (! $row->delete()) {
-                throw new RuntimeException('Archive failed.');
+            try {
+                // A database trigger protects every clinic without exposing patient rows to the platform.
+                if (Schema::hasTable('patient_tooth_events') && ! $this->hasArchiveGuard()) {
+                    throw ValidationException::withMessages(['tooth_status' => __('This code may still be in use.')]);
+                }
+                if (! $row->delete()) {
+                    throw new RuntimeException('Archive failed.');
+                }
+            } catch (QueryException $error) {
+                if (str_contains($error->getMessage(), 'Referenced tooth status')) {
+                    throw ValidationException::withMessages(['tooth_status' => __('This code may still be in use.')]);
+                }
+                throw $error;
             }
             $this->record($actor, $row, 'archived', []);
         }, 3);
@@ -96,15 +104,13 @@ final class ToothStatusCodeCatalog
         }, 3);
     }
 
-    /** Whether the later patient_tooth_events table refers to this code; an unexpected shape counts as in use. */
-    private function inUse(ToothStatusCode $row): bool
+    private function hasArchiveGuard(): bool
     {
-        if (! Schema::hasTable('patient_tooth_events')) {
-            return false;
-        }
-
-        return ! Schema::hasColumn('patient_tooth_events', 'tooth_status_code')
-            || DB::table('patient_tooth_events')->where('tooth_status_code', $row->code)->exists();
+        return DB::getDriverName() === 'sqlite'
+            && Schema::hasColumn('patient_tooth_events', 'tooth_status_code')
+            && DB::table('sqlite_master')->where([
+                'type' => 'trigger', 'tbl_name' => 'tooth_status_codes', 'name' => 'tooth_status_codes_retain_used',
+            ])->exists();
     }
 
     private function text(mixed $value): ?string

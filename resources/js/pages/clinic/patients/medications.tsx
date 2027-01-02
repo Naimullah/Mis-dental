@@ -143,7 +143,7 @@ export default function PatientMedications({
 
     return (
         <main
-            className="space-y-5 p-4 md:p-6"
+            className="module-index"
             dir={direction}
             aria-busy={loading}
         >
@@ -365,7 +365,7 @@ export default function PatientMedications({
                 </ul>
             )}
 
-            <div className="flex gap-3">
+            <div className="module-pagination flex gap-3">
                 {medications.prev_page_url && (
                     <Button
                         variant="outline"

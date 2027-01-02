@@ -37,6 +37,8 @@ export default function PatientProfile({
     patient,
     isHomeBranch = true,
     branchAccessUrl,
+    toothEventsUrl,
+    clinicalDocumentsUrl,
     contactMethods,
     registry,
     contactFilters = {},
@@ -54,6 +56,8 @@ export default function PatientProfile({
     patient: Patient;
     isHomeBranch?: boolean;
     branchAccessUrl?: string | null;
+    toothEventsUrl?: string | null;
+    clinicalDocumentsUrl?: string | null;
     contactMethods?: ContactPage;
     registry?: Registry | null;
     contactFilters?: ContactFilters;
@@ -125,6 +129,16 @@ export default function PatientProfile({
                 {t("Back to patients")}
             </Link>
             <Heading title={t("Patient profile")} />
+            {clinicalDocumentsUrl && (
+                <Button asChild variant="outline">
+                    <Link href={clinicalDocumentsUrl}>{t("Clinical documents")}</Link>
+                </Button>
+            )}
+            {toothEventsUrl && (
+                <Button asChild variant="outline">
+                    <Link href={toothEventsUrl}>{t("Tooth history")}</Link>
+                </Button>
+            )}
             {branchAccessUrl && (
                 <Button asChild variant="outline">
                     <Link href={branchAccessUrl}>

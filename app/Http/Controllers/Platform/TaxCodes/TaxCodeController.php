@@ -92,7 +92,7 @@ class TaxCodeController extends Controller
 
     public function updateTranslations(SaveCatalogTranslationsRequest $request, TaxCode $taxCode, TypeTranslations $translations): RedirectResponse
     {
-        $translations->update($taxCode, $request->input('translations'));
+        $translations->update($taxCode, $request->input('translations'), $request->input('expected'));
 
         return $this->done(__('Translations for :name saved.', ['name' => $taxCode->code]));
     }

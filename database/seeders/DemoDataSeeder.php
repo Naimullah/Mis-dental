@@ -4,25 +4,38 @@ namespace Database\Seeders;
 
 use Database\Seeders\Access\ClinicRolePermissionSeeder;
 use Database\Seeders\Access\DemoRoleUsersSeeder;
+use Database\Seeders\Prescriptions\DemoPrescriptionSeeder;
+use Database\Seeders\Prescriptions\DemoPrescriptionItemSeeder;
+use Database\Seeders\Prescriptions\DemoPrescriptionSafetyReviewSeeder;
+use Database\Seeders\Patients\DemoPatientDocumentSeeder;
+use Database\Seeders\Patients\DemoPatientDocumentToothSeeder;
+use Database\Seeders\Clinics\DemoCrossBorderApprovalSeeder;
+use Database\Seeders\Patients\DemoPatientBranchRequestSeeder;
+use Database\Seeders\Reference\DemoMedicineSeeder;
+use Database\Seeders\Reference\DemoIngredientSeeder;
+use Database\Seeders\Reference\DemoMedicineIngredientSeeder;
 use Database\Seeders\Appointments\DemoAppointmentHoldSeeder;
 use Database\Seeders\Appointments\DemoAppointmentSeeder;
 use Database\Seeders\ClinicRooms\DemoClinicRoomSeeder;
 use Database\Seeders\Clinics\ClinicStructureSeeder;
 use Database\Seeders\Content\DemoClinicContentSeeder;
+use Database\Seeders\Content\DemoNotificationTemplateSeeder;
+use Database\Seeders\Content\DemoNotificationDeliverySeeder;
 use Database\Seeders\Content\PlatformContentSeeder;
 use Database\Seeders\DentalFindings\DemoDentalFindingSeeder;
 use Database\Seeders\DentistSchedules\DemoDentistScheduleSeeder;
 use Database\Seeders\Diagnoses\DemoDiagnosisAccessSeeder;
-use Database\Seeders\Clinics\DemoCrossBorderApprovalSeeder;
-use Database\Seeders\Patients\DemoPatientBranchRequestSeeder;
 use Database\Seeders\Diagnoses\DemoDiagnosisSeeder;
 use Database\Seeders\DiagnosisCodes\DiagnosisCodeSeeder;
 use Database\Seeders\DocumentNumberingPolicies\DemoDocumentNumberingPolicySeeder;
 use Database\Seeders\Examinations\DemoExaminationSeeder;
 use Database\Seeders\FindingCodes\FindingCodeSeeder;
 use Database\Seeders\Patients\DemoPatientAddressSeeder;
+use Database\Seeders\Patients\DemoPatientDuplicateReviewSeeder;
+use Database\Seeders\Patients\DemoPatientIdentityDocumentSeeder;
 use Database\Seeders\Patients\DemoPatientMedicationSeeder;
 use Database\Seeders\Patients\DemoPatientSeeder;
+use Database\Seeders\Patients\DemoPatientToothEventSeeder;
 use Database\Seeders\Reference\ReferenceDataSeeder;
 use Database\Seeders\Services\ServiceCatalogSeeder;
 use Database\Seeders\Staff\StaffSeeder;
@@ -85,11 +98,24 @@ class DemoDataSeeder extends Seeder
             DemoPatientCreditNoteSeeder::class,
             DemoPatientRefundSeeder::class,
             DemoPatientAddressSeeder::class,
+            DemoPatientDuplicateReviewSeeder::class,
+            DemoPatientToothEventSeeder::class,
+            DemoPatientIdentityDocumentSeeder::class,
             DemoPatientMedicationSeeder::class,
             PlatformContentSeeder::class,
             DemoClinicContentSeeder::class,
+            DemoNotificationTemplateSeeder::class,
+            DemoNotificationDeliverySeeder::class,
             ClinicRolePermissionSeeder::class,
             DemoRoleUsersSeeder::class,
+            DemoPrescriptionSeeder::class,
+            DemoPrescriptionItemSeeder::class,
+            DemoPrescriptionSafetyReviewSeeder::class,
+            DemoPatientDocumentSeeder::class,
+            DemoPatientDocumentToothSeeder::class,
+            DemoMedicineSeeder::class,
+            DemoIngredientSeeder::class,
+            DemoMedicineIngredientSeeder::class,
             DemoDiagnosisAccessSeeder::class,
             DemoCrossBorderApprovalSeeder::class,
             DemoPatientBranchRequestSeeder::class,

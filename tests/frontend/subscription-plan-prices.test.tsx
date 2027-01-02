@@ -84,4 +84,16 @@ describe('subscription plan prices', () => {
         expect(viewer).not.toContain('>End price<');
         expect(viewer).not.toContain('>Add price<');
     });
+
+    it('offers restore for removed unstarted prices', () => {
+        const removed = render({
+            prices: {
+                ...props.prices,
+                data: [{ ...row, phase: 'removed' as const }],
+            },
+        });
+        expect(removed).toContain('>Restore<');
+        expect(removed).not.toContain('>Edit<');
+        expect(removed).not.toContain('>Remove<');
+    });
 });

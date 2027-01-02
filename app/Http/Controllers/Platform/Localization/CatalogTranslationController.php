@@ -14,14 +14,14 @@ class CatalogTranslationController extends Controller
 {
     public function country(SaveCatalogTranslationsRequest $request, Country $country, CatalogTranslations $translations): RedirectResponse
     {
-        $translations->update($country, $request->input('translations'));
+        $translations->update($country, $request->input('translations'), $request->input('expected'));
 
         return $this->saved($country->english_name);
     }
 
     public function currency(SaveCatalogTranslationsRequest $request, Currency $currency, CatalogTranslations $translations): RedirectResponse
     {
-        $translations->update($currency, $request->input('translations'));
+        $translations->update($currency, $request->input('translations'), $request->input('expected'));
 
         return $this->saved($currency->english_name);
     }

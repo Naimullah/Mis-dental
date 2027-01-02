@@ -78,7 +78,7 @@ class ClinicController extends Controller
             'canViewDentists' => $request->user()->can(Permission::VIEW_DENTISTS),
             'canViewEmployees' => $request->user()->can(Permission::VIEW_EMPLOYEES),
             'canViewDepartments' => $request->user()->can(Permission::VIEW_DEPARTMENTS),
-            'canViewAnnouncements' => $request->user()->can(Permission::VIEW_ANNOUNCEMENTS),
+            'announcementClinicId' => app(\App\Policies\AnnouncementPostPolicy::class)->assignment($request->user())['clinic'] ?? null,
             'canViewCrossBorderApprovals' => $request->user()->can(Permission::VIEW_CROSS_BORDER_APPROVALS),
             'canViewSubscriptions' => $request->user()->can(Permission::VIEW_CLINIC_SUBSCRIPTIONS),
             'canViewSupportedLocales' => $request->user()->can(Permission::VIEW_CLINIC_SUPPORTED_LOCALES),

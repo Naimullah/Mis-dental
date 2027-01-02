@@ -91,7 +91,7 @@ class LicenseTypeController extends Controller
 
     public function updateTranslations(SaveCatalogTranslationsRequest $request, LicenseType $licenseType, TypeTranslations $translations): RedirectResponse
     {
-        $translations->update($licenseType, $request->input('translations'));
+        $translations->update($licenseType, $request->input('translations'), $request->input('expected'));
 
         return $this->done(__('Translations for :name saved.', ['name' => $licenseType->name]));
     }

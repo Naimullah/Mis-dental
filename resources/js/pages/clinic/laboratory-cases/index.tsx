@@ -122,7 +122,7 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
                 <Heading title={t("Laboratory cases")} description={`${branch.name} · ${t("Work sent to dental laboratories.")}`} />
                 {abilities.create && <Button onClick={() => setEditor("new")}>{t("Create case")}</Button>}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="module-filters flex flex-wrap items-center gap-2">
                 <form
                     className="flex min-w-0 flex-1 gap-2 sm:min-w-80"
                     onSubmit={(event) => {
@@ -217,7 +217,7 @@ export default function LaboratoryCases({ branch, base, filters, cases, dentists
             )}
             <p className="text-xs text-muted-foreground">{t("Times are in the branch time zone (:zone).", { zone: branch.time_zone })}</p>
             {cases.last_page > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div className="module-pagination flex flex-wrap items-center justify-between gap-2 text-sm">
                     <Button variant="outline" disabled={loading || cases.current_page <= 1} onClick={() => visit({ page: cases.current_page - 1 })}>{t("Previous")}</Button>
                     <span>{t("Page :page of :pages", { page: cases.current_page, pages: cases.last_page })}</span>
                     <Button variant="outline" disabled={loading || cases.current_page >= cases.last_page} onClick={() => visit({ page: cases.current_page + 1 })}>{t("Next")}</Button>

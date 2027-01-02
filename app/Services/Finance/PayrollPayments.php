@@ -18,8 +18,8 @@ use RuntimeException;
 use stdClass;
 
 /**
- * Writes for payroll payments. Posting moves the account balance, marks the payroll and its
- * commissions paid; reversing undoes all of it. No journal entry is written until table 143.
+ * Each posting moves the account balance. Only the final installment settles
+ * the payroll and linked commissions. Journal reconciliation is separate.
  * Audit records never name an amount.
  */
 final class PayrollPayments
@@ -39,10 +39,15 @@ final class PayrollPayments
         return $this->guarded($actor, $clinic, 'create', null, function () use ($actor, $clinic, $data): PayrollPayment {
             $payrollId = (int) $data['payroll_id'];
             $key = (string) $data['idempotency_key'];
+            $requested = isset($data['installment_amount']) ? BigDecimal::of($data['installment_amount']) : null;
             $repeat = PayrollPayment::query()->where('clinic_id', $clinic->id)->where('idempotency_key', $key)->first();
             if ($repeat !== null) {
                 // The same form sent twice: answer with what the first one made.
-                if ($repeat->payroll_id !== $payrollId || $repeat->financial_account_id !== (int) $data['financial_account_id']) {
+                if ($repeat->payroll_id !== $payrollId
+                    || $repeat->financial_account_id !== (int) $data['financial_account_id']
+                    || substr($repeat->paid_at, 0, 10) !== $data['paid_on']
+                    || $repeat->amount_specified !== ($requested !== null)
+                    || ($requested !== null && ! $requested->isEqualTo($this->amount($repeat)))) {
                     $this->fail('idempotency_key', 'This form was already used. Start a new payment.');
                 }
 
@@ -53,22 +58,29 @@ final class PayrollPayments
                 $this->fail('payroll_id', 'Choose an approved payroll of this clinic.');
             }
             if (PayrollPayment::query()->where('clinic_id', $clinic->id)->where('payroll_id', $payrollId)
-                ->where('status', '<>', PayrollPaymentStatus::Reversed->value)->exists()) {
-                $this->fail('payroll_id', 'This payroll already has a payment.');
+                ->where('status', PayrollPaymentStatus::Pending->value)->exists()) {
+                $this->fail('payroll_id', 'Post or cancel the pending installment first.');
             }
-            $net = (string) DB::table('payrolls')->where('id', $payrollId)->selectRaw('CAST(net_snapshot AS TEXT) AS net')->value('net');
-            if (! BigDecimal::of($net)->isPositive()) {
+            $remaining = $this->remaining($payroll);
+            if (! $remaining->isPositive()) {
                 $this->fail('payroll_id', 'There is nothing to pay on this payroll.');
+            }
+            $amount = $requested ?? $remaining;
+            if (! $amount->isPositive() || $amount->isGreaterThan($remaining) || $amount->getScale() > 4) {
+                $this->fail('installment_amount', 'Enter a positive installment within the outstanding balance.');
             }
             $this->assertAccount($clinic, $payroll, (int) $data['financial_account_id']);
 
             $payment = new PayrollPayment;
             $payment->forceFill([
                 'clinic_id' => $clinic->id, 'payroll_id' => $payrollId, 'financial_account_id' => (int) $data['financial_account_id'],
-                'payment_no' => $this->nextNumber($clinic), 'amount' => $net, 'currency_code' => $payroll->currency_code,
+                'payment_no' => $this->nextNumber($clinic), 'amount' => (string) $amount, 'amount_specified' => $requested !== null, 'currency_code' => $payroll->currency_code,
                 'status' => PayrollPaymentStatus::Pending, 'paid_at' => $data['paid_on'].' 00:00:00', 'idempotency_key' => $key,
             ]);
             $this->persist($payment);
+            if (! $this->amount($payment)->isEqualTo($amount)) {
+                $this->fail('installment_amount', 'This value cannot be stored accurately.');
+            }
             $this->record($actor, $payment, 'created', [
                 'payment_no' => [null, $payment->payment_no], 'payroll_id' => [null, (string) $payrollId],
                 'financial_account_id' => [null, (string) $payment->financial_account_id],
@@ -137,11 +149,18 @@ final class PayrollPayments
                 $this->fail('payment', 'An open accounting period is required to pay the commissions on this payroll.');
             }
 
+            $amount = $this->amount($payment);
+            $remaining = $this->remaining($payroll)->minus($amount);
+            if ($remaining->isNegative()) {
+                $this->fail('payment', 'Enter a positive installment within the outstanding balance.');
+            }
             $payment->status = PayrollPaymentStatus::Posted;
             $this->persist($payment);
-            $this->balances->adjust($clinic->id, $account->id, $this->amount($payment)->negated(), (bool) $account->allow_negative);
-            $this->movePayroll($actor, $payroll, PayrollStatus::Paid, 'paid', $payment);
-            $this->commissions->markPaid($actor, $clinic, $payroll->id, $payment->payment_no);
+            $this->balances->adjust($clinic->id, $account->id, $amount->negated(), (bool) $account->allow_negative);
+            if ($remaining->isZero()) {
+                $this->movePayroll($actor, $payroll, PayrollStatus::Paid, 'paid', $payment);
+                $this->commissions->markPaid($actor, $clinic, $payroll->id, $payment->payment_no);
+            }
             $this->record($actor, $payment, 'posted', ['status' => ['pending', 'posted']]);
 
             return null;
@@ -162,8 +181,10 @@ final class PayrollPayments
             $this->persist($payment);
             $this->balances->adjust($clinic->id, $payment->financial_account_id, $this->amount($payment), true);
             // Commissions first: while the payroll is approved again only it may settle them.
-            $this->commissions->markUnpaid($actor, $clinic, $payroll->id, $reference);
-            $this->movePayroll($actor, $payroll, PayrollStatus::Approved, 'payment_reversed', $payment);
+            if ($payroll->status === PayrollStatus::Paid) {
+                $this->commissions->markUnpaid($actor, $clinic, $payroll->id, $reference);
+                $this->movePayroll($actor, $payroll, PayrollStatus::Approved, 'payment_reversed', $payment);
+            }
             $this->record($actor, $payment, 'reversed', [
                 'status' => ['posted', 'reversed'], 'reason' => [null, $reason], 'reference' => [null, $reference],
             ]);
@@ -199,6 +220,30 @@ final class PayrollPayments
         }
 
         return $account;
+    }
+
+    private function remaining(Payroll $payroll): BigDecimal
+    {
+        $net = DB::table('payrolls')->where('clinic_id', $payroll->clinic_id)->where('id', $payroll->id)
+            ->selectRaw('CAST(net_snapshot AS TEXT) AS net')->value('net');
+
+        return BigDecimal::of((string) $net)->minus($this->postedTotals($payroll->clinic_id, [$payroll->id])[$payroll->id] ?? 0);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, BigDecimal>
+     */
+    public function postedTotals(int $clinicId, array $ids): array
+    {
+        $totals = [];
+        $rows = DB::table('payroll_payments')->where('clinic_id', $clinicId)->whereIn('payroll_id', $ids)
+            ->where('status', 'posted')->selectRaw('payroll_id, CAST(amount AS TEXT) AS paid')->cursor();
+        foreach ($rows as $row) {
+            $totals[$row->payroll_id] = ($totals[$row->payroll_id] ?? BigDecimal::zero())->plus($row->paid);
+        }
+
+        return $totals;
     }
 
     private function amount(PayrollPayment $payment): BigDecimal

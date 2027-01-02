@@ -104,7 +104,7 @@ export function AddStepDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-h-[90vh] overflow-y-auto">
-                <form onSubmit={submit} className="flex flex-col gap-4">
+                <form aria-busy={form.processing} onSubmit={submit} className="flex flex-col gap-4">
                     <DialogHeader>
                         <DialogTitle>{t('Add tutorial step')}</DialogTitle>
                         <DialogDescription>
@@ -126,7 +126,7 @@ export function AddStepDialog({
                                     event.target.value.toLowerCase(),
                                 )
                             }
-                            maxLength={60}
+                            maxLength={40}
                             placeholder="clinic.add_branch"
                             required
                             autoComplete="off"
@@ -171,7 +171,7 @@ export function AddStepDialog({
                             onChange={(event) =>
                                 form.setData('title', event.target.value)
                             }
-                            maxLength={160}
+                            maxLength={180}
                             required
                         />
                         <InputError message={form.errors.title} />
@@ -182,6 +182,7 @@ export function AddStepDialog({
                         </Label>
                         <textarea
                             id="step-description"
+                            required
                             className={textareaClass}
                             dir={dir}
                             rows={4}
@@ -190,7 +191,6 @@ export function AddStepDialog({
                             onChange={(event) =>
                                 form.setData('description', event.target.value)
                             }
-                            required
                         />
                         <InputError message={form.errors.description} />
                     </div>
@@ -345,17 +345,19 @@ export function StepSettingsDialog({
 
 /** Add or edit the step's text in each active language, one language at a time. */
 export function StepLanguagesDialog({
+    canUpdate,
     step,
     languages,
     onClose,
 }: {
+    canUpdate: boolean;
     step: TutorialStepRow;
     languages: TutorialLanguageOption[];
     onClose: () => void;
 }) {
     const { t } = useTrans();
     const [code, setCode] = useState(
-        step.languages[0]?.locale_code ?? languages[0]?.code ?? '',
+        languages[0]?.code ?? '',
     );
     const language = languages.find((item) => item.code === code);
     const existing = step.languages.find((item) => item.locale_code === code);
@@ -392,7 +394,12 @@ export function StepLanguagesDialog({
                         );
                     })}
                 </div>
-                {language && (
+                {language && existing && !canUpdate ? (
+                    <article dir={language.direction} lang={language.code} className="break-words">
+                        <h3 className="font-semibold">{existing.title}</h3>
+                        <p className="whitespace-pre-wrap">{existing.description}</p>
+                    </article>
+                ) : language && (
                     <LanguageForm
                         key={code}
                         stepCode={step.step_code}
@@ -446,7 +453,7 @@ function LanguageForm({
                     onChange={(event) =>
                         form.setData('title', event.target.value)
                     }
-                    maxLength={160}
+                    maxLength={180}
                     required
                 />
                 <InputError message={form.errors.title} />
@@ -455,6 +462,7 @@ function LanguageForm({
                 <Label htmlFor="language-description">{t('Description')}</Label>
                 <textarea
                     id="language-description"
+                    required
                     className={textareaClass}
                     dir={language.direction}
                     lang={language.code}
@@ -464,7 +472,6 @@ function LanguageForm({
                     onChange={(event) =>
                         form.setData('description', event.target.value)
                     }
-                    required
                 />
                 <InputError message={form.errors.description} />
             </div>
@@ -473,7 +480,7 @@ function LanguageForm({
                     type="submit"
                     disabled={form.processing || !form.isDirty}
                 >
-                    {t('Save')}
+                    {form.processing ? t('Loading...') : t('Save')}
                 </Button>
             </DialogFooter>
         </form>

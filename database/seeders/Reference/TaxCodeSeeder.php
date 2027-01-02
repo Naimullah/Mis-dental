@@ -23,11 +23,13 @@ class TaxCodeSeeder extends Seeder
 
         DB::transaction(function (): void {
             foreach (self::CODES as $code => [$description, $rate, $from, $dari, $pashto]) {
-                DB::table('tax_codes')->insertOrIgnore([
-                    'country_code' => 'AF', 'code' => $code, 'description' => $description,
-                    'rate_percent' => $rate, 'effective_from' => $from, 'effective_to' => null,
-                ]);
-                $id = DB::table('tax_codes')->where(['country_code' => 'AF', 'code' => $code, 'effective_from' => $from])->value('id');
+                // A BEFORE INSERT overlap guard runs even for an ignored duplicate.
+                // Reuse the dated version without changing its rate or reopening it.
+                $identity = ['country_code' => 'AF', 'code' => $code, 'effective_from' => $from];
+                $id = DB::table('tax_codes')->where($identity)->value('id')
+                    ?? DB::table('tax_codes')->insertGetId($identity + [
+                        'description' => $description, 'rate_percent' => $rate, 'effective_to' => null,
+                    ]);
                 foreach (['en' => $description, 'fa-AF' => $dari, 'ps-AF' => $pashto] as $locale => $display) {
                     DB::table('tax_code_translations')->insertOrIgnore([
                         'tax_code_id' => $id, 'locale_code' => $locale, 'display_name' => $display,

@@ -61,7 +61,7 @@ type Props = {
     canViewDentists?: boolean;
     canViewEmployees?: boolean;
     canViewDepartments?: boolean;
-    canViewAnnouncements?: boolean;
+    announcementClinicId?: number | null;
     canViewCrossBorderApprovals?: boolean;
     canViewSubscriptions?: boolean;
     canViewSupportedLocales?: boolean;
@@ -93,7 +93,7 @@ export default function ClinicsIndex({
     canViewDentists = false,
     canViewEmployees = false,
     canViewDepartments = false,
-    canViewAnnouncements = false,
+    announcementClinicId = null,
     canViewCrossBorderApprovals = false,
     canViewSubscriptions = false,
     canViewSupportedLocales = false,
@@ -266,7 +266,7 @@ export default function ClinicsIndex({
                     </Link>
                 </Button>
             )}
-            {canViewAnnouncements && (
+            {announcementClinicId === clinic.id && (
                 <Button variant="outline" size="sm" asChild>
                     <Link href={`${CLINICS_URL}/${clinic.id}/announcements`}>
                         {t('Announcements')}
@@ -410,7 +410,7 @@ export default function ClinicsIndex({
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="module-filters flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                     <Input
                         type="search"
                         dir="auto"
@@ -534,7 +534,7 @@ export default function ClinicsIndex({
                     </div>
                 )}
 
-                <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="module-pagination flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-muted-foreground" aria-live="polite">
                         {clinics.total > 0 &&
                             t('Showing :from–:to of :total', {

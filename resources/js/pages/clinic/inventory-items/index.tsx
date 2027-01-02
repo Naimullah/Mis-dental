@@ -154,7 +154,7 @@ export default function InventoryItems({
                     {t("You can view inventory items but cannot change them.")}
                 </p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-filters flex flex-wrap items-center gap-3">
                 <form
                     className="flex gap-2"
                     onSubmit={(event) => {
@@ -405,7 +405,7 @@ export default function InventoryItems({
                     </tbody>
                 </table>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-pagination flex flex-wrap items-center gap-3">
                 {items.prev_page_url && (
                     <Link href={items.prev_page_url} preserveScroll>
                         {t("Previous")}

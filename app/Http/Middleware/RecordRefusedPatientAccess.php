@@ -20,6 +20,7 @@ final class RecordRefusedPatientAccess
 {
     private const ACTIONS = [
         'clinic.patients.show' => PatientAccessAction::PatientViewed,
+        'clinic.patients.tooth-events.index' => PatientAccessAction::PatientViewed,
         'clinic.patients.edit' => PatientAccessAction::PatientEditorOpened,
         'clinic.patients.update' => PatientAccessAction::PatientDemographicsUpdated,
     ];

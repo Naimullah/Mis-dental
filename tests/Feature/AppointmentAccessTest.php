@@ -73,6 +73,60 @@ class AppointmentAccessTest extends TestCase
         $this->assertSame('changed', DB::table('audit_log_changes')->where('field', 'reason')->value('new_value'));
     }
 
+    public function test_approved_dentist_leave_blocks_only_overlapping_bookings(): void
+    {
+        [$user, $branch, $patient, $dentist, $service] = $this->world();
+        DB::table('dentist_time_off')->insert([
+            'clinic_id' => 41, 'branch_id' => $branch->id, 'dentist_id' => $dentist, 'created_by' => $user->id,
+            'approved_by' => $user->id, 'approval_status' => 'approved', 'reason' => 'Private leave',
+            'starts_at' => $this->monday().' 08:30:00', 'ends_at' => $this->monday().' 09:00:00',
+        ]);
+        $this->actingAs($user);
+        $url = $this->url($branch);
+        $this->postJson($url, $this->input($patient, $dentist, $service, '08:30'))
+            ->assertJsonValidationErrors('starts_at_local')->assertDontSee('Private leave');
+        $this->postJson($url, $this->input($patient, $dentist, $service, '08:00'))->assertRedirect();
+        $this->postJson($url, $this->input($patient, $dentist, $service, '09:00'))->assertRedirect();
+    }
+
+    public function test_branch_closures_block_overlaps_in_local_time_but_allow_both_boundaries(): void
+    {
+        [$user, $branch, $patient, $dentist, $service] = $this->world();
+        DB::table('clinic_branches')->where('id', $branch->id)->update(['time_zone' => 'Asia/Kabul']);
+        DB::table('branch_closures')->insert([
+            'clinic_id' => 41, 'branch_id' => $branch->id, 'created_by' => $user->id, 'reason' => 'Private closure',
+            'starts_at' => $this->monday().' 04:00:00', 'ends_at' => $this->monday().' 04:30:00',
+        ]);
+        $this->actingAs($user);
+        $url = $this->url($branch);
+        $this->postJson($url, $this->input($patient, $dentist, $service, '08:30'))
+            ->assertUnprocessable()->assertJsonValidationErrors('starts_at_local')->assertDontSee('Private closure');
+        $this->postJson($url, $this->input($patient, $dentist, $service, '08:00', ['duration_minutes' => 60]))
+            ->assertUnprocessable()->assertJsonValidationErrors('starts_at_local');
+        $this->postJson($url, $this->input($patient, $dentist, $service, '08:00'))->assertRedirect();
+        $first = Appointment::sole();
+        $this->putJson("$url/$first->id", $this->edit($patient, $dentist, $service, '08:30'))
+            ->assertUnprocessable()->assertJsonValidationErrors('starts_at_local');
+        $this->assertSame('03:30', $first->fresh()->starts_at->format('H:i'));
+        $this->postJson($url, $this->input($patient, $dentist, $service, '09:00'))->assertRedirect();
+    }
+
+    public function test_a_new_closure_blocks_confirmation_and_walk_ins_without_cancelling_existing_records(): void
+    {
+        [$user, $branch, $patient, $dentist, $service] = $this->world();
+        $url = $this->url($branch);
+        $this->actingAs($user)->postJson($url, $this->input($patient, $dentist, $service, '08:00', ['status' => 'pending']))->assertRedirect();
+        $pending = Appointment::sole();
+        DB::table('branch_closures')->insert([
+            'clinic_id' => 41, 'branch_id' => $branch->id, 'created_by' => $user->id, 'reason' => 'Renovation',
+            'starts_at' => now('UTC')->subMinute(), 'ends_at' => $this->monday().' 09:00:00',
+        ]);
+        $this->patchJson("$url/$pending->id/confirm")->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->postJson($url, ['patient_id' => $patient, 'dentist_id' => $dentist, 'clinic_service_id' => $service, 'source' => 'walk_in'])
+            ->assertUnprocessable()->assertJsonValidationErrors('starts_at_local');
+        $this->assertSame('pending', Appointment::sole()->status->value);
+    }
+
     public function test_booking_rules_refuse_bad_times_people_and_resources(): void
     {
         [$user, $branch, $patient, $dentist, $service] = $this->world();

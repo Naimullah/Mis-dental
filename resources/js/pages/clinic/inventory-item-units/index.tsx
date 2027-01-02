@@ -129,7 +129,7 @@ export default function InventoryItemUnits({
                     {t("You can view item units but cannot change them.")}
                 </p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-filters flex flex-wrap items-center gap-3">
                 <form
                     className="flex gap-2"
                     onSubmit={(event) => {
@@ -308,7 +308,7 @@ export default function InventoryItemUnits({
                     </tbody>
                 </table>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="module-pagination flex flex-wrap items-center gap-3">
                 {rows.prev_page_url && (
                     <Link href={rows.prev_page_url} preserveScroll>
                         {t("Previous")}
