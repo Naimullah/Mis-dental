@@ -55,6 +55,11 @@ export default function SubscriptionPlanTranslations({
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const visit = {
+        onStart: () => setLoading(true),
+        onFinish: () => setLoading(false),
+    };
     const textDirection = (code: string) =>
         locales
             .find((locale) => locale.code === code)
@@ -86,7 +91,7 @@ export default function SubscriptionPlanTranslations({
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    router.get(url, query);
+                    router.get(url, query, visit);
                 }}
             >
                 <label>
@@ -242,7 +247,11 @@ export default function SubscriptionPlanTranslations({
                     <Button disabled={busy}>{t('Save')}</Button>
                 </form>
             )}
-            <div className="overflow-x-auto rounded-md border">
+            {loading && <p role="status">{t('Loading…')}</p>}
+            <div
+                className="overflow-x-auto rounded-md border"
+                aria-busy={loading}
+            >
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="border-b">
@@ -341,14 +350,14 @@ export default function SubscriptionPlanTranslations({
             <nav aria-label={t('Pagination')} className="flex gap-3">
                 {translations.prev_page_url && (
                     <Button variant="outline" asChild>
-                        <Link href={translations.prev_page_url}>
+                        <Link href={translations.prev_page_url} {...visit}>
                             {t('Previous')}
                         </Link>
                     </Button>
                 )}
                 {translations.next_page_url && (
                     <Button variant="outline" asChild>
-                        <Link href={translations.next_page_url}>
+                        <Link href={translations.next_page_url} {...visit}>
                             {t('Next')}
                         </Link>
                     </Button>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Subscriptions\SubscriptionPlan;
+use App\Models\Subscriptions\SubscriptionPlanTranslation;
 use App\Models\Users\User;
 use App\Services\SubscriptionPlanTranslations;
 use Illuminate\Database\QueryException;
@@ -54,6 +55,23 @@ class SubscriptionPlanTranslationTest extends TestCase
         foreach (['created', 'updated', 'removed'] as $event) {
             $this->assertDatabaseHas('audit_logs', ['action' => 'subscription_plan.translation_'.$event]);
         }
+    }
+
+    public function test_the_factory_and_model_touch_only_their_own_language(): void
+    {
+        foreach (['fa-AF', 'ps-AF'] as $code) {
+            SubscriptionPlanTranslation::factory()->create(['plan_id' => $this->plan, 'locale_code' => $code]);
+        }
+        $dari = SubscriptionPlanTranslation::query()->where('locale_code', 'fa-AF')->firstOrFail();
+        $this->assertSame(['BASIC', 'fa-AF'], [$dari->plan->code, $dari->locale->code]);
+
+        $dari->update(['display_name' => 'Changed']);
+        $this->assertSame('Changed', $dari->refresh()->display_name);
+        $this->assertDatabaseHas('subscription_plan_translations', ['locale_code' => 'ps-AF', 'display_name' => 'Synthetic plan name']);
+
+        $dari->delete();
+        $this->assertSame(['ps-AF'], SubscriptionPlanTranslation::query()->pluck('locale_code')->all());
+        $this->assertSame(2, SubscriptionPlanTranslation::withTrashed()->count());
     }
 
     public function test_validation_permissions_and_retired_plans(): void
