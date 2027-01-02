@@ -67,7 +67,7 @@ class BranchService
                 throw ValidationException::withMessages(['country_iso2' => __('Branch country cannot change while licenses exist.')]);
             }
             $this->save($branch);
-            $this->audit->record('branch.created', 'clinic_branch', $branch->id, $actor);
+            $this->audit->record('branch.created', 'clinic_branch', $branch->id, $actor, clinicId: $clinicId, branchId: $branch->id);
 
             return $branch;
         });
@@ -108,7 +108,7 @@ class BranchService
             if ($defaultChanged) {
                 $this->supportedLocales->recordDefault($actor, $branch, $branch->default_locale_code ?? $previousLocale);
             }
-            $this->audit->record('branch.updated', 'clinic_branch', $branch->id, $actor);
+            $this->audit->record('branch.updated', 'clinic_branch', $branch->id, $actor, clinicId: $clinicId, branchId: $branch->id);
 
             return $branch;
         });
@@ -152,7 +152,7 @@ class BranchService
                 BranchStatus::Suspended => 'suspended',
                 BranchStatus::Closed => 'closed',
                 BranchStatus::Draft => 'reset',
-            }, 'clinic_branch', $branch->id, $actor);
+            }, 'clinic_branch', $branch->id, $actor, clinicId: $clinicId, branchId: $branch->id);
 
             return $branch;
         });
@@ -183,7 +183,7 @@ class BranchService
 
             $branch->is_main_branch = true;
             $this->save($branch);
-            $this->audit->record('branch.main_changed', 'clinic_branch', $branch->id, $actor);
+            $this->audit->record('branch.main_changed', 'clinic_branch', $branch->id, $actor, clinicId: $clinicId, branchId: $branch->id);
 
             return $branch;
         });

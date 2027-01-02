@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Enums\BranchStatus;
 use App\Enums\ClinicLegalEntityStatus;
 use App\Enums\ClinicStatus;
-use App\Models\Clinics\Clinic;
+use App\Models\Audit\AuditLog;
 use App\Models\Branches\ClinicBranch;
+use App\Models\Clinics\Clinic;
 use App\Models\Permissions\Permission;
 use App\Models\Users\User;
+use App\Services\Audit\AuditTrail;
 use App\Services\Clinics\BranchService;
 use App\Services\Clinics\ClinicLegalEntityService;
 use App\Services\Clinics\ClinicService;
@@ -498,6 +500,24 @@ class BranchTest extends TestCase
         $this->actingAs($user)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->where('canManage', false));
         $this->actingAs($user)->post($url, $this->input())->assertForbidden();
         $this->actingAs($user)->patch("{$url}/1/main")->assertForbidden();
+    }
+
+    public function test_branch_events_carry_their_clinic_and_branch(): void
+    {
+        $branch = $this->activeBranch('MAIN');
+        $this->service()->update($this->owner, $this->clinicId, $branch->id, $this->details(['name' => 'Renamed']));
+        $this->service()->makeMain($this->owner, $this->clinicId, $branch->id);
+
+        $events = AuditLog::query()->where('entity_type', 'clinic_branch')->where('entity_id', (string) $branch->id)->get();
+
+        $this->assertEqualsCanonicalizing(
+            ['branch.created', 'branch.activated', 'branch.updated', 'branch.main_changed'],
+            $events->pluck('action')->all(),
+        );
+        foreach ($events as $event) {
+            $this->assertSame([$this->clinicId, $branch->id], [(int) $event->clinic_id, (int) $event->branch_id], $event->action);
+            $this->assertTrue(app(AuditTrail::class)->verify($event), $event->action);
+        }
     }
 
     private function service(): BranchService
