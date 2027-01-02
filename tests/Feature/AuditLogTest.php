@@ -127,7 +127,7 @@ class AuditLogTest extends TestCase
 
     public function test_audit_rows_reject_database_mutation_and_signatures_detect_modified_content(): void
     {
-        $this->assertCount(11, Schema::getColumnListing('audit_logs'));
+        $this->assertCount(12, Schema::getColumnListing('audit_logs'));
         $trail = app(AuditTrail::class);
         $trail->record('user.updated', 'user', 1);
         $log = AuditLog::query()->firstOrFail();

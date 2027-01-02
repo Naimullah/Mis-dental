@@ -3,6 +3,7 @@
 namespace App\Services\Audit;
 
 use App\Models\Audit\AuditLog;
+use App\Models\Branches\ClinicBranch;
 use App\Models\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,6 +21,7 @@ final class AuditTrail
         string $source = 'web',
         ?int $clinicId = null,
         ?string $scope = null,
+        ?int $branchId = null,
     ): string {
         $scope = $actor?->scope === 'clinic' ? 'clinic' : ($scope ?? 'platform');
         if (! in_array($scope, ['platform', 'clinic'], true)
@@ -30,6 +32,8 @@ final class AuditTrail
             || ($entityId !== null && ! preg_match('/\A[a-z0-9_:.\-]{1,80}\z/i', (string) $entityId))) {
             throw new InvalidArgumentException('Invalid audit event fields.');
         }
+
+        $branchId ??= $this->routeBranch($clinicId);
 
         $record = [
             'id' => (string) Str::ulid(),
@@ -43,6 +47,10 @@ final class AuditTrail
             'source' => $source,
             'scope' => $scope,
         ];
+        // Signed only when set, so events written before branches existed still verify.
+        if ($branchId !== null) {
+            $record['branch_id'] = $branchId;
+        }
 
         if (! DB::table('audit_logs')->insert([...$record, 'integrity_hash' => $this->sign($record)])) {
             throw new RuntimeException('Audit recording failed.');
@@ -71,7 +79,7 @@ final class AuditTrail
 
     public function verify(AuditLog $log): bool
     {
-        return hash_equals($log->getRawOriginal('integrity_hash'), $this->sign([
+        $record = [
             'id' => $log->getRawOriginal('id'),
             'occurred_at' => $log->getRawOriginal('occurred_at'),
             'actor_id' => $log->getRawOriginal('actor_id') === null ? null : (int) $log->getRawOriginal('actor_id'),
@@ -82,7 +90,12 @@ final class AuditTrail
             'result' => $log->getRawOriginal('result'),
             'source' => $log->getRawOriginal('source'),
             'scope' => $log->getRawOriginal('scope'),
-        ]));
+        ];
+        if ($log->getRawOriginal('branch_id') !== null) {
+            $record['branch_id'] = (int) $log->getRawOriginal('branch_id');
+        }
+
+        return hash_equals($log->getRawOriginal('integrity_hash'), $this->sign($record));
     }
 
     /**
@@ -96,6 +109,21 @@ final class AuditTrail
             'old_value' => $change['old_value'],
             'new_value' => $change['new_value'],
         ]));
+    }
+
+    /** The `{branch}` of the current request, when it is a branch of the event's own clinic. */
+    private function routeBranch(?int $clinicId): ?int
+    {
+        if ($clinicId === null) {
+            return null;
+        }
+        $branch = request()->route('branch');
+        $id = $branch instanceof ClinicBranch ? $branch->id : filter_var($branch, FILTER_VALIDATE_INT);
+        if ($id === false) {
+            return null;
+        }
+
+        return ClinicBranch::query()->whereKey($id)->where('clinic_id', $clinicId)->exists() ? (int) $id : null;
     }
 
     /** @param array<string, int|string|null> $record */

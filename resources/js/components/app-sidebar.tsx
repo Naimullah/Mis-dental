@@ -300,6 +300,16 @@ export function AppSidebar() {
                         },
                     ]
                   : []),
+              ...(clinicNavigationContext.auditLogs
+                  ? [
+                        {
+                            title: t("Audit logs"),
+                            href: `/clinic/${clinicNavigationContext.clinic_id}/audit-logs`,
+                            icon: ShieldCheck,
+                            prefetch: false,
+                        },
+                    ]
+                  : []),
               ...(clinicNavigationContext.documentTemplates
                   ? [
                         {

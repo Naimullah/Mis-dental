@@ -1067,6 +1067,11 @@ return [
             'sensitivity' => PermissionSensitivity::High->value,
         ],
         [
+            'code' => Permission::VIEW_CLINIC_AUDIT_LOGS,
+            'description' => 'View the clinic audit timeline.',
+            'sensitivity' => PermissionSensitivity::High->value,
+        ],
+        [
             'code' => Permission::MANAGE_TRANSLATIONS,
             'description' => 'Maintain localized names and descriptions in the permission catalog.',
             'sensitivity' => PermissionSensitivity::High->value,

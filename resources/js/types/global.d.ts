@@ -147,6 +147,7 @@ declare module "@inertiajs/core" {
                 financialTransfers?: boolean;
                 journalEntries?: boolean;
                 documentTemplates?: boolean;
+                auditLogs?: boolean;
                 uiTranslations?: boolean;
                 taxRegistrations?: boolean;
                 clinic_id: number;

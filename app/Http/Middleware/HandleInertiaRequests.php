@@ -239,6 +239,7 @@ class HandleInertiaRequests extends Middleware
                     'financialTransfers' => app(FinancialTransferPolicy::class)->allows($user, $clinic, 'view'),
                     'journalEntries' => app(JournalEntryPolicy::class)->allows($user, $clinic, 'view'),
                     'documentTemplates' => app(DocumentTemplatePolicy::class)->allows($user, $clinic, 'view'),
+                    'auditLogs' => in_array(Permission::VIEW_CLINIC_AUDIT_LOGS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),
                     'uiTranslations' => app(ClinicUiTranslationOverridePolicy::class)->abilities($user, $clinic)['view'],
                     'taxRegistrations' => app(LegalEntityTaxRegistrationPolicy::class)->abilities($user, $clinic)['view'],
                     'medicalConditions' => in_array(Permission::VIEW_BRANCH_MEDICAL_CONDITIONS, app(BranchMembershipAccess::class)->permissions($user, $branch), true),

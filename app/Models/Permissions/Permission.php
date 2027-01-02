@@ -41,6 +41,8 @@ class Permission extends Model
 
     public const VIEW_AUDIT_LOGS = 'platform.audit_logs.view';
 
+    public const VIEW_CLINIC_AUDIT_LOGS = 'clinic.audit_logs.view';
+
     public const VIEW_CLINIC_SUBSCRIPTIONS = 'platform.clinic_subscriptions.view';
 
     public const MANAGE_CLINIC_SUBSCRIPTIONS = 'platform.clinic_subscriptions.manage';
